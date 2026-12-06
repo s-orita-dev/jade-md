@@ -12,6 +12,7 @@
 | `katex/katex.min.css` | `node_modules/katex/dist/katex.min.css` | KaTeX 0.16.47 | MIT |
 | `katex/fonts/*.woff2` | `node_modules/katex/dist/fonts/`（ブラウザが読む） | KaTeX 0.16.47 | MIT。フォントは SIL OFL 1.1 の KaTeX フォント |
 | `katex/fonts/*.ttf` | 同上（resvg が読む。最初の式を描くときに読む） | KaTeX 0.16.47 | 同上 |
+| `NOTICE-bundled.txt` | `tools/third-party-licenses.mjs bundled` が作ったもの。`mermaid.min.js` と `katex.js` に束ねてある npm の部品と、そのライセンス。exe には埋め込まず、配る物の `THIRD-PARTY-LICENSES.txt` に入る | - | 部品ごと |
 | `page.html` | このリポジトリで書いたもの（W0 の検証のページが元） | - | - |
 
 `.woff` は写さない（`katex.min.css` は woff2 を先に、無ければ ttf を探す）。
@@ -29,9 +30,11 @@ Remove-Item "$dst\katex\fonts\*" -Force
 Copy-Item "$jade\node_modules\katex\dist\fonts\*" "$dst\katex\fonts" -Include *.woff2, *.ttf -Force
 Copy-Item "$jade\node_modules\katex\LICENSE" "$dst\LICENSE-katex" -Force
 Copy-Item "$jade\node_modules\mermaid\LICENSE" "$dst\LICENSE-mermaid" -Force
+node tools\third-party-licenses.mjs bundled --electron $jade   # 束ねてある部品の一覧（NOTICE-bundled.txt）を作り直す
 ```
 
 フォントの一覧は `src/webview/assets.rs` の `FILES` に書いてあるので、増減があれば合わせる。
+`NOTICE-bundled.txt` を作り直していないと、道具のテスト（`tools\third-party-licenses.test.mjs`）が落ちる。
 上の「版」の欄も書き直す。確認は `cargo test -p jade-gpui webview` と、
 `cargo test -p jade-gpui -- --ignored webview_flowchart --nocapture`（実際に WebView2 で図を描く）。
 

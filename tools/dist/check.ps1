@@ -236,7 +236,8 @@ function Confirm-Installed([string]$Version, [string]$Kind) {
     Confirm-That ($u.UninstallString -eq "`"$installDir\Uninstall $TestProduct.exe`" /currentuser") 'アンインストールの文が同じ'
     $files = Get-InstalledFiles
     if ($Kind -eq 'gpui') {
-        Confirm-That (($files -join '|') -eq "$TestProduct.exe|Uninstall $TestProduct.exe") "インストール先が $TestProduct.exe とアンインストーラーだけ（Electron 版のファイルが残っていない）: $($files -join ', ')"
+        $want = @("$TestProduct.exe", $LicenseName, $NoticeName, "Uninstall $TestProduct.exe") | Sort-Object
+        Confirm-That (($files -join '|') -eq ($want -join '|')) "インストール先が $TestProduct.exe・ライセンスのファイル 2 つ・アンインストーラーだけ（Electron 版のファイルが残っていない）: $($files -join ', ')"
         Confirm-That ((Get-Item $exe).VersionInfo.ProductVersion -eq $Version) "exe の版が $Version"
     } else {
         Confirm-That (($files -join '|') -eq ((Get-ElectronRoleFiles) -join '|')) "インストール先が Electron 版のファイル一式だけ（$($files.Count) 個。GPUI 版の物が残っていない）"

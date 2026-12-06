@@ -4,12 +4,13 @@ GPUI 版は「Jade」という名前のまま、Electron 版 Jade と同じイ�
 
 - 配る物: インストーラー `Jade-Setup-<版>.exe`、zip `Jade-<版>-win.zip`、版の情報 `Jade-latest.json`。中の exe は `Jade.exe` です。
 - 版の情報の形とファイル名は Electron 版と同じです。Electron 版 1.x と GPUI 版が同じ `Jade-latest.json` を読むので、版の番号は通しで上げます。GPUI 版は 2.0.0 以上で配ります。
+- インストーラーと zip には、ライセンスのファイルを 2 つ入れます。`LICENSE.txt` は Jade 自身のライセンスです。`THIRD-PARTY-LICENSES.txt` は、`Jade.exe` に入っている第三者のソフトウェア（Rust のクレート、アイコン、Mermaid と KaTeX の部品）の一覧と、それぞれのライセンスの文です。`dist.ps1` が、`tools\third-party-licenses.mjs` で毎回作ります。知らないライセンスのクレートが増えると、関門 ① の道具のテストと `dist.ps1` が止まります。
 - ビルドの名前は変えません。cargo の bin 名は `jade-gpui`、ビルドした exe は `target\release\jade-gpui.exe` のままです。E2E などの道具が、この名前に頼っているためです。配る物を作るときに `Jade.exe` にします。
 - GPUI 版のデータは `%APPDATA%\jade-gpui` にあります。Electron 版のデータ（`%APPDATA%\Jade`）は、履歴と画像を除いて読むだけです。だから Electron 版に戻せます。
 
 ## インストーラーの作り方と、そう決めた理由
 
-GPUI 版のインストーラーは、Electron 版 Jade のリポジトリにある electron-builder（26.15.3）で作ります。`--prepackaged` に `Jade.exe` だけのフォルダを渡し、Electron 版の `package.json` の `build` の設定（`appId`・`productName`・`nsis`・`artifactName`）をそのまま使います（`tools/dist/common.ps1` の `New-JadeInstaller`）。
+GPUI 版のインストーラーは、Electron 版 Jade のリポジトリにある electron-builder（26.15.3）で作ります。`--prepackaged` に、`Jade.exe` とライセンスのファイル 2 つ（`LICENSE.txt`・`THIRD-PARTY-LICENSES.txt`）のフォルダを渡し、Electron 版の `package.json` の `build` の設定（`appId`・`productName`・`nsis`・`artifactName`）をそのまま使います（`tools/dist/common.ps1` の `New-JadeInstaller`）。
 
 | 案 | 中身 | 判断 |
 |---|---|---|
@@ -36,7 +37,7 @@ GUID は `appId` から作る UUID v5 です（名前空間 `50e065bc-3134-11e6-
 | 書くもの | 場所と値 | 出典 |
 |---|---|---|
 | インストール先 | 既定は `%LOCALAPPDATA%\Programs\Jade`。はじめて入れるときにウィザードで変えられる。2 回目からは登録の `InstallLocation` を使う | `multiUser.nsh` |
-| exe とアンインストーラー | インストール先の `Jade.exe` と `Uninstall Jade.exe`。Electron 版はほかに Electron の実行ファイル一式（`resources\app.asar`・`locales\`・`*.dll` など） | `installSection.nsh`・`installer.nsh` |
+| exe とアンインストーラー | インストール先の `Jade.exe` と `Uninstall Jade.exe`。GPUI 版は、ほかにライセンスのファイル 2 つ（`LICENSE.txt`・`THIRD-PARTY-LICENSES.txt`）。Electron 版はほかに Electron の実行ファイル一式（`resources\app.asar`・`locales\`・`*.dll` など） | `installSection.nsh`・`installer.nsh` |
 | インストールの登録 | `HKCU\Software\<GUID>` に `InstallLocation`（インストール先）・`KeepShortcuts`（`true`）・`ShortcutName`（`Jade`） | `installer.nsh` の `registryAddInstallInfo` |
 | アンインストールの登録 | `HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall\<GUID>` に `DisplayName`（`Jade <版>`）・`UninstallString`（`"<インストール先>\Uninstall Jade.exe" /currentuser`）・`QuietUninstallString`（同じものに ` /S`）・`DisplayVersion`・`DisplayIcon`（`<インストール先>\Jade.exe,0`）・`Publisher`（`package.json` の `author`）・`Comments`（`description`）・`NoModify`・`NoRepair`・`EstimatedSize` | 同上 |
 | スタートメニューのショートカット | `%APPDATA%\Microsoft\Windows\Start Menu\Programs\Jade.lnk`。先は `<インストール先>\Jade.exe`、AppUserModelID は `com.jcs.knowledgememo` | `installer.nsh` の `addStartMenuLink` |
@@ -459,7 +460,7 @@ Get-ChildItem (Get-Content "$bk\install-location.txt") | Select-Object Name | Ou
 ### 4. 入れ替わったかを見る
 
 - 設定の **情報** の版が `Jade 2.0.0` になっている。
-- インストール先（控えた `install-location.txt` の場所）が、`Jade.exe` と `Uninstall Jade.exe` の 2 つだけになっている。Electron 版の `resources`・`locales`・`*.dll` が無い。
+- インストール先（控えた `install-location.txt` の場所）が、`Jade.exe`・`Uninstall Jade.exe`・`LICENSE.txt`・`THIRD-PARTY-LICENSES.txt` の 4 つだけになっている。Electron 版の `resources`・`locales`・`*.dll` が無い。
 - Windows の設定の **アプリ** の一覧に **Jade 2.0.0** がある（Jade が 2 つ並んでいない）。
 - タスクマネージャーの **Jade** が 1 つのプロセスになっている（Electron 版はいくつものプロセスで動く）。
 - スタートメニューの **Jade**、デスクトップのショートカット、タスクバーのピン留めから GPUI 版が起動し、タスクバーでピン留めのアイコンにまとまる。

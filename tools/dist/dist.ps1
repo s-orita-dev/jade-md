@@ -5,7 +5,8 @@
 #   3. 証明書があれば exe に署名する（環境変数 CSC_LINK・CSC_KEY_PASSWORD。Electron 版の build/dist.js と同じ名前。
 #      インストーラーとアンインストーラーは electron-builder が同じ環境変数で署名する）
 #   4. Electron 版と同じ electron-builder の NSIS で、Jade-Setup-<版>.exe と Jade-<版>-win.zip を <target>\dist に作り、
-#      2 つのパスを出す（最後の行がインストーラー）。assets は exe に埋め込んであるので、中身は Jade.exe だけ
+#      2 つのパスを出す（最後の行がインストーラー）。assets は exe に埋め込んであるので、中身は Jade.exe と、
+#      ライセンスのファイル 2 つ（LICENSE.txt と、tools\third-party-licenses.mjs が作る THIRD-PARTY-LICENSES.txt）
 #   5. -PlaceIn があれば、そのフォルダにインストーラーを写し、Jade-latest.json を書く（試すときの「更新の確認先」を作る）
 #
 #   .\tools\dist\dist.ps1                         # Cargo.toml の版で、本物の名前（Jade）で作る
@@ -69,6 +70,13 @@ Remove-Item $stage -Recurse -Force -ErrorAction SilentlyContinue
 New-Item -ItemType Directory -Force $stage | Out-Null
 $staged = Join-Path $stage "$product.exe"
 Copy-Item $Exe $staged
+
+# ライセンスのファイルを exe の隣に入れる。exe には、第三者のクレートと、Mermaid・KaTeX の部品が入っていて、
+# どれも、配るときにライセンスの文を付けるよう求めている。一覧は、今のソースから毎回作る（リポジトリには入れない）
+Invoke-Checked '第三者のライセンスの一覧' {
+    node (Join-Path $DistRoot 'tools\third-party-licenses.mjs') write (Join-Path $stage $NoticeName) --app-version $Version | Out-Host
+}
+Copy-Item (Join-Path $DistRoot 'LICENSE') (Join-Path $stage $LicenseName)
 
 if ($env:CSC_LINK) {
     $signtool = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\*\x64\signtool.exe" -ErrorAction SilentlyContinue |

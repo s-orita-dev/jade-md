@@ -15,6 +15,11 @@ $Utf8NoBom = New-Object Text.UTF8Encoding $false
 $RealProduct = 'Jade'
 $TestProduct = 'JadeTest'
 
+# exe の隣に入れる、ライセンスのファイルの名前（dist.ps1 が入れる。インストーラーと zip の両方に入り、インストール先に置かれる）
+#   LICENSE.txt は Jade 自身のライセンス、THIRD-PARTY-LICENSES.txt は exe に入っている第三者のソフトウェアの一覧
+$LicenseName = 'LICENSE.txt'
+$NoticeName = 'THIRD-PARTY-LICENSES.txt'
+
 function Get-InstallerName([string]$Version, [string]$Product = $RealProduct) { "$Product-Setup-$Version.exe" }
 function Get-ZipName([string]$Version, [string]$Product = $RealProduct) { "$Product-$Version-win.zip" }
 

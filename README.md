@@ -16,6 +16,15 @@
 - **出力** — HTML・PDF への出力と印刷ができます。画像・Mermaid の図・数式も含まれます。
 - **軽さ優先** — 大きいフォルダでも、一覧の表示と検索が軽く動くように作っています。2 万件のフォルダで測った記録は [docs/PERF.md](docs/PERF.md) にあります。
 
+## インストールする
+
+[Releases のページ](https://github.com/s-orita-dev/jade-md/releases)から、次のどちらかを取ります。
+
+- `Jade-Setup-<版>.exe`: インストーラーです。実行すると、スタートメニューとデスクトップに Jade が入ります。
+- `Jade-<版>-win.zip`: 展開して、中の `Jade.exe` を起動します。
+
+どちらも署名していません。初めて実行するとき、Windows が「Windows によって PC が保護されました」と出すことがあります。
+
 ## 使い方
 
 1. 最初の画面の「**フォルダを開く**」で、メモを置くフォルダ（例: `D:\Vault`）を開きます。2 つ目からは、サイドバーの空いている所を右クリック →「**フォルダを開く…**」で開きます。
@@ -31,7 +40,7 @@
 
 ## ビルドする
 
-インストーラーは、まだ公開していません。ソースからビルドします。
+ソースからビルドする手順です。
 
 必要なものは次のとおりです。
 
@@ -101,4 +110,10 @@ Jade は、はじめ Electron で作りました（1.x）。このリポジト�
 | KaTeX 0.16.47 | MIT（[LICENSE-katex](apps/jade-gpui/assets/webview/LICENSE-katex)）。フォントは SIL OFL 1.1 |
 | アイコン（`apps/jade-gpui/assets/icons`）。一部は [Tabler Icons](https://tabler.io/icons) を元にしています | MIT（[LICENSE-tabler-icons](apps/jade-gpui/assets/LICENSE-tabler-icons)） |
 
-依存するクレートは [Cargo.lock](Cargo.lock) にあります。
+依存するクレートは [Cargo.lock](Cargo.lock) にあります。Mermaid と KaTeX が束ねている npm の部品は [NOTICE-bundled.txt](apps/jade-gpui/assets/webview/NOTICE-bundled.txt) にあります。
+
+インストーラーと zip には、Jade 自身のライセンス（`LICENSE.txt`）と、`Jade.exe` に入っている部品のライセンスの一覧（`THIRD-PARTY-LICENSES.txt`）を入れています。同じ一覧は、次のコマンドで作れます。
+
+```powershell
+node tools\third-party-licenses.mjs write target\THIRD-PARTY-LICENSES.txt
+```
