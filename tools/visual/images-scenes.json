@@ -1,0 +1,89 @@
+{
+  "_": "本文の画像の書き方ごとの見え方（相対パス・![[名前]]・幅の指定・見つからない画像・文の途中・横と縦に大きい画像・リスト・引用・コールアウト・表のセル）。見本の Vault は run.ps1 -SampleVault で渡す（画像1.md〜画像3.md）。メモを開いて、先頭と末尾を撮る",
+  "steps": [
+    {
+      "wait": 1500
+    },
+    {
+      "key": "Ctrl+P"
+    },
+    {
+      "text": "画像1"
+    },
+    {
+      "wait": 600
+    },
+    {
+      "key": "Enter"
+    },
+    {
+      "wait": 5000
+    },
+    {
+      "shot": "img1-top"
+    },
+    {
+      "key": "Ctrl+End"
+    },
+    {
+      "wait": 3000
+    },
+    {
+      "shot": "img1-end"
+    },
+    {
+      "key": "Ctrl+P"
+    },
+    {
+      "text": "画像2"
+    },
+    {
+      "wait": 600
+    },
+    {
+      "key": "Enter"
+    },
+    {
+      "wait": 5000
+    },
+    {
+      "shot": "img2-top"
+    },
+    {
+      "key": "Ctrl+End"
+    },
+    {
+      "wait": 3000
+    },
+    {
+      "shot": "img2-end"
+    },
+    {
+      "key": "Ctrl+P"
+    },
+    {
+      "text": "画像3"
+    },
+    {
+      "wait": 600
+    },
+    {
+      "key": "Enter"
+    },
+    {
+      "wait": 5000
+    },
+    {
+      "shot": "img3-top"
+    },
+    {
+      "key": "Ctrl+End"
+    },
+    {
+      "wait": 3000
+    },
+    {
+      "shot": "img3"
+    }
+  ]
+}

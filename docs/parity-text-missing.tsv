@@ -1,0 +1,1236 @@
+組	場面	種類	対象	数	理由
+light:frame	01-home	アイコン	button#btn-sort.iconbtn > svg	1	
+dark:frame	01-home	アイコン	button#btn-sort.iconbtn > svg	1	
+solarized-osaka:frame	01-home	アイコン	button#btn-sort.iconbtn > svg	1	
+solarized-okinawa:frame	01-home	アイコン	button#btn-sort.iconbtn > svg	1	
+ledger:frame	01-home	アイコン	button#btn-sort.iconbtn > svg	1	
+*	01-home	アイコン	button#cmd-crumb > svg	1	
+light:frame	01-home	アイコン	i > svg	5	試しの後の直し（ユーザーの決め 2026-12-02「窓枠も上にそろえてブロック型と統一」）で窓枠のタブの帯を一番上の段へ上げ、本文の枠をその下から始めた。タブの字・箱・絵は前の所に無く（タブの段は当たりが 3 個未満で、ずらさない）、本文のずれが変わってメニューの絵などがずらした所の近くから外れた
+dark:frame	01-home	アイコン	i > svg	5	試しの後の直し（ユーザーの決め 2026-12-02「窓枠も上にそろえてブロック型と統一」）で窓枠のタブの帯を一番上の段へ上げ、本文の枠をその下から始めた。タブの字・箱・絵は前の所に無く（タブの段は当たりが 3 個未満で、ずらさない）、本文のずれが変わってメニューの絵などがずらした所の近くから外れた
+solarized-osaka:frame	01-home	アイコン	i > svg	5	試しの後の直し（ユーザーの決め 2026-12-02「窓枠も上にそろえてブロック型と統一」）で窓枠のタブの帯を一番上の段へ上げ、本文の枠をその下から始めた。タブの字・箱・絵は前の所に無く（タブの段は当たりが 3 個未満で、ずらさない）、本文のずれが変わってメニューの絵などがずらした所の近くから外れた
+solarized-okinawa:frame	01-home	アイコン	i > svg	5	試しの後の直し（ユーザーの決め 2026-12-02「窓枠も上にそろえてブロック型と統一」）で窓枠のタブの帯を一番上の段へ上げ、本文の枠をその下から始めた。タブの字・箱・絵は前の所に無く（タブの段は当たりが 3 個未満で、ずらさない）、本文のずれが変わってメニューの絵などがずらした所の近くから外れた
+ledger:frame	01-home	アイコン	i > svg	5	
+light:block	01-home	アイコン	i > svg	4	
+dark:block	01-home	アイコン	i > svg	4	
+*	01-home	字	Ctrl+P	1	
+*	01-home	字	Jade	1	
+*	01-home	字	メモを検索・コマンドを実行	1	
+ledger:frame	01-home	飾り	済	3	
+ledger:frame	01-home	箱	aside#sidebar > div#list-label	1	
+ledger:frame	01-home	箱	button.home-row.dim > span.hr-mark.st	1	
+ledger:frame	01-home	箱	div.tag-row.status-row > span.st.st-done	1	
+ledger:frame	01-home	箱	div.tb-brand > span.app-title	1	
+*	01-home	箱	div#app > aside#sidebar	1	
+ledger:frame	01-home	箱	div#app > div#splitter	1	
+light:frame	01-home	箱	div#app > main#main	1	
+dark:frame	01-home	箱	div#app > main#main	1	
+solarized-osaka:frame	01-home	箱	div#app > main#main	1	
+solarized-okinawa:frame	01-home	箱	div#app > main#main	1	
+*	01-home	箱	div#app > nav#rail	1	
+ledger:frame	01-home	箱	div#cmd > button#cmd-crumb	1	
+light:frame	01-home	箱	div#statuspane-head > span.h	1	
+dark:frame	01-home	箱	div#statuspane-head > span.h	1	
+solarized-osaka:frame	01-home	箱	div#statuspane-head > span.h	1	
+solarized-okinawa:frame	01-home	箱	div#statuspane-head > span.h	1	
+light:frame	01-home	箱	div#tagpane-head > span.h	1	
+dark:frame	01-home	箱	div#tagpane-head > span.h	1	
+solarized-osaka:frame	01-home	箱	div#tagpane-head > span.h	1	
+solarized-okinawa:frame	01-home	箱	div#tagpane-head > span.h	1	
+*	01-home	箱	div#titlebar	1	
+ledger:frame	01-home	箱	li.memo.dim > span.st.st-done	1	
+light:frame	01-home	箱	section.pane.active > div.content	1	
+dark:frame	01-home	箱	section.pane.active > div.content	1	
+solarized-osaka:frame	01-home	箱	section.pane.active > div.content	1	
+solarized-okinawa:frame	01-home	箱	section.pane.active > div.content	1	
+ledger:frame	01-home	箱	section.pane.active > div.topbar	1	
+light:block	01-home	箱	section.pane.active > div.topbar	1	
+dark:block	01-home	箱	section.pane.active > div.topbar	1	
+light:frame	02-quick-open	アイコン	button#btn-sort.iconbtn > svg	1	
+dark:frame	02-quick-open	アイコン	button#btn-sort.iconbtn > svg	1	
+solarized-osaka:frame	02-quick-open	アイコン	button#btn-sort.iconbtn > svg	1	
+solarized-okinawa:frame	02-quick-open	アイコン	button#btn-sort.iconbtn > svg	1	
+ledger:frame	02-quick-open	アイコン	button#btn-sort.iconbtn > svg	1	
+light:frame	02-quick-open	アイコン	i > svg	5	
+dark:frame	02-quick-open	アイコン	i > svg	5	
+solarized-osaka:frame	02-quick-open	アイコン	i > svg	5	
+solarized-okinawa:frame	02-quick-open	アイコン	i > svg	5	
+ledger:frame	02-quick-open	アイコン	i > svg	5	
+light:block	02-quick-open	アイコン	i > svg	4	
+dark:block	02-quick-open	アイコン	i > svg	4	
+*	02-quick-open	アイコン	li.on > svg	1	
+*	02-quick-open	字	「>」コマンド(Ctrl+Shift+P)「@」	1	
+ledger:frame	02-quick-open	字	（日付）	1	
+light:block	02-quick-open	字	（日付）	1	
+dark:block	02-quick-open	字	（日付）	1	
+*	02-quick-open	字	Jade	1	
+*	02-quick-open	字	vault/ノート	1	
+light:frame	02-quick-open	字	サンプル	2	試しの後の直し（ユーザーの決め 2026-12-02）で窓枠の上の線を検索の欄の上の端の高さへ下げ、本文が 18px 下がった。パレットの帯も一緒に下がり、結果の字が、ずらした所の近くから外れた（パレットの位置はこの数で見るだけ）
+dark:frame	02-quick-open	字	サンプル	2	試しの後の直し（ユーザーの決め 2026-12-02）で窓枠の上の線を検索の欄の上の端の高さへ下げ、本文が 18px 下がった。パレットの帯も一緒に下がり、結果の字が、ずらした所の近くから外れた（パレットの位置はこの数で見るだけ）
+solarized-osaka:frame	02-quick-open	字	サンプル	2	試しの後の直し（ユーザーの決め 2026-12-02）で窓枠の上の線を検索の欄の上の端の高さへ下げ、本文が 18px 下がった。パレットの帯も一緒に下がり、結果の字が、ずらした所の近くから外れた（パレットの位置はこの数で見るだけ）
+solarized-okinawa:frame	02-quick-open	字	サンプル	2	試しの後の直し（ユーザーの決め 2026-12-02）で窓枠の上の線を検索の欄の上の端の高さへ下げ、本文が 18px 下がった。パレットの帯も一緒に下がり、結果の字が、ずらした所の近くから外れた（パレットの位置はこの数で見るだけ）
+ledger:frame	02-quick-open	字	サンプル	2	
+light:block	02-quick-open	字	サンプル	1	
+dark:block	02-quick-open	字	サンプル	1	
+ledger:frame	02-quick-open	字	（曜日）	1	
+light:block	02-quick-open	字	（曜日）	1	
+dark:block	02-quick-open	字	（曜日）	1	
+ledger:frame	02-quick-open	飾り	済	3	
+ledger:frame	02-quick-open	箱	aside#sidebar > div#list-label	1	
+ledger:frame	02-quick-open	箱	button.home-row.dim > span.hr-mark.st	1	
+ledger:frame	02-quick-open	箱	div.tag-row.status-row > span.st.st-done	1	
+ledger:frame	02-quick-open	箱	div.tb-brand > span.app-title	1	
+*	02-quick-open	箱	div#app > aside#sidebar	1	
+ledger:frame	02-quick-open	箱	div#app > div#splitter	1	
+light:frame	02-quick-open	箱	div#app > main#main	1	
+dark:frame	02-quick-open	箱	div#app > main#main	1	
+solarized-osaka:frame	02-quick-open	箱	div#app > main#main	1	
+solarized-okinawa:frame	02-quick-open	箱	div#app > main#main	1	
+*	02-quick-open	箱	div#app > nav#rail	1	
+light:frame	02-quick-open	箱	div#cmd > input#cmd-input	1	試しの後の直し（ユーザーの決め 2026-12-02）で窓枠の上の線を検索の欄の上の端の高さへ下げ、本文が 18px 下がった。パレットの帯も一緒に下がり、入力欄の箱が見つからない（パレットの位置はこの数で見るだけ）
+dark:frame	02-quick-open	箱	div#cmd > input#cmd-input	1	試しの後の直し（ユーザーの決め 2026-12-02）で窓枠の上の線を検索の欄の上の端の高さへ下げ、本文が 18px 下がった。パレットの帯も一緒に下がり、入力欄の箱が見つからない（パレットの位置はこの数で見るだけ）
+solarized-osaka:frame	02-quick-open	箱	div#cmd > input#cmd-input	1	試しの後の直し（ユーザーの決め 2026-12-02）で窓枠の上の線を検索の欄の上の端の高さへ下げ、本文が 18px 下がった。パレットの帯も一緒に下がり、入力欄の箱が見つからない（パレットの位置はこの数で見るだけ）
+solarized-okinawa:frame	02-quick-open	箱	div#cmd > input#cmd-input	1	試しの後の直し（ユーザーの決め 2026-12-02）で窓枠の上の線を検索の欄の上の端の高さへ下げ、本文が 18px 下がった。パレットの帯も一緒に下がり、入力欄の箱が見つからない（パレットの位置はこの数で見るだけ）
+ledger:frame	02-quick-open	箱	div#cmd > input#cmd-input	1	
+*	02-quick-open	箱	div#cmd > ul#cmd-list	1	
+light:frame	02-quick-open	箱	div#statuspane-head > span.h	1	
+dark:frame	02-quick-open	箱	div#statuspane-head > span.h	1	
+solarized-osaka:frame	02-quick-open	箱	div#statuspane-head > span.h	1	
+solarized-okinawa:frame	02-quick-open	箱	div#statuspane-head > span.h	1	
+light:frame	02-quick-open	箱	div#tagpane-head > span.h	1	
+dark:frame	02-quick-open	箱	div#tagpane-head > span.h	1	
+solarized-osaka:frame	02-quick-open	箱	div#tagpane-head > span.h	1	
+solarized-okinawa:frame	02-quick-open	箱	div#tagpane-head > span.h	1	
+*	02-quick-open	箱	div#titlebar	1	
+ledger:frame	02-quick-open	箱	li.memo.dim > span.st.st-done	1	
+light:frame	02-quick-open	箱	section.pane.active > div.content	1	
+dark:frame	02-quick-open	箱	section.pane.active > div.content	1	
+solarized-osaka:frame	02-quick-open	箱	section.pane.active > div.content	1	
+solarized-okinawa:frame	02-quick-open	箱	section.pane.active > div.content	1	
+light:frame	02-quick-open	箱	span.t > mark	1	
+dark:frame	02-quick-open	箱	span.t > mark	1	
+solarized-osaka:frame	02-quick-open	箱	span.t > mark	1	
+solarized-okinawa:frame	02-quick-open	箱	span.t > mark	1	
+ledger:frame	02-quick-open	箱	span.t > mark	1	
+light:frame	02-quick-open	箱	ul#cmd-list > li.hint	1	
+dark:frame	02-quick-open	箱	ul#cmd-list > li.hint	1	
+solarized-osaka:frame	02-quick-open	箱	ul#cmd-list > li.hint	1	
+solarized-okinawa:frame	02-quick-open	箱	ul#cmd-list > li.hint	1	
+ledger:frame	02-quick-open	箱	ul#cmd-list > li.hint	1	
+ledger:frame	02-quick-open	箱	ul#cmd-list > li.on	1	
+*	03-memo	アイコン	button.iconbtn.btn-lock > svg	1	
+light:frame	03-memo	アイコン	button#btn-sort.iconbtn > svg	1	
+dark:frame	03-memo	アイコン	button#btn-sort.iconbtn > svg	1	
+solarized-osaka:frame	03-memo	アイコン	button#btn-sort.iconbtn > svg	1	
+solarized-okinawa:frame	03-memo	アイコン	button#btn-sort.iconbtn > svg	1	
+ledger:frame	03-memo	アイコン	button#btn-sort.iconbtn > svg	1	
+*	03-memo	アイコン	button#cmd-crumb > svg	1	
+light:frame	03-memo	アイコン	i > svg	5	試しの後の直し（ユーザーの決め 2026-12-02「窓枠も上にそろえてブロック型と統一」）で窓枠のタブの帯を一番上の段へ上げ、本文の枠をその下から始めた。タブの字・箱・絵は前の所に無く（タブの段は当たりが 3 個未満で、ずらさない）、本文のずれが変わってメニューの絵などがずらした所の近くから外れた
+dark:frame	03-memo	アイコン	i > svg	5	試しの後の直し（ユーザーの決め 2026-12-02「窓枠も上にそろえてブロック型と統一」）で窓枠のタブの帯を一番上の段へ上げ、本文の枠をその下から始めた。タブの字・箱・絵は前の所に無く（タブの段は当たりが 3 個未満で、ずらさない）、本文のずれが変わってメニューの絵などがずらした所の近くから外れた
+solarized-osaka:frame	03-memo	アイコン	i > svg	5	試しの後の直し（ユーザーの決め 2026-12-02「窓枠も上にそろえてブロック型と統一」）で窓枠のタブの帯を一番上の段へ上げ、本文の枠をその下から始めた。タブの字・箱・絵は前の所に無く（タブの段は当たりが 3 個未満で、ずらさない）、本文のずれが変わってメニューの絵などがずらした所の近くから外れた
+solarized-okinawa:frame	03-memo	アイコン	i > svg	5	試しの後の直し（ユーザーの決め 2026-12-02「窓枠も上にそろえてブロック型と統一」）で窓枠のタブの帯を一番上の段へ上げ、本文の枠をその下から始めた。タブの字・箱・絵は前の所に無く（タブの段は当たりが 3 個未満で、ずらさない）、本文のずれが変わってメニューの絵などがずらした所の近くから外れた
+ledger:frame	03-memo	アイコン	i > svg	5	
+light:block	03-memo	アイコン	i > svg	4	
+dark:block	03-memo	アイコン	i > svg	4	
+*	03-memo	アイコン	span.i-x > svg	1	
+*	03-memo	アイコン	span.sep > svg	2	
+light:frame	03-memo	字	・	2	
+dark:frame	03-memo	字	・	2	
+solarized-osaka:frame	03-memo	字	・	2	
+solarized-okinawa:frame	03-memo	字	・	2	
+light:block	03-memo	字	・	2	
+dark:block	03-memo	字	・	2	
+*	03-memo	字	Jade	1	
+*	03-memo	字	vault	1	
+light:frame	03-memo	字	サンプル	2	試しの後の直し（ユーザーの決め 2026-12-02「窓枠も上にそろえてブロック型と統一」）で窓枠のタブの帯を一番上の段へ上げ、本文の枠をその下から始めた。タブの字・箱・絵は前の所に無く（タブの段は当たりが 3 個未満で、ずらさない）、本文のずれが変わってメニューの絵などがずらした所の近くから外れた
+dark:frame	03-memo	字	サンプル	2	試しの後の直し（ユーザーの決め 2026-12-02「窓枠も上にそろえてブロック型と統一」）で窓枠のタブの帯を一番上の段へ上げ、本文の枠をその下から始めた。タブの字・箱・絵は前の所に無く（タブの段は当たりが 3 個未満で、ずらさない）、本文のずれが変わってメニューの絵などがずらした所の近くから外れた
+solarized-osaka:frame	03-memo	字	サンプル	2	試しの後の直し（ユーザーの決め 2026-12-02「窓枠も上にそろえてブロック型と統一」）で窓枠のタブの帯を一番上の段へ上げ、本文の枠をその下から始めた。タブの字・箱・絵は前の所に無く（タブの段は当たりが 3 個未満で、ずらさない）、本文のずれが変わってメニューの絵などがずらした所の近くから外れた
+solarized-okinawa:frame	03-memo	字	サンプル	2	試しの後の直し（ユーザーの決め 2026-12-02「窓枠も上にそろえてブロック型と統一」）で窓枠のタブの帯を一番上の段へ上げ、本文の枠をその下から始めた。タブの字・箱・絵は前の所に無く（タブの段は当たりが 3 個未満で、ずらさない）、本文のずれが変わってメニューの絵などがずらした所の近くから外れた
+ledger:frame	03-memo	字	サンプル	1	
+light:block	03-memo	字	サンプル	1	
+dark:block	03-memo	字	サンプル	1	
+*	03-memo	字	ノート	1	
+ledger:frame	03-memo	飾り	済	2	
+ledger:frame	03-memo	箱	aside#sidebar > div#list-label	1	
+ledger:frame	03-memo	箱	div.cm-content.cm-lineWrapping > div.cm-line.cm-callout	2	
+light:block	03-memo	箱	div.cm-content.cm-lineWrapping > div.cm-line.cm-callout	2	
+dark:block	03-memo	箱	div.cm-content.cm-lineWrapping > div.cm-line.cm-callout	2	
+*	03-memo	箱	div.cm-content.cm-lineWrapping > div.cm-line.cm-quote	1	
+light:frame	03-memo	箱	div.cm-line > span.cm-inline-code	1	
+dark:frame	03-memo	箱	div.cm-line > span.cm-inline-code	1	
+solarized-osaka:frame	03-memo	箱	div.cm-line > span.cm-inline-code	1	
+solarized-okinawa:frame	03-memo	箱	div.cm-line > span.cm-inline-code	1	
+light:block	03-memo	箱	div.cm-line > span.cm-inline-code	1	
+dark:block	03-memo	箱	div.cm-line > span.cm-inline-code	1	
+ledger:frame	03-memo	箱	div.cm-line > span.cm-tag	1	
+ledger:frame	03-memo	箱	div.tab.on > span.no	1	
+light:frame	03-memo	箱	div.tabbar > div.tab.on	1	試しの後の直し（ユーザーの決め 2026-12-02「窓枠も上にそろえてブロック型と統一」）で窓枠のタブの帯を一番上の段へ上げ、本文の枠をその下から始めた。タブの字・箱・絵は前の所に無く（タブの段は当たりが 3 個未満で、ずらさない）、本文のずれが変わってメニューの絵などがずらした所の近くから外れた
+dark:frame	03-memo	箱	div.tabbar > div.tab.on	1	試しの後の直し（ユーザーの決め 2026-12-02「窓枠も上にそろえてブロック型と統一」）で窓枠のタブの帯を一番上の段へ上げ、本文の枠をその下から始めた。タブの字・箱・絵は前の所に無く（タブの段は当たりが 3 個未満で、ずらさない）、本文のずれが変わってメニューの絵などがずらした所の近くから外れた
+solarized-osaka:frame	03-memo	箱	div.tabbar > div.tab.on	1	試しの後の直し（ユーザーの決め 2026-12-02「窓枠も上にそろえてブロック型と統一」）で窓枠のタブの帯を一番上の段へ上げ、本文の枠をその下から始めた。タブの字・箱・絵は前の所に無く（タブの段は当たりが 3 個未満で、ずらさない）、本文のずれが変わってメニューの絵などがずらした所の近くから外れた
+solarized-okinawa:frame	03-memo	箱	div.tabbar > div.tab.on	1	試しの後の直し（ユーザーの決め 2026-12-02「窓枠も上にそろえてブロック型と統一」）で窓枠のタブの帯を一番上の段へ上げ、本文の枠をその下から始めた。タブの字・箱・絵は前の所に無く（タブの段は当たりが 3 個未満で、ずらさない）、本文のずれが変わってメニューの絵などがずらした所の近くから外れた
+ledger:frame	03-memo	箱	div.tag-row.status-row > span.st.st-done	1	
+ledger:frame	03-memo	箱	div.tb-brand > span.app-title	1	
+*	03-memo	箱	div#app > aside#sidebar	1	
+ledger:frame	03-memo	箱	div#app > div#splitter	1	
+light:frame	03-memo	箱	div#app > main#main	1	
+dark:frame	03-memo	箱	div#app > main#main	1	
+solarized-osaka:frame	03-memo	箱	div#app > main#main	1	
+solarized-okinawa:frame	03-memo	箱	div#app > main#main	1	
+*	03-memo	箱	div#app > nav#rail	1	
+ledger:frame	03-memo	箱	div#cmd > button#cmd-crumb	1	
+light:frame	03-memo	箱	div#statuspane-head > span.h	1	
+dark:frame	03-memo	箱	div#statuspane-head > span.h	1	
+solarized-osaka:frame	03-memo	箱	div#statuspane-head > span.h	1	
+solarized-okinawa:frame	03-memo	箱	div#statuspane-head > span.h	1	
+light:frame	03-memo	箱	div#tagpane-head > span.h	1	
+dark:frame	03-memo	箱	div#tagpane-head > span.h	1	
+solarized-osaka:frame	03-memo	箱	div#tagpane-head > span.h	1	
+solarized-okinawa:frame	03-memo	箱	div#tagpane-head > span.h	1	
+*	03-memo	箱	div#titlebar	1	
+ledger:frame	03-memo	箱	li.memo.dim > span.st.st-done	1	
+light:frame	03-memo	箱	section.pane.active > div.content	1	
+dark:frame	03-memo	箱	section.pane.active > div.content	1	
+solarized-osaka:frame	03-memo	箱	section.pane.active > div.content	1	
+solarized-okinawa:frame	03-memo	箱	section.pane.active > div.content	1	
+ledger:frame	03-memo	箱	section.pane.active > div.topbar	1	
+light:block	03-memo	箱	section.pane.active > div.topbar	1	
+dark:block	03-memo	箱	section.pane.active > div.topbar	1	
+*	04-palette	アイコン	button.iconbtn.btn-lock > svg	1	
+light:frame	04-palette	アイコン	button#btn-sort.iconbtn > svg	1	
+dark:frame	04-palette	アイコン	button#btn-sort.iconbtn > svg	1	
+solarized-osaka:frame	04-palette	アイコン	button#btn-sort.iconbtn > svg	1	
+solarized-okinawa:frame	04-palette	アイコン	button#btn-sort.iconbtn > svg	1	
+ledger:frame	04-palette	アイコン	button#btn-sort.iconbtn > svg	1	
+light:frame	04-palette	アイコン	i > svg	4	
+dark:frame	04-palette	アイコン	i > svg	4	
+solarized-osaka:frame	04-palette	アイコン	i > svg	4	
+solarized-okinawa:frame	04-palette	アイコン	i > svg	4	
+ledger:frame	04-palette	アイコン	i > svg	4	
+light:block	04-palette	アイコン	i > svg	3	
+dark:block	04-palette	アイコン	i > svg	3	
+light:frame	04-palette	アイコン	li > svg	14	
+dark:frame	04-palette	アイコン	li > svg	14	
+solarized-osaka:frame	04-palette	アイコン	li > svg	14	
+solarized-okinawa:frame	04-palette	アイコン	li > svg	14	
+ledger:frame	04-palette	アイコン	li > svg	14	
+light:block	04-palette	アイコン	li > svg	13	
+dark:block	04-palette	アイコン	li > svg	13	
+*	04-palette	アイコン	li.on > svg	1	
+*	04-palette	字	>	1	
+ledger:frame	04-palette	字	1.	1	
+light:block	04-palette	字	1.	1	
+dark:block	04-palette	字	1.	1	
+*	04-palette	字	Ctrl+F	1	
+light:frame	04-palette	字	Ctrl+H	1	
+dark:frame	04-palette	字	Ctrl+H	1	
+solarized-osaka:frame	04-palette	字	Ctrl+H	1	
+solarized-okinawa:frame	04-palette	字	Ctrl+H	1	
+ledger:frame	04-palette	字	Ctrl+H	1	
+*	04-palette	字	Ctrl+N	1	
+*	04-palette	字	Ctrl+S	1	
+*	04-palette	字	Ctrl+Shift+E	1	
+*	04-palette	字	F5	1	
+*	04-palette	字	Jade	1	
+*	04-palette	字	このメモのステータス:完了	1	
+*	04-palette	字	このメモのステータス:進行中	1	
+*	04-palette	字	このメモのステータス:中止	1	
+*	04-palette	字	このメモのステータス:保留	1	
+*	04-palette	字	このメモをお気に入りに追加	1	
+*	04-palette	字	このメモを削除	1	
+light:frame	04-palette	字	チェックリスト	1	
+dark:frame	04-palette	字	チェックリスト	1	
+solarized-osaka:frame	04-palette	字	チェックリスト	1	
+solarized-okinawa:frame	04-palette	字	チェックリスト	1	
+light:block	04-palette	字	チェックリスト	1	
+dark:block	04-palette	字	チェックリスト	1	
+*	04-palette	字	テンプレートから新規メモ…	1	
+*	04-palette	字	閲覧専用にする	1	
+*	04-palette	字	共有モードを開始（ウェブ会議の画面共有向け）	1	
+*	04-palette	字	新規フォルダ	1	
+*	04-palette	字	新規メモ（名前・保存先は保存時に決める）	1	
+*	04-palette	字	新規メモ（名前を決めて作成）	1	
+ledger:frame	04-palette	字	番号付き	1	
+light:block	04-palette	字	番号付き	1	
+dark:block	04-palette	字	番号付き	1	
+*	04-palette	字	文書内を検索	1	
+light:frame	04-palette	字	文書内を置換	1	
+dark:frame	04-palette	字	文書内を置換	1	
+solarized-osaka:frame	04-palette	字	文書内を置換	1	
+solarized-okinawa:frame	04-palette	字	文書内を置換	1	
+ledger:frame	04-palette	字	文書内を置換	1	
+light:frame	04-palette	飾り	結果·49件	1	
+dark:frame	04-palette	飾り	結果·49件	1	
+solarized-osaka:frame	04-palette	飾り	結果·49件	1	
+solarized-okinawa:frame	04-palette	飾り	結果·49件	1	
+ledger:frame	04-palette	飾り	済	2	
+ledger:frame	04-palette	箱	aside#sidebar > div#list-label	1	
+ledger:frame	04-palette	箱	div.cm-content.cm-lineWrapping > div.cm-line.cm-callout	2	
+light:block	04-palette	箱	div.cm-content.cm-lineWrapping > div.cm-line.cm-callout	2	
+dark:block	04-palette	箱	div.cm-content.cm-lineWrapping > div.cm-line.cm-callout	2	
+*	04-palette	箱	div.cm-content.cm-lineWrapping > div.cm-line.cm-quote	1	
+ledger:frame	04-palette	箱	div.tab.on > span.no	1	
+ledger:frame	04-palette	箱	div.tag-row.status-row > span.st.st-done	1	
+ledger:frame	04-palette	箱	div.tb-brand > span.app-title	1	
+*	04-palette	箱	div#app > aside#sidebar	1	
+ledger:frame	04-palette	箱	div#app > div#splitter	1	
+*	04-palette	箱	div#app > nav#rail	1	
+light:frame	04-palette	箱	div#cmd > input#cmd-input	1	
+dark:frame	04-palette	箱	div#cmd > input#cmd-input	1	
+solarized-osaka:frame	04-palette	箱	div#cmd > input#cmd-input	1	
+solarized-okinawa:frame	04-palette	箱	div#cmd > input#cmd-input	1	
+ledger:frame	04-palette	箱	div#cmd > input#cmd-input	1	
+*	04-palette	箱	div#cmd > ul#cmd-list	1	
+light:frame	04-palette	箱	div#statuspane-head > span.h	1	
+dark:frame	04-palette	箱	div#statuspane-head > span.h	1	
+solarized-osaka:frame	04-palette	箱	div#statuspane-head > span.h	1	
+solarized-okinawa:frame	04-palette	箱	div#statuspane-head > span.h	1	
+light:frame	04-palette	箱	div#tagpane-head > span.h	1	
+dark:frame	04-palette	箱	div#tagpane-head > span.h	1	
+solarized-osaka:frame	04-palette	箱	div#tagpane-head > span.h	1	
+solarized-okinawa:frame	04-palette	箱	div#tagpane-head > span.h	1	
+*	04-palette	箱	div#titlebar	1	
+ledger:frame	04-palette	箱	li.memo.dim > span.st.st-done	1	
+ledger:frame	04-palette	箱	ul#cmd-list > li.on	1	
+light:frame	05-settings-look	字	**	2	
+dark:frame	05-settings-look	字	**	2	
+solarized-osaka:frame	05-settings-look	字	**	2	
+solarized-okinawa:frame	05-settings-look	字	**	2	
+light:block	05-settings-look	字	**	2	
+dark:block	05-settings-look	字	**	2	
+light:frame	05-settings-look	字	##	1	
+dark:frame	05-settings-look	字	##	1	
+solarized-osaka:frame	05-settings-look	字	##	1	
+solarized-okinawa:frame	05-settings-look	字	##	1	
+light:block	05-settings-look	字	##	1	
+dark:block	05-settings-look	字	##	1	
+light:frame	05-settings-look	字	記号	1	
+dark:frame	05-settings-look	字	記号	1	
+solarized-osaka:frame	05-settings-look	字	記号	1	
+solarized-okinawa:frame	05-settings-look	字	記号	1	
+light:block	05-settings-look	字	記号	1	
+dark:block	05-settings-look	字	記号	1	
+light:frame	05-settings-look	字	見出し・	1	
+dark:frame	05-settings-look	字	見出し・	1	
+solarized-osaka:frame	05-settings-look	字	見出し・	1	
+solarized-okinawa:frame	05-settings-look	字	見出し・	1	
+light:block	05-settings-look	字	見出し・	1	
+dark:block	05-settings-look	字	見出し・	1	
+ledger:frame	05-settings-look	字	削除	1	
+light:frame	05-settings-look	字	斜体	1	
+dark:frame	05-settings-look	字	斜体	1	
+solarized-osaka:frame	05-settings-look	字	斜体	1	
+solarized-okinawa:frame	05-settings-look	字	斜体	1	
+light:block	05-settings-look	字	斜体	1	
+dark:block	05-settings-look	字	斜体	1	
+light:frame	05-settings-look	字	斜体の文字	1	
+dark:frame	05-settings-look	字	斜体の文字	1	
+solarized-osaka:frame	05-settings-look	字	斜体の文字	1	
+solarized-okinawa:frame	05-settings-look	字	斜体の文字	1	
+light:block	05-settings-look	字	斜体の文字	1	
+dark:block	05-settings-look	字	斜体の文字	1	
+ledger:frame	05-settings-look	字	上書き保存	1	
+*	05-settings-look	字	操作	1	
+light:frame	05-settings-look	字	太字	2	
+dark:frame	05-settings-look	字	太字	2	
+solarized-osaka:frame	05-settings-look	字	太字	2	
+solarized-okinawa:frame	05-settings-look	字	太字	2	
+ledger:frame	05-settings-look	字	太字	1	
+light:block	05-settings-look	字	太字	2	
+dark:block	05-settings-look	字	太字	2	
+ledger:frame	05-settings-look	字	配色	1	
+ledger:frame	05-settings-look	字	別名で保存…	1	
+light:frame	05-settings-look	字	戻す	3	
+dark:frame	05-settings-look	字	戻す	3	
+solarized-osaka:frame	05-settings-look	字	戻す	3	
+solarized-okinawa:frame	05-settings-look	字	戻す	3	
+ledger:frame	05-settings-look	字	戻す	1	
+light:block	05-settings-look	字	戻す	3	
+dark:block	05-settings-look	字	戻す	3	
+ledger:frame	05-settings-look	箱	div.set-layout > nav#settings-nav	1	
+light:frame	05-settings-look	箱	div.set-row.md-color-row > button.md-color-reset	2	
+dark:frame	05-settings-look	箱	div.set-row.md-color-row > button.md-color-reset	2	
+solarized-osaka:frame	05-settings-look	箱	div.set-row.md-color-row > button.md-color-reset	3	
+solarized-okinawa:frame	05-settings-look	箱	div.set-row.md-color-row > button.md-color-reset	3	
+ledger:frame	05-settings-look	箱	div.set-row.md-color-row > button.md-color-reset	1	
+light:frame	05-settings-look	箱	div.set-row.md-color-row > input#md-color-em	1	
+dark:frame	05-settings-look	箱	div.set-row.md-color-row > input#md-color-em	1	
+solarized-osaka:frame	05-settings-look	箱	div.set-row.md-color-row > input#md-color-em	1	
+solarized-okinawa:frame	05-settings-look	箱	div.set-row.md-color-row > input#md-color-em	1	
+light:frame	05-settings-look	箱	div.set-row.md-color-row > input#md-color-mark	1	
+dark:frame	05-settings-look	箱	div.set-row.md-color-row > input#md-color-mark	1	
+solarized-osaka:frame	05-settings-look	箱	div.set-row.md-color-row > input#md-color-mark	1	
+solarized-okinawa:frame	05-settings-look	箱	div.set-row.md-color-row > input#md-color-mark	1	
+light:block	05-settings-look	箱	div.set-row.md-color-row > input#md-color-mark	1	
+dark:block	05-settings-look	箱	div.set-row.md-color-row > input#md-color-mark	1	
+*	05-settings-look	箱	div.set-row.md-color-row > input#md-color-strong	1	
+ledger:frame	05-settings-look	箱	div.set-row.md-scheme-row > button	3	
+light:frame	05-settings-look	箱	div.set-row.md-scheme-row > select#md-scheme	1	
+dark:frame	05-settings-look	箱	div.set-row.md-scheme-row > select#md-scheme	1	
+solarized-osaka:frame	05-settings-look	箱	div.set-row.md-scheme-row > select#md-scheme	1	
+solarized-okinawa:frame	05-settings-look	箱	div.set-row.md-scheme-row > select#md-scheme	1	
+ledger:frame	05-settings-look	箱	div.set-row.md-scheme-row > select#md-scheme	1	
+*	05-settings-look	箱	label.check > input#pref-glass	1	
+light:block	05-settings-look	箱	span.sws > i	15	
+dark:block	05-settings-look	箱	span.sws > i	15	
+light:frame	05-settings-look	箱	tr > th.c-no	1	
+dark:frame	05-settings-look	箱	tr > th.c-no	1	
+solarized-osaka:frame	05-settings-look	箱	tr > th.c-no	1	
+solarized-okinawa:frame	05-settings-look	箱	tr > th.c-no	1	
+ledger:frame	05-settings-look	箱	tr > th.c-no	1	
+*	06-settings-editor	字	0.02	1	
+light:frame	06-settings-editor	字	dog.0123456789	1	
+dark:frame	06-settings-editor	字	dog.0123456789	1	
+solarized-osaka:frame	06-settings-editor	字	dog.0123456789	1	
+solarized-okinawa:frame	06-settings-editor	字	dog.0123456789	1	
+light:block	06-settings-editor	字	dog.0123456789	1	
+dark:block	06-settings-editor	字	dog.0123456789	1	
+*	06-settings-editor	字	em	1	
+*	06-settings-editor	字	オンのときは、上の「本文の幅」を使いません	1	
+ledger:frame	06-settings-editor	字	カーソルのある行を強調する	1	
+ledger:frame	06-settings-editor	字	カーソルの行	1	
+light:frame	06-settings-editor	字	タブの下に表示する	1	
+dark:frame	06-settings-editor	字	タブの下に表示する	1	
+solarized-osaka:frame	06-settings-editor	字	タブの下に表示する	1	
+solarized-okinawa:frame	06-settings-editor	字	タブの下に表示する	1	
+ledger:frame	06-settings-editor	字	行番号	1	
+ledger:frame	06-settings-editor	字	行番号を表示する	1	
+light:frame	06-settings-editor	字	書式ツールバー	1	
+dark:frame	06-settings-editor	字	書式ツールバー	1	
+solarized-osaka:frame	06-settings-editor	字	書式ツールバー	1	
+solarized-okinawa:frame	06-settings-editor	字	書式ツールバー	1	
+*	06-settings-editor	字	状態の帯	1	
+ledger:frame	06-settings-editor	字	折り返し	1	意図した違い: 項目名を「本文の領域」にした（オフで変わるのは本文を置く幅。pref_items.rs の pageFit、docs/PARITY.md の設定画面）。ほかの組では、設定「折り返し」（lineWrap）の項目名に当たる
+*	06-settings-editor	字	編集欄の幅に合わせて折り返す	1	
+*	06-settings-editor	字	保存の状態・文字数を、下の帯に表示する	1	
+ledger:frame	06-settings-editor	箱	div.set-layout > nav#settings-nav	1	
+light:frame	06-settings-editor	箱	div.set-row > input#pref-doc-size-num.pref-num	1	
+dark:frame	06-settings-editor	箱	div.set-row > input#pref-doc-size-num.pref-num	1	
+solarized-osaka:frame	06-settings-editor	箱	div.set-row > input#pref-doc-size-num.pref-num	1	
+solarized-okinawa:frame	06-settings-editor	箱	div.set-row > input#pref-doc-size-num.pref-num	1	
+ledger:frame	06-settings-editor	箱	div.set-row > input#pref-doc-size-num.pref-num	1	
+light:frame	06-settings-editor	箱	div.set-row > input#pref-letter-spacing-num.pref-num	1	
+dark:frame	06-settings-editor	箱	div.set-row > input#pref-letter-spacing-num.pref-num	1	
+solarized-osaka:frame	06-settings-editor	箱	div.set-row > input#pref-letter-spacing-num.pref-num	1	
+solarized-okinawa:frame	06-settings-editor	箱	div.set-row > input#pref-letter-spacing-num.pref-num	1	
+ledger:frame	06-settings-editor	箱	div.set-row > input#pref-letter-spacing-num.pref-num	1	
+light:frame	06-settings-editor	箱	div.set-row > input#pref-line-height-num.pref-num	1	
+dark:frame	06-settings-editor	箱	div.set-row > input#pref-line-height-num.pref-num	1	
+solarized-osaka:frame	06-settings-editor	箱	div.set-row > input#pref-line-height-num.pref-num	1	
+solarized-okinawa:frame	06-settings-editor	箱	div.set-row > input#pref-line-height-num.pref-num	1	
+ledger:frame	06-settings-editor	箱	div.set-row > input#pref-line-height-num.pref-num	1	
+light:frame	06-settings-editor	箱	div.set-row > input#pref-page-width-num.pref-num	1	
+dark:frame	06-settings-editor	箱	div.set-row > input#pref-page-width-num.pref-num	1	
+solarized-osaka:frame	06-settings-editor	箱	div.set-row > input#pref-page-width-num.pref-num	1	
+solarized-okinawa:frame	06-settings-editor	箱	div.set-row > input#pref-page-width-num.pref-num	1	
+ledger:frame	06-settings-editor	箱	div.set-row > input#pref-page-width-num.pref-num	1	
+light:frame	06-settings-editor	箱	div.set-row > input#pref-title-size-num.pref-num	1	
+dark:frame	06-settings-editor	箱	div.set-row > input#pref-title-size-num.pref-num	1	
+solarized-osaka:frame	06-settings-editor	箱	div.set-row > input#pref-title-size-num.pref-num	1	
+solarized-okinawa:frame	06-settings-editor	箱	div.set-row > input#pref-title-size-num.pref-num	1	
+ledger:frame	06-settings-editor	箱	div.set-row > select#pref-doc-font	1	
+ledger:frame	06-settings-editor	箱	div.set-row > select#pref-doc-font-latin	1	
+ledger:frame	06-settings-editor	箱	label.check > input#pref-active-line	1	
+ledger:frame	06-settings-editor	箱	label.check > input#pref-line-numbers	1	
+*	06-settings-editor	箱	label.check > input#pref-page-fit	1	
+*	06-settings-editor	箱	label.check > input#pref-status-bar	1	
+*	06-settings-editor	箱	p > code	1	
+light:frame	06-settings-editor	箱	section#pane-editor.set-pane > div.pref-preview	1	
+dark:frame	06-settings-editor	箱	section#pane-editor.set-pane > div.pref-preview	1	
+solarized-osaka:frame	06-settings-editor	箱	section#pane-editor.set-pane > div.pref-preview	1	
+solarized-okinawa:frame	06-settings-editor	箱	section#pane-editor.set-pane > div.pref-preview	1	
+ledger:frame	06-settings-editor	箱	section#pane-editor.set-pane > div.pref-preview	1	
+*	07-settings-memo	字	秒	1	
+ledger:frame	07-settings-memo	箱	div.set-layout > nav#settings-nav	1	
+light:frame	07-settings-memo	箱	div.set-row > input#pref-item-autoSaveDelay.pref-num	1	
+dark:frame	07-settings-memo	箱	div.set-row > input#pref-item-autoSaveDelay.pref-num	1	
+solarized-osaka:frame	07-settings-memo	箱	div.set-row > input#pref-item-autoSaveDelay.pref-num	1	
+solarized-okinawa:frame	07-settings-memo	箱	div.set-row > input#pref-item-autoSaveDelay.pref-num	1	
+ledger:frame	07-settings-memo	箱	div.set-row > input#pref-item-autoSaveDelay.pref-num	1	
+light:frame	07-settings-memo	箱	div.set-row > select#pref-item-newMemoFolder	1	
+dark:frame	07-settings-memo	箱	div.set-row > select#pref-item-newMemoFolder	1	
+solarized-osaka:frame	07-settings-memo	箱	div.set-row > select#pref-item-newMemoFolder	1	
+solarized-okinawa:frame	07-settings-memo	箱	div.set-row > select#pref-item-newMemoFolder	1	
+ledger:frame	07-settings-memo	箱	div.set-row > select#pref-item-newMemoFolder	1	
+light:frame	07-settings-memo	箱	div.set-row > select#pref-item-newMemoTitle	1	
+dark:frame	07-settings-memo	箱	div.set-row > select#pref-item-newMemoTitle	1	
+solarized-osaka:frame	07-settings-memo	箱	div.set-row > select#pref-item-newMemoTitle	1	
+solarized-okinawa:frame	07-settings-memo	箱	div.set-row > select#pref-item-newMemoTitle	1	
+ledger:frame	07-settings-memo	箱	div.set-row > select#pref-item-newMemoTitle	1	
+light:frame	07-settings-memo	箱	div.set-row > select#pref-item-templateFolder	1	
+dark:frame	07-settings-memo	箱	div.set-row > select#pref-item-templateFolder	1	
+solarized-osaka:frame	07-settings-memo	箱	div.set-row > select#pref-item-templateFolder	1	
+solarized-okinawa:frame	07-settings-memo	箱	div.set-row > select#pref-item-templateFolder	1	
+ledger:frame	07-settings-memo	箱	div.set-row > select#pref-item-templateFolder	1	
+*	08-settings-list	アイコン	span.pref-tip > svg	1	
+light:frame	08-settings-list	字	1行に1つ。*が使えます	1	
+dark:frame	08-settings-list	字	1行に1つ。*が使えます	1	
+solarized-osaka:frame	08-settings-list	字	1行に1つ。*が使えます	1	
+solarized-okinawa:frame	08-settings-list	字	1行に1つ。*が使えます	1	
+light:block	08-settings-list	字	1行に1つ。*が使えます	1	
+dark:block	08-settings-list	字	1行に1つ。*が使えます	1	
+*	08-settings-list	字	メモ（.md）のほかに出すもの。空白で区切ります	1	
+*	08-settings-list	字	例:svgpngpdfxlsx	1	
+ledger:frame	08-settings-list	箱	div.set-layout > nav#settings-nav	1	
+light:frame	08-settings-list	箱	div.set-row > input#pref-item-treeExts.pref-line	1	
+dark:frame	08-settings-list	箱	div.set-row > input#pref-item-treeExts.pref-line	1	
+solarized-osaka:frame	08-settings-list	箱	div.set-row > input#pref-item-treeExts.pref-line	1	
+solarized-okinawa:frame	08-settings-list	箱	div.set-row > input#pref-item-treeExts.pref-line	1	
+ledger:frame	08-settings-list	箱	div.set-row > input#pref-item-treeExts.pref-line	1	
+light:frame	08-settings-list	箱	div.set-row > textarea#pref-item-ignore	1	
+dark:frame	08-settings-list	箱	div.set-row > textarea#pref-item-ignore	1	
+solarized-osaka:frame	08-settings-list	箱	div.set-row > textarea#pref-item-ignore	1	
+solarized-okinawa:frame	08-settings-list	箱	div.set-row > textarea#pref-item-ignore	1	
+ledger:frame	08-settings-list	箱	div.set-row > textarea#pref-item-ignore	1	
+*	08-settings-list	箱	label.check > input#pref-item-sidePath	1	
+*	09-settings-window	アイコン	span.pref-tip > svg	2	
+ledger:frame	09-settings-window	箱	div.set-layout > nav#settings-nav	1	
+light:frame	09-settings-window	箱	div.set-row > select#pref-item-closeAction	1	
+dark:frame	09-settings-window	箱	div.set-row > select#pref-item-closeAction	1	
+solarized-osaka:frame	09-settings-window	箱	div.set-row > select#pref-item-closeAction	1	
+solarized-okinawa:frame	09-settings-window	箱	div.set-row > select#pref-item-closeAction	1	
+ledger:frame	09-settings-window	箱	div.set-row > select#pref-item-closeAction	1	
+light:frame	09-settings-window	箱	div.set-row > select#pref-item-hotkey	1	
+dark:frame	09-settings-window	箱	div.set-row > select#pref-item-hotkey	1	
+solarized-osaka:frame	09-settings-window	箱	div.set-row > select#pref-item-hotkey	1	
+solarized-okinawa:frame	09-settings-window	箱	div.set-row > select#pref-item-hotkey	1	
+ledger:frame	09-settings-window	箱	div.set-row > select#pref-item-hotkey	1	
+light:frame	09-settings-window	箱	div.set-row > select#pref-item-shareEdit	1	
+dark:frame	09-settings-window	箱	div.set-row > select#pref-item-shareEdit	1	
+solarized-osaka:frame	09-settings-window	箱	div.set-row > select#pref-item-shareEdit	1	
+solarized-okinawa:frame	09-settings-window	箱	div.set-row > select#pref-item-shareEdit	1	
+ledger:frame	09-settings-window	箱	div.set-row > select#pref-item-shareEdit	1	
+light:frame	09-settings-window	箱	div.set-row > select#pref-item-startup	1	
+dark:frame	09-settings-window	箱	div.set-row > select#pref-item-startup	1	
+solarized-osaka:frame	09-settings-window	箱	div.set-row > select#pref-item-startup	1	
+solarized-okinawa:frame	09-settings-window	箱	div.set-row > select#pref-item-startup	1	
+ledger:frame	09-settings-window	箱	div.set-row > select#pref-item-startup	1	
+*	10-settings-info	アイコン	i > svg	1	
+ledger:frame	10-settings-info	箱	div.set-layout > nav#settings-nav	1	
+light:frame	10-settings-info	箱	div.set-row > input#pref-item-updateDir.pref-line	1	
+dark:frame	10-settings-info	箱	div.set-row > input#pref-item-updateDir.pref-line	1	
+solarized-osaka:frame	10-settings-info	箱	div.set-row > input#pref-item-updateDir.pref-line	1	
+solarized-okinawa:frame	10-settings-info	箱	div.set-row > input#pref-item-updateDir.pref-line	1	
+ledger:frame	10-settings-info	箱	div.set-row > input#pref-item-updateDir.pref-line	1	
+*	11-infopanel	アイコン	button.iconbtn.btn-lock > svg	1	
+light:frame	11-infopanel	アイコン	button#btn-sort.iconbtn > svg	1	
+dark:frame	11-infopanel	アイコン	button#btn-sort.iconbtn > svg	1	
+solarized-osaka:frame	11-infopanel	アイコン	button#btn-sort.iconbtn > svg	1	
+solarized-okinawa:frame	11-infopanel	アイコン	button#btn-sort.iconbtn > svg	1	
+ledger:frame	11-infopanel	アイコン	button#btn-sort.iconbtn > svg	1	
+*	11-infopanel	アイコン	button#cmd-crumb > svg	1	
+light:frame	11-infopanel	アイコン	div.ip-item.ip-bl-title > svg	1	
+dark:frame	11-infopanel	アイコン	div.ip-item.ip-bl-title > svg	1	
+solarized-osaka:frame	11-infopanel	アイコン	div.ip-item.ip-bl-title > svg	1	
+solarized-okinawa:frame	11-infopanel	アイコン	div.ip-item.ip-bl-title > svg	1	
+light:block	11-infopanel	アイコン	div.ip-item.ip-bl-title > svg	1	
+dark:block	11-infopanel	アイコン	div.ip-item.ip-bl-title > svg	1	
+light:frame	11-infopanel	アイコン	i > svg	5	試しの後の直し（ユーザーの決め 2026-12-02「窓枠も上にそろえてブロック型と統一」）で窓枠のタブの帯を一番上の段へ上げ、本文の枠をその下から始めた。タブの字・箱・絵は前の所に無く（タブの段は当たりが 3 個未満で、ずらさない）、本文のずれが変わってメニューの絵などがずらした所の近くから外れた
+dark:frame	11-infopanel	アイコン	i > svg	5	試しの後の直し（ユーザーの決め 2026-12-02「窓枠も上にそろえてブロック型と統一」）で窓枠のタブの帯を一番上の段へ上げ、本文の枠をその下から始めた。タブの字・箱・絵は前の所に無く（タブの段は当たりが 3 個未満で、ずらさない）、本文のずれが変わってメニューの絵などがずらした所の近くから外れた
+solarized-osaka:frame	11-infopanel	アイコン	i > svg	5	試しの後の直し（ユーザーの決め 2026-12-02「窓枠も上にそろえてブロック型と統一」）で窓枠のタブの帯を一番上の段へ上げ、本文の枠をその下から始めた。タブの字・箱・絵は前の所に無く（タブの段は当たりが 3 個未満で、ずらさない）、本文のずれが変わってメニューの絵などがずらした所の近くから外れた
+solarized-okinawa:frame	11-infopanel	アイコン	i > svg	5	試しの後の直し（ユーザーの決め 2026-12-02「窓枠も上にそろえてブロック型と統一」）で窓枠のタブの帯を一番上の段へ上げ、本文の枠をその下から始めた。タブの字・箱・絵は前の所に無く（タブの段は当たりが 3 個未満で、ずらさない）、本文のずれが変わってメニューの絵などがずらした所の近くから外れた
+ledger:frame	11-infopanel	アイコン	i > svg	5	
+light:block	11-infopanel	アイコン	i > svg	4	
+dark:block	11-infopanel	アイコン	i > svg	4	
+*	11-infopanel	アイコン	span.i-x > svg	1	
+*	11-infopanel	アイコン	span.sep > svg	2	
+light:frame	11-infopanel	字	・	2	
+dark:frame	11-infopanel	字	・	2	
+solarized-osaka:frame	11-infopanel	字	・	2	
+solarized-okinawa:frame	11-infopanel	字	・	2	
+light:block	11-infopanel	字	・	2	
+dark:block	11-infopanel	字	・	2	
+*	11-infopanel	字	Jade	1	
+*	11-infopanel	字	vault	1	
+light:frame	11-infopanel	字	サンプル	2	試しの後の直し（ユーザーの決め 2026-12-02「窓枠も上にそろえてブロック型と統一」）で窓枠のタブの帯を一番上の段へ上げ、本文の枠をその下から始めた。タブの字・箱・絵は前の所に無く（タブの段は当たりが 3 個未満で、ずらさない）、本文のずれが変わってメニューの絵などがずらした所の近くから外れた
+dark:frame	11-infopanel	字	サンプル	2	試しの後の直し（ユーザーの決め 2026-12-02「窓枠も上にそろえてブロック型と統一」）で窓枠のタブの帯を一番上の段へ上げ、本文の枠をその下から始めた。タブの字・箱・絵は前の所に無く（タブの段は当たりが 3 個未満で、ずらさない）、本文のずれが変わってメニューの絵などがずらした所の近くから外れた
+solarized-osaka:frame	11-infopanel	字	サンプル	2	試しの後の直し（ユーザーの決め 2026-12-02「窓枠も上にそろえてブロック型と統一」）で窓枠のタブの帯を一番上の段へ上げ、本文の枠をその下から始めた。タブの字・箱・絵は前の所に無く（タブの段は当たりが 3 個未満で、ずらさない）、本文のずれが変わってメニューの絵などがずらした所の近くから外れた
+solarized-okinawa:frame	11-infopanel	字	サンプル	2	試しの後の直し（ユーザーの決め 2026-12-02「窓枠も上にそろえてブロック型と統一」）で窓枠のタブの帯を一番上の段へ上げ、本文の枠をその下から始めた。タブの字・箱・絵は前の所に無く（タブの段は当たりが 3 個未満で、ずらさない）、本文のずれが変わってメニューの絵などがずらした所の近くから外れた
+ledger:frame	11-infopanel	字	サンプル	1	
+light:block	11-infopanel	字	サンプル	1	
+dark:block	11-infopanel	字	サンプル	1	
+*	11-infopanel	字	ノート	1	
+ledger:frame	11-infopanel	飾り	済	2	
+ledger:frame	11-infopanel	箱	aside#sidebar > div#list-label	1	
+ledger:frame	11-infopanel	箱	div.cm-content.cm-lineWrapping > div.cm-line.cm-callout	2	
+light:block	11-infopanel	箱	div.cm-content.cm-lineWrapping > div.cm-line.cm-callout	2	
+dark:block	11-infopanel	箱	div.cm-content.cm-lineWrapping > div.cm-line.cm-callout	2	
+*	11-infopanel	箱	div.cm-content.cm-lineWrapping > div.cm-line.cm-quote	1	
+light:frame	11-infopanel	箱	div.cm-line > span.cm-inline-code	1	
+dark:frame	11-infopanel	箱	div.cm-line > span.cm-inline-code	1	
+solarized-osaka:frame	11-infopanel	箱	div.cm-line > span.cm-inline-code	1	
+solarized-okinawa:frame	11-infopanel	箱	div.cm-line > span.cm-inline-code	1	
+light:block	11-infopanel	箱	div.cm-line > span.cm-inline-code	1	
+dark:block	11-infopanel	箱	div.cm-line > span.cm-inline-code	1	
+ledger:frame	11-infopanel	箱	div.cm-line > span.cm-tag	1	
+ledger:frame	11-infopanel	箱	div.tab.on > span.no	1	
+light:frame	11-infopanel	箱	div.tabbar > div.tab.on	1	試しの後の直し（ユーザーの決め 2026-12-02「窓枠も上にそろえてブロック型と統一」）で窓枠のタブの帯を一番上の段へ上げ、本文の枠をその下から始めた。タブの字・箱・絵は前の所に無く（タブの段は当たりが 3 個未満で、ずらさない）、本文のずれが変わってメニューの絵などがずらした所の近くから外れた
+dark:frame	11-infopanel	箱	div.tabbar > div.tab.on	1	試しの後の直し（ユーザーの決め 2026-12-02「窓枠も上にそろえてブロック型と統一」）で窓枠のタブの帯を一番上の段へ上げ、本文の枠をその下から始めた。タブの字・箱・絵は前の所に無く（タブの段は当たりが 3 個未満で、ずらさない）、本文のずれが変わってメニューの絵などがずらした所の近くから外れた
+solarized-osaka:frame	11-infopanel	箱	div.tabbar > div.tab.on	1	試しの後の直し（ユーザーの決め 2026-12-02「窓枠も上にそろえてブロック型と統一」）で窓枠のタブの帯を一番上の段へ上げ、本文の枠をその下から始めた。タブの字・箱・絵は前の所に無く（タブの段は当たりが 3 個未満で、ずらさない）、本文のずれが変わってメニューの絵などがずらした所の近くから外れた
+solarized-okinawa:frame	11-infopanel	箱	div.tabbar > div.tab.on	1	試しの後の直し（ユーザーの決め 2026-12-02「窓枠も上にそろえてブロック型と統一」）で窓枠のタブの帯を一番上の段へ上げ、本文の枠をその下から始めた。タブの字・箱・絵は前の所に無く（タブの段は当たりが 3 個未満で、ずらさない）、本文のずれが変わってメニューの絵などがずらした所の近くから外れた
+ledger:frame	11-infopanel	箱	div.tag-row.status-row > span.st.st-done	1	
+ledger:frame	11-infopanel	箱	div.tb-brand > span.app-title	1	
+light:frame	11-infopanel	箱	div#app > aside#infopanel	1	
+dark:frame	11-infopanel	箱	div#app > aside#infopanel	1	
+solarized-osaka:frame	11-infopanel	箱	div#app > aside#infopanel	1	
+solarized-okinawa:frame	11-infopanel	箱	div#app > aside#infopanel	1	
+ledger:frame	11-infopanel	箱	div#app > aside#infopanel	1	
+*	11-infopanel	箱	div#app > aside#sidebar	1	
+ledger:frame	11-infopanel	箱	div#app > div#splitter	1	
+light:frame	11-infopanel	箱	div#app > main#main	1	
+dark:frame	11-infopanel	箱	div#app > main#main	1	
+solarized-osaka:frame	11-infopanel	箱	div#app > main#main	1	
+solarized-okinawa:frame	11-infopanel	箱	div#app > main#main	1	
+*	11-infopanel	箱	div#app > nav#rail	1	
+ledger:frame	11-infopanel	箱	div#cmd > button#cmd-crumb	1	
+light:frame	11-infopanel	箱	div#statuspane-head > span.h	1	
+dark:frame	11-infopanel	箱	div#statuspane-head > span.h	1	
+solarized-osaka:frame	11-infopanel	箱	div#statuspane-head > span.h	1	
+solarized-okinawa:frame	11-infopanel	箱	div#statuspane-head > span.h	1	
+light:frame	11-infopanel	箱	div#tagpane-head > span.h	1	
+dark:frame	11-infopanel	箱	div#tagpane-head > span.h	1	
+solarized-osaka:frame	11-infopanel	箱	div#tagpane-head > span.h	1	
+solarized-okinawa:frame	11-infopanel	箱	div#tagpane-head > span.h	1	
+*	11-infopanel	箱	div#titlebar	1	
+light:frame	11-infopanel	箱	h4.ip-head > span.h	3	
+dark:frame	11-infopanel	箱	h4.ip-head > span.h	3	
+solarized-osaka:frame	11-infopanel	箱	h4.ip-head > span.h	3	
+solarized-okinawa:frame	11-infopanel	箱	h4.ip-head > span.h	3	
+ledger:frame	11-infopanel	箱	li.memo.dim > span.st.st-done	1	
+light:frame	11-infopanel	箱	section.pane.active > div.content	1	
+dark:frame	11-infopanel	箱	section.pane.active > div.content	1	
+solarized-osaka:frame	11-infopanel	箱	section.pane.active > div.content	1	
+solarized-okinawa:frame	11-infopanel	箱	section.pane.active > div.content	1	
+ledger:frame	11-infopanel	箱	section.pane.active > div.topbar	1	
+light:block	11-infopanel	箱	section.pane.active > div.topbar	1	
+dark:block	11-infopanel	箱	section.pane.active > div.topbar	1	
+light:frame	12-help	アイコン	button#btn-sort.iconbtn > svg	1	
+dark:frame	12-help	アイコン	button#btn-sort.iconbtn > svg	1	
+solarized-osaka:frame	12-help	アイコン	button#btn-sort.iconbtn > svg	1	
+solarized-okinawa:frame	12-help	アイコン	button#btn-sort.iconbtn > svg	1	
+ledger:frame	12-help	アイコン	button#btn-sort.iconbtn > svg	1	
+*	12-help	アイコン	button#cmd-crumb > svg	1	
+light:frame	12-help	アイコン	i > svg	5	試しの後の直し（ユーザーの決め 2026-12-02「窓枠も上にそろえてブロック型と統一」）で窓枠のタブの帯を一番上の段へ上げ、本文の枠をその下から始めた。タブの字・箱・絵は前の所に無く（タブの段は当たりが 3 個未満で、ずらさない）、本文のずれが変わってメニューの絵などがずらした所の近くから外れた
+dark:frame	12-help	アイコン	i > svg	5	試しの後の直し（ユーザーの決め 2026-12-02「窓枠も上にそろえてブロック型と統一」）で窓枠のタブの帯を一番上の段へ上げ、本文の枠をその下から始めた。タブの字・箱・絵は前の所に無く（タブの段は当たりが 3 個未満で、ずらさない）、本文のずれが変わってメニューの絵などがずらした所の近くから外れた
+solarized-osaka:frame	12-help	アイコン	i > svg	5	試しの後の直し（ユーザーの決め 2026-12-02「窓枠も上にそろえてブロック型と統一」）で窓枠のタブの帯を一番上の段へ上げ、本文の枠をその下から始めた。タブの字・箱・絵は前の所に無く（タブの段は当たりが 3 個未満で、ずらさない）、本文のずれが変わってメニューの絵などがずらした所の近くから外れた
+solarized-okinawa:frame	12-help	アイコン	i > svg	5	試しの後の直し（ユーザーの決め 2026-12-02「窓枠も上にそろえてブロック型と統一」）で窓枠のタブの帯を一番上の段へ上げ、本文の枠をその下から始めた。タブの字・箱・絵は前の所に無く（タブの段は当たりが 3 個未満で、ずらさない）、本文のずれが変わってメニューの絵などがずらした所の近くから外れた
+ledger:frame	12-help	アイコン	i > svg	5	
+light:block	12-help	アイコン	i > svg	4	
+dark:block	12-help	アイコン	i > svg	4	
+*	12-help	アイコン	span.i-x > svg	2	
+light:frame	12-help	字	.	1	
+dark:frame	12-help	字	.	1	
+solarized-osaka:frame	12-help	字	.	1	
+solarized-okinawa:frame	12-help	字	.	1	
+light:block	12-help	字	.	1	
+dark:block	12-help	字	.	1	
+light:frame	12-help	字	.git	1	
+dark:frame	12-help	字	.git	1	
+solarized-osaka:frame	12-help	字	.git	1	
+solarized-okinawa:frame	12-help	字	.git	1	
+light:block	12-help	字	.git	1	
+dark:block	12-help	字	.git	1	
+*	12-help	字	[[リンク]]	1	
+ledger:frame	12-help	字	atter	1	
+*	12-help	字	Ctrl+P	1	
+light:frame	12-help	字	images	1	
+dark:frame	12-help	字	images	1	
+solarized-osaka:frame	12-help	字	images	1	
+solarized-okinawa:frame	12-help	字	images	1	
+light:block	12-help	字	images	1	
+dark:block	12-help	字	images	1	
+*	12-help	字	Jade	1	
+light:frame	12-help	字	サンプル	1	試しの後の直し（ユーザーの決め 2026-12-02「窓枠も上にそろえてブロック型と統一」）で窓枠のタブの帯を一番上の段へ上げ、本文の枠をその下から始めた。タブの字・箱・絵は前の所に無く（タブの段は当たりが 3 個未満で、ずらさない）、本文のずれが変わってメニューの絵などがずらした所の近くから外れた
+dark:frame	12-help	字	サンプル	1	試しの後の直し（ユーザーの決め 2026-12-02「窓枠も上にそろえてブロック型と統一」）で窓枠のタブの帯を一番上の段へ上げ、本文の枠をその下から始めた。タブの字・箱・絵は前の所に無く（タブの段は当たりが 3 個未満で、ずらさない）、本文のずれが変わってメニューの絵などがずらした所の近くから外れた
+solarized-osaka:frame	12-help	字	サンプル	1	試しの後の直し（ユーザーの決め 2026-12-02「窓枠も上にそろえてブロック型と統一」）で窓枠のタブの帯を一番上の段へ上げ、本文の枠をその下から始めた。タブの字・箱・絵は前の所に無く（タブの段は当たりが 3 個未満で、ずらさない）、本文のずれが変わってメニューの絵などがずらした所の近くから外れた
+solarized-okinawa:frame	12-help	字	サンプル	1	試しの後の直し（ユーザーの決め 2026-12-02「窓枠も上にそろえてブロック型と統一」）で窓枠のタブの帯を一番上の段へ上げ、本文の枠をその下から始めた。タブの字・箱・絵は前の所に無く（タブの段は当たりが 3 個未満で、ずらさない）、本文のずれが変わってメニューの絵などがずらした所の近くから外れた
+light:frame	12-help	字	して閲覧専用で開く（UTF-8で保存し直すと編集	1	
+dark:frame	12-help	字	して閲覧専用で開く（UTF-8で保存し直すと編集	1	
+solarized-osaka:frame	12-help	字	して閲覧専用で開く（UTF-8で保存し直すと編集	1	
+solarized-okinawa:frame	12-help	字	して閲覧専用で開く（UTF-8で保存し直すと編集	1	
+light:frame	12-help	字	ため、Git・VSCode・エクスプローラー・同	1	
+dark:frame	12-help	字	ため、Git・VSCode・エクスプローラー・同	1	
+solarized-osaka:frame	12-help	字	ため、Git・VSCode・エクスプローラー・同	1	
+solarized-okinawa:frame	12-help	字	ため、Git・VSCode・エクスプローラー・同	1	
+ledger:frame	12-help	字	ていれば多いほうにそろえ、CRだけの改行（古いM	1	
+light:block	12-help	字	て閲覧専用で開く（UTF-8で保存し直すと編集で	1	
+dark:block	12-help	字	て閲覧専用で開く（UTF-8で保存し直すと編集で	1	
+light:frame	12-help	字	で始まるもの（	1	試しの後の直し（ユーザーの決め 2026-12-02）で窓枠の上の線を検索の欄の上の端の高さへ下げ、本文が 18px 下がった。窓の下の端の外へ出た字
+dark:frame	12-help	字	で始まるもの（	1	試しの後の直し（ユーザーの決め 2026-12-02）で窓枠の上の線を検索の欄の上の端の高さへ下げ、本文が 18px 下がった。窓の下の端の外へ出た字
+solarized-osaka:frame	12-help	字	で始まるもの（	1	試しの後の直し（ユーザーの決め 2026-12-02）で窓枠の上の線を検索の欄の上の端の高さへ下げ、本文が 18px 下がった。窓の下の端の外へ出た字
+solarized-okinawa:frame	12-help	字	で始まるもの（	1	試しの後の直し（ユーザーの決め 2026-12-02）で窓枠の上の線を検索の欄の上の端の高さへ下げ、本文が 18px 下がった。窓の下の端の外へ出た字
+light:block	12-help	字	で始まるもの（	1	
+dark:block	12-help	字	で始まるもの（	1	
+*	12-help	字	ド	1	
+ledger:frame	12-help	字	ないよう、帯を出して閲覧専用で開く（UTF-8で	1	
+light:frame	12-help	字	など）・	1	試しの後の直し（ユーザーの決め 2026-12-02）で窓枠の上の線を検索の欄の上の端の高さへ下げ、本文が 18px 下がった。窓の下の端の外へ出た字
+dark:frame	12-help	字	など）・	1	試しの後の直し（ユーザーの決め 2026-12-02）で窓枠の上の線を検索の欄の上の端の高さへ下げ、本文が 18px 下がった。窓の下の端の外へ出た字
+solarized-osaka:frame	12-help	字	など）・	1	試しの後の直し（ユーザーの決め 2026-12-02）で窓枠の上の線を検索の欄の上の端の高さへ下げ、本文が 18px 下がった。窓の下の端の外へ出た字
+solarized-okinawa:frame	12-help	字	など）・	1	試しの後の直し（ユーザーの決め 2026-12-02）で窓枠の上の線を検索の欄の上の端の高さへ下げ、本文が 18px 下がった。窓の下の端の外へ出た字
+light:block	12-help	字	など）・	1	
+dark:block	12-help	字	など）・	1	
+light:block	12-help	字	にそろえ、CRだけの改行（古いMacの形）もLF	1	
+dark:block	12-help	字	にそろえ、CRだけの改行（古いMacの形）もLF	1	
+*	12-help	字	ファイル名（拡張子なし）。タイトルを変えて保存す	1	
+light:frame	12-help	字	フォルダ・5MBを超えるファイルと、設定→動作の	1	
+dark:frame	12-help	字	フォルダ・5MBを超えるファイルと、設定→動作の	1	
+solarized-osaka:frame	12-help	字	フォルダ・5MBを超えるファイルと、設定→動作の	1	
+solarized-okinawa:frame	12-help	字	フォルダ・5MBを超えるファイルと、設定→動作の	1	
+light:block	12-help	字	フォルダ・5MBを超えるファイルと、設定→動作の	1	
+dark:block	12-help	字	フォルダ・5MBを超えるファイルと、設定→動作の	1	
+ledger:frame	12-help	字	ベースは持たないため、Git・VSCode・エク	1	
+light:frame	12-help	字	ヘルプ	1	試しの後の直し（ユーザーの決め 2026-12-02「窓枠も上にそろえてブロック型と統一」）で窓枠のタブの帯を一番上の段へ上げ、本文の枠をその下から始めた。タブの字・箱・絵は前の所に無く（タブの段は当たりが 3 個未満で、ずらさない）、本文のずれが変わってメニューの絵などがずらした所の近くから外れた
+dark:frame	12-help	字	ヘルプ	1	試しの後の直し（ユーザーの決め 2026-12-02「窓枠も上にそろえてブロック型と統一」）で窓枠のタブの帯を一番上の段へ上げ、本文の枠をその下から始めた。タブの字・箱・絵は前の所に無く（タブの段は当たりが 3 個未満で、ずらさない）、本文のずれが変わってメニューの絵などがずらした所の近くから外れた
+solarized-osaka:frame	12-help	字	ヘルプ	1	試しの後の直し（ユーザーの決め 2026-12-02「窓枠も上にそろえてブロック型と統一」）で窓枠のタブの帯を一番上の段へ上げ、本文の枠をその下から始めた。タブの字・箱・絵は前の所に無く（タブの段は当たりが 3 個未満で、ずらさない）、本文のずれが変わってメニューの絵などがずらした所の近くから外れた
+solarized-okinawa:frame	12-help	字	ヘルプ	1	試しの後の直し（ユーザーの決め 2026-12-02「窓枠も上にそろえてブロック型と統一」）で窓枠のタブの帯を一番上の段へ上げ、本文の枠をその下から始めた。タブの字・箱・絵は前の所に無く（タブの段は当たりが 3 個未満で、ずらさない）、本文のずれが変わってメニューの絵などがずらした所の近くから外れた
+light:frame	12-help	字	ほうにそろえ、CRだけの改行（古いMacの形）も	1	
+dark:frame	12-help	字	ほうにそろえ、CRだけの改行（古いMacの形）も	1	
+solarized-osaka:frame	12-help	字	ほうにそろえ、CRだけの改行（古いMacの形）も	1	
+solarized-okinawa:frame	12-help	字	ほうにそろえ、CRだけの改行（古いMacの形）も	1	
+light:block	12-help	字	め、Git・VSCode・エクスプローラー・同期	1	
+dark:block	12-help	字	め、Git・VSCode・エクスプローラー・同期	1	
+*	12-help	字	メモを検索・コマンドを実行	1	
+*	12-help	字	も書き換わる	1	
+light:frame	12-help	字	読まない	1	試しの後の直し（ユーザーの決め 2026-12-02）で窓枠の上の線を検索の欄の上の端の高さへ下げ、本文が 18px 下がった。窓の下の端の外へ出た字
+dark:frame	12-help	字	読まない	1	試しの後の直し（ユーザーの決め 2026-12-02）で窓枠の上の線を検索の欄の上の端の高さへ下げ、本文が 18px 下がった。窓の下の端の外へ出た字
+solarized-osaka:frame	12-help	字	読まない	1	試しの後の直し（ユーザーの決め 2026-12-02）で窓枠の上の線を検索の欄の上の端の高さへ下げ、本文が 18px 下がった。窓の下の端の外へ出た字
+solarized-okinawa:frame	12-help	字	読まない	1	試しの後の直し（ユーザーの決め 2026-12-02）で窓枠の上の線を検索の欄の上の端の高さへ下げ、本文が 18px 下がった。窓の下の端の外へ出た字
+light:block	12-help	字	読まない	1	
+dark:block	12-help	字	読まない	1	
+ledger:frame	12-help	飾り	済	2	
+ledger:frame	12-help	箱	aside#sidebar > div#list-label	1	
+ledger:frame	12-help	箱	div.cm-content.cm-lineWrapping > div.cm-line.cm-callout	3	
+light:block	12-help	箱	div.cm-content.cm-lineWrapping > div.cm-line.cm-callout	3	
+dark:block	12-help	箱	div.cm-content.cm-lineWrapping > div.cm-line.cm-callout	3	
+*	12-help	箱	div.cm-line > span.cm-inline-code	1	
+light:frame	12-help	箱	div.cm-line.cm-callout > span.cm-inline-code	1	
+dark:frame	12-help	箱	div.cm-line.cm-callout > span.cm-inline-code	1	
+solarized-osaka:frame	12-help	箱	div.cm-line.cm-callout > span.cm-inline-code	1	
+solarized-okinawa:frame	12-help	箱	div.cm-line.cm-callout > span.cm-inline-code	1	
+ledger:frame	12-help	箱	div.cm-line.cm-callout > span.cm-inline-code	2	
+light:block	12-help	箱	div.cm-line.cm-callout > span.cm-inline-code	1	
+dark:block	12-help	箱	div.cm-line.cm-callout > span.cm-inline-code	1	
+ledger:frame	12-help	箱	div.tab > span.no	1	
+ledger:frame	12-help	箱	div.tab.on > span.no	1	
+ledger:frame	12-help	箱	div.tabbar > div.tab	1	
+light:frame	12-help	箱	div.tabbar > div.tab.on	1	試しの後の直し（ユーザーの決め 2026-12-02「窓枠も上にそろえてブロック型と統一」）で窓枠のタブの帯を一番上の段へ上げ、本文の枠をその下から始めた。タブの字・箱・絵は前の所に無く（タブの段は当たりが 3 個未満で、ずらさない）、本文のずれが変わってメニューの絵などがずらした所の近くから外れた
+dark:frame	12-help	箱	div.tabbar > div.tab.on	1	試しの後の直し（ユーザーの決め 2026-12-02「窓枠も上にそろえてブロック型と統一」）で窓枠のタブの帯を一番上の段へ上げ、本文の枠をその下から始めた。タブの字・箱・絵は前の所に無く（タブの段は当たりが 3 個未満で、ずらさない）、本文のずれが変わってメニューの絵などがずらした所の近くから外れた
+solarized-osaka:frame	12-help	箱	div.tabbar > div.tab.on	1	試しの後の直し（ユーザーの決め 2026-12-02「窓枠も上にそろえてブロック型と統一」）で窓枠のタブの帯を一番上の段へ上げ、本文の枠をその下から始めた。タブの字・箱・絵は前の所に無く（タブの段は当たりが 3 個未満で、ずらさない）、本文のずれが変わってメニューの絵などがずらした所の近くから外れた
+solarized-okinawa:frame	12-help	箱	div.tabbar > div.tab.on	1	試しの後の直し（ユーザーの決め 2026-12-02「窓枠も上にそろえてブロック型と統一」）で窓枠のタブの帯を一番上の段へ上げ、本文の枠をその下から始めた。タブの字・箱・絵は前の所に無く（タブの段は当たりが 3 個未満で、ずらさない）、本文のずれが変わってメニューの絵などがずらした所の近くから外れた
+ledger:frame	12-help	箱	div.tag-row.status-row > span.st.st-done	1	
+ledger:frame	12-help	箱	div.tb-brand > span.app-title	1	
+*	12-help	箱	div#app > aside#sidebar	1	
+ledger:frame	12-help	箱	div#app > div#splitter	1	
+light:frame	12-help	箱	div#app > main#main	1	
+dark:frame	12-help	箱	div#app > main#main	1	
+solarized-osaka:frame	12-help	箱	div#app > main#main	1	
+solarized-okinawa:frame	12-help	箱	div#app > main#main	1	
+*	12-help	箱	div#app > nav#rail	1	
+ledger:frame	12-help	箱	div#cmd > button#cmd-crumb	1	
+light:frame	12-help	箱	div#statuspane-head > span.h	1	
+dark:frame	12-help	箱	div#statuspane-head > span.h	1	
+solarized-osaka:frame	12-help	箱	div#statuspane-head > span.h	1	
+solarized-okinawa:frame	12-help	箱	div#statuspane-head > span.h	1	
+light:frame	12-help	箱	div#tagpane-head > span.h	1	
+dark:frame	12-help	箱	div#tagpane-head > span.h	1	
+solarized-osaka:frame	12-help	箱	div#tagpane-head > span.h	1	
+solarized-okinawa:frame	12-help	箱	div#tagpane-head > span.h	1	
+*	12-help	箱	div#titlebar	1	
+ledger:frame	12-help	箱	li.memo.dim > span.st.st-done	1	
+light:frame	12-help	箱	section.pane.active > div.content	1	
+dark:frame	12-help	箱	section.pane.active > div.content	1	
+solarized-osaka:frame	12-help	箱	section.pane.active > div.content	1	
+solarized-okinawa:frame	12-help	箱	section.pane.active > div.content	1	
+ledger:frame	12-help	箱	section.pane.active > div.topbar	1	
+light:block	12-help	箱	section.pane.active > div.topbar	1	
+dark:block	12-help	箱	section.pane.active > div.topbar	1	
+light:frame	12-help	箱	td.cm-col-long.cm-copy-col > button.cm-cellcopy	5	
+dark:frame	12-help	箱	td.cm-col-long.cm-copy-col > button.cm-cellcopy	5	
+solarized-osaka:frame	12-help	箱	td.cm-col-long.cm-copy-col > button.cm-cellcopy	5	
+solarized-okinawa:frame	12-help	箱	td.cm-col-long.cm-copy-col > button.cm-cellcopy	5	
+ledger:frame	12-help	箱	td.cm-col-long.cm-copy-col > button.cm-cellcopy	4	
+light:block	12-help	箱	td.cm-col-long.cm-copy-col > button.cm-cellcopy	5	
+dark:block	12-help	箱	td.cm-col-long.cm-copy-col > button.cm-cellcopy	5	
+light:frame	12-help	箱	td.cm-col-long.cm-copy-col > code	7	
+dark:frame	12-help	箱	td.cm-col-long.cm-copy-col > code	7	
+solarized-osaka:frame	12-help	箱	td.cm-col-long.cm-copy-col > code	7	
+solarized-okinawa:frame	12-help	箱	td.cm-col-long.cm-copy-col > code	7	
+ledger:frame	12-help	箱	td.cm-col-long.cm-copy-col > code	4	
+light:block	12-help	箱	td.cm-col-long.cm-copy-col > code	7	
+dark:block	12-help	箱	td.cm-col-long.cm-copy-col > code	7	
+ledger:frame	12-help	箱	tr > td	4	
+ledger:frame	12-help	箱	tr > td.cm-col-long.cm-copy-col	4	
+ledger:frame	12-help	箱	tr > th	1	
+ledger:frame	12-help	箱	tr > th.cm-col-long.cm-copy-col	1	
+*	14-memo-menu	アイコン	button.iconbtn.btn-lock > svg	1	
+light:frame	14-memo-menu	アイコン	button#btn-sort.iconbtn > svg	1	
+dark:frame	14-memo-menu	アイコン	button#btn-sort.iconbtn > svg	1	
+solarized-osaka:frame	14-memo-menu	アイコン	button#btn-sort.iconbtn > svg	1	
+solarized-okinawa:frame	14-memo-menu	アイコン	button#btn-sort.iconbtn > svg	1	
+ledger:frame	14-memo-menu	アイコン	button#btn-sort.iconbtn > svg	1	
+*	14-memo-menu	アイコン	button#cmd-crumb > svg	1	
+light:frame	14-memo-menu	アイコン	div.ctx-item > svg	6	試しの後の直し（ユーザーの決め 2026-12-02「窓枠も上にそろえてブロック型と統一」）で窓枠のタブの帯を一番上の段へ上げ、本文の枠をその下から始めた。タブの字・箱・絵は前の所に無く（タブの段は当たりが 3 個未満で、ずらさない）、本文のずれが変わってメニューの絵などがずらした所の近くから外れた
+dark:frame	14-memo-menu	アイコン	div.ctx-item > svg	6	試しの後の直し（ユーザーの決め 2026-12-02「窓枠も上にそろえてブロック型と統一」）で窓枠のタブの帯を一番上の段へ上げ、本文の枠をその下から始めた。タブの字・箱・絵は前の所に無く（タブの段は当たりが 3 個未満で、ずらさない）、本文のずれが変わってメニューの絵などがずらした所の近くから外れた
+solarized-osaka:frame	14-memo-menu	アイコン	div.ctx-item > svg	6	試しの後の直し（ユーザーの決め 2026-12-02「窓枠も上にそろえてブロック型と統一」）で窓枠のタブの帯を一番上の段へ上げ、本文の枠をその下から始めた。タブの字・箱・絵は前の所に無く（タブの段は当たりが 3 個未満で、ずらさない）、本文のずれが変わってメニューの絵などがずらした所の近くから外れた
+solarized-okinawa:frame	14-memo-menu	アイコン	div.ctx-item > svg	6	試しの後の直し（ユーザーの決め 2026-12-02「窓枠も上にそろえてブロック型と統一」）で窓枠のタブの帯を一番上の段へ上げ、本文の枠をその下から始めた。タブの字・箱・絵は前の所に無く（タブの段は当たりが 3 個未満で、ずらさない）、本文のずれが変わってメニューの絵などがずらした所の近くから外れた
+light:block	14-memo-menu	アイコン	div.ctx-item > svg	2	
+dark:block	14-memo-menu	アイコン	div.ctx-item > svg	2	
+light:frame	14-memo-menu	アイコン	div.ctx-item.ctx-has-sub > svg	3	試しの後の直し（ユーザーの決め 2026-12-02「窓枠も上にそろえてブロック型と統一」）で窓枠のタブの帯を一番上の段へ上げ、本文の枠をその下から始めた。タブの字・箱・絵は前の所に無く（タブの段は当たりが 3 個未満で、ずらさない）、本文のずれが変わってメニューの絵などがずらした所の近くから外れた
+dark:frame	14-memo-menu	アイコン	div.ctx-item.ctx-has-sub > svg	3	試しの後の直し（ユーザーの決め 2026-12-02「窓枠も上にそろえてブロック型と統一」）で窓枠のタブの帯を一番上の段へ上げ、本文の枠をその下から始めた。タブの字・箱・絵は前の所に無く（タブの段は当たりが 3 個未満で、ずらさない）、本文のずれが変わってメニューの絵などがずらした所の近くから外れた
+solarized-osaka:frame	14-memo-menu	アイコン	div.ctx-item.ctx-has-sub > svg	3	試しの後の直し（ユーザーの決め 2026-12-02「窓枠も上にそろえてブロック型と統一」）で窓枠のタブの帯を一番上の段へ上げ、本文の枠をその下から始めた。タブの字・箱・絵は前の所に無く（タブの段は当たりが 3 個未満で、ずらさない）、本文のずれが変わってメニューの絵などがずらした所の近くから外れた
+solarized-okinawa:frame	14-memo-menu	アイコン	div.ctx-item.ctx-has-sub > svg	3	試しの後の直し（ユーザーの決め 2026-12-02「窓枠も上にそろえてブロック型と統一」）で窓枠のタブの帯を一番上の段へ上げ、本文の枠をその下から始めた。タブの字・箱・絵は前の所に無く（タブの段は当たりが 3 個未満で、ずらさない）、本文のずれが変わってメニューの絵などがずらした所の近くから外れた
+light:block	14-memo-menu	アイコン	div.ctx-item.ctx-has-sub > svg	1	
+dark:block	14-memo-menu	アイコン	div.ctx-item.ctx-has-sub > svg	1	
+light:frame	14-memo-menu	アイコン	div.ctx-item.danger > svg	1	試しの後の直し（ユーザーの決め 2026-12-02「窓枠も上にそろえてブロック型と統一」）で窓枠のタブの帯を一番上の段へ上げ、本文の枠をその下から始めた。タブの字・箱・絵は前の所に無く（タブの段は当たりが 3 個未満で、ずらさない）、本文のずれが変わってメニューの絵などがずらした所の近くから外れた
+dark:frame	14-memo-menu	アイコン	div.ctx-item.danger > svg	1	試しの後の直し（ユーザーの決め 2026-12-02「窓枠も上にそろえてブロック型と統一」）で窓枠のタブの帯を一番上の段へ上げ、本文の枠をその下から始めた。タブの字・箱・絵は前の所に無く（タブの段は当たりが 3 個未満で、ずらさない）、本文のずれが変わってメニューの絵などがずらした所の近くから外れた
+solarized-osaka:frame	14-memo-menu	アイコン	div.ctx-item.danger > svg	1	試しの後の直し（ユーザーの決め 2026-12-02「窓枠も上にそろえてブロック型と統一」）で窓枠のタブの帯を一番上の段へ上げ、本文の枠をその下から始めた。タブの字・箱・絵は前の所に無く（タブの段は当たりが 3 個未満で、ずらさない）、本文のずれが変わってメニューの絵などがずらした所の近くから外れた
+solarized-okinawa:frame	14-memo-menu	アイコン	div.ctx-item.danger > svg	1	試しの後の直し（ユーザーの決め 2026-12-02「窓枠も上にそろえてブロック型と統一」）で窓枠のタブの帯を一番上の段へ上げ、本文の枠をその下から始めた。タブの字・箱・絵は前の所に無く（タブの段は当たりが 3 個未満で、ずらさない）、本文のずれが変わってメニューの絵などがずらした所の近くから外れた
+light:block	14-memo-menu	アイコン	div.ctx-item.danger > svg	1	
+dark:block	14-memo-menu	アイコン	div.ctx-item.danger > svg	1	
+light:frame	14-memo-menu	アイコン	i > svg	5	試しの後の直し（ユーザーの決め 2026-12-02「窓枠も上にそろえてブロック型と統一」）で窓枠のタブの帯を一番上の段へ上げ、本文の枠をその下から始めた。タブの字・箱・絵は前の所に無く（タブの段は当たりが 3 個未満で、ずらさない）、本文のずれが変わってメニューの絵などがずらした所の近くから外れた
+dark:frame	14-memo-menu	アイコン	i > svg	5	試しの後の直し（ユーザーの決め 2026-12-02「窓枠も上にそろえてブロック型と統一」）で窓枠のタブの帯を一番上の段へ上げ、本文の枠をその下から始めた。タブの字・箱・絵は前の所に無く（タブの段は当たりが 3 個未満で、ずらさない）、本文のずれが変わってメニューの絵などがずらした所の近くから外れた
+solarized-osaka:frame	14-memo-menu	アイコン	i > svg	5	試しの後の直し（ユーザーの決め 2026-12-02「窓枠も上にそろえてブロック型と統一」）で窓枠のタブの帯を一番上の段へ上げ、本文の枠をその下から始めた。タブの字・箱・絵は前の所に無く（タブの段は当たりが 3 個未満で、ずらさない）、本文のずれが変わってメニューの絵などがずらした所の近くから外れた
+solarized-okinawa:frame	14-memo-menu	アイコン	i > svg	5	試しの後の直し（ユーザーの決め 2026-12-02「窓枠も上にそろえてブロック型と統一」）で窓枠のタブの帯を一番上の段へ上げ、本文の枠をその下から始めた。タブの字・箱・絵は前の所に無く（タブの段は当たりが 3 個未満で、ずらさない）、本文のずれが変わってメニューの絵などがずらした所の近くから外れた
+ledger:frame	14-memo-menu	アイコン	i > svg	5	
+light:block	14-memo-menu	アイコン	i > svg	4	
+dark:block	14-memo-menu	アイコン	i > svg	4	
+light:frame	14-memo-menu	アイコン	span.ctx-arrow > svg	3	試しの後の直し（ユーザーの決め 2026-12-02「窓枠も上にそろえてブロック型と統一」）で窓枠のタブの帯を一番上の段へ上げ、本文の枠をその下から始めた。タブの字・箱・絵は前の所に無く（タブの段は当たりが 3 個未満で、ずらさない）、本文のずれが変わってメニューの絵などがずらした所の近くから外れた
+dark:frame	14-memo-menu	アイコン	span.ctx-arrow > svg	3	試しの後の直し（ユーザーの決め 2026-12-02「窓枠も上にそろえてブロック型と統一」）で窓枠のタブの帯を一番上の段へ上げ、本文の枠をその下から始めた。タブの字・箱・絵は前の所に無く（タブの段は当たりが 3 個未満で、ずらさない）、本文のずれが変わってメニューの絵などがずらした所の近くから外れた
+solarized-osaka:frame	14-memo-menu	アイコン	span.ctx-arrow > svg	3	試しの後の直し（ユーザーの決め 2026-12-02「窓枠も上にそろえてブロック型と統一」）で窓枠のタブの帯を一番上の段へ上げ、本文の枠をその下から始めた。タブの字・箱・絵は前の所に無く（タブの段は当たりが 3 個未満で、ずらさない）、本文のずれが変わってメニューの絵などがずらした所の近くから外れた
+solarized-okinawa:frame	14-memo-menu	アイコン	span.ctx-arrow > svg	3	試しの後の直し（ユーザーの決め 2026-12-02「窓枠も上にそろえてブロック型と統一」）で窓枠のタブの帯を一番上の段へ上げ、本文の枠をその下から始めた。タブの字・箱・絵は前の所に無く（タブの段は当たりが 3 個未満で、ずらさない）、本文のずれが変わってメニューの絵などがずらした所の近くから外れた
+ledger:frame	14-memo-menu	アイコン	span.ctx-arrow > svg	2	
+light:block	14-memo-menu	アイコン	span.ctx-arrow > svg	2	
+dark:block	14-memo-menu	アイコン	span.ctx-arrow > svg	2	
+*	14-memo-menu	アイコン	span.i-x > svg	1	
+*	14-memo-menu	アイコン	span.sep > svg	2	
+light:frame	14-memo-menu	字	・	2	
+dark:frame	14-memo-menu	字	・	2	
+solarized-osaka:frame	14-memo-menu	字	・	2	
+solarized-okinawa:frame	14-memo-menu	字	・	2	
+light:block	14-memo-menu	字	・	2	
+dark:block	14-memo-menu	字	・	2	
+*	14-memo-menu	字	Jade	1	
+*	14-memo-menu	字	vault	1	
+light:frame	14-memo-menu	字	サンプル	2	試しの後の直し（ユーザーの決め 2026-12-02「窓枠も上にそろえてブロック型と統一」）で窓枠のタブの帯を一番上の段へ上げ、本文の枠をその下から始めた。タブの字・箱・絵は前の所に無く（タブの段は当たりが 3 個未満で、ずらさない）、本文のずれが変わってメニューの絵などがずらした所の近くから外れた
+dark:frame	14-memo-menu	字	サンプル	2	試しの後の直し（ユーザーの決め 2026-12-02「窓枠も上にそろえてブロック型と統一」）で窓枠のタブの帯を一番上の段へ上げ、本文の枠をその下から始めた。タブの字・箱・絵は前の所に無く（タブの段は当たりが 3 個未満で、ずらさない）、本文のずれが変わってメニューの絵などがずらした所の近くから外れた
+solarized-osaka:frame	14-memo-menu	字	サンプル	2	試しの後の直し（ユーザーの決め 2026-12-02「窓枠も上にそろえてブロック型と統一」）で窓枠のタブの帯を一番上の段へ上げ、本文の枠をその下から始めた。タブの字・箱・絵は前の所に無く（タブの段は当たりが 3 個未満で、ずらさない）、本文のずれが変わってメニューの絵などがずらした所の近くから外れた
+solarized-okinawa:frame	14-memo-menu	字	サンプル	2	試しの後の直し（ユーザーの決め 2026-12-02「窓枠も上にそろえてブロック型と統一」）で窓枠のタブの帯を一番上の段へ上げ、本文の枠をその下から始めた。タブの字・箱・絵は前の所に無く（タブの段は当たりが 3 個未満で、ずらさない）、本文のずれが変わってメニューの絵などがずらした所の近くから外れた
+ledger:frame	14-memo-menu	字	サンプル	1	
+light:block	14-memo-menu	字	サンプル	1	
+dark:block	14-memo-menu	字	サンプル	1	
+ledger:frame	14-memo-menu	字	チェックリスト	1	
+*	14-memo-menu	字	ノート	1	
+light:block	14-memo-menu	字	見出し3	1	
+dark:block	14-memo-menu	字	見出し3	1	
+light:frame	14-memo-menu	字	取り消し	1	
+dark:frame	14-memo-menu	字	取り消し	1	
+solarized-osaka:frame	14-memo-menu	字	取り消し	1	
+solarized-okinawa:frame	14-memo-menu	字	取り消し	1	
+light:block	14-memo-menu	字	取り消し	1	
+dark:block	14-memo-menu	字	取り消し	1	
+ledger:frame	14-memo-menu	飾り	済	2	
+ledger:frame	14-memo-menu	箱	aside#sidebar > div#list-label	1	
+ledger:frame	14-memo-menu	箱	div.cm-content.cm-lineWrapping > div.cm-line.cm-callout	2	
+light:block	14-memo-menu	箱	div.cm-content.cm-lineWrapping > div.cm-line.cm-callout	2	
+dark:block	14-memo-menu	箱	div.cm-content.cm-lineWrapping > div.cm-line.cm-callout	2	
+*	14-memo-menu	箱	div.cm-content.cm-lineWrapping > div.cm-line.cm-quote	1	
+light:frame	14-memo-menu	箱	div.cm-line > span.cm-inline-code	1	
+dark:frame	14-memo-menu	箱	div.cm-line > span.cm-inline-code	1	
+solarized-osaka:frame	14-memo-menu	箱	div.cm-line > span.cm-inline-code	1	
+solarized-okinawa:frame	14-memo-menu	箱	div.cm-line > span.cm-inline-code	1	
+light:block	14-memo-menu	箱	div.cm-line > span.cm-inline-code	1	
+dark:block	14-memo-menu	箱	div.cm-line > span.cm-inline-code	1	
+ledger:frame	14-memo-menu	箱	div.cm-line > span.cm-tag	1	
+ledger:frame	14-memo-menu	箱	div.tab.on > span.no	1	
+light:frame	14-memo-menu	箱	div.tabbar > div.tab.on	1	試しの後の直し（ユーザーの決め 2026-12-02「窓枠も上にそろえてブロック型と統一」）で窓枠のタブの帯を一番上の段へ上げ、本文の枠をその下から始めた。タブの字・箱・絵は前の所に無く（タブの段は当たりが 3 個未満で、ずらさない）、本文のずれが変わってメニューの絵などがずらした所の近くから外れた
+dark:frame	14-memo-menu	箱	div.tabbar > div.tab.on	1	試しの後の直し（ユーザーの決め 2026-12-02「窓枠も上にそろえてブロック型と統一」）で窓枠のタブの帯を一番上の段へ上げ、本文の枠をその下から始めた。タブの字・箱・絵は前の所に無く（タブの段は当たりが 3 個未満で、ずらさない）、本文のずれが変わってメニューの絵などがずらした所の近くから外れた
+solarized-osaka:frame	14-memo-menu	箱	div.tabbar > div.tab.on	1	試しの後の直し（ユーザーの決め 2026-12-02「窓枠も上にそろえてブロック型と統一」）で窓枠のタブの帯を一番上の段へ上げ、本文の枠をその下から始めた。タブの字・箱・絵は前の所に無く（タブの段は当たりが 3 個未満で、ずらさない）、本文のずれが変わってメニューの絵などがずらした所の近くから外れた
+solarized-okinawa:frame	14-memo-menu	箱	div.tabbar > div.tab.on	1	試しの後の直し（ユーザーの決め 2026-12-02「窓枠も上にそろえてブロック型と統一」）で窓枠のタブの帯を一番上の段へ上げ、本文の枠をその下から始めた。タブの字・箱・絵は前の所に無く（タブの段は当たりが 3 個未満で、ずらさない）、本文のずれが変わってメニューの絵などがずらした所の近くから外れた
+ledger:frame	14-memo-menu	箱	div.tag-row.status-row > span.st.st-done	1	
+ledger:frame	14-memo-menu	箱	div.tb-brand > span.app-title	1	
+ledger:frame	14-memo-menu	箱	div#app > aside#sidebar	1	
+light:frame	14-memo-menu	箱	div#app > main#main	1	
+dark:frame	14-memo-menu	箱	div#app > main#main	1	
+solarized-osaka:frame	14-memo-menu	箱	div#app > main#main	1	
+solarized-okinawa:frame	14-memo-menu	箱	div#app > main#main	1	
+*	14-memo-menu	箱	div#app > nav#rail	1	
+ledger:frame	14-memo-menu	箱	div#cmd > button#cmd-crumb	1	
+*	14-memo-menu	箱	div#ctxmenu	1	
+light:frame	14-memo-menu	箱	div#statuspane-head > span.h	1	
+dark:frame	14-memo-menu	箱	div#statuspane-head > span.h	1	
+solarized-osaka:frame	14-memo-menu	箱	div#statuspane-head > span.h	1	
+solarized-okinawa:frame	14-memo-menu	箱	div#statuspane-head > span.h	1	
+light:frame	14-memo-menu	箱	div#tagpane-head > span.h	1	
+dark:frame	14-memo-menu	箱	div#tagpane-head > span.h	1	
+solarized-osaka:frame	14-memo-menu	箱	div#tagpane-head > span.h	1	
+solarized-okinawa:frame	14-memo-menu	箱	div#tagpane-head > span.h	1	
+*	14-memo-menu	箱	div#titlebar	1	
+ledger:frame	14-memo-menu	箱	li.memo.dim > span.st.st-done	1	
+light:frame	14-memo-menu	箱	section.pane.active > div.content	1	
+dark:frame	14-memo-menu	箱	section.pane.active > div.content	1	
+solarized-osaka:frame	14-memo-menu	箱	section.pane.active > div.content	1	
+solarized-okinawa:frame	14-memo-menu	箱	section.pane.active > div.content	1	
+ledger:frame	14-memo-menu	箱	section.pane.active > div.topbar	1	
+light:block	14-memo-menu	箱	section.pane.active > div.topbar	1	
+dark:block	14-memo-menu	箱	section.pane.active > div.topbar	1	
+light:frame	15-notice	アイコン	button#btn-sort.iconbtn > svg	1	
+dark:frame	15-notice	アイコン	button#btn-sort.iconbtn > svg	1	
+solarized-osaka:frame	15-notice	アイコン	button#btn-sort.iconbtn > svg	1	
+solarized-okinawa:frame	15-notice	アイコン	button#btn-sort.iconbtn > svg	1	
+ledger:frame	15-notice	アイコン	button#btn-sort.iconbtn > svg	1	
+*	15-notice	アイコン	button#cmd-crumb > svg	1	
+ledger:frame	15-notice	アイコン	div#tagpane-head > svg	1	
+light:frame	15-notice	アイコン	i > svg	5	試しの後の直し（ユーザーの決め 2026-12-02「窓枠も上にそろえてブロック型と統一」）で窓枠のタブの帯を一番上の段へ上げ、本文の枠をその下から始めた。タブの字・箱・絵は前の所に無く（タブの段は当たりが 3 個未満で、ずらさない）、本文のずれが変わってメニューの絵などがずらした所の近くから外れた
+dark:frame	15-notice	アイコン	i > svg	5	試しの後の直し（ユーザーの決め 2026-12-02「窓枠も上にそろえてブロック型と統一」）で窓枠のタブの帯を一番上の段へ上げ、本文の枠をその下から始めた。タブの字・箱・絵は前の所に無く（タブの段は当たりが 3 個未満で、ずらさない）、本文のずれが変わってメニューの絵などがずらした所の近くから外れた
+solarized-osaka:frame	15-notice	アイコン	i > svg	5	試しの後の直し（ユーザーの決め 2026-12-02「窓枠も上にそろえてブロック型と統一」）で窓枠のタブの帯を一番上の段へ上げ、本文の枠をその下から始めた。タブの字・箱・絵は前の所に無く（タブの段は当たりが 3 個未満で、ずらさない）、本文のずれが変わってメニューの絵などがずらした所の近くから外れた
+solarized-okinawa:frame	15-notice	アイコン	i > svg	5	試しの後の直し（ユーザーの決め 2026-12-02「窓枠も上にそろえてブロック型と統一」）で窓枠のタブの帯を一番上の段へ上げ、本文の枠をその下から始めた。タブの字・箱・絵は前の所に無く（タブの段は当たりが 3 個未満で、ずらさない）、本文のずれが変わってメニューの絵などがずらした所の近くから外れた
+ledger:frame	15-notice	アイコン	i > svg	5	
+light:block	15-notice	アイコン	i > svg	4	
+dark:block	15-notice	アイコン	i > svg	4	
+ledger:frame	15-notice	字	#	2	
+ledger:frame	15-notice	字	1	2	
+ledger:frame	15-notice	字	2	1	
+*	15-notice	字	Ctrl+P	1	
+*	15-notice	字	Jade	1	
+ledger:frame	15-notice	字	グ	1	
+ledger:frame	15-notice	字	タ	1	
+*	15-notice	字	メモを検索・コマンドを実行	1	
+ledger:frame	15-notice	飾り	済	3	
+ledger:frame	15-notice	箱	aside#sidebar > div#list-label	1	
+ledger:frame	15-notice	箱	button.home-row.dim > span.hr-mark.st	1	
+ledger:frame	15-notice	箱	div.tag-row.status-row > span.st.st-done	1	
+ledger:frame	15-notice	箱	div.tb-brand > span.app-title	1	
+*	15-notice	箱	div#app > aside#sidebar	1	
+ledger:frame	15-notice	箱	div#app > div#splitter	1	
+light:frame	15-notice	箱	div#app > main#main	1	
+dark:frame	15-notice	箱	div#app > main#main	1	
+solarized-osaka:frame	15-notice	箱	div#app > main#main	1	
+solarized-okinawa:frame	15-notice	箱	div#app > main#main	1	
+*	15-notice	箱	div#app > nav#rail	1	
+ledger:frame	15-notice	箱	div#cmd > button#cmd-crumb	1	
+light:frame	15-notice	箱	div#statuspane-head > span.h	1	
+dark:frame	15-notice	箱	div#statuspane-head > span.h	1	
+solarized-osaka:frame	15-notice	箱	div#statuspane-head > span.h	1	
+solarized-okinawa:frame	15-notice	箱	div#statuspane-head > span.h	1	
+light:frame	15-notice	箱	div#tagpane-head > span.h	1	
+dark:frame	15-notice	箱	div#tagpane-head > span.h	1	
+solarized-osaka:frame	15-notice	箱	div#tagpane-head > span.h	1	
+solarized-okinawa:frame	15-notice	箱	div#tagpane-head > span.h	1	
+*	15-notice	箱	div#titlebar	1	
+ledger:frame	15-notice	箱	li.memo.dim > span.st.st-done	1	
+light:frame	15-notice	箱	section.pane.active > div.content	1	
+dark:frame	15-notice	箱	section.pane.active > div.content	1	
+solarized-osaka:frame	15-notice	箱	section.pane.active > div.content	1	
+solarized-okinawa:frame	15-notice	箱	section.pane.active > div.content	1	
+ledger:frame	15-notice	箱	section.pane.active > div.topbar	1	
+light:block	15-notice	箱	section.pane.active > div.topbar	1	
+dark:block	15-notice	箱	section.pane.active > div.topbar	1	
+ledger:frame	15-notice	箱	section#tagpane > div#tagpane-head	1	
+*	16-search	アイコン	button.iconbtn.btn-lock > svg	1	
+light:frame	16-search	アイコン	button#btn-sort.iconbtn > svg	1	
+dark:frame	16-search	アイコン	button#btn-sort.iconbtn > svg	1	
+solarized-osaka:frame	16-search	アイコン	button#btn-sort.iconbtn > svg	1	
+solarized-okinawa:frame	16-search	アイコン	button#btn-sort.iconbtn > svg	1	
+ledger:frame	16-search	アイコン	button#btn-sort.iconbtn > svg	1	
+*	16-search	アイコン	button#cmd-crumb > svg	1	
+light:frame	16-search	アイコン	i > svg	5	試しの後の直し（ユーザーの決め 2026-12-02「窓枠も上にそろえてブロック型と統一」）で窓枠のタブの帯を一番上の段へ上げ、本文の枠をその下から始めた。タブの字・箱・絵は前の所に無く（タブの段は当たりが 3 個未満で、ずらさない）、本文のずれが変わってメニューの絵などがずらした所の近くから外れた
+dark:frame	16-search	アイコン	i > svg	5	試しの後の直し（ユーザーの決め 2026-12-02「窓枠も上にそろえてブロック型と統一」）で窓枠のタブの帯を一番上の段へ上げ、本文の枠をその下から始めた。タブの字・箱・絵は前の所に無く（タブの段は当たりが 3 個未満で、ずらさない）、本文のずれが変わってメニューの絵などがずらした所の近くから外れた
+solarized-osaka:frame	16-search	アイコン	i > svg	5	試しの後の直し（ユーザーの決め 2026-12-02「窓枠も上にそろえてブロック型と統一」）で窓枠のタブの帯を一番上の段へ上げ、本文の枠をその下から始めた。タブの字・箱・絵は前の所に無く（タブの段は当たりが 3 個未満で、ずらさない）、本文のずれが変わってメニューの絵などがずらした所の近くから外れた
+solarized-okinawa:frame	16-search	アイコン	i > svg	5	試しの後の直し（ユーザーの決め 2026-12-02「窓枠も上にそろえてブロック型と統一」）で窓枠のタブの帯を一番上の段へ上げ、本文の枠をその下から始めた。タブの字・箱・絵は前の所に無く（タブの段は当たりが 3 個未満で、ずらさない）、本文のずれが変わってメニューの絵などがずらした所の近くから外れた
+ledger:frame	16-search	アイコン	i > svg	5	
+light:block	16-search	アイコン	i > svg	4	
+dark:block	16-search	アイコン	i > svg	4	
+*	16-search	アイコン	li.memo > svg	1	
+*	16-search	アイコン	span.i-x > svg	1	
+*	16-search	アイコン	span.sep > svg	2	
+light:frame	16-search	字	・	2	
+dark:frame	16-search	字	・	2	
+solarized-osaka:frame	16-search	字	・	2	
+solarized-okinawa:frame	16-search	字	・	2	
+light:block	16-search	字	・	2	
+dark:block	16-search	字	・	2	
+*	16-search	字	Jade	1	
+*	16-search	字	vault	1	
+light:frame	16-search	字	サンプル	2	試しの後の直し（ユーザーの決め 2026-12-02「窓枠も上にそろえてブロック型と統一」）で窓枠のタブの帯を一番上の段へ上げ、本文の枠をその下から始めた。タブの字・箱・絵は前の所に無く（タブの段は当たりが 3 個未満で、ずらさない）、本文のずれが変わってメニューの絵などがずらした所の近くから外れた
+dark:frame	16-search	字	サンプル	2	試しの後の直し（ユーザーの決め 2026-12-02「窓枠も上にそろえてブロック型と統一」）で窓枠のタブの帯を一番上の段へ上げ、本文の枠をその下から始めた。タブの字・箱・絵は前の所に無く（タブの段は当たりが 3 個未満で、ずらさない）、本文のずれが変わってメニューの絵などがずらした所の近くから外れた
+solarized-osaka:frame	16-search	字	サンプル	2	試しの後の直し（ユーザーの決め 2026-12-02「窓枠も上にそろえてブロック型と統一」）で窓枠のタブの帯を一番上の段へ上げ、本文の枠をその下から始めた。タブの字・箱・絵は前の所に無く（タブの段は当たりが 3 個未満で、ずらさない）、本文のずれが変わってメニューの絵などがずらした所の近くから外れた
+solarized-okinawa:frame	16-search	字	サンプル	2	試しの後の直し（ユーザーの決め 2026-12-02「窓枠も上にそろえてブロック型と統一」）で窓枠のタブの帯を一番上の段へ上げ、本文の枠をその下から始めた。タブの字・箱・絵は前の所に無く（タブの段は当たりが 3 個未満で、ずらさない）、本文のずれが変わってメニューの絵などがずらした所の近くから外れた
+ledger:frame	16-search	字	サンプル	1	
+light:block	16-search	字	サンプル	1	
+dark:block	16-search	字	サンプル	1	
+*	16-search	字	ノート	1	
+*	16-search	字	書	1	
+ledger:frame	16-search	箱	aside#sidebar > div#list-label	1	
+ledger:frame	16-search	箱	div.cm-content.cm-lineWrapping > div.cm-line.cm-callout	2	
+light:block	16-search	箱	div.cm-content.cm-lineWrapping > div.cm-line.cm-callout	2	
+dark:block	16-search	箱	div.cm-content.cm-lineWrapping > div.cm-line.cm-callout	2	
+*	16-search	箱	div.cm-content.cm-lineWrapping > div.cm-line.cm-quote	1	
+light:frame	16-search	箱	div.cm-line > span.cm-inline-code	1	
+dark:frame	16-search	箱	div.cm-line > span.cm-inline-code	1	
+solarized-osaka:frame	16-search	箱	div.cm-line > span.cm-inline-code	1	
+solarized-okinawa:frame	16-search	箱	div.cm-line > span.cm-inline-code	1	
+light:block	16-search	箱	div.cm-line > span.cm-inline-code	1	
+dark:block	16-search	箱	div.cm-line > span.cm-inline-code	1	
+ledger:frame	16-search	箱	div.cm-line > span.cm-tag	1	
+ledger:frame	16-search	箱	div.tab.on > span.no	1	
+light:frame	16-search	箱	div.tabbar > div.tab.on	1	試しの後の直し（ユーザーの決め 2026-12-02「窓枠も上にそろえてブロック型と統一」）で窓枠のタブの帯を一番上の段へ上げ、本文の枠をその下から始めた。タブの字・箱・絵は前の所に無く（タブの段は当たりが 3 個未満で、ずらさない）、本文のずれが変わってメニューの絵などがずらした所の近くから外れた
+dark:frame	16-search	箱	div.tabbar > div.tab.on	1	試しの後の直し（ユーザーの決め 2026-12-02「窓枠も上にそろえてブロック型と統一」）で窓枠のタブの帯を一番上の段へ上げ、本文の枠をその下から始めた。タブの字・箱・絵は前の所に無く（タブの段は当たりが 3 個未満で、ずらさない）、本文のずれが変わってメニューの絵などがずらした所の近くから外れた
+solarized-osaka:frame	16-search	箱	div.tabbar > div.tab.on	1	試しの後の直し（ユーザーの決め 2026-12-02「窓枠も上にそろえてブロック型と統一」）で窓枠のタブの帯を一番上の段へ上げ、本文の枠をその下から始めた。タブの字・箱・絵は前の所に無く（タブの段は当たりが 3 個未満で、ずらさない）、本文のずれが変わってメニューの絵などがずらした所の近くから外れた
+solarized-okinawa:frame	16-search	箱	div.tabbar > div.tab.on	1	試しの後の直し（ユーザーの決め 2026-12-02「窓枠も上にそろえてブロック型と統一」）で窓枠のタブの帯を一番上の段へ上げ、本文の枠をその下から始めた。タブの字・箱・絵は前の所に無く（タブの段は当たりが 3 個未満で、ずらさない）、本文のずれが変わってメニューの絵などがずらした所の近くから外れた
+ledger:frame	16-search	箱	div.tb-brand > span.app-title	1	
+*	16-search	箱	div#app > aside#sidebar	1	
+ledger:frame	16-search	箱	div#app > div#splitter	1	
+light:frame	16-search	箱	div#app > main#main	1	
+dark:frame	16-search	箱	div#app > main#main	1	
+solarized-osaka:frame	16-search	箱	div#app > main#main	1	
+solarized-okinawa:frame	16-search	箱	div#app > main#main	1	
+*	16-search	箱	div#app > nav#rail	1	
+ledger:frame	16-search	箱	div#cmd > button#cmd-crumb	1	
+*	16-search	箱	div#titlebar	1	
+light:frame	16-search	箱	li.hit > span.ht	1	
+dark:frame	16-search	箱	li.hit > span.ht	1	
+solarized-osaka:frame	16-search	箱	li.hit > span.ht	1	
+solarized-okinawa:frame	16-search	箱	li.hit > span.ht	1	
+ledger:frame	16-search	箱	li.hit > span.ht	1	
+light:frame	16-search	箱	section.pane.active > div.content	1	
+dark:frame	16-search	箱	section.pane.active > div.content	1	
+solarized-osaka:frame	16-search	箱	section.pane.active > div.content	1	
+solarized-okinawa:frame	16-search	箱	section.pane.active > div.content	1	
+ledger:frame	16-search	箱	section.pane.active > div.topbar	1	
+light:block	16-search	箱	section.pane.active > div.topbar	1	
+dark:block	16-search	箱	section.pane.active > div.topbar	1	
+*	16-search	箱	span.ht > mark	1	
+*	16-search	箱	span.t > mark	1	
+*	17-body-blocks	アイコン	button.cm-copy > svg	1	
+*	17-body-blocks	アイコン	button.iconbtn.btn-lock > svg	1	
+light:frame	17-body-blocks	アイコン	button#btn-sort.iconbtn > svg	1	
+dark:frame	17-body-blocks	アイコン	button#btn-sort.iconbtn > svg	1	
+solarized-osaka:frame	17-body-blocks	アイコン	button#btn-sort.iconbtn > svg	1	
+solarized-okinawa:frame	17-body-blocks	アイコン	button#btn-sort.iconbtn > svg	1	
+ledger:frame	17-body-blocks	アイコン	button#btn-sort.iconbtn > svg	1	
+*	17-body-blocks	アイコン	button#cmd-crumb > svg	1	
+light:frame	17-body-blocks	アイコン	i > svg	5	試しの後の直し（ユーザーの決め 2026-12-02「窓枠も上にそろえてブロック型と統一」）で窓枠のタブの帯を一番上の段へ上げ、本文の枠をその下から始めた。タブの字・箱・絵は前の所に無く（タブの段は当たりが 3 個未満で、ずらさない）、本文のずれが変わってメニューの絵などがずらした所の近くから外れた
+dark:frame	17-body-blocks	アイコン	i > svg	5	試しの後の直し（ユーザーの決め 2026-12-02「窓枠も上にそろえてブロック型と統一」）で窓枠のタブの帯を一番上の段へ上げ、本文の枠をその下から始めた。タブの字・箱・絵は前の所に無く（タブの段は当たりが 3 個未満で、ずらさない）、本文のずれが変わってメニューの絵などがずらした所の近くから外れた
+solarized-osaka:frame	17-body-blocks	アイコン	i > svg	5	試しの後の直し（ユーザーの決め 2026-12-02「窓枠も上にそろえてブロック型と統一」）で窓枠のタブの帯を一番上の段へ上げ、本文の枠をその下から始めた。タブの字・箱・絵は前の所に無く（タブの段は当たりが 3 個未満で、ずらさない）、本文のずれが変わってメニューの絵などがずらした所の近くから外れた
+solarized-okinawa:frame	17-body-blocks	アイコン	i > svg	5	試しの後の直し（ユーザーの決め 2026-12-02「窓枠も上にそろえてブロック型と統一」）で窓枠のタブの帯を一番上の段へ上げ、本文の枠をその下から始めた。タブの字・箱・絵は前の所に無く（タブの段は当たりが 3 個未満で、ずらさない）、本文のずれが変わってメニューの絵などがずらした所の近くから外れた
+ledger:frame	17-body-blocks	アイコン	i > svg	5	
+light:block	17-body-blocks	アイコン	i > svg	4	
+dark:block	17-body-blocks	アイコン	i > svg	4	
+*	17-body-blocks	アイコン	span.i-dot > svg	1	
+*	17-body-blocks	アイコン	span.i-x > svg	1	
+*	17-body-blocks	アイコン	span.mark > svg	1	
+*	17-body-blocks	アイコン	span.sep > svg	2	
+*	17-body-blocks	字	4	1	
+*	17-body-blocks	字	Jade	1	
+*	17-body-blocks	字	vault	1	
+light:frame	17-body-blocks	字	サンプル	1	試しの後の直し（ユーザーの決め 2026-12-02「窓枠も上にそろえてブロック型と統一」）で窓枠のタブの帯を一番上の段へ上げ、本文の枠をその下から始めた。タブの字・箱・絵は前の所に無く（タブの段は当たりが 3 個未満で、ずらさない）、本文のずれが変わってメニューの絵などがずらした所の近くから外れた
+dark:frame	17-body-blocks	字	サンプル	1	試しの後の直し（ユーザーの決め 2026-12-02「窓枠も上にそろえてブロック型と統一」）で窓枠のタブの帯を一番上の段へ上げ、本文の枠をその下から始めた。タブの字・箱・絵は前の所に無く（タブの段は当たりが 3 個未満で、ずらさない）、本文のずれが変わってメニューの絵などがずらした所の近くから外れた
+solarized-osaka:frame	17-body-blocks	字	サンプル	1	試しの後の直し（ユーザーの決め 2026-12-02「窓枠も上にそろえてブロック型と統一」）で窓枠のタブの帯を一番上の段へ上げ、本文の枠をその下から始めた。タブの字・箱・絵は前の所に無く（タブの段は当たりが 3 個未満で、ずらさない）、本文のずれが変わってメニューの絵などがずらした所の近くから外れた
+solarized-okinawa:frame	17-body-blocks	字	サンプル	1	試しの後の直し（ユーザーの決め 2026-12-02「窓枠も上にそろえてブロック型と統一」）で窓枠のタブの帯を一番上の段へ上げ、本文の枠をその下から始めた。タブの字・箱・絵は前の所に無く（タブの段は当たりが 3 個未満で、ずらさない）、本文のずれが変わってメニューの絵などがずらした所の近くから外れた
+*	17-body-blocks	字	ノート	1	
+light:frame	17-body-blocks	字	別のメモ	2	試しの後の直し（ユーザーの決め 2026-12-02「窓枠も上にそろえてブロック型と統一」）で窓枠のタブの帯を一番上の段へ上げ、本文の枠をその下から始めた。タブの字・箱・絵は前の所に無く（タブの段は当たりが 3 個未満で、ずらさない）、本文のずれが変わってメニューの絵などがずらした所の近くから外れた
+dark:frame	17-body-blocks	字	別のメモ	2	試しの後の直し（ユーザーの決め 2026-12-02「窓枠も上にそろえてブロック型と統一」）で窓枠のタブの帯を一番上の段へ上げ、本文の枠をその下から始めた。タブの字・箱・絵は前の所に無く（タブの段は当たりが 3 個未満で、ずらさない）、本文のずれが変わってメニューの絵などがずらした所の近くから外れた
+solarized-osaka:frame	17-body-blocks	字	別のメモ	2	試しの後の直し（ユーザーの決め 2026-12-02「窓枠も上にそろえてブロック型と統一」）で窓枠のタブの帯を一番上の段へ上げ、本文の枠をその下から始めた。タブの字・箱・絵は前の所に無く（タブの段は当たりが 3 個未満で、ずらさない）、本文のずれが変わってメニューの絵などがずらした所の近くから外れた
+solarized-okinawa:frame	17-body-blocks	字	別のメモ	2	試しの後の直し（ユーザーの決め 2026-12-02「窓枠も上にそろえてブロック型と統一」）で窓枠のタブの帯を一番上の段へ上げ、本文の枠をその下から始めた。タブの字・箱・絵は前の所に無く（タブの段は当たりが 3 個未満で、ずらさない）、本文のずれが変わってメニューの絵などがずらした所の近くから外れた
+ledger:frame	17-body-blocks	字	別のメモ	1	
+light:block	17-body-blocks	字	別のメモ	1	
+dark:block	17-body-blocks	字	別のメモ	1	
+ledger:frame	17-body-blocks	飾り	済	2	
+ledger:frame	17-body-blocks	箱	aside#sidebar > div#list-label	1	
+ledger:frame	17-body-blocks	箱	div.cm-content.cm-lineWrapping > div.cm-line.cm-callout	2	
+light:block	17-body-blocks	箱	div.cm-content.cm-lineWrapping > div.cm-line.cm-callout	2	
+dark:block	17-body-blocks	箱	div.cm-content.cm-lineWrapping > div.cm-line.cm-callout	2	
+*	17-body-blocks	箱	div.cm-line.cm-codeblock > button.cm-copy	1	
+*	17-body-blocks	箱	div.cm-table-view > button.cm-table-md	1	
+ledger:frame	17-body-blocks	箱	div.tab > span.no	1	
+ledger:frame	17-body-blocks	箱	div.tab.on > span.no	1	
+ledger:frame	17-body-blocks	箱	div.tabbar > div.tab	1	
+light:frame	17-body-blocks	箱	div.tabbar > div.tab.on	1	試しの後の直し（ユーザーの決め 2026-12-02「窓枠も上にそろえてブロック型と統一」）で窓枠のタブの帯を一番上の段へ上げ、本文の枠をその下から始めた。タブの字・箱・絵は前の所に無く（タブの段は当たりが 3 個未満で、ずらさない）、本文のずれが変わってメニューの絵などがずらした所の近くから外れた
+dark:frame	17-body-blocks	箱	div.tabbar > div.tab.on	1	試しの後の直し（ユーザーの決め 2026-12-02「窓枠も上にそろえてブロック型と統一」）で窓枠のタブの帯を一番上の段へ上げ、本文の枠をその下から始めた。タブの字・箱・絵は前の所に無く（タブの段は当たりが 3 個未満で、ずらさない）、本文のずれが変わってメニューの絵などがずらした所の近くから外れた
+solarized-osaka:frame	17-body-blocks	箱	div.tabbar > div.tab.on	1	試しの後の直し（ユーザーの決め 2026-12-02「窓枠も上にそろえてブロック型と統一」）で窓枠のタブの帯を一番上の段へ上げ、本文の枠をその下から始めた。タブの字・箱・絵は前の所に無く（タブの段は当たりが 3 個未満で、ずらさない）、本文のずれが変わってメニューの絵などがずらした所の近くから外れた
+solarized-okinawa:frame	17-body-blocks	箱	div.tabbar > div.tab.on	1	試しの後の直し（ユーザーの決め 2026-12-02「窓枠も上にそろえてブロック型と統一」）で窓枠のタブの帯を一番上の段へ上げ、本文の枠をその下から始めた。タブの字・箱・絵は前の所に無く（タブの段は当たりが 3 個未満で、ずらさない）、本文のずれが変わってメニューの絵などがずらした所の近くから外れた
+ledger:frame	17-body-blocks	箱	div.tag-row.status-row > span.st.st-done	1	
+ledger:frame	17-body-blocks	箱	div.tb-brand > span.app-title	1	
+*	17-body-blocks	箱	div#app > aside#sidebar	1	
+ledger:frame	17-body-blocks	箱	div#app > div#splitter	1	
+light:frame	17-body-blocks	箱	div#app > main#main	1	
+dark:frame	17-body-blocks	箱	div#app > main#main	1	
+solarized-osaka:frame	17-body-blocks	箱	div#app > main#main	1	
+solarized-okinawa:frame	17-body-blocks	箱	div#app > main#main	1	
+*	17-body-blocks	箱	div#app > nav#rail	1	
+ledger:frame	17-body-blocks	箱	div#cmd > button#cmd-crumb	1	
+light:frame	17-body-blocks	箱	div#statuspane-head > span.h	1	
+dark:frame	17-body-blocks	箱	div#statuspane-head > span.h	1	
+solarized-osaka:frame	17-body-blocks	箱	div#statuspane-head > span.h	1	
+solarized-okinawa:frame	17-body-blocks	箱	div#statuspane-head > span.h	1	
+light:frame	17-body-blocks	箱	div#tagpane-head > span.h	1	
+dark:frame	17-body-blocks	箱	div#tagpane-head > span.h	1	
+solarized-osaka:frame	17-body-blocks	箱	div#tagpane-head > span.h	1	
+solarized-okinawa:frame	17-body-blocks	箱	div#tagpane-head > span.h	1	
+*	17-body-blocks	箱	div#titlebar	1	
+ledger:frame	17-body-blocks	箱	li.memo.dim > span.st.st-done	1	
+light:frame	17-body-blocks	箱	section.pane.active > div.content	1	
+dark:frame	17-body-blocks	箱	section.pane.active > div.content	1	
+solarized-osaka:frame	17-body-blocks	箱	section.pane.active > div.content	1	
+solarized-okinawa:frame	17-body-blocks	箱	section.pane.active > div.content	1	
+ledger:frame	17-body-blocks	箱	section.pane.active > div.topbar	1	
+light:block	17-body-blocks	箱	section.pane.active > div.topbar	1	
+dark:block	17-body-blocks	箱	section.pane.active > div.topbar	1	
+light:frame	17-body-blocks	箱	span.cm-list-mark > input.cm-task	2	
+dark:frame	17-body-blocks	箱	span.cm-list-mark > input.cm-task	2	
+solarized-osaka:frame	17-body-blocks	箱	span.cm-list-mark > input.cm-task	2	
+solarized-okinawa:frame	17-body-blocks	箱	span.cm-list-mark > input.cm-task	2	
+*	17-body-blocks	箱	td.cm-copy-col.cm-cell-copy > button.cm-cellcopy	4	
+ledger:frame	17-body-blocks	箱	tr > td	2	
+ledger:frame	17-body-blocks	箱	tr > td.cm-copy-col.cm-cell-copy	4	
+ledger:frame	17-body-blocks	箱	tr > th	1	
+ledger:frame	17-body-blocks	箱	tr > th.cm-copy-col	2	
+*	19-split	アイコン	button.cm-copy > svg	1	
+*	19-split	アイコン	button.iconbtn.btn-lock > svg	2	
+light:frame	19-split	アイコン	button#btn-sort.iconbtn > svg	1	
+dark:frame	19-split	アイコン	button#btn-sort.iconbtn > svg	1	
+solarized-osaka:frame	19-split	アイコン	button#btn-sort.iconbtn > svg	1	
+solarized-okinawa:frame	19-split	アイコン	button#btn-sort.iconbtn > svg	1	
+ledger:frame	19-split	アイコン	button#btn-sort.iconbtn > svg	1	
+*	19-split	アイコン	button#cmd-crumb > svg	1	
+light:frame	19-split	アイコン	i > svg	8	試しの後の直し（ユーザーの決め 2026-12-02「窓枠も上にそろえてブロック型と統一」）で窓枠のタブの帯を一番上の段へ上げ、本文の枠をその下から始めた。タブの字・箱・絵は前の所に無く（タブの段は当たりが 3 個未満で、ずらさない）、本文のずれが変わってメニューの絵などがずらした所の近くから外れた
+dark:frame	19-split	アイコン	i > svg	8	試しの後の直し（ユーザーの決め 2026-12-02「窓枠も上にそろえてブロック型と統一」）で窓枠のタブの帯を一番上の段へ上げ、本文の枠をその下から始めた。タブの字・箱・絵は前の所に無く（タブの段は当たりが 3 個未満で、ずらさない）、本文のずれが変わってメニューの絵などがずらした所の近くから外れた
+solarized-osaka:frame	19-split	アイコン	i > svg	8	試しの後の直し（ユーザーの決め 2026-12-02「窓枠も上にそろえてブロック型と統一」）で窓枠のタブの帯を一番上の段へ上げ、本文の枠をその下から始めた。タブの字・箱・絵は前の所に無く（タブの段は当たりが 3 個未満で、ずらさない）、本文のずれが変わってメニューの絵などがずらした所の近くから外れた
+solarized-okinawa:frame	19-split	アイコン	i > svg	8	試しの後の直し（ユーザーの決め 2026-12-02「窓枠も上にそろえてブロック型と統一」）で窓枠のタブの帯を一番上の段へ上げ、本文の枠をその下から始めた。タブの字・箱・絵は前の所に無く（タブの段は当たりが 3 個未満で、ずらさない）、本文のずれが変わってメニューの絵などがずらした所の近くから外れた
+ledger:frame	19-split	アイコン	i > svg	8	
+light:block	19-split	アイコン	i > svg	7	
+dark:block	19-split	アイコン	i > svg	7	
+*	19-split	アイコン	span.i-dot > svg	1	
+*	19-split	アイコン	span.i-x > svg	1	
+*	19-split	アイコン	span.mark > svg	1	
+*	19-split	アイコン	span.sep > svg	2	
+*	19-split	字	・	2	
+*	19-split	字	#	1	
+light:frame	19-split	字	#infra/db	1	
+dark:frame	19-split	字	#infra/db	1	
+solarized-osaka:frame	19-split	字	#infra/db	1	
+solarized-okinawa:frame	19-split	字	#infra/db	1	
+light:block	19-split	字	#infra/db	1	
+dark:block	19-split	字	#infra/db	1	
+light:frame	19-split	字	#タグ	1	
+dark:frame	19-split	字	#タグ	1	
+solarized-osaka:frame	19-split	字	#タグ	1	
+solarized-okinawa:frame	19-split	字	#タグ	1	
+light:block	19-split	字	#タグ	1	
+dark:block	19-split	字	#タグ	1	
+ledger:frame	19-split	字	1	1	
+*	19-split	字	4	1	
+ledger:frame	19-split	字	f	1	
+*	19-split	字	Jade	1	
+*	19-split	字	vault	1	
+light:frame	19-split	字	サンプル	1	試しの後の直し（ユーザーの決め 2026-12-02「窓枠も上にそろえてブロック型と統一」）で窓枠のタブの帯を一番上の段へ上げ、本文の枠をその下から始めた。タブの字・箱・絵は前の所に無く（タブの段は当たりが 3 個未満で、ずらさない）、本文のずれが変わってメニューの絵などがずらした所の近くから外れた
+dark:frame	19-split	字	サンプル	1	試しの後の直し（ユーザーの決め 2026-12-02「窓枠も上にそろえてブロック型と統一」）で窓枠のタブの帯を一番上の段へ上げ、本文の枠をその下から始めた。タブの字・箱・絵は前の所に無く（タブの段は当たりが 3 個未満で、ずらさない）、本文のずれが変わってメニューの絵などがずらした所の近くから外れた
+solarized-osaka:frame	19-split	字	サンプル	1	試しの後の直し（ユーザーの決め 2026-12-02「窓枠も上にそろえてブロック型と統一」）で窓枠のタブの帯を一番上の段へ上げ、本文の枠をその下から始めた。タブの字・箱・絵は前の所に無く（タブの段は当たりが 3 個未満で、ずらさない）、本文のずれが変わってメニューの絵などがずらした所の近くから外れた
+solarized-okinawa:frame	19-split	字	サンプル	1	試しの後の直し（ユーザーの決め 2026-12-02「窓枠も上にそろえてブロック型と統一」）で窓枠のタブの帯を一番上の段へ上げ、本文の枠をその下から始めた。タブの字・箱・絵は前の所に無く（タブの段は当たりが 3 個未満で、ずらさない）、本文のずれが変わってメニューの絵などがずらした所の近くから外れた
+*	19-split	字	ノート	1	
+*	19-split	字	別のメモ	1	
+ledger:frame	19-split	飾り	レ	2	
+ledger:frame	19-split	飾り	済	2	
+ledger:frame	19-split	箱	aside#sidebar > div#list-label	1	
+ledger:frame	19-split	箱	div.cm-content.cm-lineWrapping > div.cm-line.cm-callout	3	
+light:block	19-split	箱	div.cm-content.cm-lineWrapping > div.cm-line.cm-callout	4	
+dark:block	19-split	箱	div.cm-content.cm-lineWrapping > div.cm-line.cm-callout	4	
+*	19-split	箱	div.cm-content.cm-lineWrapping > div.cm-line.cm-quote	1	
+light:frame	19-split	箱	div.cm-line > span.cm-inline-code	1	
+dark:frame	19-split	箱	div.cm-line > span.cm-inline-code	1	
+solarized-osaka:frame	19-split	箱	div.cm-line > span.cm-inline-code	1	
+solarized-okinawa:frame	19-split	箱	div.cm-line > span.cm-inline-code	1	
+light:block	19-split	箱	div.cm-line > span.cm-inline-code	1	
+dark:block	19-split	箱	div.cm-line > span.cm-inline-code	1	
+ledger:frame	19-split	箱	div.cm-line > span.cm-tag	1	
+*	19-split	箱	div.cm-line.cm-codeblock > button.cm-copy	1	
+*	19-split	箱	div.cm-table-view > button.cm-table-md	1	
+ledger:frame	19-split	箱	div.tab.on > span.no	2	
+light:frame	19-split	箱	div.tabbar > div.tab.on	1	試しの後の直し（ユーザーの決め 2026-12-02「窓枠も上にそろえてブロック型と統一」）で窓枠のタブの帯を一番上の段へ上げ、本文の枠をその下から始めた。タブの字・箱・絵は前の所に無く（タブの段は当たりが 3 個未満で、ずらさない）、本文のずれが変わってメニューの絵などがずらした所の近くから外れた
+dark:frame	19-split	箱	div.tabbar > div.tab.on	1	試しの後の直し（ユーザーの決め 2026-12-02「窓枠も上にそろえてブロック型と統一」）で窓枠のタブの帯を一番上の段へ上げ、本文の枠をその下から始めた。タブの字・箱・絵は前の所に無く（タブの段は当たりが 3 個未満で、ずらさない）、本文のずれが変わってメニューの絵などがずらした所の近くから外れた
+solarized-osaka:frame	19-split	箱	div.tabbar > div.tab.on	1	試しの後の直し（ユーザーの決め 2026-12-02「窓枠も上にそろえてブロック型と統一」）で窓枠のタブの帯を一番上の段へ上げ、本文の枠をその下から始めた。タブの字・箱・絵は前の所に無く（タブの段は当たりが 3 個未満で、ずらさない）、本文のずれが変わってメニューの絵などがずらした所の近くから外れた
+solarized-okinawa:frame	19-split	箱	div.tabbar > div.tab.on	1	試しの後の直し（ユーザーの決め 2026-12-02「窓枠も上にそろえてブロック型と統一」）で窓枠のタブの帯を一番上の段へ上げ、本文の枠をその下から始めた。タブの字・箱・絵は前の所に無く（タブの段は当たりが 3 個未満で、ずらさない）、本文のずれが変わってメニューの絵などがずらした所の近くから外れた
+ledger:frame	19-split	箱	div.tag-row.status-row > span.st.st-done	1	
+ledger:frame	19-split	箱	div.tb-brand > span.app-title	1	
+*	19-split	箱	div#app > aside#sidebar	1	
+ledger:frame	19-split	箱	div#app > div#splitter	1	
+light:frame	19-split	箱	div#app > main#main	1	
+dark:frame	19-split	箱	div#app > main#main	1	
+solarized-osaka:frame	19-split	箱	div#app > main#main	1	
+solarized-okinawa:frame	19-split	箱	div#app > main#main	1	
+*	19-split	箱	div#app > nav#rail	1	
+ledger:frame	19-split	箱	div#cmd > button#cmd-crumb	1	
+light:frame	19-split	箱	div#statuspane-head > span.h	1	
+dark:frame	19-split	箱	div#statuspane-head > span.h	1	
+solarized-osaka:frame	19-split	箱	div#statuspane-head > span.h	1	
+solarized-okinawa:frame	19-split	箱	div#statuspane-head > span.h	1	
+light:frame	19-split	箱	div#tagpane-head > span.h	1	
+dark:frame	19-split	箱	div#tagpane-head > span.h	1	
+solarized-osaka:frame	19-split	箱	div#tagpane-head > span.h	1	
+solarized-okinawa:frame	19-split	箱	div#tagpane-head > span.h	1	
+*	19-split	箱	div#titlebar	1	
+ledger:frame	19-split	箱	li.memo.dim > span.st.st-done	1	
+light:frame	19-split	箱	section.pane > div.content	1	
+dark:frame	19-split	箱	section.pane > div.content	1	
+solarized-osaka:frame	19-split	箱	section.pane > div.content	1	
+solarized-okinawa:frame	19-split	箱	section.pane > div.content	1	
+ledger:frame	19-split	箱	section.pane > div.topbar	1	
+light:block	19-split	箱	section.pane > div.topbar	1	
+dark:block	19-split	箱	section.pane > div.topbar	1	
+light:frame	19-split	箱	section.pane.active > div.content	1	
+dark:frame	19-split	箱	section.pane.active > div.content	1	
+solarized-osaka:frame	19-split	箱	section.pane.active > div.content	1	
+solarized-okinawa:frame	19-split	箱	section.pane.active > div.content	1	
+ledger:frame	19-split	箱	section.pane.active > div.topbar	1	
+light:block	19-split	箱	section.pane.active > div.topbar	1	
+dark:block	19-split	箱	section.pane.active > div.topbar	1	
+light:frame	19-split	箱	span.cm-list-mark > input.cm-task	3	
+dark:frame	19-split	箱	span.cm-list-mark > input.cm-task	3	
+solarized-osaka:frame	19-split	箱	span.cm-list-mark > input.cm-task	3	
+solarized-okinawa:frame	19-split	箱	span.cm-list-mark > input.cm-task	3	
+ledger:frame	19-split	箱	span.cm-list-mark > input.cm-task	3	
+light:block	19-split	箱	span.cm-list-mark > input.cm-task	4	
+dark:block	19-split	箱	span.cm-list-mark > input.cm-task	4	
+*	19-split	箱	td.cm-copy-col.cm-cell-copy > button.cm-cellcopy	4	
+ledger:frame	19-split	箱	tr > td	2	
+ledger:frame	19-split	箱	tr > td.cm-copy-col.cm-cell-copy	4	
+ledger:frame	19-split	箱	tr > th	1	
+ledger:frame	19-split	箱	tr > th.cm-copy-col	2	
+*	20-share	アイコン	button#cmd-crumb > svg	1	
+*	20-share	アイコン	span.sep > svg	2	
+light:frame	20-share	字	・	2	
+dark:frame	20-share	字	・	2	
+solarized-osaka:frame	20-share	字	・	2	
+solarized-okinawa:frame	20-share	字	・	2	
+light:block	20-share	字	・	2	
+dark:block	20-share	字	・	2	
+*	20-share	字	Jade	1	
+*	20-share	字	vault	1	
+*	20-share	字	サンプル	1	
+*	20-share	字	ノート	1	
+light:frame	20-share	字	見出し3	1	試しの後の直し（ユーザーの決め 2026-12-02）で窓枠の上の線を検索の欄の上の端の高さへ下げ、本文が 18px 下がった。窓の下の端の外へ出た字
+dark:frame	20-share	字	見出し3	1	試しの後の直し（ユーザーの決め 2026-12-02）で窓枠の上の線を検索の欄の上の端の高さへ下げ、本文が 18px 下がった。窓の下の端の外へ出た字
+solarized-osaka:frame	20-share	字	見出し3	1	試しの後の直し（ユーザーの決め 2026-12-02）で窓枠の上の線を検索の欄の上の端の高さへ下げ、本文が 18px 下がった。窓の下の端の外へ出た字
+solarized-okinawa:frame	20-share	字	見出し3	1	試しの後の直し（ユーザーの決め 2026-12-02）で窓枠の上の線を検索の欄の上の端の高さへ下げ、本文が 18px 下がった。窓の下の端の外へ出た字
+light:frame	20-share	箱	div.cm-line > span.cm-inline-code	1	
+dark:frame	20-share	箱	div.cm-line > span.cm-inline-code	1	
+solarized-osaka:frame	20-share	箱	div.cm-line > span.cm-inline-code	1	
+solarized-okinawa:frame	20-share	箱	div.cm-line > span.cm-inline-code	1	
+light:block	20-share	箱	div.cm-line > span.cm-inline-code	1	
+dark:block	20-share	箱	div.cm-line > span.cm-inline-code	1	
+ledger:frame	20-share	箱	div.cm-line > span.cm-tag	2	
+ledger:frame	20-share	箱	div.tb-brand > span.app-title	1	
+light:frame	20-share	箱	div#app > main#main	1	
+dark:frame	20-share	箱	div#app > main#main	1	
+solarized-osaka:frame	20-share	箱	div#app > main#main	1	
+solarized-okinawa:frame	20-share	箱	div#app > main#main	1	
+ledger:frame	20-share	箱	div#cmd > button#cmd-crumb	1	
+*	20-share	箱	div#titlebar	1	
+light:frame	20-share	箱	section.pane.active > div.content	1	
+dark:frame	20-share	箱	section.pane.active > div.content	1	
+solarized-osaka:frame	20-share	箱	section.pane.active > div.content	1	
+solarized-okinawa:frame	20-share	箱	section.pane.active > div.content	1	
+light:frame	20-share	箱	span.cm-list-mark > input.cm-task	2	
+dark:frame	20-share	箱	span.cm-list-mark > input.cm-task	2	
+solarized-osaka:frame	20-share	箱	span.cm-list-mark > input.cm-task	2	
+solarized-okinawa:frame	20-share	箱	span.cm-list-mark > input.cm-task	2	
+light:block	20-share	箱	span.cm-list-mark > input.cm-task	2	
+dark:block	20-share	箱	span.cm-list-mark > input.cm-task	2	

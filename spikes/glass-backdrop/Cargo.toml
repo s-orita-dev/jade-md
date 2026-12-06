@@ -1,0 +1,14 @@
+[package]
+name = "glass-backdrop"
+version = "0.1.0"
+edition.workspace = true
+publish.workspace = true
+license.workspace = true
+description = "GPUI 0.2.2 の窓で Windows の背景の効果（Acrylic）が使えるかを確かめる使い捨ての検証アプリ（T3）"
+
+[dependencies]
+gpui.workspace = true
+raw-window-handle = "0.6"
+
+[target.'cfg(windows)'.dependencies]
+windows = { version = "0.61", features = ["Win32_Foundation", "Win32_Graphics_Dwm", "Win32_UI_Controls"] }

@@ -1,0 +1,11 @@
+[package]
+name = "jade-linebreak"
+version = "0.1.0"
+edition.workspace = true
+publish.workspace = true
+license.workspace = true
+description = "行を折り返してよい位置（Chromium の CSS line-break: auto と同じ禁則）を求める。GPUI の折り返しから呼ぶ"
+
+[dependencies]
+# Unicode の行分割の規則（UAX #14）。Chromium も ICU で同じ規則を使う
+unicode-linebreak = "0.1.5"

@@ -1,0 +1,189 @@
+{
+  "_": "荒いデータの場面（長い名前・多い件数・深い階層）。欄からのはみ出しや重なりを見つけるためのもの。stress.ps1 が、stress-vault.mjs の作る Vault で撮る。手の書き方は scenes.json と同じ",
+  "steps": [
+    {
+      "wait": 1500
+    },
+    {
+      "shot": "s01-home"
+    },
+    {
+      "key": "Ctrl+P"
+    },
+    {
+      "text": "長いメモ"
+    },
+    {
+      "wait": 600
+    },
+    {
+      "shot": "s02-quick-open-long-names"
+    },
+    {
+      "key": "Enter"
+    },
+    {
+      "wait": 2500
+    },
+    {
+      "shot": "s03-long-memo"
+    },
+    {
+      "key": "Ctrl+Shift+P"
+    },
+    {
+      "text": "情報パネル"
+    },
+    {
+      "wait": 600
+    },
+    {
+      "key": "Enter"
+    },
+    {
+      "wait": 900
+    },
+    {
+      "shot": "s04-infopanel-long"
+    },
+    {
+      "key": "Ctrl+Shift+P"
+    },
+    {
+      "text": "情報パネル"
+    },
+    {
+      "wait": 600
+    },
+    {
+      "key": "Enter"
+    },
+    {
+      "wait": 400
+    },
+    {
+      "key": "Ctrl+Shift+F",
+      "_": "サイドバーの検索欄へ移る"
+    },
+    {
+      "wait": 400
+    },
+    {
+      "text": "supercalifragilisticexpialidocious_とても長い検索の語を入れても枠を突き抜けないこと_0123456789_supercalifragilisticexpialidocious"
+    },
+    {
+      "wait": 700
+    },
+    {
+      "shot": "s05-sidebar-search-long"
+    },
+    {
+      "key": "Escape"
+    },
+    {
+      "wait": 300
+    },
+    {
+      "key": "Ctrl+P"
+    },
+    {
+      "wait": 400
+    },
+    {
+      "text": "supercalifragilisticexpialidocious_とても長い検索の語を入れても枠を突き抜けないこと_0123456789_supercalifragilisticexpialidocious"
+    },
+    {
+      "wait": 700
+    },
+    {
+      "shot": "s06-quick-open-long-query"
+    },
+    {
+      "key": "Escape"
+    },
+    {
+      "wait": 300
+    },
+    {
+      "key": "Ctrl+P"
+    },
+    {
+      "text": "長いメモ"
+    },
+    {
+      "wait": 600
+    },
+    {
+      "key": "Enter"
+    },
+    {
+      "wait": 1500
+    },
+    {
+      "key": "Ctrl+F"
+    },
+    {
+      "wait": 400
+    },
+    {
+      "text": "supercalifragilisticexpialidocious_とても長い検索の語を入れても枠を突き抜けないこと_0123456789_supercalifragilisticexpialidocious"
+    },
+    {
+      "wait": 700
+    },
+    {
+      "shot": "s07-find-long"
+    },
+    {
+      "key": "Escape"
+    },
+    {
+      "wait": 300
+    },
+    {
+      "key": "Ctrl+;"
+    },
+    {
+      "key": "Ctrl+;"
+    },
+    {
+      "key": "Ctrl+;"
+    },
+    {
+      "key": "Ctrl+;"
+    },
+    {
+      "key": "Ctrl+;"
+    },
+    {
+      "wait": 700
+    },
+    {
+      "shot": "s08-zoom-150"
+    },
+    {
+      "key": "Ctrl+0"
+    },
+    {
+      "wait": 300
+    },
+    {
+      "key": "Ctrl+P"
+    },
+    {
+      "text": "いちばん深いメモ"
+    },
+    {
+      "wait": 600
+    },
+    {
+      "key": "Enter"
+    },
+    {
+      "wait": 1500
+    },
+    {
+      "shot": "s09-deep-folder"
+    }
+  ]
+}

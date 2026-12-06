@@ -1,0 +1,28 @@
+[package]
+name = "tray-hotkey"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+publish = false
+description = "GPUI の窓と、トレイ・どのアプリの上でも効くホットキーが一緒に動くかを確かめる使い捨ての検証アプリ"
+
+# ルートのワークスペースには入れない（ルートの Cargo.toml を触らないため）。単独で build する
+[workspace]
+
+[dependencies]
+gpui = "=0.2.2"
+unicode-segmentation = "1"
+raw-window-handle = "0.6"
+futures = "0.3"
+# 案 A: 小さなクレート
+tray-icon = "0.27"
+global-hotkey = "0.10"
+# 案 B: Win32 API を直接。GPUI 0.2.2 が使う windows 0.61 と同じ版にして、二重に build しない
+windows = { version = "0.61", features = [
+    "Win32_Foundation",
+    "Win32_UI_WindowsAndMessaging",
+    "Win32_UI_Shell",
+    "Win32_UI_Input_KeyboardAndMouse",
+    "Win32_System_LibraryLoader",
+    "Win32_Graphics_Gdi",
+] }

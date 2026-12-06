@@ -1,0 +1,75 @@
+/* =========================================================
+   強調の色（設定の accentColor。jade-rs だけ。Electron 版に無い。2026-12-01 のユーザーの決め）。
+   Light・Dark だけで選べる。既定は翡翠（今の色。ここに書かない）。Solarized・帳面は、色そのものが持ち味なので選べない。
+   tools/gen-themes.mjs が、Light・Dark の色（overrides.css の上書きの後）に、候補ごとのブロックを重ねて、テーマの表を作る
+   （themes_gen.rs の ACCENTS・ACCENT_THEMES・ACCENT_GLASS_THEMES）。ブロックの選択・タブのベタ塗りは、shapes.css の式
+   （--accent-fill = 強調色 80% と濃い字）から同じ道具が作る。
+   段は、候補ごとに変えず、地の明暗で 1 つに決めた: 明るい地は線・印・塗り 600、字（リンク・タグ）700、選択の地 200、
+   サイドバーの選択 100 と 800。暗い地は 400（引用の線も。500 では地との比が 3 に届かない）・300、塗りの上の字 900。
+   強調色を字・細い印に使う所は、jade-rs だけの変数 --accent-text（overrides.css）にする。明るい地は 700 を 35%、暗い地は 300 を 90% 混ぜ、
+   地と面・すりガラスの実測の下地で 4.5 にする（--accent の 600・400 のままでは 4.0 前後。R173）。--accent（塗り・線）は変えない。
+   暗い地の窓枠の選んだ行は、400 を 30% サイドバーの地に混ぜる（800 では地より暗く、地に溶けた。R171）。字と地の比は、apps/jade-gpui/src/theme.rs の
+   accent_themes_keep_contrast が、すりガラスの実測の下地まで確かめる。
+   候補から外した色: Amber（注意の色・検索の当たりと同じになり、明るい地では茶色になる）、Crimson（危険の色と同じ）。
+   色の値は、配色の体系の 10 段（.audit/theme-indigo/design.md の表。画像の字から読んだ値）
+   ========================================================= */
+:root {
+  --indigo-100: #e4ebfe; --indigo-200: #c9d6fe; --indigo-300: #a5bbff; --indigo-400: #7e9aff; --indigo-500: #5b78fa;
+  --indigo-600: #3a4fd1; --indigo-700: #3245ac; --indigo-800: #202e84; --indigo-900: #10175f;
+  --sky-100: #dbeefe; --sky-200: #b5ddff; --sky-300: #8ec4f1; --sky-400: #6ba8d9; --sky-500: #4c93c9;
+  --sky-600: #3071a1; --sky-700: #1e5780; --sky-800: #0a3e60; --sky-900: #01263f;
+  --coral-100: #ffe4de; --coral-200: #fec9bd; --coral-300: #ffa28c; --coral-400: #ec7e65; --coral-500: #e2664b;
+  --coral-600: #b1432c; --coral-700: #8d2e1a; --coral-800: #6a1a08; --coral-900: #470a01;
+  --sage-100: #def2db; --sage-200: #cadfc6; --sage-300: #aec5ab; --sage-400: #90aa8d; --sage-500: #6e8a6a;
+  --sage-600: #5b7457; --sage-700: #445941; --sage-800: #2e402c; --sage-900: #1a2818;
+}
+
+/* 候補の名前（設定の欄に出す。並びも、この順） */
+:root[data-accent="indigo"] { --label: Indigo; }
+:root[data-accent="sky"] { --label: Sky; }
+:root[data-accent="coral"] { --label: Coral; }
+:root[data-accent="sage"] { --label: Sage; }
+
+/* ---------- 明るい地（Light） ---------- */
+:root[data-theme="light"][data-accent="indigo"] {
+  --accent: var(--indigo-600); --here: var(--indigo-600); --on-accent: #ffffff; --accent-text: color-mix(in srgb, var(--indigo-700) 35%, var(--indigo-600));
+  --link: var(--indigo-700); --md-link: var(--indigo-700); --md-accent: var(--indigo-700); --md-quote: var(--indigo-600);
+  --selection: var(--indigo-200); --side-sel-bg: var(--indigo-100); --side-sel-text: var(--indigo-800);
+}
+:root[data-theme="light"][data-accent="sky"] {
+  --accent: var(--sky-600); --here: var(--sky-600); --on-accent: #ffffff; --accent-text: color-mix(in srgb, var(--sky-700) 35%, var(--sky-600));
+  --link: var(--sky-700); --md-link: var(--sky-700); --md-accent: var(--sky-700); --md-quote: var(--sky-600);
+  --selection: var(--sky-200); --side-sel-bg: var(--sky-100); --side-sel-text: var(--sky-800);
+}
+:root[data-theme="light"][data-accent="coral"] {
+  --accent: var(--coral-600); --here: var(--coral-600); --on-accent: #ffffff; --accent-text: color-mix(in srgb, var(--coral-700) 35%, var(--coral-600));
+  --link: var(--coral-700); --md-link: var(--coral-700); --md-accent: var(--coral-700); --md-quote: var(--coral-600);
+  --selection: var(--coral-200); --side-sel-bg: var(--coral-100); --side-sel-text: var(--coral-800);
+}
+:root[data-theme="light"][data-accent="sage"] {
+  --accent: var(--sage-600); --here: var(--sage-600); --on-accent: #ffffff; --accent-text: color-mix(in srgb, var(--sage-700) 35%, var(--sage-600));
+  --link: var(--sage-700); --md-link: var(--sage-700); --md-accent: var(--sage-700); --md-quote: var(--sage-600);
+  --selection: var(--sage-200); --side-sel-bg: var(--sage-100); --side-sel-text: var(--sage-800);
+}
+
+/* ---------- 暗い地（Dark） ---------- */
+:root[data-theme="dark"][data-accent="indigo"] {
+  --accent: var(--indigo-400); --here: var(--indigo-400); --on-accent: var(--indigo-900); --accent-text: color-mix(in srgb, var(--indigo-300) 90%, var(--indigo-400));
+  --link: var(--indigo-300); --md-link: var(--indigo-300); --md-accent: var(--indigo-300); --md-quote: var(--indigo-400);
+  --selection: color-mix(in srgb, var(--indigo-700) 55%, var(--bg)); --side-sel-bg: color-mix(in srgb, var(--indigo-400) 30%, var(--side-bg)); --side-sel-text: var(--text-strong);
+}
+:root[data-theme="dark"][data-accent="sky"] {
+  --accent: var(--sky-400); --here: var(--sky-400); --on-accent: var(--sky-900); --accent-text: color-mix(in srgb, var(--sky-300) 90%, var(--sky-400));
+  --link: var(--sky-300); --md-link: var(--sky-300); --md-accent: var(--sky-300); --md-quote: var(--sky-400);
+  --selection: color-mix(in srgb, var(--sky-700) 55%, var(--bg)); --side-sel-bg: color-mix(in srgb, var(--sky-400) 30%, var(--side-bg)); --side-sel-text: var(--text-strong);
+}
+:root[data-theme="dark"][data-accent="coral"] {
+  --accent: var(--coral-400); --here: var(--coral-400); --on-accent: var(--coral-900); --accent-text: color-mix(in srgb, var(--coral-300) 90%, var(--coral-400));
+  --link: var(--coral-300); --md-link: var(--coral-300); --md-accent: var(--coral-300); --md-quote: var(--coral-400);
+  --selection: color-mix(in srgb, var(--coral-700) 55%, var(--bg)); --side-sel-bg: color-mix(in srgb, var(--coral-400) 30%, var(--side-bg)); --side-sel-text: var(--text-strong);
+}
+:root[data-theme="dark"][data-accent="sage"] {
+  --accent: var(--sage-400); --here: var(--sage-400); --on-accent: var(--sage-900); --accent-text: color-mix(in srgb, var(--sage-300) 90%, var(--sage-400));
+  --link: var(--sage-300); --md-link: var(--sage-300); --md-accent: var(--sage-300); --md-quote: var(--sage-400);
+  --selection: color-mix(in srgb, var(--sage-700) 55%, var(--bg)); --side-sel-bg: color-mix(in srgb, var(--sage-400) 30%, var(--side-bg)); --side-sel-text: var(--text-strong);
+}

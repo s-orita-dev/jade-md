@@ -1,0 +1,195 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<!-- 実行時に、Electron 版の同梱物（mermaid.min.js・katex.js）と node_modules の KaTeX の CSS・フォントを、このページの隣へ写す。ネットからは取らない -->
+<link rel="stylesheet" href="katex/katex.min.css">
+<style>
+  body { margin: 0; background: #fff; font-family: 'Segoe UI', 'Yu Gothic UI', sans-serif; }
+  #stage { position: absolute; left: 0; top: 0; display: inline-block; padding: 0; }
+  /* 式の大きさをぴったり測るため、独立した式も中身の幅だけの箱にする */
+  #stage .katex-display { margin: 0; display: inline-block; }
+  #stage .katex-display > .katex { display: inline-block; }
+  #stage .katex-display > .katex > .katex-html { display: inline-block; }
+  #stage .katex { font-size: 1.21em; }
+</style>
+<script src="mermaid.min.js"></script>
+<script type="module">
+  import { katex } from './katex.js';
+  window.katex = katex;
+</script>
+<script>
+// 図のラベルの字。resvg も同じ名前のフォントを Windows から読むので、幅の測り方が揃う
+const FONT = "'Yu Gothic UI', 'Segoe UI', sans-serif";
+let seq = 0;
+
+window.spikeReady = async () => {
+  while (!window.katex || !window.mermaid) await new Promise((r) => setTimeout(r, 5));
+  // KaTeX のフォントを全部先に読ませる。フォントは使われたときに初めて読まれるので、読む前に測ると
+  // 代わりのフォントの幅で位置が決まり、resvg の字（本物の KaTeX のフォント）と重なる（W0 で、大きい括弧と積分で起きた）
+  await Promise.all([...document.fonts].map((f) => f.load().catch(() => null)));
+  await document.fonts.ready;
+  return { mermaid: mermaid.version ?? 'unknown', katex: katex.version };
+};
+
+// ---------- SVG の style を、計算済みの値で各要素に書き込む ----------
+// resvg は <style> の CSS 変数や複雑なセレクタを読めないので、ブラウザが計算した値を属性の style に移して <style> を消す
+const BAKE = ['fill', 'fill-opacity', 'fill-rule', 'stroke', 'stroke-width', 'stroke-opacity', 'stroke-dasharray',
+  'stroke-linecap', 'stroke-linejoin', 'opacity', 'font-family', 'font-size', 'font-weight', 'font-style',
+  'text-anchor', 'dominant-baseline', 'visibility', 'marker-start', 'marker-end'];
+function bake(svg) {
+  for (const el of svg.querySelectorAll('*')) {
+    if (el.tagName === 'style') continue;
+    const cs = getComputedStyle(el);
+    let s = '';
+    for (const p of BAKE) {
+      const v = cs.getPropertyValue(p);
+      if (v && v !== 'none' || p === 'fill' || p === 'stroke') s += `${p}:${v};`;
+    }
+    if (cs.display === 'none') s += 'display:none;';
+    el.setAttribute('style', s);
+  }
+  for (const s of svg.querySelectorAll('style')) s.remove();
+}
+
+// 案 A: Mermaid → SVG（ラベルは foreignObject でなく <text>。resvg は foreignObject を描かないため）
+window.mermaidSvg = async (code) => {
+  mermaid.initialize({ startOnLoad: false, theme: 'default', securityLevel: 'strict', fontFamily: FONT,
+    htmlLabels: false, flowchart: { htmlLabels: false } });
+  const { svg } = await mermaid.render(`m${++seq}`, code);
+  const stage = document.getElementById('stage');
+  stage.innerHTML = svg;
+  const el = stage.querySelector('svg');
+  bake(el);
+  const vb = el.viewBox.baseVal;
+  el.setAttribute('width', vb.width);
+  el.setAttribute('height', vb.height);
+  el.removeAttribute('style');
+  const out = new XMLSerializer().serializeToString(el);
+  stage.innerHTML = '';
+  return out;
+};
+
+// 案 A: KaTeX（HTML の出力）→ 置かれた位置を読んで SVG にする
+window.mathSvg = (tex, display) => {
+  const stage = document.getElementById('stage');
+  stage.innerHTML = katex.renderToString(tex, { displayMode: display, output: 'html', throwOnError: false });
+  const out = domToSvg(stage.querySelector('.katex-html'));
+  stage.innerHTML = '';
+  return out;
+};
+
+// 案 B: Electron 版と同じ描き方（図は foreignObject のラベル、式は MathML）でページに置き、その箱の位置を返す。
+//   画像は Rust 側が DevTools の Page.captureScreenshot で撮る
+window.placeMermaid = async (code) => {
+  mermaid.initialize({ startOnLoad: false, theme: 'default', securityLevel: 'strict', fontFamily: FONT });
+  const { svg } = await mermaid.render(`m${++seq}`, code);
+  const stage = document.getElementById('stage');
+  stage.innerHTML = svg;
+  const el = stage.querySelector('svg');
+  const vb = el.viewBox.baseVal;
+  el.style.maxWidth = 'none';
+  el.setAttribute('width', vb.width);
+  el.setAttribute('height', vb.height);
+  return box(el);
+};
+window.placeMath = (tex, display) => {
+  const stage = document.getElementById('stage');
+  stage.innerHTML = katex.renderToString(tex, { displayMode: display, output: 'mathml', throwOnError: false, strict: 'ignore' });
+  const m = stage.querySelector('math');
+  m.style.fontSize = '1.21em';
+  return box(m);
+};
+function box(el) {
+  const r = el.getBoundingClientRect();
+  return { x: r.left, y: r.top, width: Math.ceil(r.width), height: Math.ceil(r.height) };
+}
+
+// ---------- HTML の箱を SVG にする（KaTeX 用。字・枠線・背景・中の <svg> だけを扱う） ----------
+function domToSvg(root) {
+  const R = root.getBoundingClientRect();
+  const PAD = 2;
+  const ox = R.left - PAD, oy = R.top - PAD;
+  const f = (n) => Math.round(n * 1000) / 1000;
+  const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const parts = [];
+
+  // 背景と枠線（分数の線は border-bottom）
+  for (const el of [root, ...root.querySelectorAll('*')]) {
+    if (el.closest('svg')) continue;
+    const cs = getComputedStyle(el);
+    const r = el.getBoundingClientRect();
+    if (cs.backgroundColor !== 'rgba(0, 0, 0, 0)' && r.width && r.height) {
+      parts.push(`<rect x="${f(r.left - ox)}" y="${f(r.top - oy)}" width="${f(r.width)}" height="${f(r.height)}" fill="${cs.backgroundColor}"/>`);
+    }
+    for (const [side, rect] of [
+      ['top', (w) => [r.left, r.top, r.width, w]],
+      ['bottom', (w) => [r.left, r.bottom - w, r.width, w]],
+      ['left', (w) => [r.left, r.top, w, r.height]],
+      ['right', (w) => [r.right - w, r.top, w, r.height]],
+    ]) {
+      const w = parseFloat(cs.getPropertyValue(`border-${side}-width`));
+      const st = cs.getPropertyValue(`border-${side}-style`);
+      if (w > 0 && st !== 'none' && st !== 'hidden') {
+        const [x, y, ww, hh] = rect(w);
+        parts.push(`<rect x="${f(x - ox)}" y="${f(y - oy)}" width="${f(ww)}" height="${f(hh)}" fill="${cs.getPropertyValue(`border-${side}-color`)}"/>`);
+      }
+    }
+  }
+
+  // 字。位置は、字の直前に置いた幅 0 の箱の下端（= ベースライン）で決める
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  const texts = [];
+  while (walker.nextNode()) texts.push(walker.currentNode);
+  for (const t of texts) {
+    if (!t.data.trim()) continue;
+    const p = t.parentElement;
+    if (p.closest('svg')) continue;
+    const cs = getComputedStyle(p);
+    if (cs.visibility === 'hidden') continue;
+    const m = document.createElement('span');
+    m.style.cssText = 'display:inline-block;width:0;height:0;vertical-align:baseline';
+    p.insertBefore(m, t);
+    const mr = m.getBoundingClientRect();
+    m.remove();
+    parts.push(`<text x="${f(mr.left - ox)}" y="${f(mr.bottom - oy)}" font-family="${esc(cs.fontFamily)}" font-size="${cs.fontSize}" font-style="${cs.fontStyle}" font-weight="${cs.fontWeight}" fill="${cs.color}" xml:space="preserve">${esc(t.data)}</text>`);
+  }
+
+  // 根号や伸びる矢印の <svg>。KaTeX は幅 400em の SVG を overflow:hidden の箱で切って使うので、その箱で切り抜く
+  for (const s of root.querySelectorAll('svg')) {
+    const sr = s.getBoundingClientRect();
+    let clip = { l: -1e9, t: -1e9, r: 1e9, b: 1e9 };
+    for (let a = s.parentElement; a && a !== root.parentElement; a = a.parentElement) {
+      if (getComputedStyle(a).overflow !== 'visible') {
+        const ar = a.getBoundingClientRect();
+        clip = { l: Math.max(clip.l, ar.left), t: Math.max(clip.t, ar.top), r: Math.min(clip.r, ar.right), b: Math.min(clip.b, ar.bottom) };
+      }
+    }
+    const c = s.cloneNode(true);
+    const color = getComputedStyle(s).color;
+    c.setAttribute('fill', color);
+    c.setAttribute('stroke', color);
+    c.setAttribute('stroke-width', '0');
+    const inner = (x, y) => {
+      c.setAttribute('x', f(sr.left - x));
+      c.setAttribute('y', f(sr.top - y));
+      c.setAttribute('width', f(sr.width));
+      c.setAttribute('height', f(sr.height));
+      return new XMLSerializer().serializeToString(c);
+    };
+    if (clip.l > -1e9) {
+      const cl = Math.max(clip.l, sr.left), ct = Math.max(clip.t, sr.top);
+      const cw = Math.min(clip.r, sr.right) - cl, ch = Math.min(clip.b, sr.bottom) - ct;
+      parts.push(`<svg x="${f(cl - ox)}" y="${f(ct - oy)}" width="${f(cw)}" height="${f(ch)}" overflow="hidden">${inner(cl, ct)}</svg>`);
+    } else {
+      parts.push(inner(ox, oy));
+    }
+  }
+
+  const w = f(R.width + PAD * 2), h = f(R.height + PAD * 2);
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">${parts.join('')}</svg>`;
+}
+</script>
+</head>
+<body><div id="stage"></div></body>
+</html>

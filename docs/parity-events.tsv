@@ -1,0 +1,243 @@
+ファイル	行	種類	要素	状態	jade-gpui の場所	メモ
+renderer/app.js	119	keydown	document	済	app/mod.rs:118	F1・F5・Ctrl+F（メモが無ければ検索欄）・Ctrl+Shift+F・Ctrl+Shift+B/E/O・Ctrl+N/H/S/W/P/Shift+P・Ctrl+Tab/Shift+Tab・Ctrl+PageUp/Down・Ctrl+\・Ctrl+1〜9・Ctrl+Alt+←→・拡大縮小がすべて key_bindings にある
+renderer/blocknav.js	36	keymap	編集欄（CodeMirror）	済	editor/input.rs:277	↓ で図・式・表・HTML ブロックの最初の行へ入る（editor/block_nav.rs の entry_line）
+renderer/blocknav.js	37	keymap	編集欄（CodeMirror） #2	済	editor/input.rs:277	↑ で最後の行へ入る（同じ entry_line）
+renderer/brokenfile.js	22	click	$('panes')	済	app/render.rs:61	R76 直した（2026-11-28。画面は未確認。2026-11-29 に main の render_broken_bar に寄せた）: 題の上に Electron 版と同じ帯（.e-broken）を出し、「エクスプローラーで表示」でファイルを選んだ状態のフォルダを開く
+renderer/codeblock.js	102	keymap	編集欄（CodeMirror）	未		R76 気づきにくい: 中身が空のコードブロックの中身の行の先頭で Backspace を押しても、コードブロックごと消えない（delete_dir は 1 文字消すだけ）
+renderer/codeblock.js	103	keymap	編集欄（CodeMirror） #2	未		R76 気づきにくい: 「```」「```sql」の行の末尾で Enter を押しても、閉じた空のコードブロックにならない（on_newline に囲みの処理が無い）
+renderer/ctxmenu.js	33	click	$('ctxmenu')	済	app/ctx_menu.rs:134	サイドバーの右クリックメニューの項目を押すと実行して閉じる
+renderer/ctxmenu.js	39	click	document	済	app/ctx_menu.rs:198	メニューの外を押すと閉じる（on_mouse_down_out）
+renderer/ctxmenu.js	40	keydown	document	済	app/ctx_menu.rs:97	Esc で閉じる（capture_menu_escape）
+renderer/ctxmenu.js	41	blur	window	済	app/loading.rs:270	R76 直した（2026-11-28。画面は未確認）: ほかのアプリへ移ったら、アプリのメニュー（close_menus）と両方のペインの編集欄のメニュー（editor/context_menu.rs:430）を閉じる
+renderer/dialogs.js	31	close	dlg	−		閉じたダイアログの要素を DOM から取り除く後片付け。GPUI は状態を None にするだけで要らない
+renderer/dialogs.js	40	cancel	dlg	済	app/ask.rs:136	確認の画面で Esc を押すと取り消しとして答える
+renderer/dialogs.js	46	close	dlg #2	−		Esc の連打でブラウザが dialog を閉じたときの取りこぼし対策。GPUI では起きない
+renderer/dialogs.js	75	close	modal	−		お知らせの入れ物をモーダルの中から本文へ戻す DOM の都合
+renderer/dialogs.js	35	click	b	済	app/ask.rs:117	確認の画面のボタンを押すと答える（Enter・Space・Tab・←→ も ask.rs:125）
+renderer/dialogs.js	113	click	b #2	済	app/render.rs:238	お知らせの操作のボタン（toast_action）
+renderer/dialogs.js	123	click	x	済	app/render.rs:262	お知らせの × で閉じる（toast_close）
+renderer/docstats.js	56	scroll	this.scroll	−		本文のスクロールで下の帯の位置の表示を描き直すための見張り。GPUI は描画のたびに出し直す
+renderer/drafts.js	158	visibilitychange	document	済	main.rs:89	トレイに隠す・閉じるときに下書きを含む画面の状態を残す（on_window_should_close → remember_window）
+renderer/drafts.js	159	pagehide	window	済	main.rs:89	閉じるときに下書きを残す（同上）
+renderer/dragselect.js	76	mouseup	document	済	editor/drag_select.rs:158	離したら記号の見せ方を戻し、選択の端を隠れた記号の外まで広げる（finish_drag_select）
+renderer/dragselect.js	69	mousedown	編集欄（CodeMirror）	済	editor/drag_select.rs:130	押したときに記号の見せ方を止める（freeze_reveal）
+renderer/editor.js	404	input	$('panes')	済	app/render.rs:291	タイトル欄の入力（TextInput の Changed）
+renderer/editor.js	410	keydown	$('panes')	済	app/render.rs:293	タイトル欄で Enter・↓ を押すと本文へ移る（Submit・SelectNext を先に受ける）
+renderer/emptystate.js	77	click	document	済	app/home.rs:104	ようこそ画面のボタン・最近のメモのカードを押すと実行・開く
+renderer/errorlog.js	34	error	window	−		画面のスクリプトのエラーの記録。GPUI は errlog::install_panic_hook（main.rs）が受け持つ
+renderer/errorlog.js	39	unhandledrejection	window	−		同上（Promise の失敗の記録。GPUI には無い）
+renderer/extensions/fileviewer/index.js	46	blur	window	−		既定のアプリで開くとき「開いています」の印を、窓が裏に回るまで出すための待ち。操作の受け口ではない
+renderer/extensions/fileviewer/view.js	64	keydown	panes	済	editor/lightbox.rs:494	画像のファイルのタブで ＋ − 0 1 のキー（ImageTab の文字の受け口 → lightbox_text）
+renderer/extensions/fileviewer/view.js	68	contextmenu	panes	済	editor/lightbox.rs:431	画像のファイルのタブの右クリックで「画像をコピー」などのメニュー
+renderer/find.js	190	input	$('find-input')	済	editor/find_bar.rs:25	打つたびに探し直す（InputEvent::Changed）
+renderer/find.js	201	keydown	$('find-input')	済	editor/mod.rs:295	R76 直した（2026-11-28。画面は未確認）: 検索の欄の Shift+Enter で前の一致へ（FindInput の文脈）
+renderer/find.js	203	keydown	$('replace-input')	済	editor/mod.rs:289	置換の欄で Enter・Shift+Enter（1 つ置換。find_bar.rs:134。Shift+Enter は ReplaceInput の文脈で Submit に当て、本文の ExitTable にしない。2026-11-29）・Ctrl+Alt+Enter（すべて）・Esc・Alt+C/R
+renderer/find.js	204	click	$('find-prev')	済	editor/find_bar.rs:347	
+renderer/find.js	205	click	$('find-next')	済	editor/find_bar.rs:351	
+renderer/find.js	206	click	$('find-close')	済	editor/find_bar.rs:353	
+renderer/find.js	207	click	$('find-case')	済	editor/find_bar.rs:249	
+renderer/find.js	208	click	$('find-regex')	済	editor/find_bar.rs:249	
+renderer/find.js	209	click	$('find-toggle-replace')	済	editor/find_bar.rs:382	開くと置換の欄へフォーカス、閉じると検索の欄へ
+renderer/find.js	213	click	$('replace-one')	済	editor/find_bar.rs:364	
+renderer/find.js	214	click	$('replace-all')	済	editor/find_bar.rs:368	
+renderer/fold.js	189	click	el	済	editor/render.rs:1083	閉じた所は「…」の札ではなく行頭の右向きの矢印で示し、押すと開く
+renderer/format.js	446	mousedown	bar	済	editor/format_bar.rs:310	書式ツールバーを押しても本文の選択を外さない（ボタンは focus を取らない）
+renderer/format.js	447	click	bar	済	editor/format_bar.rs:310	装飾のボタンと「段落の形式」「挿入」の一覧（format_bar.rs:333）
+renderer/help.js	30	copy	編集欄（CodeMirror）	済	editor/shown_text.rs:86	R76 直した（2026-11-28。画面は未確認）: ヘルプのコピーは記号を除いた見た目どおりの文字（plaintext.js の shownText と同じ規則）
+renderer/history.js	90	click	$('hist-list')	済	app/history.rs:142	版を選ぶと違いを出す
+renderer/history.js	94	click	$('hist-close')	済	app/history.rs:225	閉じる（Esc も CloseHistory。app/mod.rs:134）
+renderer/history.js	95	click	$('hist-restore')	済	app/history.rs:220	
+renderer/htmlblock.js	56	toggle	box	済	editor/rich_view.rs:296	HTML ブロックの <summary> を押すと <details> を開け閉めして撮り直す
+renderer/htmlblock.js	57	click	box	済	editor/rich_view.rs:296	HTML ブロックの中のリンクを押すと開く（hit_area）
+renderer/htmlblock.js	64	mousedown	box	済	editor/rich_view.rs:446	HTML ブロックのほかの所を押すと記号に戻ってカーソルを置く
+renderer/images.js	132	click	box	済	editor/lightbox.rs:193	拡大表示で画像の外を押す（ドラッグの終わりは除く）・× で閉じる（lightbox.rs:338）
+renderer/images.js	136	contextmenu	box	済	editor/lightbox.rs:266	拡大表示の右クリックでコピーなどのメニュー
+renderer/images.js	140	keydown	document	済	editor/mod.rs:314	拡大表示で Esc は閉じる、＋ − 0 1 は倍率（editor/mod.rs:1261 の lightbox_text）
+renderer/images.js	201	dblclick	img	済	editor/image_view.rs:235	本文の画像をダブルクリックで拡大表示（文中の画像は image_view.rs:338）
+renderer/images.js	202	contextmenu	wrap	済	editor/image_view.rs:173	画像の右クリックで幅などのメニュー（文中の画像は image_view.rs:346）
+renderer/images.js	208	mousedown	grip	済	editor/image_view.rs:258	右下のつまみのドラッグで幅を変える（start_image_drag）
+renderer/importer.js	158	dragover	area	済	app/sidebar.rs:460	R76 直した（2026-11-28。画面は未確認）: フォルダ・メモ・お気に入りの行に、重ねている間 2px の破線（li.drop-into）。メモの行は、Electron 版は親のフォルダの行に印を付けるが、こちらはその行に付ける。一覧の何も無い所の印（#sidebar.file-over）は無い。合わせていない理由: GPUI の drag_over はマウスの下の要素にしか印を付けられず、ほかの行に付けるには、外からのドラッグの間の取り込み先をアプリの状態に持ち、ウィンドウの外へ出たときに消す仕組みが要る。それを app/sidebar.rs（ほかの会話が直している）に足すのは、この会話の範囲を超えるため（2026-11-29）
+renderer/importer.js	170	dragleave	area	−		dragover で付けた印を消す後片付け。GPUI には印が無い（dragover の未を参照）
+renderer/importer.js	171	drop	area	済	app/side_panes.rs:214	R76 直した（2026-11-28。画面は未確認）: お気に入り・ツリーのメモの上に落とすと、そのメモのフォルダへ取り込む（dropTarget と同じ）
+renderer/importer.js	179	change	$('imp-list')	済	app/import.rs:245	行ごとの取り込み方を選ぶ
+renderer/importer.js	185	click	$('imp-list')	済	app/import.rs:310	R76 直した（2026-11-28。画面は未確認）: 選んでいる行をもう一度押すと選択を外す
+renderer/importer.js	191	change	$('imp-show-same')	済	app/import.rs:380	
+renderer/importer.js	194	cancel	$('busy-dialog')	−		処理中の画面を Esc で閉じさせないための止め。GPUI の処理中の表示は Esc を受けない
+renderer/importer.js	192	click	$('imp-cancel')	済	app/import.rs:409	
+renderer/importer.js	193	click	$('imp-apply')	済	app/import.rs:124	裏で 1 件ずつ書き「取り込んでいます…」の箱を出す（2026-11-29）。Electron 版と違い、上書きは読み込んだときの更新日時を渡し、他のアプリで更新されていれば書かずに知らせる（外での編集を黙って消さないため。import_apply.rs の Target::Existing）	
+renderer/infopanel.js	193	click	$('infopanel-body')	済	app/info_panel.rs:107	見出しで欄の開閉、アウトライン（:182）・バックリンク（:213）・タグ（:274）・リンク（:333）を押すと移る
+renderer/infopanel.js	192	click	$('btn-info')	済	app/titlebar.rs:146	
+renderer/linkpreview.js	144	mouseenter	box	済	editor/assist.rs:197	小窓に乗っている間は閉じない（on_hover）
+renderer/linkpreview.js	145	mouseleave	box	済	editor/assist.rs:262	小窓から出たら少し待って閉じる
+renderer/linkpreview.js	146	click	box	済	editor/assist.rs:169	題を押すとそのメモを開き、中のリンクを押すと移って閉じる（assist.rs:151）
+renderer/linkpreview.js	227	mouseover	document	済	editor/render.rs:1017	リンクに乗ると 500ms 後（Ctrl なら すぐ）に小窓を出す（assist.rs:17 の hover）
+renderer/linkpreview.js	236	keydown	document	済	editor/render.rs:171	リンクに乗ったまま Ctrl を押すとすぐ出す。ほかのキーで閉じる（assist.rs:248）
+renderer/linkpreview.js	244	mouseout	document	済	editor/assist.rs:189	R76 直した（2026-11-28。画面は未確認）: 小窓の中の見張り（preview_leave_watch）が、マウスがリンクと小窓を囲む範囲の外かウィンドウの外へ出たら閉じる
+renderer/linkpreview.js	250	mousedown	document	済	editor/assist.rs:297	R76 直した（2026-11-28。画面は未確認）: 小窓の外を押したら閉じる（on_mouse_down_out）
+renderer/linkpreview.js	252	scroll	document	済	editor/render.rs:178	本文のスクロールで閉じる（サイドバーのスクロールでは閉じないが、そこへ移る間に閉じる）
+renderer/linkpreview.js	253	blur	window	済	app/loading.rs:263	ほかの窓へ移ったら閉じる
+renderer/list.js	950	pointerdown	bar	済	app/sidebar.rs:126	R49: 仕切りを押すと、押した位置と今の幅を side_drag に持つ
+renderer/list.js	963	pointermove	bar	済	app/sidebar.rs:132	R49: ドラッグした分だけ幅を変える（200px と、本文に 360px を残す上限に収める）
+renderer/list.js	964	lostpointercapture	bar	済	app/sidebar.rs:162	R49: 離したら（仕切りの外で離しても）幅を ui-state.json の sidebarWidth に覚える
+renderer/list.js	967	dblclick	bar	済	app/sidebar.rs:153	R76（R49 と一緒に直した）: ダブルクリックで既定の 280px に戻し、覚えた幅を消す
+renderer/list.js	973	resize	window	済	app/sidebar.rs:80	描くたびに、覚えた幅を窓の幅に収めて出す（side_width。覚えた幅は変えない）
+renderer/list.js	1014	pointerdown	bar #2	未		R76 気づきにくい: タグの欄の仕切りはドラッグできる（app/side_panes.rs:450）が、お気に入り・ステータスの欄の高さはドラッグで変えられない
+renderer/list.js	1042	pointermove	bar #2	未		R76 気づきにくい: 同上（タグの欄は app/side_panes.rs:475 で動く）
+renderer/list.js	1043	lostpointercapture	bar #2	未		R76 気づきにくい: 同上（タグの欄は app/side_panes.rs:486 で覚える）
+renderer/list.js	1048	dblclick	bar #2	未		R76 気づきにくい: タグの欄の仕切りのダブルクリックは既定に戻る（app/side_panes.rs:454）が、お気に入り・ステータスの欄には仕切りが無い
+renderer/list.js	1069	input	$('search')	済	app/mod.rs:537	検索欄の入力で絞り込む
+renderer/list.js	1073	scroll	$('list')	−		仮想スクロールの見える行の描き直し。GPUI の一覧が自分で描く
+renderer/list.js	1075	click	$('btn-sort')	済	app/sidebar.rs:197	
+renderer/list.js	1077	click	$('btn-new-memo')	済	app/sidebar.rs:206	
+renderer/list.js	1078	click	$('btn-new-folder')	済	app/sidebar.rs:215	
+renderer/list.js	1079	click	$('tagpane-head')	済	app/side_panes.rs:309	開閉して覚える
+renderer/list.js	1080	click	$('statuspane-head')	済	app/side_panes.rs:276	R76 直した（2026-11-28。画面は未確認）: ステータス・お気に入りの欄の開閉を ui-state.json の statusPaneOpen・favoritesOpen に覚える
+renderer/list.js	1081	click	$('statuspane-body')	済	app/side_panes.rs:533	R76 直した（2026-11-28。画面は未確認）: status: の条件だけを入れ替え、ほかの検索語は残す（status_click）
+renderer/list.js	1082	click	$('tagpane-body')	済	app/side_panes.rs:553	R76 直した（2026-11-28。画面は未確認）: 絞り込み中の印はほかの語があっても付け、押すとそのタグの条件だけを外す（tag_click）
+renderer/list.js	1085	click	$(id)	済	app/sidebar.rs:555	メモは 1 回で仮開き・2 回で普通のタブ、検索の一致の行は位置へ（:758）、フォルダは開閉（:472）、ファイルは画像ならタブ・ほかはダブルクリックで既定のアプリ（:611）、お気に入り（app/side_panes.rs:179）
+renderer/list.js	1086	contextmenu	$(id)	済	app/sidebar.rs:528	メモ・フォルダ（:460）・ファイル（:597）・何も無い所（:122）の右クリックメニュー
+renderer/list.js	1089	keydown	$('list')	済	app/sidebar.rs:659	一覧の中の名前の欄で Enter は確定（app/folder_ops.rs:306）、Esc は取りやめ（QuickOpen の CloseQuick → app/quick.rs:579）
+renderer/list.js	1096	input	$('list')	済	app/folder_ops.rs:299	名前の欄の入力
+renderer/list.js	1098	focusout	$('list')	済	app/folder_ops.rs:312	ほかを押して欄から離れたら確定する（on_blur）
+renderer/list.js	1102	click	$('btn-sidebar')	済	app/titlebar.rs:189	
+renderer/lists.js	47	mousedown	mark	済	editor/render.rs:1308	チェックボックスを押してもカーソルを動かさない（stop_propagation）
+renderer/lists.js	48	click	mark	済	editor/render.rs:1312	チェックボックスを押すと [ ] と [x] を切り替える（toggle_check_line）
+renderer/livepreview.js	513	mousedown	編集欄（CodeMirror）	済	editor/render.rs:968	記号を隠した行のリンク・タグはクリック、記号を見せた行は Ctrl+クリックで開く。脚注の番号で説明の行へ、Ctrl+クリックで伏せ字の値をコピー。Shift・Alt は除く
+renderer/lock.js	66	click	document.getElementById('panes')	済	app/panes.rs:276	ペイン右上の鍵のボタンで閲覧専用を切り替える
+renderer/math.js	181	mousedown	el	済	editor/rich_view.rs:486	式の画像を押すと記号に戻ってカーソルを置く（行の式は rich_view.rs:446）
+renderer/mdeditor.js	101	loadingdone	(?)	−		書体を読み込み終えたときの測り直し。操作の受け口ではない
+renderer/mdeditor.js	163	contextmenu	編集欄（CodeMirror）	済	editor/render.rs:948	本文の右クリックメニュー
+renderer/mdeditor.js	166	drop	編集欄（CodeMirror）	済	editor/render.rs:959	エクスプローラーのファイルを落とした位置へリンク・画像を入れる（行の外は render.rs:188）
+renderer/mdsyntax.js	29	keymap	編集欄（CodeMirror）	済	editor/input.rs:806	見出しの記号の直後で Enter を押すと、見出しの上に空の行を足す（heading_marker_len）
+renderer/mdsyntax.js	30	keymap	編集欄（CodeMirror） #2	済	editor/lists.rs:198	R61 直した（2026-11-28）。リスト・引用・コールアウトの行（> …）の Enter で次の行に記号を続ける。空の項目で記号を消し、空の「> 」の行が 2 つ続いたら両方の記号を消して引用を終える（insertNewlineContinueMarkup と同じ決まり。コードブロックの中では続けない）。R79・R80 直した（2026-11-29）: 入れ子の空の項目は 1 段浅い親の記号に入れ替え、番号付きは続く番号を振り直し（renumberList）、記号の無い続きの行も引用・リストの項目の記号を続ける
+renderer/mdsyntax.js	31	keymap	編集欄（CodeMirror） #3	未		R76 気づきにくい: リストの記号（- ・1. ・> ）の直後で Backspace を押しても記号がまとめて消えず、1 文字ずつ消える（delete_dir に記号の処理が無い）
+renderer/mdsyntax.js	32	keymap	編集欄（CodeMirror） #4	済	editor/input.rs:829	リストの行の Tab で親の項目の本文の位置まで字下げ（indent::shift）。Shift+Tab も input.rs:841
+renderer/mermaid.js	84	mousedown	box	済	editor/rich_view.rs:446	図を押すと記号に戻ってカーソルを置く
+renderer/nav.js	444	dragstart	box	済	app/panes.rs:171	タブをドラッグし始める（DraggedTab）
+renderer/nav.js	452	dragover	box	済	app/panes.rs:178	タブの上に重ねると落とす位置の印を出す（分割の位置の印は無い。drop の未を参照）
+renderer/nav.js	464	dragleave	box	−		印を消す後片付け。GPUI の drag_over は離れると自分で消える
+renderer/nav.js	467	drop	box	済	app/panes.rs:521	R50: 分割していなければ本文の左半分・右半分に落とすとその側へ分割してタブを移し、分割中はもう一方のペインの本文に落とすとそのペインへ移す（render_drop_zones）。タブの帯では並べ替え・移動（drop_tab）
+renderer/nav.js	481	dragend	box	−		ドラッグの後片付け。GPUI が自分でする
+renderer/nav.js	488	click	box	済	app/panes.rs:170	タブを押すと出す（仮開きは開いたままにする。activate_tab の tabs.pin）。×（:241）・ピン留めを外す（:243）・＋（:256）
+renderer/nav.js	501	auxclick	box	済	app/panes.rs:187	中ボタンでタブを閉じる（ピン留めは閉じない）
+renderer/nav.js	506	wheel	box	済	app/panes.rs:263	縦ホイールでタブの帯を横にスクロール（横だけスクロールする欄では GPUI が縦の量を横に回す。vendor/gpui/src/elements/div.rs:2427）
+renderer/nav.js	520	contextmenu	box	済	app/panes.rs:195	タブの右クリックメニュー。帯の空き所（:295）・メモを開いていない画面（:443）も
+renderer/navhist.js	74	keydown	document	済	app/mod.rs:153	Alt+← / Alt+→ で戻る・進む（修飾キーがほかに付くときは効かない）
+renderer/navhist.js	87	mouseup	window	済	app/mod.rs:768	マウスの戻る・進むのボタン（MouseButton::Navigate）
+renderer/outdated.js	52	click	$('panes')	済	app/panes.rs:511	外で書き換えられた帯の「差分を見る」「読み直す」（:514）「このまま編集」（:519）
+renderer/outdated.js	57	click	$('od-dlg-reload')	済	app/history.rs:220	差分の画面の「読み直す」（restore_version）
+renderer/outdated.js	58	click	$('od-dlg-close')	済	app/history.rs:225	
+renderer/palette.js	300	input	$('cmd-input')	済	app/quick.rs:61	打つたびに候補を出し直す
+renderer/palette.js	304	keydown	$('cmd-input')	済	app/quick.rs:510	↑↓ は端で反対側へ回る（SelectNext・SelectPrev。app/mod.rs:177）、Enter で実行（quick.rs:62）、Esc で閉じる（app/mod.rs:173）
+renderer/palette.js	319	mousedown	$('cmd-list')	済	app/quick.rs:692	候補を押しても入力欄のフォーカスを外さない（prevent_default）
+renderer/palette.js	320	click	$('cmd-list')	済	app/quick.rs:774	候補を押すと実行
+renderer/palette.js	325	blur	$('cmd-input')	済	app/quick.rs:69	ほかを押してフォーカスが外れたら閉じる
+renderer/palette.js	299	click	$('cmd-crumb')	済	app/titlebar.rs:219	ペインの場所の行を押すとパレットを開く（アプリバーを無くした形。docs/PARITY.md）
+renderer/panes.js	159	pointerdown	divider	済	app/panes.rs:573	分割の仕切りをドラッグで動かす（DraggedDivider）
+renderer/panes.js	174	pointermove	divider	済	app/panes.rs:587	
+renderer/panes.js	175	lostpointercapture	divider	済	app/panes.rs:595	離したら覚える
+renderer/panes.js	177	dblclick	divider	済	app/panes.rs:575	ダブルクリックで半分に戻す
+renderer/panes.js	194	pointerdown	$('panes')	済	app/panes.rs:413	操作中でないペインを押すと先にそちらへ移る
+renderer/panes.js	195	focusin	$('panes')	済	app/panes.rs:413	フォーカスでペインが変わるのは押したとき（上と同じ）と Ctrl+Alt+←→（app/mod.rs:132）。GPUI には Tab でペインの中へ移る道が無いので、ほかの入り口は要らない
+renderer/panes.js	196	click	$('panes')	済	app/panes.rs:283	「分割を閉じる」のボタン
+renderer/panzoom.js	108	pointermove	stage	済	editor/lightbox.rs:173	4px より動いたらドラッグで画像を動かす
+renderer/panzoom.js	109	lostpointercapture	stage	済	editor/lightbox.rs:193	離したらドラッグを終える（枠の外で離しても。lightbox.rs:357）
+renderer/panzoom.js	119	wheel	stage	済	editor/lightbox.rs:137	ホイールで縦、Shift で横、Ctrl でマウスの位置を中心に拡大・縮小
+renderer/panzoom.js	120	pointerdown	stage	済	editor/lightbox.rs:158	
+renderer/panzoom.js	121	dblclick	stage	済	editor/lightbox.rs:163	ダブルクリックで全体 ⇔ 100%
+renderer/panzoom.js	122	load	img	−		画像を読み込んだら置き直す処理。操作の受け口ではない
+renderer/panzoom.js	168	click	box.querySelector('.pz-tools')	済	editor/lightbox.rs:297	− ＋ 全体 100% のボタン（画像のタブは lightbox.rs:467）
+renderer/prefs.js	553	click	$('theme-table')	済	app/settings.rs:1221	テーマの表の行を押すとそのテーマにする
+renderer/prefs.js	558	change	$('pref-shape')	未		R76 気づきにくい: 形の欄はマウスでは選べる（app/settings.rs:1485 の render_select）が、Tab で欄へ移って ↑↓ で選ぶことはできない（設定画面の欄はフォーカスを受けない）
+renderer/prefs.js	560	change	$(id)	未		R76 気づきにくい: フォントの欄はマウスでは選べる（app/settings.rs:982）が、キーボードでは選べない（同上）
+renderer/prefs.js	561	change	$(latinId)	未		R76 気づきにくい: 英数字のフォントの欄も同上（マウスだけ）
+renderer/prefs.js	565	input	$(id)	済	app/settings.rs:1105	スライダーを押す・ドラッグする・← → ↑ ↓ PageUp PageDown Home End で動かすと、動かしている間も本文と見本に効く（render_slider）
+renderer/prefs.js	571	change	num	済	app/settings.rs:169	数の欄。範囲の外は端の値に、空・数でなければ元に戻す（commit_number）
+renderer/prefs.js	578	keydown	num	済	app/settings.rs:130	数の欄で Enter を押すと反映（Submitted）
+renderer/prefs.js	580	change	$(id) #2	未		R76 気づきにくい: オン・オフの欄はマウスでは切り替えられる（app/settings.rs:818）が、Tab で移って Space で切り替えることはできない
+renderer/prefs.js	583	change	box	未		R76 気づきにくい: 定義の一覧の欄の選択・オン・オフはマウスでは変えられる（app/settings.rs:818・982）が、キーボードでは変えられない
+renderer/prefs.js	584	click	box	未		R76 気づきにくい: 「ツリーに出す拡張子」の下に、フォルダにある拡張子の候補（押すと足す）が出ない
+renderer/prefs.js	585	keydown	box	済	app/settings.rs:130	文字・数の欄で Enter を押すと反映（Submitted。打っている間も反映する）
+renderer/prefs.js	594	input	$('md-colors')	済	app/color_box.rs:225	書式の色の箱で、動かしている間も本文の色をすぐ変える
+renderer/prefs.js	598	change	$('md-colors')	済	app/settings.rs:1396	色の四角で色の箱を開き、閉じたら反映。配色の選択（render_scheme_rows）
+renderer/prefs.js	603	keydown	$('md-colors')	未		R76 気づきにくい: 配色の名前の欄で Enter は保存（app/settings.rs:391）だが、Esc を押すと名前の行だけでなく設定画面ごと閉じる（SettingsBox > TextInput の Esc は CloseSettings。app/mod.rs:142）
+renderer/prefs.js	611	click	$('md-colors')	済	app/settings.rs:1318	配色の保存・名前を付けて保存（:1322）・消す（:1326）・色ごとに戻す（:1417）・すべて戻す（:1437）
+renderer/prefs.js	618	click	$('hidden-folders')	済	app/settings.rs:1517	隠したフォルダの再表示
+renderer/prefs.js	635	click	$('settings-nav')	済	app/settings.rs:566	ページのボタン
+renderer/prefs.js	639	keydown	$('settings-nav')	済	app/settings.rs:675	ページのボタンの並びで ← → Home End（端で反対側へ回る。settings.rs:1801 の next_page）
+renderer/prefs.js	628	click	$('pref-reset')	済	app/settings.rs:620	表示を既定に戻す
+renderer/prefs.js	640	click	$('btn-settings')	済	app/sidebar.rs:463	
+renderer/prefs.js	641	click	$('settings-close')	済	app/settings.rs:764	閉じる（Esc も app/mod.rs:141）
+renderer/prefs.js	643	click	$('settings-help')	済	app/settings.rs:591	設定を閉じてからヘルプを開く
+renderer/scrollmark.js	52	scroll	scroll	−		スクロールに合わせて印を置き直す見張り。GPUI は描画のたびに置く（app/panes.rs:1344）
+renderer/scrollmark.js	60	pointerdown	thumb	済	app/panes.rs:1408	窓枠の本文の印をつかむ
+renderer/scrollmark.js	78	pointermove	thumb	済	app/panes.rs:1421	動かした分だけ本文をスクロール
+renderer/scrollmark.js	79	pointerup	thumb	済	app/panes.rs:1446	
+renderer/scrollmark.js	80	lostpointercapture	thumb	済	app/panes.rs:1446	離したらドラッグを終える（ウィンドウ全体で MouseUp を受ける）
+renderer/scrollmark.js	83	pointerdown	mark	済	app/panes.rs:1411	印の外の線を押すと 1 画面分スクロール
+renderer/share.js	86	click	$('btn-share-stop')	済	app/share.rs:120	タイトルバーの「共有中 ― 終了」
+renderer/sidepath.js	39	mouseover	el	済	app/sidebar.rs:449	一覧の行に乗るとフルパスを出す（メモ :526・ファイル :593・お気に入り app/side_panes.rs:177）
+renderer/sidepath.js	43	mouseleave	el	済	app/sidebar.rs:105	一覧から出たら開いているメモのパスに戻す（お気に入りは app/side_panes.rs:231）
+renderer/table.js	252	mousedown	md	済	editor/render/table_view.rs:235	「Markdown で編集」を押しても編集欄のフォーカスを外さない
+renderer/table.js	253	click	md	済	editor/render/table_view.rs:235	表全体を記号の表示にする（編集中のセルは先に確定）
+renderer/table.js	259	mousedown	wrap	済	editor/render/table_view.rs:385	セルを押すと入力欄、Ctrl+クリックで記号の表示、セルの中のタグ・リンク・脚注は開く・移る
+renderer/table.js	261	contextmenu	wrap	済	editor/render/table_view.rs:358	セルの右クリックで行・列のメニュー
+renderer/table.js	292	scroll	scroller	済	editor/render/table_view.rs:168	横に長い表は横のホイール・Shift+ホイールで動き、下の横スクロールバーと合う
+renderer/table.js	293	scroll	bar	済	editor/render/table_view.rs:434	横に長い表の下の横スクロールバーをドラッグで動かす（table_view.rs:514）
+renderer/table.js	431	keydown	input	済	editor/mod.rs:294	セルの入力欄で Enter は下へ（editor/cell_edit.rs:92）、Tab・Shift+Tab、Esc はやめる、Ctrl+S、Shift+Alt+矢印で行・列を足す
+renderer/table.js	453	blur	input	済	editor/cell_edit.rs:98	ほかを押したら確定する
+renderer/tableedit.js	216	keymap	編集欄（CodeMirror）	済	editor/assist.rs:566	記号の表示の表で Esc を押すと表の直後の行へ出る（leave_table）
+renderer/tableedit.js	218	keymap	編集欄（CodeMirror） #2	済	editor/input.rs:834	記号の表示の表で Tab は次のセルへ（table_tab）。Shift+Tab は前のセル（input.rs:842）
+renderer/tableedit.js	220	keymap	編集欄（CodeMirror） #3	済	editor/input.rs:777	記号の表示の表で Enter は下の行へ、「| 項目 | 値 |」だけの行の末尾なら表にする（table_enter）
+renderer/tablepicker.js	46	mouseover	box	済	editor/table_ops.rs:253	/表 の大きさの格子に乗ると、その大きさにする
+renderer/tablepicker.js	53	mousedown	box	済	editor/table_ops.rs:259	押しても編集欄のフォーカスを外さない（格子はフォーカスを取らない）
+renderer/tablepicker.js	54	click	box	済	editor/table_ops.rs:259	押した大きさの表を入れる
+renderer/tablepicker.js	69	keydown	window	済	editor/mod.rs:307	←→↑↓ で大きさ、Enter で入れる、Esc でやめる（TablePick）。ほかのキーは閉じて本文に入れる（editor/mod.rs:1265）
+renderer/tablepicker.js	70	mousedown	document	済	editor/table_ops.rs:276	格子の外を押すと閉じる
+renderer/tagfield.js	104	keydown	input	済	app/tag_field.rs:36	「+ タグ」の欄で Enter は足す、Esc はやめる（CancelTagAdd。app/mod.rs:175）
+renderer/tagfield.js	114	input	input	済	app/tag_field.rs:38	打ち直すと使えない名前の印を消す
+renderer/tagfield.js	115	blur	input	済	app/tag_field.rs:46	欄から離れたら足す
+renderer/tagfield.js	119	click	document.getElementById('panes')	済	app/tag_field.rs:173	ステータスの札でメニュー、タグの × で外す（:205）、「+ タグ」で欄を出す（:230）
+renderer/tagrename.js	170	contextmenu	document	済	app/tag_field.rs:187	タイトルの下のタグの札・情報パネルのタグ（app/info_panel.rs:277）の右クリックでメニュー。サイドバーのタグの行は、メニューを出さずに名前の変更の画面を開く（app/side_panes.rs:398）
+renderer/tagrename.js	176	input	$('tr-to')	済	app/rename.rs:123	新しい名前を打つたびに、変わるメモの数を出し直す
+renderer/tagrename.js	177	change	$('tr-children')	済	app/rename.rs:643	子のタグも変えるかの切り替え
+renderer/tagrename.js	178	keydown	$('tr-to')	済	app/rename.rs:124	Enter で変える
+renderer/tagrename.js	184	click	$('tr-apply')	済	app/rename.rs:698	
+renderer/tagrename.js	185	click	$('tr-cancel')	済	app/rename.rs:685	
+renderer/typing.js	82	compositionend	編集欄（CodeMirror）	済	editor/mod.rs:1165	日本語入力で確定した括弧（「 （ など）も閉じる記号を入れる（commit_text が確定の文字にも autopair を使う）
+renderer/updates.js	75	click	$('settings-update-check')	未		R76 気づきにくい: 設定の「情報」に「更新を確認」のボタンが無い（コマンドパレットの「更新を確認」からはできる。app/quick.rs:417）
+renderer/updates.js	76	click	$('settings-update-install')	済	app/notice.rs:59	設定のボタンではなく、新しい版を用意したときのお知らせの「今すぐ再起動」で入れ替える
+renderer/util.js	73	click	btn	済	editor/render.rs:1097	コードブロックのコピーのボタン（変数があれば値を聞く）。表のセルのコピーは editor/render/table_view.rs:405
+renderer/vars.js	82	input	$('vars-fields')	済	editor/vars_dialog.rs:97	値を打つたびに出来上がりを出し直す
+renderer/vars.js	83	change	$('vars-fields')	済	editor/vars_dialog.rs:318	選択肢の変数は札で選ぶ（←→↑↓ でも選べる。vars_dialog.rs:209）
+renderer/vars.js	87	cancel	$('vars-dialog')	済	editor/mod.rs:316	Esc でやめる
+renderer/vars.js	88	keydown	$('vars-dialog')	済	editor/vars_dialog.rs:95	値の欄・選択肢の欄（vars_dialog.rs:211）で Enter を押すとコピー
+renderer/vars.js	84	click	$('vars-ok')	済	editor/vars_dialog.rs:392	
+renderer/vars.js	85	click	$('vars-raw')	済	editor/vars_dialog.rs:386	
+renderer/vars.js	86	click	$('vars-cancel')	済	editor/vars_dialog.rs:382	
+renderer/vault.js	242	focus	window	済	app/loading.rs:263	ウィンドウに戻ったら読み直す
+renderer/wincontrols.js	8	click	btnMin	済	app/titlebar.rs:153	OS の最小化の場所（WindowControlArea::Min）
+renderer/wincontrols.js	9	click	btnMax	済	app/titlebar.rs:160	
+renderer/wincontrols.js	10	click	btnClose	済	app/titlebar.rs:167	
+renderer/zoom.js	63	wheel	window	済	app/view_state.rs:130	Ctrl+ホイールで本文の拡大・縮小（量をためて段ごとに。画像の拡大表示・画像のタブでは画像のほう）
+renderer/zoom.js	76	click	document	済	app/panes.rs:824	倍率の表示を押すと 100% に戻す
+main/updates.js	95	error	child	−		更新の入れ替えの子プロセスの失敗の記録。操作の受け口ではない（GPUI は self_update.rs）
+main/updates.js	96	spawn	child	−		同上
+main/vault.js	440	error	w	−		フォルダの監視の失敗の記録。操作の受け口ではない
+main/window.js	159	ready-to-show	win	−		起動時に窓を出す時期。GPUI が自分でする
+main/window.js	166	maximize	win	済	app/titlebar.rs:100	最大化・元に戻すでボタンの絵を変える（描くたびに is_maximized を見る）
+main/window.js	167	unmaximize	win	済	app/titlebar.rs:100	同上
+main/window.js	169	resize	win	済	main.rs:89	窓の位置と大きさを覚える（閉じる・トレイに隠すとき。動かすたびではない）
+main/window.js	170	move	win	済	main.rs:89	同上
+main/window.js	174	will-navigate	win.webContents	−		画面そのものが別のページへ移らないための止め。GPUI には無い（リンクは href.rs で既定のブラウザに渡す）
+main/window.js	183	close	win	済	main.rs:89	× で設定しだいでトレイに隠すか終わる（on_window_should_close）
+main/window.js	195	query-session-end	win	−		シャットダウン時にトレイに隠さないための手当て。GPUI では WM_CLOSE が来ないので要らない（resident.rs:8）
+main/window.js	196	session-end	win	−		同上
+main/window.js	316	click	tray	済	resident.rs:182	トレイのアイコンの左クリックで出す・隠す
+main/window.js	341	before-quit	app	−		終わるときの後片付け（位置の記憶）。操作の受け口ではない
+main/window.js	345	will-quit	app	−		終わるときの後片付け（ホットキーの解除・キャッシュの書き出し）
+main.js	44	uncaughtExceptionMonitor	process	−		落ちたときの記録。GPUI は errlog::install_panic_hook
+main.js	45	unhandledRejection	process	−		同上
+main.js	49	render-process-gone	app	−		画面のプロセスが落ちたときの記録。GPUI は 1 つのプロセス
+main.js	50	child-process-gone	app	−		同上
+main.js	192	second-instance	app	未		R62 困る: 2 つ目の起動で、すでに動いている窓を前に出して終わる処理が無い（二重起動を防ぐ仕組みが見当たらない）。トレイに隠した後にショートカットから起動すると、同じフォルダ・画面の状態のファイルを 2 つの Jade が書く

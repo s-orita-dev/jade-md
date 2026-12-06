@@ -1,0 +1,64 @@
+ファイル	行	セレクタ	cursor	状態	jade-gpui の場所	確かめ	メモ
+style.css	14	button	pointer	済	apps/jade-gpui/src/app/home.rs:render_welcome		ボタンは指の形（ようこその画面のボタン。ほかのボタンも cursor_pointer）
+style.css	24	button:disabled	default	済	apps/jade-gpui/src/app/settings.rs:act_button		押せないボタンは矢印（act_button）
+style.css	35	input:is(:not([type]), [type="text"], [type="search"], [type="number"], [type="password"]), textarea	var(--cursor-text)	違い	apps/jade-gpui/src/text_input.rs:660		R64 気づきにくい: 文字の上のポインターが OS 標準の I ビーム（Electron 版は縁取り付きの自前の画像 cursor-text.svg で、暗いテーマ・すりガラスでも埋もれない）。editor/render.rs:380 の本文も同じ／polish-body（2026-11-28）: 作れない（GPUI のポインターは OS の形だけで、画像のポインターを使えない）
+style.css	83	#splitter	col-resize	済	apps/jade-gpui/src/app/sidebar.rs:render_side_splitter		サイドバーと本文の仕切り
+style.css	86	body.resizing	col-resize	違い	apps/jade-gpui/src/app/panes.rs:561		R64 気づきにくい: 仕切りのドラッグ中、ポインターが仕切りから外れると左右の形が保たれない（ウィンドウ全体のカーソルを固定していない。要確認）／polish-body（2026-11-28）: 後回し（app/panes.rs は他の会話が大きく触る）
+style.css	110	.vsplit	row-resize	済	apps/jade-gpui/src/app/side_panes.rs:pane_splitter		欄の間の仕切り（pane_splitter）
+style.css	113	body.resizing-v	row-resize	違い	apps/jade-gpui/src/app/side_panes.rs:448		R64 気づきにくい: 縦の仕切りのドラッグ中、ポインターが外れると上下の形が保たれない（要確認）／polish-body（2026-11-28）: 他の会話の範囲（31 行目と同じ）
+style.css	117	:is(#list, #favpane) li	pointer	済	apps/jade-gpui/src/app/sidebar.rs:rows_elements		一覧（ツリー）の行
+style.css	144	:is(#list, #favpane) li.loading	default	違い	apps/jade-gpui/src/app/render.rs:19		R64 気づきにくい: 読み込み中の行（ルートのすぐ下の小さな「読み込み中」の行）がサイドバーに無い。読み込み中は本文の欄の中央に文字が出るだけ／polish-body（2026-11-28）: 残し（読み込み中の行を出す仕組みが要る）
+style.css	160	:is(#list, #favpane) li.none	default	未			R130: 0 件の行（empty_list_text）は cursor を付けていない。上の要素の形を受けるかを確かめていない
+style.css	169	:is(#list, #favpane) li.inputrow	default	違い	apps/jade-gpui/src/app/sidebar.rs:431		R64 気づきにくい: 名前の欄の行の、入力欄の外（アイコンの所）で指の形のポインターになる（Electron 版は cursor: default）。理由の折り返し（flex-wrap）も無い（214 行）／polish-body（2026-11-28）: 後回し（50 行目と同じ）
+style.css	190	#statuspane-head	pointer	済	apps/jade-gpui/src/app/side_panes.rs:pane_label		欄の見出し（pane_label）
+style.css	198	#tagpane-head	pointer	済	apps/jade-gpui/src/app/side_panes.rs:pane_label		欄の見出し（pane_label）
+style.css	205	.tag-row	pointer	済	apps/jade-gpui/src/app/side_panes.rs:pane_row		タグの欄の行（pane_row）
+style.css	258	#cmd-list li	pointer	済	apps/jade-gpui/src/app/quick.rs:palette_row		パレットの候補の行（palette_row）
+style.css	267	#cmd-list li.none, #cmd-list li.hint	default	未			R130: 案内の行（note_row）は cursor を付けていない。上の要素の形を受けるかを確かめていない
+style.css	296	.ip-head	pointer	未			R130: 情報パネルの見出しの行（info_panel.rs の ip-head）に cursor の呼び出しが見つからない。確かめていない
+style.css	300	.ip-item	pointer	済	apps/jade-gpui/src/app/info_panel.rs:ip_item		情報パネルの行（ip_item）
+style.css	316	:is(.e-body, #help-body) .cm-tag	pointer	済	apps/jade-gpui/src/editor/render.rs:render_view	link-cursor.test.mjs › 記号を隠しているとき	本文のタグ（hover_pointer で指。link-cursor.test.mjs が見る）
+style.css	332	#pane-divider	col-resize	済	apps/jade-gpui/src/app/panes.rs:render_panes_area		分割の仕切り
+style.css	348	.tab	pointer	済	apps/jade-gpui/src/app/panes.rs:render_tabs		タブ
+style.css	407	.home-row	pointer	済	apps/jade-gpui/src/app/home.rs:render_start		ホームの行
+style.css	463	.e-status .e-save.locked	help	違い	apps/jade-gpui/src/app/panes.rs:844		R64 気づきにくい: 閲覧専用のタブで、右下の表示に強調色の「閲覧専用」（乗せると理由の説明）が出ない（状態の帯がオフのとき）／polish-body（2026-11-28）: 後回し（app/panes.rs は他の会話が大きく触る）
+style.css	464	.e-status .e-save.error	help	違い			R64: help の形は GPUI の CursorStyle に無い（vendor/gpui/src/platform.rs の CursorStyle）
+style.css	467	.e-status .e-zoom	pointer	済	apps/jade-gpui/src/app/panes.rs:zoom_badge		倍率の札（zoom_badge）
+style.css	518	:is(.e-body, #help-body) .cm-content	var(--cursor-text)	違い			R64: 自前の画像の I ビーム（cursor-text.svg）は GPUI に無く、OS 標準の I ビーム（cursor_text）。35・638 行と同じ
+style.css	598	:is(.e-body, #help-body) [data-href], :is(.e-body, #help-body) [data-wiki]	pointer	済	apps/jade-gpui/src/editor/render.rs:render_view	link-cursor.test.mjs › 記号を隠しているとき	R130: クリックで開けるとき（記号を隠した行のリンク・[[メモ]]・タグ、カーソルの行でない行の本文に書いた URL）に指。決まりは editor/input.rs の click_span_at（クリックと同じ）。OS の形が 1 つ前のまま残るのは GPUI の窓で直した（実機は verify の features/link-cursor.md）
+style.css	616	.cm-callout-toggle	pointer	違い	apps/jade-gpui/src/editor/render.rs:1048		R64 気づきにくい: 開閉の印が題の後ろでなく行の左の外に出て、色も種類の色でなく補助の色、乗せるまで見えない／polish-body（2026-11-28）: 残し（開閉の印の置き場所と色の作り直しが要る）
+style.css	623	:is(.e-body, #help-body) .cm-mermaid	pointer	済	apps/jade-gpui/src/editor/rich_view.rs:block_row		図（block_row）
+style.css	627	:is(.e-body, #help-body) .cm-math	pointer	済	apps/jade-gpui/src/editor/rich_view.rs:block_row		式（block_row）
+style.css	633	:is(.e-body, #help-body) .cm-fn-ref	pointer	済	apps/jade-gpui/src/editor/render.rs:render_view		脚注の番号（hover_pointer の footnote_at）
+style.css	638	:is(.e-body, #help-body) .cm-htmlblock	var(--cursor-text)	違い	apps/jade-gpui/src/editor/rich_view.rs:440		R64 気づきにくい: 余白（4px 2px 4px 6px）は描画のページ（assets/webview/page.html:21）にあるが、上のカーソルが文字の形でなく指の形／polish-body（2026-11-28）: 残し（HTML ブロックのポインターは画面で確かめていない）
+style.css	639	:is(.e-body, #help-body) .cm-htmlblock summary	pointer	済	apps/jade-gpui/src/editor/rich_view.rs:hit_area		HTML のブロックの summary（hit_area）
+style.css	641	:is(.e-body, #help-body) .cm-htmlblock a	pointer	済	apps/jade-gpui/src/editor/rich_view.rs:hit_area		HTML のブロックのリンク（hit_area）
+style.css	673	:is(.e-body, #help-body) .cm-task	pointer	違い			R64: 本文のタスクのチェックボックスの上は I ビームのまま（pointer.test.mjs の known）
+style.css	677	.cm-fold-toggle > span	pointer	済	apps/jade-gpui/src/editor/render.rs:render_line		見出しの開閉の印
+style.css	682	.cm-fold-placeholder	pointer	未			R130: 畳んだ見出しの「…」の札の cursor の呼び出しを見つけられていない。確かめていない
+style.css	688	:is(.e-body, #help-body) .cm-image-wrap .cm-image	zoom-in	違い	apps/jade-gpui/src/editor/image_view.rs:221		R64 気づきにくい: 画像の上のカーソルが拡大の形（zoom-in）でなく矢印のまま／polish-body（2026-11-28）: 作れない（GPUI の CursorStyle に拡大の形が無い）
+style.css	689	.cm-image-resize	nwse-resize	済	apps/jade-gpui/src/editor/image_view.rs:image_grip		画像の右下のつまみ（image_grip）
+style.css	698	.lightbox .lb-close	pointer	違い	apps/jade-gpui/src/editor/lightbox.rs:340		R64 気づきにくい: 閉じるボタンが 34px の半透明の白い丸（文字 20px）でなく、細い枠の小さな「×」の札／polish-body（2026-11-28）: 他の会話の範囲（拡大表示は R51 の fix-r48-r51-r52-body）
+style.css	703	.pz-stage	grab	済	apps/jade-gpui/src/editor/lightbox.rs:render_lightbox		拡大表示の画像（ドラッグしていないとき）
+style.css	704	.pz-stage.dragging	grabbing	済	apps/jade-gpui/src/editor/lightbox.rs:render_lightbox		拡大表示の画像（ドラッグ中）
+style.css	707	.pz-tools button	pointer	違い	apps/jade-gpui/src/editor/lightbox.rs:276		R64 気づきにくい: 道具のボタンが枠なしの高さ 26px・最小幅 28px でなく、細い枠の小さな札／polish-body（2026-11-28）: 他の会話の範囲（211 行目と同じ）
+style.css	715	:is(#list, #favpane) li.file .file-act	pointer	違い	apps/jade-gpui/src/app/sidebar.rs:628		R64 気づきにくい: 「開く」が枠のある札（高さ 20px・--fs-xs）でなく強調色の字だけで、上でカーソルが指の形にならない／polish-body（2026-11-28）: 後回し（app/sidebar.rs は他の会話が大きく触る）
+style.css	721	:is(#list, #favpane) li.memo.file.opening	progress	違い	apps/jade-gpui/src/app/files.rs:78		R64 気づきにくい: 既定のアプリで開いている途中、行のカーソルが待ちの形にならない／polish-body（2026-11-28）: 作れない（GPUI の CursorStyle に待ちの形が無い）
+style.css	748	:is(.e-body, #help-body) .cm-table-view	var(--cursor-text)	違い			R64: 自前の画像の I ビーム（cursor-text.svg）は GPUI に無く、OS 標準の I ビーム（cursor_text）。35・638 行と同じ
+style.css	803	:is(.e-body, #help-body) .cm-cell-secret	pointer	済	apps/jade-gpui/src/editor/render/table_view.rs:secret_cell		表の伏せ字のセル（secret_cell）
+style.css	815	:is(.e-body, #help-body) .cm-secret.cm-masked	pointer	済	apps/jade-gpui/src/editor/render.rs:render_view		伏せ字の値（hover_pointer の secret_at）
+style.css	857	#link-preview .lp-head	pointer	済	apps/jade-gpui/src/editor/assist.rs:render_link_preview		リンクのプレビューの見出し
+style.css	874	.tbl-picker .tp-grid span	pointer	済	apps/jade-gpui/src/editor/table_ops.rs:render_table_menu		表を足す箱のマス
+style.css	878	.ctx-item	pointer	済	apps/jade-gpui/src/app/ctx_menu.rs:row		右クリックのメニューの項目（row）
+style.css	925	#hist-list li	pointer	済	apps/jade-gpui/src/app/history.rs:render_history		履歴の行
+style.css	930	#hist-list li.none	default	−			GPUI 版は履歴が無いとき画面を開かずに知らせを出す（history.rs:24）ので、空の行は出ない
+style.css	943	.imp-row	pointer	違い	apps/jade-gpui/src/app/import.rs:254		R64 気づきにくい: 行は指の形だが、行と行の間の罫（border-bottom）が無い／polish-body（2026-11-28）: 他の会話の範囲（取り込みの画面は polish-templates）
+style.css	963	.tr-row .tag-chip	default	済	apps/jade-gpui/src/app/rename.rs:render_tag_rename		タグの名前の変更の札
+style.css	967	#tr-children-row	pointer	済	apps/jade-gpui/src/app/rename.rs:render_tag_rename		子のタグも変える行
+style.css	1031	.theme-table tbody tr	pointer	未			R130: テーマの表の行（render_theme_rows）に cursor の呼び出しが見つからない。確かめていない
+style.css	1043	.th-pick.on	default	違い	apps/jade-gpui/src/app/settings.rs:1162		R64 気づきにくい: 「使用中」の上でも指の形になる（Electron はそこだけ矢印）。余白・すき間は同じ／polish-body（2026-11-28）: 後回し（app/settings.rs は他の会話が大きく触る）
+style.css	1063	.pref-chips .chip	pointer	違い	apps/jade-gpui/src/app/settings.rs:972		R64 気づきにくい: 押すと欄に足す候補の札（角丸の枠・等幅の小さい字・指の形）が無い／polish-body（2026-11-28）: 後回し（334 行目と同じ）
+style.css	1066	.pref-tip	help	違い			R64: help の形は GPUI の CursorStyle に無い（vendor/gpui/src/platform.rs の CursorStyle）
+style.css	1072	.set-row > label.check	pointer	済	apps/jade-gpui/src/app/settings.rs:render_pref_row		チェックの行（render_pref_row）
+style.css	1116	.md-color-row input[type="color"]	pointer	済	apps/jade-gpui/src/app/settings.rs:render_pref_row		色の四角
+shapes.css	169	:root[data-shape="frame"] .e-scrollmark .thumb	default	済	apps/jade-gpui/src/app/panes.rs:scroll_mark		スクロールの印のつまみ（scroll_mark）

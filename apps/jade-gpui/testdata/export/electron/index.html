@@ -1,0 +1,14 @@
+<!doctype html><html><head><meta charset="utf-8">
+<script>
+window.api = new Proxy({ loadState: () => ({}), helpText: async () => '', imageDataUrl: async () => null },
+  { get: (t, k) => (k in t ? t[k] : () => undefined) });
+</script>
+<script type="module">
+import { toHtml } from 'file:///C:/projects/Jade/renderer/exporthtml.js';
+import { sanitizeHtml } from 'file:///C:/projects/Jade/renderer/sanitize.js';
+// 頭が SAN: なら、"\n---\n" で区切った HTML をそれぞれ出力向けに無害化する。ほかは toHtml
+import { secretRanges } from 'file:///C:/projects/Jade/renderer/secrets.js';
+window.__run = async (text) => text.startsWith('SEC:') ? secretRanges(text.slice(4)).sort((a, b) => b.start - a.start).reduce((t, r) => t.slice(0, r.start) + '●●●●' + t.slice(r.end), text.slice(4)) : text.startsWith('SAN:')
+  ? text.slice(4).split('\n---\n').map((h) => sanitizeHtml(h)).join('\n---\n')
+  : toHtml({ folder: '', text });
+</script></head><body><div id="toast" hidden></div><div id="ctxmenu" hidden></div></body></html>

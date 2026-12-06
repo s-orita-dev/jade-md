@@ -1,0 +1,20 @@
+{
+  "_": "サイドバーの保留の印（R56。Jade で撮る）と、帳面の分割表示の操作中のタブの線（R57。帳面で撮る）を撮る手順（run.ps1 -Configs jade:frame,ledger:frame -Scenes side-scenes.json）。書き方は scenes.json と同じ",
+  "steps": [
+    { "wait": 1500 },
+    { "key": "Ctrl+P" },
+    { "text": "見積" },
+    { "wait": 600 },
+    { "key": "Enter" },
+    { "wait": 1500 },
+    { "shot": "01-side-on-hold" },
+    { "key": "Ctrl+P" },
+    { "text": "サンプル" },
+    { "wait": 600 },
+    { "key": "Enter" },
+    { "wait": 1500 },
+    { "key": "Ctrl+\\", "_": "操作中のタブ（サンプル）を右のペインへ分ける。操作中は右のペイン" },
+    { "wait": 1500 },
+    { "shot": "02-split-active-tab" }
+  ]
+}

@@ -1,0 +1,6 @@
+flowchart LR
+  A[メモを開く] --> B{図がある?}
+  B -- はい --> C[WebView2 で SVG にする]
+  B -- いいえ --> D[文字のまま出す]
+  C --> E[resvg で画像にする]
+  E --> F[GPUI に出す]

@@ -1,0 +1,29 @@
+{
+  "_": "字の色・太さ・大きさ・字体の直し（textstyle.test.mjs・R91）を画面で見る手順。ホーム（ブロックの「一覧」の札）・情報パネル（タグの札の数字）・設定の外観（題・節の見出し・テーマの表の見出しと「使用中」）・書式の色（jade-gpui だけ、ホイールで送る）",
+  "steps": [
+    { "wait": 1500 },
+    { "shot": "01-home" },
+    { "key": "Ctrl+P" },
+    { "text": "サンプル" },
+    { "wait": 600 },
+    { "key": "Enter" },
+    { "wait": 2000 },
+    { "key": "Ctrl+Shift+P" },
+    { "text": "情報パネル" },
+    { "wait": 600 },
+    { "key": "Enter" },
+    { "wait": 1000 },
+    { "shot": "02-infopanel" },
+    { "key": "Ctrl+Shift+P" },
+    { "text": "設定" },
+    { "wait": 600 },
+    { "key": "Enter" },
+    { "wait": 1000 },
+    { "shot": "03-settings" },
+    { "app": "gpui", "wheel": [700, 500, -6] },
+    { "app": "gpui", "wait": 600 },
+    { "app": "gpui", "shot": "04-md-colors" },
+    { "key": "Escape" },
+    { "wait": 300 }
+  ]
+}

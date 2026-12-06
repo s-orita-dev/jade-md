@@ -1,0 +1,15 @@
+{
+  "_": "本文の下の空き（N01）を撮る手順（run.ps1 -Scenes tail-scenes.json -SampleVault tools/visual/body-vault）。PageDown を続けて押し、最後まで流した所を撮る",
+  "steps": [
+    { "wait": 1500 },
+    { "key": "Ctrl+P" },
+    { "text": "書き方" },
+    { "wait": 600 },
+    { "key": "Enter" },
+    { "wait": 3000 },
+    { "key": "PageDown" }, { "key": "PageDown" }, { "key": "PageDown" }, { "key": "PageDown" },
+    { "key": "PageDown" }, { "key": "PageDown" }, { "key": "PageDown" }, { "key": "PageDown" },
+    { "wait": 1500 },
+    { "shot": "t1-end" }
+  ]
+}

@@ -1,0 +1,166 @@
+ファイル	文	状態	jade-gpui の場所・文	メモ
+renderer/docstats.js	先頭	済	doc_stats.rs の scroll_position（ブロックの形の状態の帯。app/panes.rs）	R75 気づきにくい: 本文の右下に、今どこを見ているか（先頭・末尾・%）の表示が無い
+renderer/drafts.js	保存すると新しいファイルになります。元のファイル: {}	済	app/drafts.rs:118「元のファイルが見つからない未保存の編集内容を、新しいメモとして復元しました（{} 件。元のファイル: {}）」	「保存すると新しいファイルになります」の一言は無いが、新しいメモとして戻したと伝えている
+renderer/editor.js	上書き保存すると、他のアプリでの変更は失われます。	済	app/open.rs:409「他のアプリで更新されているため保存しませんでした。上書きするときは Ctrl+Shift+S」	確認の窓は出さず、保存を止めて上書きのキーを案内する作り。上書きは Ctrl+Shift+S と分けている
+renderer/editor.js	上書きしますか？（キャンセルすると保存をやめます。編集内容はそのまま残ります）	済	app/open.rs:409「…上書きするときは Ctrl+Shift+S」	キャンセルにあたる動き（保存しない・編集は残す）が既定になっている
+renderer/editor.js	自動保存できませんでした（右下に理由を出しています）	済	app/open.rs:421（自動保存の失敗はお知らせに理由をそのまま出す）	右下ではなく、お知らせに理由を出す
+renderer/editor.js	他のアプリで更新されたため、自動保存していません	済	app/open.rs の Conflict（自動保存の失敗の理由。右下の吹き出しに出す）	R75 気づきにくい: 右下の「保存できませんでした」にマウスを乗せても理由が出ない（お知らせが消えると理由が分からない）
+renderer/exporthtml.js	「{}」にはパスワード等の値が含まれています。⏎出力するファイルでは、値を ●●●● に伏せますか？	済	app/export_ops.rs の mask_question（export_with で JadeApp::ask）	R58 困る: メモにパスワード等があっても、出力のときに知らせず、伏せるかも聞かない（伏せるのはコマンドパレットの「伏せ字にする」を選んだときだけ。一覧・タブの右クリックからの出力は伏せられない）
+renderer/exporthtml.js	伏せて出力	済	app/export_ops.rs の MASK_BUTTONS	R58 困る: 7 と同じ。出力時の「伏せて出力」の選択肢が無い
+renderer/exporthtml.js	伏せずに出力	済	app/export_ops.rs の MASK_BUTTONS	R58 困る: 7 と同じ。出力時の「伏せずに出力」の選択肢が無い
+renderer/exporthtml.js	印刷の準備をしています…	済	app/export_ops.rs:207「印刷しています…」	
+renderer/extensions/fileviewer/index.js	（「開く」かダブルクリックで、既定のアプリで開きます）	未		R75 気づきにくい: メモ以外のファイルの行に、吹き出し（パスと「開く」かダブルクリックで開く案内）が無い。1 回のクリックでは何も起きない
+renderer/extensions/fileviewer/index.js	{}開く	済	app/sidebar.rs:638「開く」	乗せた行にだけ出るボタン
+renderer/extensions/fileviewer/index.js	例: svg png pdf xlsx	済	pref_items.rs:397 placeholder「svg png pdf」	
+renderer/extensions/fileviewer/index.js	メモ（.md）のほかに出すもの。空白で区切ります	済	pref_items.rs:401「メモ以外のファイルもツリーに出します。空白・カンマで区切ります（閉じると読み直します）」	
+renderer/extensions/fileviewer/index.js	フォルダにあるもの（押すと足します）:	済	app/ext_chips.rs:82	R72 で足した（2026-11-29。画面は未確認）: 「ツリーに出す拡張子」の下の候補の札の説明
+renderer/extensions/fileviewer/index.js	メモ（.md）のほかに、一覧に出すファイルの拡張子です。⏎画像（svg・png・jpg など）は、クリックでタブに開き、拡大・移動できます。⏎それ以外（pdf・xlsx など）は、ダブルクリックすると既定のアプリで開きます。⏎中身は読まないので、検索・タグの対象にはなりません	未		R75 気づきにくい: 項目の ⓘ の説明が無い（画像はタブで拡大・移動、ほかは既定のアプリ、検索・タグの対象外、という説明）
+renderer/find.js	式が不正	済	editor/find_bar.rs の find_count（理由は件数の欄の吹き出し）	
+renderer/find.js	{}件を置換	済	editor/find_bar.rs:192「{n} か所を置換しました」	件数の欄ではなくお知らせに出す
+renderer/fold.js	折りたたむ	済	editor/render.rs の開閉の矢印の吹き出し（同じ文）	R75 気づきにくい: 見出し・コールアウトの開閉の矢印に吹き出し（折りたたむ・開く）が無い
+renderer/fold.js	クリックで開く	済	editor/render.rs の ("fold-more", ix) の吹き出し（同じ文）	R74 札は本文のブランチの fold-more。吹き出しも付いている
+renderer/format.js	共有モード中は、ファイルを選ぶ画面を開けません（他のフォルダ名が映るため）	済	share.rs の PICK_BLOCKED（editor/format_bar.rs の pick_files）	R59 困る: 共有モード（本文を編集できる設定）中でも、挿入の「画像」「ファイルへのリンク…」でファイルを選ぶ画面が開き、範囲の外のフォルダ名・ファイル名が画面共有に映る
+renderer/format.js	コピーできなかったので、切り取りませんでした	−		GPUI 版のメニューの「切り取り」は Ctrl+X と同じ処理で、クリップボードへ直接書くので、この失敗が起きない
+renderer/format.js	貼り付けできませんでした（Ctrl+V をお使いください）	−		GPUI 版のメニューの「貼り付け」は Ctrl+V と同じ処理なので、メニューだけ失敗することが無い
+renderer/history.js	まだ履歴がありません。保存で内容が変わると、変わる前の内容がここに残ります	済	app/history.rs:75「このメモの履歴はまだありません（保存で中身が変わると残ります）」	画面は開かず、お知らせで出す
+renderer/history.js	（今の内容と同じです）	済	app/history.rs:47「（今の内容と同じです）」	
+renderer/history.js	この版に戻せませんでした。⏎閲覧専用のタブなら、解除してからもう一度試してください。	済	app/history.rs:172「閲覧専用のタブには戻せません（Ctrl+Shift+E で解除）」	
+renderer/history.js	保存済みのメモを開いてから実行してください。	済	app/history.rs:75「このメモの履歴はまだありません…」	新規メモではこの文になる
+renderer/history.js	「{}」の履歴	済	app/history.rs:244「「{title}」の履歴」	題はファイル名（拡張子を除く）。Electron 版の memo.title と同じ
+renderer/htmlblock.js	クリックで HTML を編集	済	editor/rich_view.rs の block_tip（同じ文）	R74 気づきにくい: HTML ブロックに吹き出し（クリックで編集）が無い
+renderer/imagepaste.js	![画像](images/{})	済	editor/image_paste.rs:94 image_markdown("画像", …) →「![画像](images/{})」	
+renderer/images.js	ダブルクリック: 拡大　右クリック: メニュー　右下をドラッグ: 幅を変える	済	editor/image_view.rs の画像の吹き出し（同じ文）	R74 気づきにくい: 本文の画像に吹き出し（ダブルクリックで拡大・右クリックでメニュー・右下で幅）が無い
+renderer/importer.js	取り込む必要のあるメモはありません（すべて同一です）	未		R75 気づきにくい: すべて同一で同一を隠しているとき、一覧が空のままで「取り込む必要はありません」と出ない（上の件数の行で推し量れる）
+renderer/importer.js	手元{}	済	app/import.rs:324「手元：{}」「手元（なし）」	差分の左の列の見出し
+renderer/importer.js	取込：{}	済	app/import.rs:326「取込：{}」	差分の右の列の見出し
+renderer/importer.js	取り込んでいます…	済	app/import.rs:201	R72 で足した（2026-11-29。画面は未確認）: 取り込みの適用を裏で書く間の処理中の箱
+renderer/infopanel.js	保存すると表示されます	済	app/info_panel.rs（同じ文）	R75 気づきにくい: 未保存の新規メモでも「このメモへのリンクはありません」と出て、保存すると出ることが伝わらない
+renderer/infopanel.js	メモを開いてください	済	app/info_panel.rs（同じ文）	R75 気づきにくい: メモを開いていないとき、情報パネルが空のままで案内が出ない
+renderer/list.js	作成	済	app/folder_ops.rs:390「フォルダを作成できませんでした。\n{e}」	
+renderer/list.js	名前変更	済	app/folder_ops.rs:447「フォルダを名前変更できませんでした。\n{e}」	
+renderer/list.js	frontmatter の tags: {}	済	app/sidebar.rs の meta_tag_line（同じ文。吹き出しも同じ）	R75 気づきにくい: tag: で絞った検索結果に、frontmatter の tags で一致したことを示す行が無い
+renderer/list.js	絞り込みを外す	済	app/side_panes.rs のステータス欄の行の吹き出し（同じ文）	R75 気づきにくい: サイドバーのステータス欄の行に吹き出し（絞り込む・外す、メモの数）が無い
+renderer/list.js	ステータスが「{}」のメモで一覧を絞り込む	済	app/side_panes.rs のステータス欄の行の吹き出し（同じ文）	R75 気づきにくい: 41 と同じ
+renderer/livepreview.js	脚注へ移る	済	editor/span_tip.rs（本文の文字の吹き出し。同じ文）	R74 気づきにくい: 本文の脚注の参照に吹き出し（脚注へ移る）が無い
+renderer/lock.js	文字コードが読めないため、編集できません	済	app/panes.rs の鍵のボタンの吹き出し（同じ文。押しても切り替えない）	R75 気づきにくい: UTF-8 で読めないメモでも、鍵のボタンの吹き出しが「編集できるようにする」のまま（題の下には理由の文がある）
+renderer/math.js	クリックで式を編集	済	editor/rich_view.rs の block_tip（同じ文）	R74 気づきにくい: 数式に吹き出し（クリックで式を編集）が無い
+renderer/mdcolors.js	{}（標準）	−		GPUI 版は標準の配色と同じ名前で保存させない（prefs.rs:670）ので、見分ける「（標準）」は要らない
+renderer/mdcolors.js	その他	未		R75 気づきにくい: 配色の一覧がテーマごとに分かれておらず、「その他」（テーマが無くなった配色）の区切りも無い
+renderer/mdeditor.js	本文　（ / で書式、 [[ でメモへのリンク、 # でタグ）	済	editor/render.rs（空の本文の薄い字。本文の幅で真ん中に寄せる設定のときは出さない）	R75 気づきにくい: 空の本文に、/ ・ [[ ・ # の入力補完を知らせる薄い字が無い
+renderer/mermaid.js	Mermaid を読み込めませんでした	済	webview/job.rs:113「図を描けませんでした: {}」	描く仕組みが動かないときも、閉じの囲みの下にこの文を出す（editor/rich_view.rs:191）
+renderer/mermaid.js	クリックでコードを編集	済	editor/rich_view.rs の block_tip（同じ文）	R74 気づきにくい: 図に吹き出し（クリックでコードを編集）が無い
+renderer/mermaid.js	図を描いています…	済	editor/rich_view.rs（描き終わるまでの箱）	R75 気づきにくい: 図を描き終わるまで、コードの文字のままで「図を描いています…」と出ない
+renderer/nav.js	無題 {}	済	app/panes.rs:151「新しいメモ」	番号（無題 1・無題 2）は付かない
+renderer/panes.js	画面の分割は左右2つまでです	−		GPUI 版は分割済みで分割すると、もう一方のペインへ移す（app/panes.rs:760）ので、断る文が要らない
+renderer/prefs.js	（既定）	済	app/settings.rs:1476「{name}（既定）」	
+renderer/prefs.js	mmmmmmmmmmlli10OWあア漢字	−		フォントが入っているかを測るための文字で、画面には出ない
+renderer/savestatus.js	Ctrl+S で保存すると、ファイルが作られます	済	doc_stats.rs の save_status_tip（右下の保存の状態の吹き出し。同じ文）	R74 気づきにくい: 右下の「新規（未保存）」に吹き出し（Ctrl+S でファイルができる）が無い
+renderer/savestatus.js	{}⏎（Ctrl+S でもう一度保存できます）	済	doc_stats.rs の save_status_tip（右下の保存の状態の吹き出し。同じ文）	R74 気づきにくい: 右下の「保存できませんでした」に吹き出し（理由と Ctrl+S でもう一度）が無い
+renderer/savestatus.js	Ctrl+S で保存	済	doc_stats.rs の save_status_tip（右下の保存の状態の吹き出し。同じ文）	R74 気づきにくい: 右下の「未保存の変更あり」に吹き出し（Ctrl+S で保存）が無い
+renderer/statusedit.js	このメモのファイルは、他のアプリで更新されています。読み直してから、ステータスを変えてください。	済	app/open.rs:697「他のアプリで更新されているため、{what}を変えませんでした（読み直してから、もう一度）」	
+renderer/table.js	{}・{} 列目のセル	−		セルの入力欄の aria-label（読み上げ用）で、画面には出ない
+renderer/tagfield.js	このメモのファイルは、他のアプリで更新されています。読み直してから、タグを変えてください。	済	app/open.rs:697「他のアプリで更新されているため、{what}を変えませんでした（読み直してから、もう一度）」	
+renderer/tags.js	#{} と、その下のタグ	済	app/side_panes.rs の tag_row_tip（タグ欄の行の吹き出し。同じ文）	R75 気づきにくい: サイドバーのタグ欄の行に吹き出し（子のタグも含めて絞り込む・外す、メモの数）が無い
+renderer/tags.js	絞り込みを外す	済	app/side_panes.rs の tag_row_tip（タグ欄の行の吹き出し。同じ文）	R75 気づきにくい: 62 と同じ（絞り込み中の行の「絞り込みを外す」）
+renderer/titleecho.js	タイトルと同じ見出しです（ファイルにはそのまま残ります）	済	editor/render.rs のタイトルと同じ見出しの吹き出し（同じ文）	R74 気づきにくい: タイトルと同じ見出しの行に吹き出し（ファイルにはそのまま残る）が無い
+renderer/updates.js	Jade の起動時に、上の「更新の確認先」を確かめます	済	app/update.rs:35 update_status_text（同じ文）	設定の情報のページの「更新の確認先」の下に出す
+renderer/util.js	confirm() は使わず、dialogs.js の ask() を使ってください	−		開発者向けの例外の文（confirm() を使ったときだけ）
+renderer/vault.js	最新の状態を確認中…	−	（場面が無い）jade-gpui はキャッシュで先に一覧を出してから確かめる 2 段にしておらず、キャッシュを使った読み込みは確かめまで 1 回で終わる（app/loading.rs の start_loading）。読み込みの間は「読み込み中…（n 件）」	R75 気づきにくい: キャッシュで一覧を出した後、最新の状態を確かめている間の表示が無い
+renderer/vault.js	共有範囲外のメモ	−		GPUI 版はこの知らせを開いているメモにしか出さず（app/loading.rs:140）、共有中に開いているのは範囲の中のメモなので、伏せる名前が無い
+renderer/vault.js	{}のファイルが、他のアプリで移動・削除されました。編集中の内容を保存すると作り直します	済	app/tab_prune.rs:30 reload_notices（同じ文）	未保存の編集があるタブなら、出していないタブでも知らせる
+renderer/vault.js	「{}」をサイドバーから外しますか？⏎（フォルダとファイルは削除しません。「フォルダを開く」で、いつでも開き直せます）	済	app/roots_edit.rs の confirm_remove_root（同じ文。未保存のメモがあるときは、確かめた後に外さず知らせる）	R75 気づきにくい: 「サイドバーから外す」が確かめずにすぐ外す（フォルダは消えない。開き直せる）
+renderer/vault.js	{}⏎⏎未保存の編集が{}件あります。外すと破棄されます。	済	app/roots_edit.rs:93「「{name}」の中に保存していないメモがあります。保存してから外してください」	破棄せずに断る作り
+renderer/wiki.js	共有モード中は、リンク先のメモを作れません	済	share.rs の LINK_CREATE_BLOCKED（app/open.rs の create_linked_memo）	R60 困る: 共有モード中（閲覧専用の設定でも）に、まだ無いメモへのリンクを押すと、ファイルを作ってしまう（app/open.rs:769）
+renderer/wikilink.js	{}（Ctrl+クリックで開く）	済	editor/span_tip.rs（本文の文字の吹き出し。同じ文）	R74 気づきにくい: 記号を常に見せる設定で、[[リンク]] に吹き出し（Ctrl+クリックで開く）が無い
+renderer/wikilink.js	クリックで開く	済	editor/span_tip.rs（本文の文字の吹き出し。同じ文）	R74 気づきにくい: 本文に書いたファイルのパスに吹き出し（クリックで開く）が無い
+main/clipboard.js	クリップボードに書き込む前に、ほかのコピーが入りました	−		Electron のクリップボード書き込みの非同期の都合の文。GPUI 版はその場で書く
+main/links.js	リンク先の書き方が正しくありません	済	app/open.rs:796「開けないリンクです: {url}」	
+main/updates.js	入れ替える版がありません。もう一度、更新を確認してください	−		GPUI 版の入れ替えのコマンドは、新しい版を見つけたときだけ出る（palette.rs:878）ので、この失敗が起きない
+main/vault.js	ドライブ直下は開けません。	済	app/roots_edit.rs:43「ドライブ直下は開けません。\nドライブ全体を読み込むと…」	
+main/vault.js	不正なパスです:	−		画面側から届いたパスを確かめる内部のエラー。GPUI 版は画面とプロセスが分かれていない
+main.js	画面のプロセスが終了しました: {}（終了コード {}）	−		エラーの記録にだけ書く、Electron の画面のプロセスの文
+main.js	{} のプロセスが終了しました: {}（終了コード {}）	−		エラーの記録にだけ書く、Electron の子プロセスの文
+renderer/index.html	メモを検索（Ctrl+Shift+F）⏎A B：すべて含む / A OR B：どちらか / -A：含まない / "A B"：語句そのまま / folder:名前：フォルダで絞る / status:active：ステータスで絞る / tag:名前（#名前）：タグで絞る / title:語：タイトルだけ / code:語：コードの中だけ / lang:sql：その言語のコードがある / /正規表現/：正規表現（/…/i で大文字・小文字を区別しない）	済	app/sidebar.rs の SEARCH_TIP（同じ文）	R74 気づきにくい: 検索欄に吹き出し（検索の書き方: OR・-・folder:・tag: など）が無い（ヘルプの help.md にはある）
+renderer/index.html	タグ欄の開閉	済	app/side_panes.rs のタグ欄の見出しの吹き出し	R74 気づきにくい: タグ欄の見出しに吹き出し（開閉）が無い
+renderer/index.html	置換の欄を開閉 (Ctrl+H)	済	editor/find_bar.rs の吹き出し（同じ文）	R74 気づきにくい: 検索の欄の置換の開閉ボタンに吹き出し（Ctrl+H）が無い
+renderer/index.html	Enter:次 / Shift+Enter:前 / Esc:閉じる	済	editor/find_bar.rs の吹き出し（同じ文）	R74 気づきにくい: 検索の入力欄に吹き出し（Enter: 次・Shift+Enter: 前・Esc: 閉じる）が無い
+renderer/index.html	大文字・小文字を区別 (Alt+C)	済	editor/find_bar.rs の吹き出し（同じ文）	R74 気づきにくい: 「Aa」のボタンに吹き出し（大文字・小文字を区別・Alt+C）が無い
+renderer/index.html	正規表現 (Alt+R)	済	editor/find_bar.rs の吹き出し（同じ文）	R74 気づきにくい: 「.*」のボタンに吹き出し（正規表現・Alt+R）が無い
+renderer/index.html	前へ (Shift+Enter)	済	editor/find_bar.rs の吹き出し（同じ文）	R74 気づきにくい: 前へのボタンに吹き出し（Shift+Enter）が無い
+renderer/index.html	Enter:置換 / Ctrl+Alt+Enter:すべて置換（正規表現では $1 でグループを参照）	済	editor/find_bar.rs の吹き出し（同じ文）	R74 気づきにくい: 置換の入力欄に吹き出し（Enter: 置換・Ctrl+Alt+Enter: すべて置換・$1 でグループ）が無い
+renderer/index.html	すべて置換 (Ctrl+Alt+Enter)	済	editor/find_bar.rs の吹き出し（同じ文）	R74 気づきにくい: 「すべて置換」ボタンに吹き出し（Ctrl+Alt+Enter）が無い
+renderer/index.html	エクスプローラーでファイルを選んだ状態にします。UTF-8 で保存し直すと編集できます	済	app/render.rs の読めないメモの帯の「エクスプローラーで表示」のボタン（同じ文）	R74 気づきにくい: UTF-8 で読めないメモの理由の文はある（app/render.rs:95）が、「エクスプローラーで表示」のボタンごと無い
+renderer/index.html	帯を閉じて編集を続けます（保存時に、上書きするか確認します）	済	app/panes.rs の「このまま編集」の吹き出し（同じ文）	R74 気づきにくい: 他のアプリでの更新の帯の「このまま編集」に吹き出し（保存時に上書きを確かめる）が無い
+renderer/index.html	タイトル（ファイル名になります）	済	app/render.rs の title_tip（同じ文）	R74 気づきにくい: タイトルの欄に吹き出し（ファイル名になる）が無い
+renderer/index.html	設定のページ	−		設定のページの並びの aria-label（読み上げ用）で、画面には出ない
+renderer/index.html	{{}} を埋めずに、そのままコピー	済	editor/vars_dialog.rs の「変数のままコピー」の吹き出し（同じ文）	2026-11-29 に吹き出しを足した
+renderer/index.html	新しいタグ名	−		入力欄の aria-label（読み上げ用）で、画面には出ない
+renderer/index.html	共有中	済	app/share.rs:109「共有モード中（表示するのは「{scope}」の中のメモだけ）」・app/share.rs:119「共有モードを終了（F5）」	
+renderer/index.html	このファイルは UTF-8 として読めない部分があります（Shift_JIS などで保存されています）。文字化けしたまま上書きしないよう、閲覧専用で開いています	済	app/render.rs:95「UTF-8 として読めない部分があるため、閲覧だけにしています（保存しません）」	
+renderer/index.html	操作	−		見た目では隠した列の見出し（vh）で、画面には出ない
+renderer/index.html	編集欄の幅に合わせて折り返す	済	pref_items.rs:242「編集欄の幅いっぱいに使う」	
+renderer/index.html	オンのときは、上の「本文の幅」を使いません	済	pref_items.rs:246「オフにすると、本文の幅で折り返して真ん中に寄せます」	
+renderer/index.html	タブの下に表示する	済	pref_items.rs:282「本文の上に書式ツールバーを表示する」	
+renderer/index.html	本文の見本です。	済	app/settings.rs:render_doc_preview「本文の見本です。」	R75 気づきにくい: 設定に、フォントの見本（本文・コードの見え方）の欄ごと無い
+renderer/index.html	のようなコードは、こう見えます。The quick brown fox jumps over the lazy dog. 0123456789	済	app/settings.rs:render_doc_preview	R75 気づきにくい: 103 と同じ（コードの見本の文）
+renderer/index.html	一覧のフォルダを右クリック →「このフォルダを隠す」で隠したフォルダです。親フォルダの右クリックからも再表示できます	済	app/settings.rs:2393（同じ文）	
+renderer/index.html	更新を確認	済	app/settings.rs:1951（同じ文）	R75 直した: 設定の情報のページの更新の状態の下に出す
+renderer/index.html	今すぐ再起動して新しい版にする	済	app/settings.rs:1936（同じ文）	R75 直した: 新しい版を用意したときだけ出す。押すと設定を閉じてから確かめる
+renderer/index.html	画面の状態・未保存の下書きなど。メモ本体は、サイドバーに開いたフォルダに保存されます	済	app/settings.rs:2485（同じ文）	
+renderer/index.html	Enter: コピー　空欄の変数は {{}} のまま残ります	済	editor/vars_dialog.rs の下の説明（同じ文）	R75 気づきにくい: 変数の窓に「空欄の変数は {{名前}} のまま残る」の説明が無い（Enter はボタンの「コピー（Enter）」で分かる）
+renderer/index.html	取込の確認	済	app/import.rs:365「ファイルを取り込む」	
+renderer/index.html	行をクリックすると本文の差分を表示します（赤: 手元にあって消える行 / 緑: 取込で増える行）	済	app/import.rs:428「行をクリックすると本文の差分を表示します（赤: 手元にあって消える行 / 緑: 取込で増える行）」	
+renderer/index.html	履歴	済	app/history.rs:244「「{title}」の履歴」	
+renderer/index.html	選んだ版	済	app/history.rs:212「選んだ版」	差分の左の列の見出し
+renderer/index.html	今の内容（編集中）	済	app/history.rs:212「今の内容（編集中）」	差分の右の列の見出し
+renderer/index.html	保存で内容が変わるたびに、変わる前の内容を残します（1メモ50件まで）　赤: 版にだけある行 / 緑: 今の内容にだけある行	済	app/history.rs:312「保存で内容が変わるたびに、変わる前の内容を残します（1メモ50件まで）　赤: 版にだけある行 / 緑: 今の内容にだけある行」	箱の下の説明の行
+renderer/index.html	他のアプリでの更新との差分	済	app/history.rs:237「他のアプリでの更新との差分」	
+renderer/index.html	編集内容（未保存）	済	app/history.rs:210「編集内容（未保存）」	差分の左の列の見出し
+renderer/index.html	ファイルの最新の内容	済	app/history.rs:210「ファイルの最新の内容」	差分の右の列の見出し
+renderer/editor.js	削除できませんでした。	済	app/rename.rs の delete_failed_text「削除できませんでした。⏎{理由}」	2026-11-29 直した（前は「ごみ箱へ移せませんでした: {}」だけ）。閉じるまで残す
+renderer/export.js	書き出しています…	済	app/export_ops.rs の export_folder の begin_busy（処理中の箱）	2026-11-29 直した（main の直しで処理中の箱にした）
+renderer/exporthtml.js	メモを開いてから実行してください。	済	app/export_ops.rs の no_memo_text（export_doc）	2026-11-29 直した（前は何も出さずに終わっていた）
+renderer/exporthtml.js	書き出しています…	済	app/export_ops.rs の export_to（印刷は「印刷の準備をしています…」）	2026-11-29 直した（前は「HTML に出力しています…」など）
+renderer/extensions/fileviewer/index.js	ファイルを開けませんでした。	済	app/files.rs の open_failed_text「ファイルを開けませんでした。⏎{理由}」（open_in_default_app）	2026-11-29 直した。GPUI の open_with_system は失敗を握りつぶすので、失敗を返す shell_open に替えた
+renderer/extensions/fileviewer/index.js	（開いています…）	−		機能ごと無い: GPUI 版のツリーのファイルの行には説明（ツールチップ）が無く、既定のアプリで開くのは裏で ShellExecuteW を呼ぶだけで「開いている途中」の状態を持たない
+renderer/history.js	履歴を読み込めませんでした。	済	app/history.rs の history_failed_text「履歴を読み込めませんでした。⏎{理由}」	2026-11-29 直した（前は読めない版を黙って抜かしていた）
+renderer/links.js	ファイルを開けませんでした。	済	app/files.rs の open_failed_text（app/open.rs の open_url から open_in_default_app）	2026-11-29 直した（前は失敗しても何も出なかった）
+renderer/state.js	\ / : * ? " < > | は使えません（末尾の「.」も不可）	済	crates/jade-core/src/save.rs の memo_name_error（メモとフォルダの名前）	2026-11-29 直した。先頭の . は GPUI 版だけの決まりなので別の文のまま
+renderer/statusedit.js	外しました	済	app/open.rs:686「「{}」のステータスを外しました」	組み立てて同じ文になっている（道具が拾えないだけ）
+renderer/tagrename.js	元に戻しています…	−		場面が無い: GPUI 版はタグの名前の変更の戻しを画面の処理の中で一度に書くので、途中の知らせを出す間が無い。書き終えてから「元に戻しました（{} 件のメモ）」を出す（app/undo.rs の undo_rewrite）
+renderer/util.js	ファイルに書き込めませんでした。	未		「このメモを出力（Markdown）」の失敗は、main の直しの「書き出せませんでした。⏎{}（{}）」を残した（取り込みで重なった所は main の文を残す、と決めたため）。Electron 版の notifyWrite の文に合わせるかは未決
+renderer/wiki.js	「{}」を作成しました	済	app/open.rs の created_text	2026-11-29 直した（前は「メモを作りました: {}/{}.md」）
+main/history.js	版の指定が正しくありません	済	crates/jade-core/src/history.rs の read	2026-11-29 直した（前は理由を返さず None）
+main/vault.js	保存した内容を読み戻せませんでした: {}: {}	済	crates/jade-core/src/save.rs の readback_failed_text	2026-11-29 直した。Electron 版は記録だけだが、GPUI 版は保存の失敗として知らせる
+renderer/drafts.js	元のファイルが見つかったので、未保存の編集内容を元のメモに戻しました（{}件）	済	app/drafts.rs の relinked_text（relink_orphans。読み込みのたびに app/loading.rs から呼ぶ）	2026-11-29 足した。元のメモを別のタブで開いていれば戻さない（drafts.js 133〜138 行と同じ）
+renderer/editor.js	メモを作成できませんでした。	済	app/open.rs の create_failed_text（create_linked_memo）	2026-11-29 直した（前は「メモを作れませんでした: {}」）。閉じるまで残す
+renderer/editor.js	このメモのファイルは、開いた後に、他のアプリで更新されています。	済	app/open.rs の conflict_question（confirm_overwrite。JadeApp::ask）	2026-11-29 足した。手での保存の食い違いで確認の窓を出し、「上書きする」で上書きして保存。危ない側を既定にしない。Ctrl+Shift+S も残す
+renderer/editor.js	上書きする	済	app/open.rs の conflict_question	上と同じ確認の窓のボタン
+renderer/editor.js	保存先のフォルダがありません。一覧の右クリック「フォルダを開く…」で、メモを置くフォルダを開いてください。	−		Electron 版で出るのは、置き場所の無い新規メモを保存するとき（editor.js 194 行）。GPUI 版は、フォルダが無ければ新規メモを開く前に「フォルダを開く」かを聞く（app/open.rs の new_memo_folder → app/folder_ops.rs の ask_open_root。editor.js 130 行と同じ）ので、置き場所の無いメモができない
+renderer/export.js	…他{}件	済	app/export_ops.rs の risky_question	2026-11-29 直した（一覧はあったが「…他 {} 件」だった）
+renderer/history.js	閲覧専用のタブには戻せません	済	app/history.rs の restore_tip（「この版に戻す」の吹き出し。同じ文）	閲覧専用のタブで、押せない「この版に戻す」に乗せたとき
+renderer/htmlblock.js	[画像: {}]	済	assets/webview/page.html:321「[画像: ${img.getAttribute('alt') || label}]」	同じ場面（表示しない画像の行き先: URL・ドライブ名・/ で始まるもの・画像でない拡張子）で同じ文を出す。文が JS（描画のページ）にあり、突き合わせの道具は .rs しか読まないので「無い」に見えていた。違い: GPUI 版は images/ の下の画像だけを表示し、読めないときも「[画像: 説明か名前]」にする（Electron 版は images/ 以外の相対パスも表示し、読めないときはブラウザーの壊れた画像の印）
+renderer/images.js	{}ホイール: 拡大・縮小　ドラッグ: 移動　ダブルクリック: 全体 ⇔ 100%　Esc: 閉じる	−		わざと違える。Electron 版の説明の文は、Electron 版自身の動き（panzoom.js の onWheel: ホイールで縦スクロール・Ctrl+ホイールで拡大・縮小）と食い違っている。GPUI 版は動きを Electron 版と同じにし、文は動きのとおり「ホイール: スクロール　Ctrl+ホイール: 拡大・縮小　…」にした（editor/lightbox.rs の HINT）。説明（alt）があるときだけ「説明　｜　」を付けるのは Electron 版に合わせた
+renderer/importer.js	タイトル	−		Electron 版でも出る場面が無い: planItem は 38 行でタイトルを手元のものに入れ替えてから 39 行で違いを比べ、フォルダは === で探す（findByTitle）ので、changed に入るのは本文だけ。FIELDS の見出しの表に残る文。jade-gpui も出さない（import_plan.rs の plan）
+renderer/list.js	メモを置くフォルダを開いてください	未		R（未採番）要確認: 文言の「言い回し」の見直し（2026-11-29）で、別の場面の文と組になっていた。フォルダが 1 つも無いとき、一覧の空の行でなく、ようこそ画面を出す
+renderer/list.js	{}フォルダを開く	未		R（未採番）要確認: 文言の「言い回し」の見直し（2026-11-29）で、別の場面の文と組になっていた。上と同じ（空の行の「フォルダを開く」のボタン）
+renderer/lock.js	このファイルは UTF-8 として読めないため、編集できません。⏎UTF-8 で保存し直してから開いてください。	済	app/panes.rs の lock_refusal（同じ文。Ctrl+Shift+E で、エラーのお知らせ）	鍵のボタンは Electron 版と同じく押せない形（lock.js 40 行の btn.disabled）なので、知らせは Ctrl+Shift+E のときだけ
+renderer/palette.js	>テンプレート:	済	palette.rs の pick_text「>テンプレート: 」	入力欄に入れる文字・候補・Enter の後は前から Electron 版と同じだった。文字を format! で組み立てていたので、1 つの関数の文字列にした（2026-11-29）
+renderer/palette.js	>テーマ:	済	palette.rs の pick_text「>テーマ: 」	入力欄に入れる文字・候補・Enter の後は前から Electron 版と同じだった。文字を format! で組み立てていたので、1 つの関数の文字列にした（2026-11-29）
+renderer/panes.js	共有モード中は、ほかのペインに移れません（F5 で共有モードを終了します）	済	app/panes.rs の pane_move	共有モード中に Ctrl+Alt+← / → で移ろうとしたとき、移らずに同じ文を知らせる（2026-11-29）
+renderer/prefs.js	選択中のフォルダ	済	pref_items.rs の newMemoFolder「選択中のフォルダ」・focus_folder.rs（選択中のフォルダの決まり）	新規メモの保存先を、開いているメモのフォルダから、Electron 版と同じ選択中のフォルダ（メモを開く・一覧でフォルダを押す・右クリックで選び、何も無い所で外す）に直した（2026-11-29）
+renderer/savestatus.js	書き換えられません（ペイン右上の鍵ボタンか Ctrl+Shift+E で編集できるようにします）	済	doc_stats.rs の with_lock（右下の保存の状態の吹き出し。同じ文）	閲覧専用のタブの右下。元の吹き出しがあれば改行の後ろに続ける
+renderer/savestatus.js	閲覧専用 ・ {}	済	doc_stats.rs の with_lock「閲覧専用 ・ {text}」	状態が無ければ「閲覧専用」だけ（強調色）。状態の帯では添えない（帯の左端の札）
+renderer/tagrename.js	>タグの名前:	済	palette.rs の pick_text「>タグの名前: 」	入力欄に入れる文字・候補・Enter の後は前から Electron 版と同じだった。文字を format! で組み立てていたので、1 つの関数の文字列にした（2026-11-29）
+renderer/updates.js	新しい版（{} → {}）があります。共有フォルダから入れ替えてください	済	app/update.rs:35 update_status_text（同じ文）	自動では入れ替えられない新しい版を見つけたとき
+renderer/util.js	コピー（変数の値を入力）	済	editor/render.rs:2195 code_copy_tip（同じ文）	コードブロックのコピーのボタンの吹き出し
+renderer/vault.js	「{}」を読み込めませんでした: {}	済	app/loading.rs:9 root_load_failures（同じ文）	開いたフォルダそのものを読めなかったとき。読み直すたびには知らせ直さない
+renderer/vault.js	{}が他のアプリで更新されました（未保存の編集があるタブです）	済	app/tab_prune.rs:30 reload_notices（同じ文）	出していないタブのメモが外で更新されたとき
+renderer/vault.js	「{}」を開きました（{}件）	済	app/loading.rs:9 opened_root_notice（同じ文）	フォルダを開いて読み終えてから、中のメモの数を添えて知らせる
+renderer/vault.js	エクスプローラーで表示できませんでした。	済	app/quick.rs:407（同じ文。後に改行して理由）	メモのファイルをエクスプローラーで表示できなかったとき（revealFile）
+main/files.js	メモ（Markdown・テキスト）	済	import_plan.rs の IMPORT_FILTER（同じ文）	取り込むファイルを選ぶ窓を .md・.txt に絞る（GPUI に絞り込みが無いので file_pick.rs で Windows の窓を直に開く）
+renderer/index.html	共有モードを終了 (F5)	未		R（未採番）要確認: 文言の「言い回し」の見直し（2026-11-29）で、別の場面の文と組になっていた。共有中の表示が違う（Electron 版は頭の帯のボタンと吹き出し、GPUI 版は本文の上の帯とボタン「共有モードを終了（F5）」）
+renderer/index.html	ドラッグで高さを変更（ダブルクリックで既定に戻す）	未		R（未採番）要確認: 文言の「言い回し」の見直し（2026-11-29）で、別の場面の文と組になっていた。お気に入りの欄の高さを変える仕切りと吹き出しが無い
+renderer/index.html	ドラッグで幅を変更（ダブルクリックで既定に戻す）	済	app/sidebar.rs:128（同じ文）	サイドバーの幅の仕切りの吹き出し
+renderer/index.html	文字間	未		R（未採番）要確認: 文言の「言い回し」の見直し（2026-11-29）で、別の場面の文と組になっていた。設定の「文字間」が無い（prefs.rs は表示を既定に戻すときに消すだけ）
+renderer/index.html	折り返し	済	pref_items.rs の pageFit「本文の領域」（意図した違い）	設定 → 本文 → レイアウトの項目名。オフで変わるのは折り返す位置だけでなく本文を置く幅なので、名前を「本文の領域」にした（2026-12-02。docs/PARITY.md の設定画面）。チェックの文「編集欄の幅いっぱいに使う」は前から違う

@@ -1,0 +1,95 @@
+テーマ	すりガラス	変数	Electron	jade-rs	理由
+light	オフ	accent-text	#23876a	#1c7155	強調色を字・細い印に使う所（Aa のオン・鍵の印・「共有中 — 終了」など）の色。翡翠（--accent）は塗り・線のまま変えず、字だけを --link の #1f7a5c から一段深くして、紙の地と面・すりガラスの実測の下地で 4.5 にする（R173）
+light	オン	accent-text	#23876a	#1c7155	強調色を字・細い印に使う所（Aa のオン・鍵の印・「共有中 — 終了」など）の色。翡翠（--accent）は塗り・線のまま変えず、字だけを --link の #1f7a5c から一段深くして、紙の地と面・すりガラスの実測の下地で 4.5 にする（R173）
+light	オフ	bar-bg	#f3f4f6	#f1f0ec	地・面・字を、紙（Paper）・石（Stone）・墨（Graphite）の色へ半分寄せる（控えめ）
+light	オン	bar-bg	#f3f4f6@0.80	#f1f0ec@0.80	地・面・字を、紙（Paper）・石（Stone）・墨（Graphite）の色へ半分寄せる（控えめ）
+light	オフ	bg	#ffffff	#f9f8f6	地・面・字を、紙（Paper）・石（Stone）・墨（Graphite）の色へ半分寄せる（控えめ）
+light	オン	bg	#ffffff@0.82	#f9f8f6@0.82	地・面・字を、紙（Paper）・石（Stone）・墨（Graphite）の色へ半分寄せる（控えめ）
+light	オフ	btn-bg	#ffffff	#fcfbfa	地・面・字を、紙（Paper）・石（Stone）・墨（Graphite）の色へ半分寄せる（控えめ）
+light	オン	btn-bg	#ffffff@0.70	#fcfbfa@0.70	地・面・字を、紙（Paper）・石（Stone）・墨（Graphite）の色へ半分寄せる（控えめ）
+light	オフ	code-bg	#f5f6f8	#f1f1ef	地・面・字を、紙（Paper）・石（Stone）・墨（Graphite）の色へ半分寄せる（控えめ）
+light	オン	code-bg	#f5f6f8@0.60	#f1f1ef@0.60	地・面・字を、紙（Paper）・石（Stone）・墨（Graphite）の色へ半分寄せる（控えめ）
+light	オフ	code-inline-bg	#eef0f3	#e9e9e8	地・面・字を、紙（Paper）・石（Stone）・墨（Graphite）の色へ半分寄せる（控えめ）
+light	オン	code-inline-bg	#eef0f3	#e9e9e8	地・面・字を、紙（Paper）・石（Stone）・墨（Graphite）の色へ半分寄せる（控えめ）
+light	オフ	hover	#eef0f3	#e9e9e8	地・面・字を、紙（Paper）・石（Stone）・墨（Graphite）の色へ半分寄せる（控えめ）
+light	オン	hover	#eef0f3	#e9e9e8	地・面・字を、紙（Paper）・石（Stone）・墨（Graphite）の色へ半分寄せる（控えめ）
+light	オフ	input-bg	#ffffff	#fcfbfa	地・面・字を、紙（Paper）・石（Stone）・墨（Graphite）の色へ半分寄せる（控えめ）
+light	オン	input-bg	#ffffff@0.70	#fcfbfa@0.70	地・面・字を、紙（Paper）・石（Stone）・墨（Graphite）の色へ半分寄せる（控えめ）
+light	オフ	line	#dfe2e6	#dcdddc	地・面・字を、紙（Paper）・石（Stone）・墨（Graphite）の色へ半分寄せる（控えめ）
+light	オン	line	#dfe2e6	#dcdddc	地・面・字を、紙（Paper）・石（Stone）・墨（Graphite）の色へ半分寄せる（控えめ）
+light	オフ	list-guide	#d6dae0	#d8d9d9	地・面・字を、紙（Paper）・石（Stone）・墨（Graphite）の色へ半分寄せる（控えめ）
+light	オン	list-guide	#d6dae0	#d8d9d9	地・面・字を、紙（Paper）・石（Stone）・墨（Graphite）の色へ半分寄せる（控えめ）
+light	オフ	panel	#ffffff	#fcfbfa	地・面・字を、紙（Paper）・石（Stone）・墨（Graphite）の色へ半分寄せる（控えめ）
+light	オン	panel	#ffffff@0.90	#fcfbfa@0.90	地・面・字を、紙（Paper）・石（Stone）・墨（Graphite）の色へ半分寄せる（控えめ）
+light	オフ	quote-line	#c9ced6	#c4c6c8	地・面・字を、紙（Paper）・石（Stone）・墨（Graphite）の色へ半分寄せる（控えめ）
+light	オン	quote-line	#c9ced6	#c4c6c8	地・面・字を、紙（Paper）・石（Stone）・墨（Graphite）の色へ半分寄せる（控えめ）
+light	オフ	rail-bg	#e9ebee	#e8e7e4	地・面・字を、紙（Paper）・石（Stone）・墨（Graphite）の色へ半分寄せる（控えめ）
+light	オン	rail-bg	#e9ebee@0.86	#e8e7e4@0.86	地・面・字を、紙（Paper）・石（Stone）・墨（Graphite）の色へ半分寄せる（控えめ）
+light	オフ	side-bg	#f3f4f6	#f1f0ec	地・面・字を、紙（Paper）・石（Stone）・墨（Graphite）の色へ半分寄せる（控えめ）
+light	オン	side-bg	#f3f4f6@0.82	#f1f0ec@0.82	地・面・字を、紙（Paper）・石（Stone）・墨（Graphite）の色へ半分寄せる（控えめ）
+light	オフ	side-btn	#ffffff	#fcfbfa	地・面・字を、紙（Paper）・石（Stone）・墨（Graphite）の色へ半分寄せる（控えめ）
+light	オン	side-btn	#ffffff@0.70	#fcfbfa@0.70	地・面・字を、紙（Paper）・石（Stone）・墨（Graphite）の色へ半分寄せる（控えめ）
+light	オフ	side-hover	#e8eaee	#e7e6e3	地・面・字を、紙（Paper）・石（Stone）・墨（Graphite）の色へ半分寄せる（控えめ）
+light	オン	side-hover	#e8eaee	#e7e6e3	地・面・字を、紙（Paper）・石（Stone）・墨（Graphite）の色へ半分寄せる（控えめ）
+light	オフ	side-input	#ffffff	#fcfbfa	地・面・字を、紙（Paper）・石（Stone）・墨（Graphite）の色へ半分寄せる（控えめ）
+light	オン	side-input	#ffffff@0.70	#fcfbfa@0.70	地・面・字を、紙（Paper）・石（Stone）・墨（Graphite）の色へ半分寄せる（控えめ）
+light	オフ	side-line	#e1e4e8	#dedddb	地・面・字を、紙（Paper）・石（Stone）・墨（Graphite）の色へ半分寄せる（控えめ）
+light	オン	side-line	#e1e4e8	#dedddb	地・面・字を、紙（Paper）・石（Stone）・墨（Graphite）の色へ半分寄せる（控えめ）
+light	オフ	side-sub	#6b737c	#676c74	地・面・字を、紙（Paper）・石（Stone）・墨（Graphite）の色へ半分寄せる（控えめ）
+light	オン	side-sub	#5c636b	#565b62	地・面・字を、紙（Paper）・石（Stone）・墨（Graphite）の色へ半分寄せる（控えめ）
+light	オフ	side-text	#2b3036	#333537	地・面・字を、紙（Paper）・石（Stone）・墨（Graphite）の色へ半分寄せる（控えめ）
+light	オン	side-text	#2b3036	#333537	地・面・字を、紙（Paper）・石（Stone）・墨（Graphite）の色へ半分寄せる（控えめ）
+light	オフ	sub	#656d76	#686e76	地・面・字を、紙（Paper）・石（Stone）・墨（Graphite）の色へ半分寄せる（控えめ）
+light	オン	sub	#5b626a	#555b62	地・面・字を、紙（Paper）・石（Stone）・墨（Graphite）の色へ半分寄せる（控えめ）
+light	オフ	text	#1f2328	#1f2122	地・面・字を、紙（Paper）・石（Stone）・墨（Graphite）の色へ半分寄せる（控えめ）
+light	オン	text	#1f2328	#1f2122	地・面・字を、紙（Paper）・石（Stone）・墨（Graphite）の色へ半分寄せる（控えめ）
+light	オフ	text-strong	#0b0f14	#0f1113	地・面・字を、紙（Paper）・石（Stone）・墨（Graphite）の色へ半分寄せる（控えめ）
+light	オン	text-strong	#0b0f14	#0f1113	地・面・字を、紙（Paper）・石（Stone）・墨（Graphite）の色へ半分寄せる（控えめ）
+dark	オフ	accent-text	#3fb58c	#57cca0	強調色を字・細い印に使う所の色。翡翠（--accent #3fb58c）は塗り・線のまま変えず、字だけを --link の #5fd3a6 へ 75% 寄せて、Slate の地と面・すりガラスの実測の下地で 4.5 にする（R173）
+dark	オン	accent-text	#3fb58c	#57cca0	強調色を字・細い印に使う所の色。翡翠（--accent #3fb58c）は塗り・線のまま変えず、字だけを --link の #5fd3a6 へ 75% 寄せて、Slate の地と面・すりガラスの実測の下地で 4.5 にする（R173）
+dark	オフ	bar-bg	#18191c	#30343a	帯の地は、Electron 版の Dark と同じく本文の地（--bg）より 7 暗くする（Slate の 900 寄りでは差が 12 になり、帯の色から作る札 --blk が本文の地に沈んだ）
+dark	オン	bar-bg	#18191c@0.82	#30343a@0.86	帯の地は、Electron 版の Dark と同じく本文の地（--bg）より 7 暗くする（Slate の 900 寄りでは差が 12 になり、帯の色から作る札 --blk が本文の地に沈んだ）
+dark	オフ	bg	#1f2023	#373b41	地・面・字を、青みの灰（Slate）の体系の値にする
+dark	オン	bg	#1f2023@0.86	#373b41@0.88	地・面・字を、青みの灰（Slate）の体系の値にする
+dark	オフ	btn-bg	#26272b	#3e4248	地・面・字を、青みの灰（Slate）の体系の値にする
+dark	オン	btn-bg	#26272b@0.60	#3e4248@0.60	地・面・字を、青みの灰（Slate）の体系の値にする
+dark	オフ	code-bg	#18191c	#2b2e34	地・面・字を、青みの灰（Slate）の体系の値にする
+dark	オン	code-bg	#18191c@0.60	#2b2e34@0.60	地・面・字を、青みの灰（Slate）の体系の値にする
+dark	オフ	code-inline-bg	#2c2e33	#42464c	地・面・字を、青みの灰（Slate）の体系の値にする
+dark	オン	code-inline-bg	#2c2e33	#42464c	地・面・字を、青みの灰（Slate）の体系の値にする
+dark	オフ	hover	#2b2d32	#43474d	地・面・字を、青みの灰（Slate）の体系の値にする
+dark	オン	hover	#2b2d32	#43474d	地・面・字を、青みの灰（Slate）の体系の値にする
+dark	オフ	input-bg	#18191c	#2b2e34	地・面・字を、青みの灰（Slate）の体系の値にする
+dark	オン	input-bg	#18191c@0.60	#2b2e34@0.60	地・面・字を、青みの灰（Slate）の体系の値にする
+dark	オフ	line	#303238	#484c52	地・面・字を、青みの灰（Slate）の体系の値にする
+dark	オン	line	#303238	#484c52	地・面・字を、青みの灰（Slate）の体系の値にする
+dark	オフ	list-guide	#3a3d44	#4a4e54	地・面・字を、青みの灰（Slate）の体系の値にする
+dark	オン	list-guide	#3a3d44	#4a4e54	地・面・字を、青みの灰（Slate）の体系の値にする
+dark	オフ	panel	#26272b	#3e4248	地・面・字を、青みの灰（Slate）の体系の値にする
+dark	オン	panel	#26272b@0.90	#3e4248@0.92	地・面・字を、青みの灰（Slate）の体系の値にする
+dark	オフ	quote-line	#4a4e57	#6b6f76	地・面・字を、青みの灰（Slate）の体系の値にする
+dark	オン	quote-line	#4a4e57	#6b6f76	地・面・字を、青みの灰（Slate）の体系の値にする
+dark	オフ	rail-bg	#131416	#21242a	地・面・字を、青みの灰（Slate）の体系の値にする
+dark	オン	rail-bg	#131416@0.90	#21242a@0.90	地・面・字を、青みの灰（Slate）の体系の値にする
+dark	オフ	side-bg	#18191c	#2b2e34	地・面・字を、青みの灰（Slate）の体系の値にする
+dark	オン	side-bg	#18191c@0.86	#2b2e34@0.88	地・面・字を、青みの灰（Slate）の体系の値にする
+dark	オフ	side-btn	#222327	#21242a	地・面・字を、青みの灰（Slate）の体系の値にする
+dark	オン	side-btn	#222327@0.60	#21242a@0.60	地・面・字を、青みの灰（Slate）の体系の値にする
+dark	オフ	side-hover	#24262a	#3d4147	地・面・字を、青みの灰（Slate）の体系の値にする
+dark	オン	side-hover	#24262a	#3d4147	地・面・字を、青みの灰（Slate）の体系の値にする
+dark	オフ	side-input	#222327	#21242a	地・面・字を、青みの灰（Slate）の体系の値にする
+dark	オン	side-input	#222327@0.60	#21242a@0.60	地・面・字を、青みの灰（Slate）の体系の値にする
+dark	オフ	side-line	#2a2c31	#373b41	地・面・字を、青みの灰（Slate）の体系の値にする
+dark	オン	side-line	#2a2c31	#373b41	地・面・字を、青みの灰（Slate）の体系の値にする
+dark	オフ	side-sel-bg	#1f3a32	#31574e	窓枠の一覧の選んだ行を、Slate のサイドバーの地より明るくする（翡翠 30%。Electron 版の #1f3a32 は地より暗く、地との比 1.11 で溶けた。R171）
+dark	オン	side-sel-bg	#1f3a32	#31574e	窓枠の一覧の選んだ行を、Slate のサイドバーの地より明るくする（翡翠 30%。Electron 版の #1f3a32 は地より暗く、地との比 1.11 で溶けた。R171）
+dark	オフ	side-sub	#80848d	#94989e	すりガラスの一覧の件数を、実測の下地でサイドバーの地が 4.5 になる中で一番暗くする（#d3d8e0 は名前と同じ明るさだった。R172）
+dark	オン	side-sub	#8f929b	#a1a5ac	すりガラスの一覧の件数を、実測の下地でサイドバーの地が 4.5 になる中で一番暗くする（#d3d8e0 は名前と同じ明るさだった。R172）
+dark	オフ	side-text	#c9ccd2	#d9d7d2	地・面・字を、青みの灰（Slate）の体系の値にする
+dark	オン	side-text	#c9ccd2	#d9d7d2	地・面・字を、青みの灰（Slate）の体系の値にする
+dark	オフ	sub	#8b8f98	#aaafb6	すりガラスの補足の字を、実測の下地で地と面が 4.5 になる中で一番暗くする（#d3d8e0 は本文の字との比 1.20 だった。R172）
+dark	オン	sub	#9699a2	#b2b6be	すりガラスの補足の字を、実測の下地で地と面が 4.5 になる中で一番暗くする（#d3d8e0 は本文の字との比 1.20 だった。R172）
+dark	オフ	text	#d7d9de	#edebe6	地・面・字を、青みの灰（Slate）の体系の値にする
+dark	オン	text	#d7d9de	#edebe6	地・面・字を、青みの灰（Slate）の体系の値にする
+dark	オフ	text-strong	#f3f5f8	#f8f7f4	地・面・字を、青みの灰（Slate）の体系の値にする
+dark	オン	text-strong	#f3f5f8	#f8f7f4	地・面・字を、青みの灰（Slate）の体系の値にする

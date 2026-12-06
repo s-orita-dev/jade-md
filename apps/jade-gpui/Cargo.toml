@@ -1,0 +1,63 @@
+[package]
+name = "jade-gpui"
+version = "2.8.0"
+edition.workspace = true
+publish.workspace = true
+license.workspace = true
+description = "Jade の Vault を GPUI で閲覧・検索するアプリ（段階3）"
+
+[dependencies]
+gpui.workspace = true
+jade-core.workspace = true
+jade-linebreak.workspace = true
+notify = "9"
+# メモの削除で、ファイルを OS のごみ箱へ移す
+trash = "5"
+# メモを HTML に出力する（Markdown の変換）
+pulldown-cmark = { version = "0.13", default-features = false, features = ["html"] }
+regex.workspace = true
+# JSON の整形で、キーの順と数の書き方（1.50・大きな整数）を書いたまま残す
+serde_json = { workspace = true, features = ["preserve_order", "arbitrary_precision"] }
+unicode-segmentation.workspace = true
+# 読み込みのキャッシュのファイル名（フォルダの場所から作る。Electron 版と同じ SHA-1）
+sha1_smol = "1"
+# 貼り付けた画像のうち、そのまま保存しない形式（BMP・TIFF）を PNG にする・画像のコピー（GPUI と同じ版）
+# 本文の PNG の写真を、行ごとに読んで描く幅に縮めながら解く（元の大きさの画素を作らない。editor/scaled_images.rs。image と同じ版）
+png = "0.17"
+image = { version = "0.25", default-features = false, features = ["png", "bmp", "tiff", "jpeg", "gif", "webp"] }
+# 画像のコピーで、SVG を PNG にする（GPUI と同じ版・同じ機能）
+# resvg は vendor/resvg（0.45.1 の写し）を使う。版を固定し、上げるときは editor/svg_tiles.rs の same_as_whole_render_* が描き方のずれを止める
+resvg = { version = "=0.45.1", default-features = false, features = ["text", "system-fonts"] }
+rusqlite = { version = "0.43.0", features = ["bundled"] }
+# 描画の仕組み（W1）。見えない WebView2 のスレッドが、描き終えたことを編集欄へ知らせる
+futures-channel = "0.3"
+# HTML ブロック（W4）の無害化。HTML の解析器で作り直す（正規表現で HTML を削らない）。Electron 版の DOMPurify にあたる
+ammonia = "4"
+# HTML ブロックの撮った画像（CDP が base64 で返す）を戻す（Cargo.lock に既にある版）
+base64 = "0.22"
+
+[build-dependencies]
+# exe にアイコンと版の情報を埋め込む（build.rs。Windows SDK の rc.exe を使う）
+embed-resource = "3"
+
+[target.'cfg(windows)'.dependencies]
+# GPUI が扱わないクリップボードの DIB（PrintScreen の画像・画像のコピー）と文字を読み書きする・WebView2 の見えない窓を作る・すりガラスの DWM の下地を頼む（GPUI と同じ版）
+windows = { version = "0.61", features = ["Win32_Foundation", "Win32_System_DataExchange", "Win32_System_Memory", "Win32_Graphics_Gdi", "Win32_System_Com", "Win32_System_LibraryLoader", "Win32_System_Threading", "Win32_UI_WindowsAndMessaging", "Win32_UI_Shell", "Win32_UI_Shell_Common", "Win32_System_Pipes", "Win32_Storage_FileSystem", "Win32_System_IO", "Win32_Security", "Win32_Graphics_Dwm", "Win32_UI_Controls"] }
+# 図を描く見えない WebView2（W1）。windows は GPUI と同じ 0.61 を使う版にそろえる
+webview2-com = "0.38"
+# トレイのアイコン・メニューと、どのアプリの上でも効く呼び出しのキー（spikes/tray-hotkey で確かめた版）
+tray-icon = "0.27"
+global-hotkey = "0.10"
+# 窓のハンドル（HWND）を GPUI の Window から取る（GPUI と同じ版）
+raw-window-handle = "0.6"
+# トレイ・ホットキーの知らせを GPUI のタスクへ渡すチャネル（GPUI と同じ版）
+futures = "0.3"
+
+[features]
+# 調べるときだけ: Rust の割り当てを数えるアロケータを挟む（alloc_count.rs）。既定では入れない（配る版・E2E の版に入らない）。
+#   cargo build --release -p jade-gpui --features alloc-count
+alloc-count = []
+
+[dev-dependencies]
+# テストの一時フォルダー（Drop で消える。OS の一時フォルダーに残さない。tools/temp-leak-check.mjs）
+tempfile.workspace = true

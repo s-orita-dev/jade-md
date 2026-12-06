@@ -1,0 +1,438 @@
+区分	ファイル	名前	状態	jade-rs	メモ
+renderer	tests.js	見出し: カーソルの無い行では # を隠す	ある	rs:hides_inline_marks_and_heading	「## 見出し」の記号を隠す。editor/preview.rs。
+renderer	tests.js	見出し: カーソルのある行では # を見せる	ある	rs:caret_line_shows_marks_without_focus	カーソルのある行は記号を見せる（editor/render.rs の line_revealed）。
+renderer	tests.js	強調・取り消し線・インラインコードの記号を隠す	ある	rs:hides_inline_marks_and_heading；rs:bold_italic_strike	太字・取り消し線・コードの記号を隠す／見つける。
+renderer	tests.js	記号を常に表示: カーソルが無くても、見出し・装飾・引用・リンク・区切り線の記号を見せる（見た目の飾りは残す）	一部	rs:always_shown_marks_color_wiki_marks_and_list_marks；rs:always_marks_fades_only_default_mark；e2e:mdcolors:タグは、記号を常に見せていても	wiki リンク・リスト・タグは確かめている。見出し・装飾・引用・リンク・区切り線の記号を見せることそのものを確かめるテストは無い（style.rs の always_mark_decos）。
+renderer	tests.js	記号を常に表示: 記号は本文より控えめにする（URL・インラインコードの `・コールアウトの種類・脚注・区切り線）	一部	rs:marks_are_thin_and_footnote_def_is_link；rs:always_marks_fades_only_default_mark；rs:callout_head_marks	見出し・太字の記号の細さ、記号の色の薄め、コールアウトの種類は確かめている。URL・インラインコードの `・区切り線の控えめさは未確認。
+renderer	tests.js	記号を常に表示: 引用は記号を 1 段ずつ箱に入れ、入れ子ほど字下げし、折り返した行を文頭にそろえる	無い		記号を常に見せるときの引用の 1 段ずつの箱・入れ子の字下げ・折り返しの文頭そろえを確かめるテストが無い。editor/render.rs（引用の描き）。機能の有無は未確認。
+renderer	tests.js	書式の色: 計算済みの色を読み、コントラスト比を出す	ある	rs:contrast_and_blend	WCAG のコントラスト比（app/settings.rs の contrast）。色の読み取りは Rust では 0xRRGGBB の数なので、比の計算だけを確かめる。
+renderer	tests.js	書式の色: 標準の配色は、9 項目とも #rrggbb で、id と名前が重ならず、テーマの地色に対して読める濃さ	一部	e2e:settings:項目ごとに	書式の色の項目が 9 つで値が #rrggbb は E2E で確かめる。標準の配色（settings.rs の PRESET_SCHEMES・themes_gen.rs）の id・名前が重ならないこと、テーマの地色に対して読める濃さは確かめるテストが無い。
+renderer	tests.js	テーマ: 一覧のどのテーマも themes.css に色があり、本文・補助の文字・リンク・見出しが地色に対して読める濃さで、--scheme が地色の明暗と合う	一部	rs:window_scheme_follows_theme_like_electron；rs:theme_tone_follows_main_color	明暗（--scheme 相当）がテーマの地色と合うことは確かめる。本文・補助の文字・リンク・見出しが地色に対して読める濃さかを 7 テーマで確かめるテストは無い（themes_gen.rs）。
+renderer	tests.js	帳面: 書体は Windows に標準で入っている書体（BIZ UDPゴシック）	無い		帳面の画面・本文の書体が BIZ UDPGothic、コードが Cascadia Mono であることを確かめるテストが無い。themes_gen.rs の FONT_UI・pref_items.rs:672 の font_stack（font_stack_like_electron は既定のゴシックの並びまで）。
+renderer	tests.js	アウトラインの節の番号: 先祖の見出しの数で段を決め、飛ばした階層に 0 を付けない	ある	rs:outline_numbers_follow_electron	[1,3,2] で飛ばした階層に 0 を付けない。ledger.rs。
+renderer	tests.js	試用中のテーマ: 帳面は、本文の H1・H2 の下にだけ点の帯を描く（H3 以下・タイトルと同じ先頭の見出し・ほかのテーマには描かない）	一部	rs:heading_dot_rows_sit_like_themes_css	点の帯の位置・大きさは確かめる。H1・H2 の下にだけ描き、H3 以下・タイトルと同じ先頭の見出し・ほかのテーマには描かないことを確かめるテストが無い（ledger.rs の dot_rows_above の使い手）。
+renderer	tests.js	試用中のテーマ: 帳面は、本文のインラインコードと、小さな角丸の部品（検索の一致）にも角丸が無い	一部	e2e:shape:帳面: 画面の部品	ボタン・入力欄・メニュー・札などの角丸 0 は確かめる。本文のインラインコードと検索の一致の角丸が無いことは未確認。
+renderer	tests.js	お気に入りの欄: どのテーマでも、見出しの矢印と星のアイコンが、サイドバーの地色から見分けられる	無い		見出しの矢印と星のアイコンがサイドバーの地色から見分けられるかを、テーマごとに確かめるテストが無い。お気に入りの欄は app/side_panes.rs・icons.rs。
+renderer	tests.js	すりガラス: どのテーマでも、オンにすると地色（本文・バー・サイドバー・レール）が半透明になり、ウィンドウ全体（body）は塗らない	ある	rs:glass_switches_to_translucent_ground	すりガラスをオンにすると地色が半透明になる（theme.rs）。ウィンドウ全体を塗らないことは glass.rs:glass_asks_dwm_acrylic_with_backdrop が間接的に確かめる。
+renderer	tests.js	書式の色: 配色の一覧は、今のテーマを先頭にテーマごとに分け、同じ名前の自分の配色があるときだけ標準に（標準）を付ける	無い		配色の一覧を今のテーマ先頭でテーマごとに分けること、同名の自分の配色があるときだけ標準に（標準）を付けることを確かめるテストが無い。app/settings.rs:2052 の render_scheme_rows。
+renderer	tests.js	書式の色: 配色が同じかは、項目の順と大文字・小文字を問わずに比べる	ある	rs:same_colors_ignores_case_and_missing	大文字・小文字を問わない。項目の順は Map なので問わない（prefs.rs）。
+renderer	tests.js	書式の色: 選んだ色だけを :root の変数に書き、選んでいない項目はテーマの色に戻す	ある	rs:md_override_wins	選んだ項目だけ上書きし、選んでいない項目はテーマの色のまま（theme.rs）。
+renderer	tests.js	書式の色: 変数を書くと、本文の見出し・インラインコードの色が変わる	ある	e2e:settings:色を選ぶと、本文の見出し・太字にすぐ反映	本文に選んだ色の字が描かれ、戻すとテーマの色に戻る。
+renderer	tests.js	Setext の見出し: 文字の行の下に「-」だけを打っている間は、上の行を見出しにしない（箇条書きの打ち始め）	一部	rs:setext_の見出し	「-」を 1 つ打っただけの途中は見出しにしない（doc.rs:829）。ただし jade-rs は「本文\n-」を常に見出しにしない。Electron 版はカーソルを離すと見出し（Markdown の決まり）なので、そこが違う（迷った点）。
+renderer	tests.js	記号を常に表示: リストの記号・コードブロックの ``` も見せる	ある	rs:always_shown_list_marks_by_kind；e2e:mdcolors:コードブロックの囲みの行	リストの記号とコードブロックの ``` の行を記号の色で見せる。
+renderer	tests.js	記号を常に表示: 箇条書きは記号を見せたまま、字下げ・ぶら下げ・字下げ線を付け、文頭はふだんの表示と同じ位置にする	一部	rs:flat_list_has_no_guides；rs:nested_list_guides_follow_ancestors；rs:numbered_parent_guide	入れ子の字下げ線は確かめる。記号を見せたままのぶら下げ・字下げと、文頭がふだんの表示と同じ位置になることは未確認。
+renderer	tests.js	記号を常に表示: 表・数式は、これまでどおりカーソルが無ければ描いた見た目にする	一部	e2e:mdcolors:表は、記号を常に見せていても	表は表示の表のまま。インラインの数式が描いた見た目のままかは未確認。
+renderer	tests.js	記号を常に表示: Mermaid は図にするので、``` の行を隠す扱いのまま。閲覧専用では整形した見た目にする	一部	rs:read_only_never_shows_marks；rs:mermaid_の囲みを見つける	閲覧専用で記号を見せないことは確かめる。記号を常に見せる設定で Mermaid の ``` の行を隠す扱いのままかは未確認（editor/render.rs の code_row）。
+renderer	tests.js	見た目どおりの文字: 見出し・装飾・インラインコード・引用・リンク・エスケープの記号を除く	ある	rs:記号を除いた文字	見た目どおりにコピーする文字（editor/shown_text.rs）。見出し・装飾・コード・引用・リンクを確かめる。
+renderer	tests.js	見た目どおりの文字: コードブロックは ``` の行を除き、中身はそのまま。リストの記号は残す	ある	rs:コードブロックの囲みと表の区切りの行は消す；rs:リストの記号とurlの無い括弧は残す	コードブロックの ``` を除き、リストの記号は残す。
+renderer	tests.js	見た目どおりの文字: 表は区切りの行を除き、セルをタブでつなぐ（セルの中の記号も除く）	ある	rs:コードブロックの囲みと表の区切りの行は消す；rs:表の見た目のまま選んだ文字はセルの文字	表は区切りの行を除きセルをタブでつなぐ。
+renderer	tests.js	見た目どおりの文字: 選んだ範囲の分だけ（範囲の途中で切れる記号は除いた分だけ）	ある	rs:選んだ範囲の中だけ	選んだ範囲の分だけ。editor/shown_text.rs。
+renderer	tests.js	リンク: 文字だけを見せ、URL を data-href に持つ	ある	rs:hides_inline_marks_and_heading；rs:links_and_urls	リンクは文字だけを見せ、行き先を持つ。
+renderer	tests.js	コールアウト: [!NOTE] をアイコンと名前にする	ある	rs:parses_heads；rs:callout_heads_and_bodies	種類の名前を札にして記号を隠す。色は rs:callout_colors_follow_style_css_and_ledger。
+renderer	tests.js	コールアウト: [!種類] を隠した題の行にだけ、cm-callout-head の印を付ける	一部	e2e:shape:記号を常に表示する設定では、窓枠・ブロックとも種類の名前の札を出さない	記号を常に見せるときの札の扱いは確かめる。題の行にだけ印を付け、カーソルが題の行へ来たら外すことは未確認（editor/preview.rs・render.rs）。
+renderer	tests.js	コールアウトの折りたたみ: 「-」を付けたものは、開いたときに閉じている（題だけを出す）	ある	rs:other_blocks；e2e:calloutfold:閉じていて	「-」は開いたときに閉じていて、題だけが見える。
+renderer	tests.js	コールアウトの折りたたみ: 「+」を付けたものは、開いたままで、開閉の印が出る	ある	rs:callout_marks；e2e:calloutfold:閉じていて	「+」は開いたままで開閉の印が出る。
+renderer	tests.js	コールアウトの折りたたみ: 記号の無いもの・本文の無いものには、開閉の印を出さない	一部	rs:callout_marks	記号の無いコールアウト・ふつうの引用に印が出ないことは確かめる。本文の無いコールアウトに印を出さないことは未確認（editor/fold.rs の fold_range）。
+renderer	tests.js	コールアウトの折りたたみ: 印のクリックで開閉し、本文は書き換えない	ある	e2e:calloutfold:印のクリックで開閉	開閉しても本文・ファイルは変わらず未保存にならない。
+renderer	tests.js	コールアウトの折りたたみ: 「+」のものも、印のクリックで閉じられる	一部	e2e:calloutfold:印のクリックで開閉	「-」のコールアウトの開閉だけ。「+」のコールアウトを印のクリックで閉じること、後ろの行まで隠れないことは未確認。
+renderer	tests.js	コールアウトの折りたたみ: 閉じた中へカーソルが移ると開く（検索の一致・見出しへの移動で、行き先が隠れたままにならない）	ある	rs:hidden_and_stale_folds	カーソルが閉じた中へ移ると開く（editor/fold.rs の unfold_containing）。
+renderer	tests.js	コールアウトの折りたたみ: コードブロックの中の「> [!NOTE]-」は閉じない	無い		コードブロックの中の「> [!NOTE]-」を閉じないことを確かめるテストが無い。editor/fold.rs の fold_range・initial_folds。
+renderer	tests.js	コールアウトの折りたたみ: リストの中（字下げした引用）のものも、開いたときに閉じている	無い		リストの中（字下げした引用）のコールアウトも開いたときに閉じていることを確かめるテストが無い。editor/fold.rs。
+renderer	tests.js	コールアウトの折りたたみ: 2 つ並んだものは、別々に開閉する	一部	e2e:calloutfold:閉じていて	「-」と「+」の 2 つが別の状態で出ることは確かめる。「-」を 2 つ並べて別々に開閉することは未確認。
+renderer	tests.js	リンクのプレビュー: [[メモ#見出し]] は、その見出しから次の同じ深さ以上の見出しの手前までを出す	一部	rs:whole_memo_or_section；e2e:linkpreview:その見出しの節だけ	節の切り出しと、次の同じ深さ以上の見出しの手前までは確かめる。大文字・小文字・前後の空白を区別しないことと、最後の節が文末までなのは未確認（link_preview.rs の section_of）。
+renderer	tests.js	リンクのプレビュー: コードブロックの中の「# 」は見出しとして扱わない。見出しが無ければ本文全体	ある	rs:hashes_in_code_blocks_are_not_headings；rs:whole_memo_or_section	コードの中の # は見出しにしない。見出しが無ければ本文全体。
+renderer	tests.js	リンクのプレビュー: 出すかどうか（設定・Ctrl・記号を見せているリンク）	ある	e2e:linkpreview:Ctrl で出す；e2e:linkpreview:出さない；e2e:linkpreview:記号を見せているリンク；rs:raw_links_need_ctrl	設定（乗せる・Ctrl・出さない）と、記号を見せているリンクは Ctrl のときだけ。
+renderer	tests.js	リンクのプレビュー: 本文と同じ見た目で、読み取り専用。伏せ字は外さず、[[リンク]] もリンクの見た目	一部	e2e:linkpreview:乗せると出す	少し待って出て、伏せ字が外れないことは確かめる。読み取り専用・見出しの整形・[[リンク]] のリンクの見た目は未確認（editor/assist.rs・link_preview.rs）。
+renderer	tests.js	表: 編集中（カーソルが中）は記号を隠さない（縦線がそろう）	ある	rs:カーソルが表にあれば表の全行を記号で出す	編集中は記号のまま（editor/block_nav.rs）。
+renderer	tests.js	表: カーソルが外なら、罫線付きの表で見せる	ある	rs:finds_table_blocks；e2e:editing:表: Shift+Alt+F で整え	カーソルが外なら表示中の表になり、セルをクリックして編集できる。
+renderer	tests.js	表: 長い文のセルがある列にだけ、最低幅の印（cm-col-long）を付ける（狭いペインで潰れないように）	ある	rs:column_info	長い文のセルがある列にだけ long の印（table.rs）。
+renderer	tests.js	表: 右寄せ・中央寄せの列は、見出しとデータの文字の端（中央）がそろう（コピーボタンの場所の分だけずれない）	一部	rs:column_aligns	右寄せ・中央寄せの読み取りは確かめる。見出しとデータの文字の端（中央）がそろうことは確かめるテストが無い（editor/render の表の描き）。
+renderer	tests.js	表: セルの #タグ は、本文と同じタグの札で見せる（コードの中・色コードはタグにしない）	一部	rs:finds_links_and_footnotes_in_a_cell	セルの #タグがタグとして見つかる。コードの中・色コードをタグにしないことと、札の見た目は未確認（editor/render/table_view.rs）。
+renderer	tests.js	表: セルの [[メモ]] は、本文と同じリンクの見た目にする。表示名の前の縦棒は \| で書く（コードの中はリンクにしない）	一部	rs:finds_links_and_footnotes_in_a_cell	セルの [[メモ]]・表示名付きはリンクとして見つかる。\| の表示名とコードの中をリンクにしないことは未確認。
+renderer	tests.js	表: 文書内検索の一致があるセルに色を付け、選んでいる一致のセルは別の色にする	ある	rs:find_marks_cells	一致のあるセルと選んでいる一致のセルを塗り分ける（editor/render/table_view.rs）。
+renderer	tests.js	文書内検索: 一致箇所の色は、インラインコード・{{変数}}・リンクの内側に付ける（外側だと飾りの背景・文字色に隠れる）	無い		一致箇所の色がインラインコード・{{変数}}・リンクの内側に付く（飾りの背景に隠れない）ことを確かめるテストが無い。style.rs の line_highlights。
+renderer	tests.js	数式: KaTeX は初めて式を描くときに読み込み、読めたら仮に出していた式を描き直す（起動を速くするため）	一部	rs:初回は待ちで頼み_終われば_ready_になり_2_回目は頼まない	KaTeX は使わない。数式は WebView2 で描き、描けるまでは記号の字で出して、描けたら描き直す（webview/job.rs）。仮の表示→描き直しの流れは確かめるが、エディタの画面では未確認。
+renderer	tests.js	数式: 文中の $…$ を MathML で描く	ある	rs:文中の数式を見つける；rs:webview_math_gallery_renders_every_kind	文中の $…$ を見つけ、数式を描く。
+renderer	tests.js	数式: カーソルが触れていれば式の文字を見せる	無い		カーソルが文中の式に触れたら式の文字を見せることを確かめるテストが無い。editor/rich_view.rs:329 の inline_maths・editor/render.rs。
+renderer	tests.js	数式: 金額（$5 と $10）は数式にしない	ある	rs:金額やシェルの変数は数式にしない	$5 と $10。inline.rs。
+renderer	tests.js	数式: 閉じていない $ は数式にしない	ある	rs:金額やシェルの変数は数式にしない	「$x と書きかけ」は数式にしない。
+renderer	tests.js	数式: 改行をまたぐ $…$ は数式にしない（出力と同じ。例外で飾り付けが止まらない）	無い		改行をまたぐ $…$ を数式にしないことを確かめるテストが無い。jade-rs は 1 行ずつ見つけるので構造上またがないが、「$#\nc$列」で数式が 0 件になることは確かめていない（inline.rs の inline_math）。
+renderer	tests.js	数式: \$ は数式の区切りにしない	ある	rs:数式の閉じと開きの細かい決まり	\$ は区切りにしない。
+renderer	tests.js	数式: 中の _ や * を強調と読まない	ある	rs:数式の中の記号は書式にしない；rs:文中の数式を見つける	数式の中の _ や * を強調と読まない。
+renderer	tests.js	数式: コードの中の $ は数式にしない	ある	rs:インラインコードの中は数式にしない；rs:引用_箇条書き_字下げ_コードの中の数式は対象にしない	コードの中の $。
+renderer	tests.js	数式: $$ の行で囲んだ式を、独立した行で描く	ある	rs:行の数式は_で囲んだ行から閉じの行まで	$$ の行で囲んだ式（doc.rs）。
+renderer	tests.js	数式: 段落の直後の行の $$ からも数式にする	ある	rs:行の数式は_で囲んだ行から閉じの行まで	段落の直後の行の $$ からも式にする。
+renderer	tests.js	数式: 1 行の $$式$$ も行の数式にする	ある	rs:行の数式は_1_行の式も式にする	1 行の $$式$$。
+renderer	tests.js	数式: カーソルが中にあれば、式の文字を等幅で見せる	一部	rs:表と数式へ最初と最後の行から入る	式のブロックへ入る動きは確かめる。カーソルが中にあるとき式の文字を等幅で見せることは未確認（editor/block_nav.rs・render.rs）。
+renderer	tests.js	数式: 行頭の $$式$$ の後ろに文が続く行は行の数式にせず、後ろの本文を取り込まない	ある	rs:閉じの後ろに文字がある行と空の式は行の数式にしない	後ろに文が続く行は行の数式にせず、後ろの本文を取り込まない。
+renderer	tests.js	数式: 日本語の文中の $変数（$HOMEと$PATH）は数式にしない	ある	rs:金額やシェルの変数は数式にしない	$HOMEと$PATH・$foo、$bar・$5と$10。最後の $x$ だけ数式にする。
+renderer	tests.js	数式: 書き間違いがあっても例外にせず、その旨を描く	一部	rs:式を描けなかったときは式の文字を出す；rs:壊れた_svg_は理由つきで失敗する	HTML の出力と描画のページでは、描けなかった式を例外にせず扱う。編集欄で「その旨を描く」ことは未確認。
+renderer	tests.js	脚注: 本文の [^1] を上付きの番号にし、説明の行に印を付ける	ある	rs:footnote_numbers_are_superscript；rs:footnotes	[^1] を上付きの番号にし、説明の行を見分ける（inline.rs・editor/preview.rs）。
+renderer	tests.js	脚注: 説明が空白を含まない 1 語でも（Markdown のリンク定義と読まずに）説明の行として見せ、中の URL・数式も描く	一部	rs:footnotes	説明の行は脚注として見分け、参照にしない。説明が空白を含まない 1 語でも（リンク定義と読まずに）見せ、中の URL・数式も描くことは未確認。
+renderer	tests.js	脚注: ふつうのリンク定義（[名前]: 行き先）は、これまでどおりリンク定義と読む	無い		ふつうのリンク定義（[名前]: 行き先）を、脚注と区別してこれまでどおり扱うことを確かめるテストが無い。機能の有無も未確認（inline.rs・doc.rs に専用の扱いが見当たらない）。
+renderer	tests.js	脚注: [^1] をリンクと読まない	ある	rs:footnotes	[^note] を脚注にし、リンクにはしない。
+renderer	tests.js	HTML ブロック: カーソルが外なら HTML で見せる	ある	rs:html_ブロックは_行頭から始まり_タグがそろったものだけ	カーソルが外なら HTML のブロックとして見つける（doc.rs）。描画は webview/mod.rs の webview_html_gallery_renders_blocks。
+renderer	tests.js	HTML ブロック: カーソルが中なら記号のまま	一部	rs:図とhtmlブロックにも入る	HTML ブロックへ入る動きは確かめる。カーソルが中なら記号のままの描きは未確認（editor/block_nav.rs・render.rs）。
+renderer	tests.js	HTML ブロック: <script>・on〜 属性・style・外部画像を入れない	ある	rs:script_と_on_属性と外部画像	<script>・on〜 属性・style・外部画像を入れない（webview/sanitize.rs）。
+renderer	tests.js	HTML ブロック: id・class を入れない（アプリの要素の探し方や CSS に入り込ませない）	ある	rs:id_と_class_と_data_属性を入れない	id・class を入れない（webview/sanitize.rs）。
+renderer	tests.js	HTML ブロック: タグがそろっていないもの（途中に Markdown を挟む）は記号のまま	ある	rs:タグがそろっているか；rs:タグがそろっていない_html_は対象にしない	タグがそろっていないものは記号のまま。
+renderer	tests.js	表の整形: 列の幅をそろえ、寄せ方を保ち、カーソルは同じセルのまま	ある	rs:formats_with_widths	列の幅をそろえ、寄せ方を保ち、カーソルは同じセル（editor/table_edit.rs）。
+renderer	tests.js	表の整形: \| はセルの区切りにしない	ある	rs:エスケープした_バックスラッシュの後ろの区切りを数える；rs:splits_cells	\| はセルの区切りにしない。
+renderer	tests.js	表の整形: 足りないセルを補う	無い		足りないセルを補うことを確かめるテストが無い。editor/table_edit.rs:154 の resize。
+renderer	tests.js	表: Shift+Alt+→ で右に列を足し、足した列の同じ行へ移る（2 列 3 行 → 3 列 3 行）	一部	rs:rows_and_columns；e2e:editing:表: Shift+Alt+→ で列を足し	右に列を足す。足した列の同じ行へカーソルが移ることは未確認。
+renderer	tests.js	表: Shift+Alt+← で左に列を足す（寄せ方は元の列に付いたまま）	無い		左に列を足す（寄せ方は元の列に付いたまま）ことを確かめるテストが無い。editor/table_edit.rs の TableOp::ColLeft。
+renderer	tests.js	表: 行末の | の後ろで Shift+Alt+→ を押しても、足す列は 1 つ（最後の列の右）	無い		行末の | の後ろで Shift+Alt+→ を押しても足す列は 1 つであることを確かめるテストが無い。editor/table_edit.rs の table_at。
+renderer	tests.js	表: Shift+Alt+↓ / ↑ で下 / 上に行を足す（見出し行で ↑ を押すと、見出しのすぐ下に足す）	一部	rs:rows_and_columns；rs:データの行の無い表の区切りの行から行を足す・消す	行を足す（上・下）は確かめる。見出し行で ↑ を押すと見出しのすぐ下に足すことと、足した行へのカーソルは未確認。
+renderer	tests.js	表: 表の外の Shift+Alt+矢印 は受け取らない（行の複製・構文単位の選択に任せる）	一部	e2e:editing:Alt+↓ / Shift+Alt+↓	表の外では行の移動・複製が効く。表の外でキーを受け取らないことそのものは未確認。
+renderer	tests.js	表: 列を左右へ移動する（寄せ方も一緒に動く。セルの足りない行でも、文字が隣の列へずれない。端では何もしない）	一部	rs:rows_and_columns	列を右へ移動し寄せ方も動く。セルの足りない行・端で何もしない・左へ移動は未確認。
+renderer	tests.js	表: コマンドパレットの「この行を削除」「この列を削除」（見出し行・最後の 1 列は消さない）	一部	rs:rows_and_columns；e2e:editing:コマンドパレットで列を消す	行・列を消す。見出し行と最後の 1 列は消さないことは、見出しと区切りだけの表の行の消去（rs:データの行の無い表の区切りの行から行を足す・消す）以外は未確認。
+renderer	tests.js	表の並べ替え: 見出し行は動かさず、数字は数として比べる（1,200 は 10 より大きい）。降順もできる	ある	rs:sorts_numbers_and_text；e2e:tablesort:昇順；e2e:tablesort:降順	数として比べる（1,200 は 10 より大きい）。見出し行は動かさない。
+renderer	tests.js	表の並べ替え: 空のセルは、昇順でも降順でも最後。同じ値の行は元の順のまま	一部	rs:sorts_numbers_and_text	空のセルは昇順でも降順でも最後。同じ値の行が元の順のままかは未確認。
+renderer	tests.js	表の並べ替え: セルの比べ方（数・日付・日本語・英字の大文字小文字・記号）	一部	rs:sorts_numbers_and_text；rs:numbers_compare_as_numbers；rs:kana_and_case	server2 < server10・日本語・大文字小文字は確かめる。-5・1.5・80%・日付・太字の記号を除いた比較は未確認（editor/table_edit.rs の compare_cells）。
+renderer	tests.js	見出しの候補: 本文の見出しを順に出す。コードの中の # と、リンクに書けない文字（# | [ ]）を含む見出しは出さない	一部	rs:heading_choices_like_wikilink_js；e2e:wikiheading:手順# と打つと	見出しの候補と、# | [ ] を含む見出しを出さないことは確かめる。コードブロックの中の # を出さないことは未確認（editor/complete.rs）。
+renderer	tests.js	リスト: 項目の末尾で Enter を押すと、次の行に同じ記号（- [ ]）を続ける	ある	rs:continues_lists	- [ ] と番号付きに同じ記号を続ける（editor/lists.rs）。
+renderer	tests.js	リスト: 項目が 1 つだけでも、空の項目で Enter を押すとリストを抜ける（2 回で抜ける）	ある	rs:empty_item_ends_list	項目 1 つだけでも空の項目の Enter で抜ける。
+renderer	tests.js	リスト: 項目が 2 つ以上のときも、2 回で抜ける（これまでどおり）	ある	rs:empty_item_ends_list	項目が 2 つ以上のときも抜ける。
+renderer	tests.js	引用: Enter で > を続ける（これまでどおり）	ある	rs:引用の記号が続く	Enter で > を続ける。
+renderer	tests.js	リスト: 番号付きリストの下で Tab を押すと、親の本文の位置（3 字・10. なら 4 字）まで字下げして入れ子にする（番号は 1 から）	ある	rs:tab_nests_under_previous_item_content	番号付きの下は 3 字（10. なら 4 字）で入れ子にする。
+renderer	tests.js	リスト: 前の項目の下に番号付きの入れ子があれば、その続きの番号にする	ある	rs:renumbers_ordered_items	前の項目の下に番号付きの入れ子があれば、その続きの番号にする。
+renderer	tests.js	リスト: 箇条書き・チェックリストの Tab は 2 字（これまでどおり）。子の項目も一緒に動かす	一部	rs:children_move_together；rs:first_item_and_plain_lines_indent_by_two	箇条書きは 2 字で、子の項目も一緒に動く。チェックリストと、番号付きの子に付く孫の動きは未確認（editor/indent.rs）。
+renderer	tests.js	リスト: Shift+Tab で親の項目の記号の位置まで戻し、番号は親の次にする	ある	rs:outdent；rs:renumbers_ordered_items	Shift+Tab で親の項目の位置へ戻し、番号は親の次にする。
+renderer	tests.js	リスト: 複数行を選んで Tab を押すと、まとめて同じ幅だけ字下げし、番号を振り直す	ある	rs:renumbers_ordered_items	複数行を選んで Tab を押すと同じ幅で字下げし、番号を振り直す。
+renderer	tests.js	リスト: 最初の項目・リストの外では、リスト用の Tab を使わない（既定の Tab に任せる）	一部	rs:first_item_and_plain_lines_indent_by_two；rs:outdent	最初の項目・リストの外の Tab は 2 字の字下げになる。Electron 版は「リスト用の Tab を使わず既定に任せる」（false を返す）構造で、jade-rs は 1 つの関数が兼ねるので、同じ見え方を確かめるだけ。
+renderer	tests.js	/ コマンド: 名前・別名の語の先頭で絞り込む（/h2 → 見出し2、/表 → 表）	ある	rs:matches_prefix_first	/h2 → 見出し2、/表 → 表、「出し」は名前の一部。editor/slash.rs。
+renderer	tests.js	/ コマンド: パス（/etc・/usr・/api）では候補を出さない（改行の Enter で書式が入らないように）	ある	rs:matches_prefix_first；rs:query_after_line_start_or_space；e2e:editing:パス（/etc）	パス（/etc・/usr）では候補を出さない。
+renderer	tests.js	装飾: 太字の中の文字に Ctrl+I を押すと太字＋斜体にする（太字を斜体に変えない）	ある	rs:太字の中の文字に_ctrl_i_を押すと太字と斜体にする；e2e:editing:Ctrl+I: 太字の文字に押すと	Rust の単体テストが Electron 版と同じ 4 件の入力を確かめている（line_edit.rs:831）
+renderer	tests.js	装飾: これまでどおりの付け外し（外側・内側に記号があれば外す）	ある	rs:外側か内側に記号があれば外す	Electron 版と同じ入力を確かめている（line_edit.rs:851）
+renderer	tests.js	選んで記号を打つ: ` * _ ~ $ [ で選んだ文字を囲み、中身を選んだままにする（* を 2 回で太字）	一部	rs:wraps_selection_with_markdown_marks；e2e:editing:文字を選んで * ` [ を打つと囲む	* ` [ と ** は確かめる。_ ~ $ で囲むこと（autopair.rs:86 の WRAP_ONLY にはある）と、囲んだ後に中身を選んだままにすることは未確認
+renderer	tests.js	選んで記号を打つ: 選んでいない・複数行・コードの中・対象外の文字は、ふつうの入力にする	一部	rs:wraps_selection_with_markdown_marks	選んでいない・複数行・対象外の文字は確かめる。コードの中で囲まない確認は無い（wrap_only は文脈を見ない。editor/mod.rs:1501 の呼び出し側は未確認）
+renderer	tests.js	日本語入力の括弧: 確定した「 に 」を足し、続けて 」 まで打っても重ねない	ある	e2e:editing:日本語入力で確定した「 に 」	「 → 「」・続けて 」 で重ねないを確かめている（カーソル位置は未確認）
+renderer	tests.js	日本語入力の括弧: 確定した文字の途中の開き括弧（「あいう）にも閉じる記号を足し、閉じていれば足さない	無い		機能が無い。autopair.rs:35 の on_type は 1 文字でない確定を Plain にするので、確定した文字の途中の「（あいう には閉じる記号を足さない。「あ」・あいう のテストも無い
+renderer	tests.js	日本語入力の括弧: 文字の直前・コードの中では足さず、自分で入れた 」 は消さない	一部	rs:文字の直前では閉じない；rs:自動で入れた閉じる記号だけを飛び越える	文字の直前で足さない・自分で入れていない 」 を飛び越えない（消さない）ことは on_type・AutoClosers で確かめる。コードの中で足さない確認は無い（機能の有無も未確認）
+renderer	tests.js	URL の貼り付け: 選んだ文字を [文字](URL) にする	ある	rs:選んだ文字にurlを貼るとリンク；e2e:editing:文字を選んで URL を貼り付けると	括弧は %28 %29 にすることも確かめている（link.rs:62）
+renderer	tests.js	URL の貼り付け: 選んでいない・URL 以外・選んだのが URL・コードの中は、ふつうの貼り付け	一部	rs:選んだ文字にurlを貼るとリンク	選んでいない・URL 以外・URL が 2 つ・選んだのが URL は確かめる。コードの中はふつうの貼り付けにする確認が無い（line_edit.rs:310 の in_code_at）
+renderer	tests.js	Ctrl+Enter: チェックリストのチェックを付け・外し、選んだ行はまとめて（1 つでも外れていれば付ける）	一部	e2e:editing:Ctrl+Enter: チェックリストのチェックを付ける	1 行の付け外しだけ。引用の中の [x]・選んだ複数行をまとめて（1 つでも外れていれば付ける）・チェックリストでない行は未確認（line_edit.rs:157 の toggle_check_line）
+renderer	tests.js	表のセル: クリックで入力欄を出し、Enter で確定して下のセルへ移る（表の表示のまま）	一部	e2e:editing:表: Shift+Alt+F で整え；rs:cell_editing_helpers	Enter で確定して表を書き直すことと、下のセルへ移る目標（next_target の Down）は確かめる。入力欄の値・表の表示のままであること・下のセルに入力欄が出ることは未確認（cell_edit.rs:97）
+renderer	tests.js	表のセル: コピーボタンのある列でも、編集中は余白を取らず、入力欄がセルの幅いっぱいになる（見出し・空のセル・値のセル）	無い		jade-rs で確かめるのは、編集中のセルの入力欄がセルの幅いっぱいで余白が 0 であること（見出し・空のセル・値のセル）。cell_edit.rs:87 の set_bare と table_view.rs の描き方にある
+renderer	tests.js	表のセル: Esc で取り消すと、本文は変わらない	無い		jade-rs で確かめるのは、Esc で本文が変わらず、入力欄が消え、セルの表示が戻ること（cell_edit.rs:111 finish_cell_edit の commit=false）
+renderer	tests.js	表のセル: 値を変えずに確定しても、列幅のそろっていない表を書き直さない（未保存にしない）	無い		jade-rs で確かめるのは、値を変えずに確定したとき、列幅のそろっていない表の本文が変わらないこと（cell_edit.rs:128 の untouched・rewrite_table_keep_caret の同一判定）
+renderer	tests.js	表のセル: 最後のセルで Tab を押すと行を足し、その先頭のセルを編集する	ある	rs:tab_and_enter_move_and_add_rows；rs:cell_editing_helpers	最後のセルで Tab を押すと行を足し、先頭セル（3,0）を編集する、を確かめている（入力欄の表示は未確認）
+renderer	tests.js	表のセル: Shift+Tab で前のセルへ。| は \| にして書く	ある	rs:cell_editing_helpers；rs:tab_and_enter_move_and_add_rows	Shift+Tab で前のセルへ。| を \| で書き、入力欄には | で出す、を確かめている
+renderer	tests.js	表のセル: Shift+Alt+→ で入力を確定して右に列を足し、足したセルを続けて編集する（表の表示のまま）	ある	rs:cell_editing_helpers；e2e:editing:表: Shift+Alt+→ で列を足し	右に列を足して、足したセル（同じ行の新しい列）を続けて編集する目標を確かめている。e2e はセルの編集中の Shift+Alt+↓ で確定と行の追加を確かめる
+renderer	tests.js	表のセル: Shift+Alt+← / ↓ / ↑ で、左に列・下と上に行を足し、足したセルを続けて編集する	一部	e2e:editing:表: Shift+Alt+→ で列を足し；rs:rows_and_columns	↓（下に行を足して続けて編集）は e2e で確かめる。← ↑ で足した後に編集するセルと、元のセルの値がずれないことは未確認
+renderer	tests.js	表のセル: 日本語の変換中の Shift+Alt+矢印 では、列・行を足さない	無い		jade-rs で確かめるのは、変換中の Shift+Alt+矢印で列・行を足さないこと。cell_edit.rs に変換中の判定は無い（Windows の IME が先にキーを受けるので起きにくい可能性。未確認）
+renderer	tests.js	表のセル: 日本語の変換中の Enter では確定しない	一部	rs:enter_while_composing_does_not_submit	TextInput は変換中の Enter で確定を出さない（text_input.rs:1001）。セルの入力欄（cell_edit.rs:94 が Submitted を受ける）でのテストは無い
+renderer	tests.js	表: 空のデータ行も表示し、クリックで編集できる（/表 で入れた直後の表）	一部	rs:cell_editing_helpers	/表 で入る空の表の作り（empty_table）だけ確かめる。空のデータ行を表に出して、クリックで編集できることは未確認
+renderer	tests.js	表のセル: URL だけでもリンクにする（コード・{{変数}} 入りは除く）	一部	rs:finds_links_and_footnotes_in_a_cell	[文字](URL) のセルの当たり判定だけ。URL だけのセルをリンクにする・全角括弧の手前で切る・コード・{{変数}} 入りは除く、は未確認（table_view.rs:925）
+renderer	tests.js	表: Ctrl+クリックは、そのセルの位置で記号の表示にする	無い		jade-rs で確かめるのは、表のセルの Ctrl+クリックで記号の表示にし、そのセルの位置にカーソルを置くこと（cell_edit.rs の説明・table_view.rs）
+renderer	tests.js	表: 右上の「Markdown で編集」で記号の表示にし、Esc で表の後ろへ出ると表の表示に戻る	無い		jade-rs で確かめるのは、表の右上の「Markdown で編集」で記号の表示にし、Esc で表の後ろへ出て表の表示に戻ること。e2e:lock の同名ケースは閲覧専用での出し入れだけ（table_view.rs:9）
+renderer	tests.js	表: Shift+Enter で表を抜け、空行をはさんだ新しい行へ移る（表は崩さない）	無い		jade-rs で確かめるのは、記号の表示の表で Shift+Enter を押すと、表を崩さず空行をはさんだ新しい行へ移ること（editor/mod.rs:396 の ExitTable・table_ops.rs の leave_table）
+renderer	tests.js	表: Shift+Enter — 空行が既にあれば、足りない分だけ行を足す	無い		jade-rs で確かめるのは、空行が既にあれば足りない分だけ行を足すこと（table_ops.rs の leave_table・render.rs:447 の exit_table_below）
+renderer	tests.js	表: セルの編集中に「Markdown で編集」を押すと、入力を確定してから記号の表示にする	無い		jade-rs で確かめるのは、セルの編集中に「Markdown で編集」を押すと入力を確定してから記号の表示にし、カーソルが表の先頭にあること（cell_edit.rs の blur 確定・table_view.rs）
+renderer	tests.js	表: セルの編集中の Ctrl+クリックは、入力を確定し、書き直した表のそのセルにカーソルを置く	無い		jade-rs で確かめるのは、セルの編集中の Ctrl+クリックで入力を確定し、書き直した表のそのセルにカーソルを置くこと（cell_edit.rs・table_view.rs）
+renderer	tests.js	表: セルの編集中の右クリックは、入力を確定してから、そのセルで行・列のメニューを出す	無い		jade-rs で確かめるのは、セルの編集中の右クリックで入力を確定してから、そのセルで行・列のメニューを出すこと（table_view.rs の右クリック・cell_edit.rs）
+renderer	tests.js	表: 伏せ字のセルのクリックでは値をコピーせず、ほかのセルと同じく編集する（入力欄はパスワードの欄）	無い		jade-rs で確かめるのは、伏せ字のセルのクリックで値をコピーせず、パスワードの欄（マスク）で編集になること（cell_edit.rs:90 の set_masked・table_view.rs:748 の secret_cell）
+renderer	tests.js	伏せ字（本文）: クリックではコピーせず、Ctrl+クリックでコピーする（カーソルは動かさない）	一部	e2e:editing:伏せ字: クリックだけではコピーせず	クリックでコピーせず、Ctrl+クリックでコピーすることは確かめる。カーソルを動かさないことは未確認（render.rs:1470）
+renderer	tests.js	伏せ字（本文）: Ctrl+クリックの「コピーしました」は、クリップボードに書けてから出す	一部	e2e:editing:伏せ字: クリックだけではコピーせず	Ctrl+クリックでコピーされることは確かめる。「コピーしました」のお知らせは未確認（jade-rs の文言は「値をコピーしました」。render.rs:1474）。書けてから出す、という順は jade-rs では同期の書き込みなので無い
+renderer	tests.js	伏せ字（本文）: クリップボードに書けなければ、「コピーしました」と出さずに、書けなかったと知らせる	当てはまらない		GPUI のクリップボード書き込みは同期で失敗を返さないので、書けなかったときの知らせは無い（Electron 版は main プロセスの非同期の書き込み）
+renderer	tests.js	右クリックの切り取り: コピーできてから、選んだ文字を消す	ある	e2e:editing:右クリックの切り取り	右クリックの切り取りで、コピーして選んだ文字を消すことを確かめている（複数選択のケース）
+renderer	tests.js	右クリックの切り取り: クリップボードに書けなければ、文字を消さない（失わないように）	当てはまらない		GPUI のクリップボード書き込みは同期で失敗しないので、書けなかったら消さない分岐が無い
+renderer	tests.js	右クリックの切り取り: コピーを待つ間に本文が変わったら、消さない（別の所を消さないように）	当てはまらない		コピーを待つ間が無い（同期の書き込み）ので、間に本文が変わる状況が起きない
+renderer	tests.js	ドラッグの選択: 書式の外までまたいで選び、端が隠していた記号の隣なら、記号ごと選ぶ（太字・コード・取り消し線・リンク・見出し）	ある	rs:widens_start_across_opening_mark；rs:widens_end_across_closing_mark；rs:heading_prefix_is_widened；rs:link_is_widened_with_whole_closing_mark；e2e:editing:ドラッグの選択: 記号を隠した行	太字・リンク・見出しを確かめている。コード・取り消し線の入力は個別のテストが無いが、同じ処理
+renderer	tests.js	ドラッグの選択: 書式の中の文字だけ・記号の隣でない所・押す前に記号を見せていた所は、広げない（打ち直しても書式が外れない）	ある	rs:text_inside_format_is_unchanged；rs:revealed_line_is_unchanged；rs:caret_is_unchanged	書式の中・押す前に記号を見せていた行は広げないを確かめている
+renderer	tests.js	見出し: 記号（## ）の直後で Enter を押すと、見出しの前に行を足し、見出しは壊さない（空の見出しはふつうの Enter）	ある	rs:見出しの記号の長さ；e2e:editing:見出しの文字の左端をクリックして Enter	見出しの前に行を足す・空の見出しは対象外を確かめている
+renderer	tests.js	文書内検索: いま選んでいる一致が隠している記号の中（リンクの URL・見出しの #）なら、その所の記号を見せる	一部	e2e:editing:文書内検索: リンクの URL の中	URL の中の一致が見えることは確かめる。見出しの # の一致と、選んでいない一致の行は記号を隠したままは未確認
+renderer	tests.js	↑↓: 表・数式のブロックを飛び越えずに、最初（↓）・最後（↑）の行へ入る	ある	rs:表と数式へ最初と最後の行から入る；e2e:editing:↑↓: 表を飛び越えずに	表・数式へ最初・最後の行から入ることを確かめている
+renderer	tests.js	文字数: 入力・削除のたびに、全文を数え直したのと同じ数になる（改行を除き、絵文字は 1 文字）	ある	rs:改行を除き絵文字は1文字と数える；rs:文字数の表示	改行を除き絵文字は 1 文字。入力・削除のたびに数え直しと突き合わせるテストは無いが、毎回全文を数える作り（doc_stats.rs）
+renderer	tests.js	タグの名前変更: 本文の #タグ を書き換え、コード・色コード・似た名前は変えない	ある	rs:renames_tags_in_body	コード・似た名前（#仕事場）・大文字小文字を確かめている。色コードの除外は rs:excluded_names（タグの判定）
+renderer	tests.js	タグの名前変更: 子タグも変えると、親の部分だけを入れ替える	ある	rs:renames_tags_in_body	子のタグは親の部分だけを入れ替えることを確かめている
+renderer	tests.js	タグの名前変更: frontmatter の tags も書き換え、重なったら 1 つにまとめる（ほかの項目は崩さない）	ある	rs:renames_tags_in_frontmatter	frontmatter の tags の書き換え・重なったら 1 つにまとめる・ほかの項目を崩さないを確かめている
+renderer	tests.js	タグの一覧: 件数ではなく名前順に並べる（英字・数字・かな・漢字。数字は数の順）	ある	rs:tag_tree_and_status_counts；rs:tag_summary_order_is_like_locale_compare	名前順（数字は数の順・かな・漢字）を確かめている
+renderer	tests.js	タグの一覧: 「親/子」は親の下に並べ、親の行は書いていなくても作る。親の件数は、親か子が付いたメモの数（重ねて数えない）	ある	rs:tag_tree_and_status_counts	親の行は書いていなくても作る・親の件数は子を含むメモの数を確かめている
+renderer	tests.js	タグの一覧: 大文字・小文字の違いは 1 つにまとめ、frontmatter の tags も数える	一部	rs:tag_tree_and_status_counts	大文字小文字を 1 つにまとめることは確かめる。frontmatter の tags を件数に数えるテストは無い（rs:meta_tag_forms は書き方の読みだけ）
+renderer	tests.js	タグの一覧: 閉じた親の子は出さず、絞り込み中のタグの行は選択中にする	一部	rs:tag_rows_respect_closed_nodes；e2e:sidebar:親の矢印で子を閉じ・開き	閉じた親の子を出さないは確かめる。絞り込み中のタグの行を選択中にすることは未確認
+renderer	tests.js	ステータス: frontmatter の status を読む（大文字・小文字・引用符は問わない。知らない値・無いときは無し）	ある	rs:parse_values	大文字小文字・引用符・知らない値を確かめている
+renderer	tests.js	ステータス: status の行だけを書き換え、ほかの項目と書いた形は崩さない	ある	rs:status_line_is_rewritten_in_place	status の行だけを書き換えることを確かめている（箇条書きの tags を含む形は rs:tags_line_is_rewritten_in_place）
+renderer	tests.js	ステータス: status が無ければ末尾に足し、frontmatter が無いメモには status だけの frontmatter を作る。最後の 1 行を外すと frontmatter ごと消す	ある	rs:status_line_is_rewritten_in_place；e2e:status:frontmatter の無いメモに付けると	末尾に足す・frontmatter を作る・最後の 1 行を外すと frontmatter ごと消すを確かめている
+renderer	tests.js	ステータス: 手で書いた知らない値・重ねて書いた行も、選び直せば 1 行にまとまる	ある	rs:status_line_is_rewritten_in_place	重ねて書いた status 行が選び直しで 1 行になることを確かめている
+renderer	tests.js	ステータス: タイトルの下の札は、一覧と同じ印と名前を出し、変えられないときは押せない札にする	ある	e2e:status:ステータスのあるメモは、タグの並びの先頭に；e2e:status:閲覧専用のタブでは、札は見せるが押せない；e2e:status:Vault にステータスのあるメモが 1 つも無ければ	札の印と名前・変えられないときは押せない札・「+ ステータス」の出し分けを確かめている
+renderer	tests.js	ステータス: 検索の status: は、値（active）でも名前（進行中）でも合う	ある	rs:query_by_key_or_label；e2e:status:検索の status: で絞り込める	値でも名前でも合うことを確かめている
+renderer	tests.js	タグの名前変更: 対象が無ければ、本文も frontmatter もそのまま	一部	rs:renames_tags_in_frontmatter	frontmatter の対象が無ければ None（そのまま）は確かめる。本文に対象が無いとき（rename_tag_in_body が None）の確認は無い
+renderer	tests.js	ホーム: 書き出しは、見出し・コード・区切りを飛ばし、Markdown の記号を外した最初の文	ある	rs:書き出しは記号を外した最初の文；rs:書き出しは見出しとコードと区切りを飛ばす；rs:書き出しは120字まで	見出し・コード・区切りを飛ばす、記号を外す、120 字で切るを確かめている
+renderer	tests.js	ホーム: 更新の時刻は、いまからの近さで書く（日の差は暦で数える）	ある	rs:更新した時刻の近さ	たった今・分・時間・昨日・日・月日・年月日を確かめている
+renderer	tests.js	ホーム: 欄は、進行中（更新の新しい順）と最近開いたメモ。中身の無い欄は出さない	一部	e2e:home:起動して何も開いていなければ；e2e:home:行を押すと；e2e:home:隠したフォルダのメモは出さない	進行中・更新順・最近開いたメモ・隠したフォルダは確かめる。進行中の 8 件上限と「8 / 11 件」、消えたメモの記録を飛ばす、中身の無い欄を出さないは未確認（app/home.rs:143）
+renderer	tests.js	ホーム: 見出しは今日の日付。曜日は横に添える	ある	rs:ホームの見出しは日付と曜日	日付と曜日（見出しの横の曜日）を確かめている
+renderer	tests.js	ホーム: 行のタイトル・フォルダ・書き出しは、HTML として解釈しない	当てはまらない		jade-rs のホームは文字を HTML にせず GPUI の要素で描くので、HTML の解釈（タグの混入）が起きない
+renderer	tests.js	ホーム: 書き出しがタイトルと同じ（本文が見出しだけ）なら、書き出しを出さない	無い		jade-rs で確かめるのは、書き出しがタイトルと同じ（本文が見出しだけ）なら書き出しを出さないこと（app/home.rs:195）
+renderer	tests.js	伏せ字: password: の値の範囲を返す	ある	rs:finds_secret_values	password: の値の範囲を確かめている
+renderer	tests.js	伏せ字: 「項目 | 値」の表は、値を伏せる	ある	rs:secret_table_cells	項目 | 値 の表の値を伏せるを確かめている
+renderer	tests.js	伏せ字: 「項目 | 値 | 備考」の表は、値の列だけを伏せる（備考は伏せない）	ある	rs:secret_table_cells	値の列だけ伏せ、備考は伏せないを確かめている
+renderer	tests.js	伏せ字: 列の見出しがパスワードなら、その列を伏せる	ある	rs:secret_table_cells	見出しがパスワードの列を伏せるを確かめている
+renderer	tests.js	出力: <script>・on〜 属性・javascript: を取り除く	ある	rs:script_と_on_属性と_javascript_を取り除く	script・on 属性・javascript: を確かめている
+renderer	tests.js	出力: ローカルのファイルへのリンク（ドライブのパス・file:）は href を残す	ある	rs:ローカルのファイルへのリンクは_href_を残す	ドライブのパス・file: の href を残すことを確かめている
+renderer	tests.js	無害化: ドライブのパス・file: は残し、javascript: などは消す	ある	rs:ドライブのパスは残す；rs:ネットワークのパスと_file_は残す；rs:javascript_と_vbscript_は_href_ごと消す	ドライブ・file: は残し、javascript:・vbscript: は消すを確かめている
+renderer	tests.js	出力: 行頭の $$式$$ に文が続く行は数式にせず、閉じの $ の直後が英数字なら数式にしない（編集欄と同じ）	ある	rs:数式に続く文と変数は数式にしない	行頭の $$式$$ に文が続く行・$HOMEと$PATH を数式にしないを確かめている
+renderer	tests.js	出力: 数式を MathML にする（無害化で崩れない）	ある	rs:数式は_mathml_の囲みで出し_金額は数式にしない	MathML・行の数式の囲み・金額を数式にしないを確かめている
+renderer	tests.js	出力: 脚注を番号付きのリンクと、末尾の一覧にする	ある	rs:脚注を番号付きのリンクと_末尾の一覧にする	番号・2 回目の参照・一覧の順を確かめている
+renderer	tests.js	出力: 説明の無い脚注は、その旨を出す	ある	rs:説明の無い脚注はその旨を出し_参照されない説明も載せる	説明が無い旨の表示を確かめている
+renderer	tests.js	出力: コールアウト・タグ・コードは従来どおり	ある	rs:コールアウトとタグとコードの中の式	コールアウト・タグ・コードの中の $ を確かめている
+renderer	tests.js	表: セルの数式・画像・脚注の番号も、本文と同じく描く（金額の $・コードの中は描かない）	一部	rs:finds_links_and_footnotes_in_a_cell	脚注の番号のクリックの当たり判定だけ。セルの数式・画像（幅 \|120）・コードの中は描かないは未確認（table_view.rs:782 の cell_text）
+renderer	tests.js	画像: 日本語の名前の画像も表示し、URL では名前をエンコードする（本文・HTML ブロック・出力）	ある	rs:画像の_src_を決める；rs:メモのフォルダの_images_だけを画像にする；rs:画像は埋め込み_見つからなければ印を出す	日本語の名前・空白入りは画像にしない・出力で見つからなければ印を出すを確かめている
+renderer	tests.js	画像の行き先: images/ は名前だけ、ほかの相対パスは ./ 付きにし、%20 を読む。URL・ドライブ・/ で始まるものは表示しない	一部	rs:resolves_inside_root_only；rs:画像でない埋め込みは画像だけの行にしない	%20 を戻す・URL・ドライブ・/ 始まりは画像にしない・ルートの外は読まないは確かめる。jade-rs は行き先をパスのまま解決する作りで、./ 付きの正規化（imageRef の表）は無い
+renderer	tests.js	画像の書き方: ![説明](<空白 入り>)・![[名前]]・![[名前|幅]] を読む。![[メモ]] は画像にしない	ある	rs:parses_image_lines；rs:画像でない埋め込みは画像だけの行にしない；rs:finds_inline_images	空白入り・![[名前]]・![[名前|幅]]・![[メモ]] と URL の画像は画像にしないを確かめている（幅x高さは未確認）
+renderer	tests.js	画像: 相対パス・符号化した名前・![[名前]] を本文・表・HTML ブロックで表示し、URL の画像は記号のまま	一部	e2e:foreign:相対パス・符号化した名前・空白入りの名前；rs:inline_images_in_code_and_tables_stay_text	本文の画像（相対パス・符号化・![[名前]]）と、コード・URL の画像は記号のままは確かめる。表のセルの ![[名前\|幅]]・HTML ブロックの相対パス画像の表示は未確認
+renderer	tests.js	![[画像]] は、[[メモ]] のリンク（まだ無いメモ。クリックで作る）にしない。![[メモ]] はリンクのまま	一部	rs:finds_inline_images	![[メモ]] が画像にならないことは確かめる。編集欄で ![[w.png]] が [[メモ]] のリンクにならないこと・![[メモ]] はリンクのままは未確認
+renderer	tests.js	出力: 相対パス・![[名前]] の画像も埋め込みを試み（見つからなければ知らせる）、[[メモ]] の文字にしない	ある	rs:相対パスと_wiki_形式の画像は探し_見つからなければ知らせる；rs:ネットの画像は埋め込まず書いたまま	相対パス・![[名前]] の埋め込みと見つからない知らせ、URL の画像はそのままを確かめている
+renderer	tests.js	メモへのリンクの行き先: .md の相対パス・見出し・%20 を読む。URL・ファイル・.md 以外はメモへのリンクにしない	ある	rs:classifies_hrefs；e2e:foreign:[文字](../上のメモ.md#手順) のクリック	.md の相対パス・見出し・%20・URL・file・.md 以外を確かめている
+renderer	tests.js	出力: 数字だけ・色コードの形（#fff・#cafe）はタグの札にしない（編集画面と同じ基準）	ある	rs:数字だけと色コードの形はタグの札にしない	#fff・#1 を札にしないを確かめている（HTML 出力。export.rs）
+renderer	tests.js	出力: 折りたたみの記号を付けたコールアウトは <details> にする（- は閉じ、+ は開く。PDF・印刷向けはすべて開く）	ある	rs:コールアウトは枠にし_折りたたみは_details_にする	details・開閉・紙に出すときはすべて開くを確かめている
+renderer	tests.js	無害化: 編集欄向けは style を入れず、出力向けは入れる	ある	rs:編集欄向けは_style_を入れず_出力向けは入れる	編集欄向けは style を入れず、出力向けは入れるを確かめている
+renderer	tests.js	タグ欄: frontmatter の tags の行だけを書き換え、ほかの項目と箇条書きの形を崩さない	ある	rs:tags_line_is_rewritten_in_place	tags の行だけ書き換え・無ければ足す・全部外すと行を消す・frontmatter を作るを確かめている
+renderer	tests.js	無害化: 編集欄向けは <dialog>・入力欄・ボタンを入れない（<dialog open> でショートカットが止まらないように）	ある	rs:dialog_と入力欄とボタンは入れず_中の文字は残す	dialog・入力欄・ボタンを入れず中の文字は残すを確かめている
+renderer	tests.js	タイトルと同じ先頭の見出しは控えめにする（先頭の空行は飛ばす）	ある	rs:タイトルと同じ先頭の見出し	先頭の空行は飛ばす・題と同じ # の見出しだけを控えめにするを確かめている
+renderer	tests.js	タイトルと違う見出し・2 行目以降の見出し・## は、ふつうに見せる	ある	rs:タイトルと同じ先頭の見出し	違う題・2 行目以降・## は対象外を確かめている
+renderer	tests.js	確認: OK を押すと true を返し、ダイアログを片付ける	一部	rs:enter_presses_primary_unless_danger；e2e:settings:配色の「削除」をキーで押して出た確認の画面	Enter で主のボタンを押す・Tab で移るは確かめる。OK を押すと true を返し、画面を片付けることの直接のテストは無い（app/ask.rs）
+renderer	tests.js	確認: Esc（cancel）は取り消し（false）	無い		jade-rs で確かめるのは、確認の画面を Esc で取り消し（false 相当）として答えること（app/ask.rs の Esc の扱い）
+renderer	tests.js	確認: 元に戻せない操作では、取り消しにフォーカスを置き、実行ボタンを赤にする	ある	rs:enter_presses_primary_unless_danger；e2e:shape:確認のダイアログの危険なボタン	元に戻せない操作は取り消しが既定・実行ボタンが危険の色を確かめている
+renderer	tests.js	選択: 押したボタンの番号を返す	無い		jade-rs で確かめるのは、選択の画面で押したボタンの番号を返すこと（app/ask.rs の choose 相当。default_button・step_button のテストはあるが、返す番号は未確認）
+renderer	tests.js	お知らせ: エラーは閉じるボタン付きで残り、ボタンで閉じられる	一部	rs:error_notice_is_never_timed；rs:dismissed_notice_is_not_kept	エラーは時間で消えず、閉じたお知らせは残らないことは確かめる。閉じるボタンを押して入れ物が消えることは未確認（app/notice.rs）
+renderer	tests.js	お知らせ: 「元に戻す」を押すと、閉じてから処理を呼ぶ	ある	e2e:flows:ボタンのあるお知らせは押しを受け；e2e:flows:メモを削除して元に戻す	ボタンを押すと処理が呼ばれ、元に戻ることを確かめている
+renderer	tests.js	お知らせ: 後から出したお知らせで、前のエラーや「元に戻す」が消えない	ある	rs:error_is_kept_when_another_notice_replaces_it；rs:at_most_four_notices_are_shown；e2e:flows:メモを削除した後に別のお知らせが出ても	後から出したお知らせで前のエラー・「元に戻す」が消えないことを確かめている
+renderer	tests.js	お知らせ: モーダルのダイアログの上に出て、押せる	一部	rs:notice_waits_while_a_dialog_is_shown	jade-rs は確認の画面が出ている間、お知らせを時間で消さず待つ作り。確認の画面の上に出て押せることは未確認（app/notice.rs）
+renderer	tests.js	お知らせ: 失敗の言い回しはエラーとして残す（自動で消さない）	一部	rs:error_notice_is_never_timed	jade-rs は言い回しでなく notify_error（NoticeKind::Error）で種類を渡す作り（notice.rs:335）。言い回しごとの判定のテストは無い。各呼び出しがエラーの種類を渡すかは未確認
+renderer	tests.js	確認: Esc を続けて押してダイアログが閉じられても、取り消しとして答える	当てはまらない		HTML の dialog の close イベントと Esc の連打に固有。jade-rs の確認は自前の画面（app/ask.rs）でブラウザの cancel の取りこぼしが無い
+renderer	tests.js	confirm() は使えない（ask() を使う）	ある	rs:no_os_prompt_in_sources	OS の確認の窓（window.prompt）を使わないことをソースの検索で確かめている
+renderer	tests.js	ペイン: 出しているタブは key の 1 つで持ち、currentId・isNew・draftKey は key から決まる	当てはまらない		JS のペインの key と currentId・isNew・draftKey の関係。Rust ではタブの識別子を 1 つの値で持つ（tabs.rs の Tab<T>）ので、食い違う 3 つの欄が無い
+renderer	tests.js	ペイン: currentId・isNew・draftKey に代入すると例外になる（3 つを別々に書き換えて食い違わせない）	当てはまらない		JS の setter が例外を投げることの確認。Rust は代入できる欄が無い（型で防ぐ）
+renderer	properties.js	タグの改名（性質）: 対象のタグだけが変わり、コード・別のタグ・タグでない # は変わらない	ある	rs:タグの改名は_対象のタグだけが変わり_コード_別のタグ_タグでない_シャープは変わらない	jade-core/src/tags.rs に書き起こし済み（docs/parity-random.md）
+renderer	properties.js	タグの改名（性質）: 子のタグも変えるときは、子のタグの親の部分も変わる	ある	rs:タグの改名は_子のタグも変えるときは_子のタグの親の部分も変わる	jade-core/src/tags.rs に書き起こし済み
+renderer	properties.js	タグの改名（性質）: 改名して戻すと元の本文になり、改名後の本文に元の名前のタグは残らない	ある	rs:タグを改名して戻すと元の本文になり_改名後の本文に元の名前のタグは残らない	jade-core/src/tags.rs に書き起こし済み
+renderer	properties.js	タグ（性質）: HTML の出力で札にするタグは、編集画面でタグと見なすもの（tagRanges）と同じ	一部	rs:html_の出力で札にするタグは_編集画面でタグと見なすものと同じ	書き起こしてあるが、#a&b を除いている（既知の不具合。rs:出力で_アンパサンドを含むタグも1つの札にする は #[ignore]）
+renderer	properties.js	行の差分（性質）: 左の列から変更前、右の列から変更後の本文を組み立て直せ、同じ行の印は左右が等しい行にだけ付く	ある	rs:左の列から変更前_右の列から変更後を組み立て直せ_同じ行の印は左右が等しい行だけ	jade-core/src/diff.rs に書き起こし済み
+renderer	properties.js	行の差分（性質）: 同じ本文どうしでは、すべての行が「同じ行」になる	ある	rs:同じ本文どうしでは_すべての行が同じ行になる	jade-core/src/diff.rs に書き起こし済み
+renderer	properties.js	HTML の無害化（性質）: スクリプト・on〜 属性・javascript: の URL・禁止した要素が残らない	ある	rs:無害化すると_スクリプト_on_属性_javascript_の_url_禁止した要素が残らない	sanitize.rs に書き起こし済み
+renderer	properties.js	HTML の無害化（性質）: 編集欄向けでは、さらに style・id・class と画面に干渉する要素も残らない	ある	rs:編集欄向けでは_さらに_style_id_class_と画面に干渉する要素も残らない	sanitize.rs に書き起こし済み
+renderer	properties.js	HTML の無害化（性質）: 無害化した HTML を読み直して書き出し、もう一度読んでも、危ないものが現れない	ある	rs:無害化した_html_をもう一度無害化しても_危ないものが現れない	Electron 版はブラウザで読み直す。Rust は同じ解析器でもう一度無害化して確かめる（docs/parity-random.md）
+renderer	properties.js	表の整形（性質）: セルの文字は変わらず、もう一度整えても変わらない	ある	rs:表の整形は_セルの文字を変えず_もう一度整えても変わらない	editor/table_edit.rs に書き起こし済み
+renderer	differential.js	差分（編集画面と出力）: 数式・コールアウト・[[リンク]]・脚注・画像を、同じものとして見つける	無い		機能は jade-rs にある（doc.rs の編集画面の解釈と export.rs の出力）が、両方に通して数式・コールアウト・[[リンク]]・脚注・画像を同じものとして見つけるテストが無い。docs/parity-random.md でも「まだ」。大事
+renderer	randomops.js	無作為な操作の並び: キー（Enter・Ctrl+B・Ctrl+Z）が、本物の編集欄の割り当てで動く	ある	e2e:random-editor:無作為な操作の並び: キー	Enter・Ctrl+B・Ctrl+Z が本物の割り当てで動くことを確かめている
+renderer	randomops.js	無作為な操作の並び（性質）: どの操作でも例外が出ず、選択は本文の中にあり、最後まで元に戻すと最初の本文に戻る	ある	e2e:random-editor:無作為な操作の並び（性質）；rs:無作為の編集と元に戻すで_本文がこわれず_押し切ると最初の本文に戻る	e2e は落ちず・選択が本文の中・最後まで元に戻すと最初の本文。種 5344 の落ち方は known のケースで別に確かめる
+unit	clipboard-access.test.js	ずっと「アクセス拒否」（PC の画面がロック中）のときだけ、使えない理由を返す	当てはまらない		Electron 版の E2E 道具（OS のクリップボードが使えるかの事前確認）。jade-rs の E2E は OS のクリップボードを使わず、E2E 用の内部クリップボードを使う（win_clip.rs:121 の e2e_enabled）ので同じ物が要らない。
+unit	clipboard-access.test.js	Windows 以外では調べない（使えるとして扱う）	当てはまらない		Electron 版の E2E 道具（OS のクリップボードが使えるかの事前確認）。jade-rs の E2E は OS のクリップボードを使わず、E2E 用の内部クリップボードを使う（win_clip.rs:121 の e2e_enabled）ので同じ物が要らない。
+unit	clipboard-access.test.js	調べた結果を環境変数に残し、2 回目と子のプロセスは調べ直さない	当てはまらない		Electron 版の E2E 道具（OS のクリップボードが使えるかの事前確認）。jade-rs の E2E は OS のクリップボードを使わず、E2E 用の内部クリップボードを使う（win_clip.rs:121 の e2e_enabled）ので同じ物が要らない。
+unit	clipboard-lock.test.js	複数のプロセスが同時にクリップボードを使っても、書いてから読むまでの間に、ほかのプロセスに書き換えられない	当てはまらない		Electron 版の E2E 道具（複数プロセスの E2E が OS のクリップボードを取り合わないための鍵）。jade-rs の E2E は E2E 用の内部クリップボードで OS のクリップボードを使わない（win_clip.rs:121）ので同じ物が要らない。
+unit	clipboard-lock.test.js	鍵を持ったまま落ちたプロセスの鍵は、外して取り直す	当てはまらない		Electron 版の E2E 道具（複数プロセスの E2E が OS のクリップボードを取り合わないための鍵）。jade-rs の E2E は E2E 用の内部クリップボードで OS のクリップボードを使わない（win_clip.rs:121）ので同じ物が要らない。
+unit	clipboard-lock.test.js	動いているプロセスが鍵を持っていれば待ち、上限を過ぎたら持ち主を出して止まる	当てはまらない		Electron 版の E2E 道具（複数プロセスの E2E が OS のクリップボードを取り合わないための鍵）。jade-rs の E2E は E2E 用の内部クリップボードで OS のクリップボードを使わない（win_clip.rs:121）ので同じ物が要らない。
+unit	clipboard-lock.test.js	同じプロセスの中では入れ子にでき、外側を抜けたときに鍵を外す。失敗しても鍵を外す	当てはまらない		Electron 版の E2E 道具（複数プロセスの E2E が OS のクリップボードを取り合わないための鍵）。jade-rs の E2E は E2E 用の内部クリップボードで OS のクリップボードを使わない（win_clip.rs:121）ので同じ物が要らない。
+unit	clipboard-lock.test.js	鍵を作ろうとして EPERM が返ったら（ほかのプロセスが消している途中）、止まらずに待って取り直す	当てはまらない		Electron 版の E2E 道具（複数プロセスの E2E が OS のクリップボードを取り合わないための鍵）。jade-rs の E2E は E2E 用の内部クリップボードで OS のクリップボードを使わない（win_clip.rs:121）ので同じ物が要らない。
+unit	clipboard-lock.test.js	鍵の持ち主を読もうとして EPERM が返ったら、止まらずに待って取り直す	当てはまらない		Electron 版の E2E 道具（複数プロセスの E2E が OS のクリップボードを取り合わないための鍵）。jade-rs の E2E は E2E 用の内部クリップボードで OS のクリップボードを使わない（win_clip.rs:121）ので同じ物が要らない。
+unit	clipboard-lock.test.js	鍵を外すときに EPERM が返っても（ほかのプロセスが消している途中）、止まらない	当てはまらない		Electron 版の E2E 道具（複数プロセスの E2E が OS のクリップボードを取り合わないための鍵）。jade-rs の E2E は E2E 用の内部クリップボードで OS のクリップボードを使わない（win_clip.rs:121）ので同じ物が要らない。
+unit	clipboard-lock.test.js	鍵の場所で EPERM が続いて上限を過ぎたら、止まったときのメッセージに EPERM を出す（権限の問題だと分かるように）	当てはまらない		Electron 版の E2E 道具（複数プロセスの E2E が OS のクリップボードを取り合わないための鍵）。jade-rs の E2E は E2E 用の内部クリップボードで OS のクリップボードを使わない（win_clip.rs:121）ので同じ物が要らない。
+unit	clipboard-lock.test.js	一時的な EPERM のあと、ふつうの取り合いで上限を過ぎたら、権限の問題とは出さない（最後に見たのは取り合い）	当てはまらない		Electron 版の E2E 道具（複数プロセスの E2E が OS のクリップボードを取り合わないための鍵）。jade-rs の E2E は E2E 用の内部クリップボードで OS のクリップボードを使わない（win_clip.rs:121）ので同じ物が要らない。
+unit	clipboard-lock.test.js	前の回の待ちで見た EPERM を、次の回のメッセージに持ち越さない	当てはまらない		Electron 版の E2E 道具（複数プロセスの E2E が OS のクリップボードを取り合わないための鍵）。jade-rs の E2E は E2E 用の内部クリップボードで OS のクリップボードを使わない（win_clip.rs:121）ので同じ物が要らない。
+unit	clipboard.test.js	書き込みが捨てられても、書き直して、書いた中身を入れる	無い		機能が無い。文字のコピーは cx.write_to_clipboard を呼ぶだけ（box_ops.rs:47・quick.rs:384・input.rs:1182 ほか。vendor/gpui の windows/clipboard.rs:77 は書き直しも読み直しもしない）。書き込みが捨てられたら書き直す所が無い。
+unit	clipboard.test.js	捨てられなければ、1 回で済ませる	無い		機能が無い。文字のコピーは cx.write_to_clipboard を呼ぶだけ（box_ops.rs:47・quick.rs:384・input.rs:1182 ほか。vendor/gpui の windows/clipboard.rs:77 は書き直しも読み直しもしない）。1 回で済む形の確かめだけだが、書き込み・読み直しの道が無く、確かめる物が無い。
+unit	clipboard.test.js	空の文字も、書けたことを確かめる	無い		機能が無い。文字のコピーは cx.write_to_clipboard を呼ぶだけ（box_ops.rs:47・quick.rs:384・input.rs:1182 ほか。vendor/gpui の windows/clipboard.rs:77 は書き直しも読み直しもしない）。空の文字の書き込みを読み直して確かめる所が無い。
+unit	clipboard.test.js	ずっと書けなければ、エラーにする（「コピーしました」と出さないように）	無い		機能が無い。文字のコピーは cx.write_to_clipboard を呼ぶだけ（box_ops.rs:47・quick.rs:384・input.rs:1182 ほか。vendor/gpui の windows/clipboard.rs:77 は書き直しも読み直しもしない）。書けなかったときにエラーにして「コピーしました」を出さない所が無い（書けたかを返さない）。
+unit	clipboard.test.js	書き直しを待つ間に、ほかのアプリが別の物をコピーしたら、古いほうで上書きせず、エラーにする（書けたことにしない）	無い		機能が無い。文字のコピーは cx.write_to_clipboard を呼ぶだけ（box_ops.rs:47・quick.rs:384・input.rs:1182 ほか。vendor/gpui の windows/clipboard.rs:77 は書き直しも読み直しもしない）。ほかのアプリが割り込んだことを見分ける所が無い。
+unit	clipboard.test.js	Jade の中で新しいコピーが始まったら、古いコピーはエラーにして、新しいほうを残す	無い		機能が無い。文字のコピーは cx.write_to_clipboard を呼ぶだけ（box_ops.rs:47・quick.rs:384・input.rs:1182 ほか。vendor/gpui の windows/clipboard.rs:77 は書き直しも読み直しもしない）。新しいコピーが古いコピーを打ち切る所が無い。
+unit	clipboard.test.js	書き直しを待っていた古いコピーは、新しいコピーが書けた後に目覚めても、書かない	無い		機能が無い。文字のコピーは cx.write_to_clipboard を呼ぶだけ（box_ops.rs:47・quick.rs:384・input.rs:1182 ほか。vendor/gpui の windows/clipboard.rs:77 は書き直しも読み直しもしない）。書き直しの待ちが無いので、目覚めた古いコピーが書かない保証も要らないが、書き直す機能自体が無い。
+unit	clipboard.test.js	書く前の読み取りが失敗して空だったときも、書き込みが捨てられたら書き直して入れる（ほかのコピーとみなして諦めない）	無い		機能が無い。文字のコピーは cx.write_to_clipboard を呼ぶだけ（box_ops.rs:47・quick.rs:384・input.rs:1182 ほか。vendor/gpui の windows/clipboard.rs:77 は書き直しも読み直しもしない）。書く前の読み取りが失敗したときの扱いが無い。
+unit	clipboard.test.js	読み直しで空の文字が返った（読めなかった）ときは、書けたことにしない	無い		機能が無い。文字のコピーは cx.write_to_clipboard を呼ぶだけ（box_ops.rs:47・quick.rs:384・input.rs:1182 ほか。vendor/gpui の windows/clipboard.rs:77 は書き直しも読み直しもしない）。読み直しが無い。
+unit	clipboard.test.js	画像も、書き込みが捨てられたら書き直す	無い		機能が無い。文字のコピーは cx.write_to_clipboard を呼ぶだけ（box_ops.rs:47・quick.rs:384・input.rs:1182 ほか。vendor/gpui の windows/clipboard.rs:77 は書き直しも読み直しもしない）。画像は win_clip.rs:85 の write_image で Win32 に直接書き、開けない間だけ 1 秒まで開き直す。書き込みが捨てられたら書き直す・読み直す所は無い。
+unit	clipboard.test.js	前の中身も画像のときも、別の画像の書き込みが捨てられたことに気づく	無い		機能が無い。文字のコピーは cx.write_to_clipboard を呼ぶだけ（box_ops.rs:47・quick.rs:384・input.rs:1182 ほか。vendor/gpui の windows/clipboard.rs:77 は書き直しも読み直しもしない）。画像の読み直しで別の画像の書き込みが捨てられたことを見分ける所が無い（win_clip.rs:85 は読み直さない）。
+unit	clipboard.test.js	画像は画素で比べる（読み直すと PNG が作り直されて、バイト列が変わっても書けたとみなす）	無い		機能が無い。文字のコピーは cx.write_to_clipboard を呼ぶだけ（box_ops.rs:47・quick.rs:384・input.rs:1182 ほか。vendor/gpui の windows/clipboard.rs:77 は書き直しも読み直しもしない）。画像を読み直して画素で比べる所が無い（win_clip.rs:85 は読み直さない）。
+unit	clipboard.test.js	画像がずっと書けなければ、エラーにする	無い		機能はある（win_clip.rs:85 write_image は 1 秒開けなければ Err を返す）が、それを確かめるテストが無い。Win32 の OpenClipboard を別プロセスで塞ぐか差し替えて Err を見る。
+unit	dialogs.test.js	OS の画面は、main/osdialog.js を通して出す（Electron の dialog を直接使わない）	ある	rs:os_file_dialogs_open_only_here	OS の窓は file_pick.rs の pick_open・pick_save からだけ開く（GPUI の prompt_for_paths を直に使わない）。
+unit	dialogs.test.js	OS の画面を出す呼び出しは、すべて Jade のウィンドウを親として渡す	一部	rs:os_file_dialogs_open_only_here	直に開く呼び出しが無いことは見ているが、持ち主を Jade のウィンドウにする所（file_pick.rs:jade_owner）の中身は未テスト。
+unit	dialogs.test.js	osdialog は、隠れたマウスポインターを出し直してから、親のウィンドウ付きで OS の画面を出す	無い		機能が無い（要確認）。file_pick.rs に、隠れたマウスポインターを出し直す所が見当たらない。Windows の「入力中にポインターを非表示」がパレットからの保存窓で再現するか実機で確かめ、要れば足す。
+unit	errorlog.test.js	1 件を 1 行の JSON で書き、版・起きた場所・種類・文・スタックを残す	一部	rs:one_line_per_error；e2e:errorlog:起きた場所	errlog.rs:22 の 1 行 JSON は t・version・source・kind・message まで。stack の欄が無い（panic の文に場所が入る）。
+unit	errorlog.test.js	長い文とスタックは切り詰める	一部	rs:one_line_per_error	文は 500 文字に切り詰めるのを確かめている。stack が無いので、スタックの切り詰めは無い。
+unit	errorlog.test.js	同じ文のエラーは ${MAX_SAME} 回まで、1 回の起動では ${MAX_PER_SESSION} 件まで記録する	ある	rs:同じエラーが続いても_記録は起動ごとに上限までにする	同じ文 5 回・1 起動 100 件を確かめている。
+unit	errorlog.test.js	1MB を超えたら 1 世代前に回し、読むときは古い順に続けて読む	一部	rs:記録が大きくなったら_一つ前の世代に回す	1 世代前へ回すのは確かめている。読むときに古い順に続けて読む所は無い（take_unseen は errors.log だけを読む。errlog.rs:114）。
+unit	errorlog.test.js	次の起動で、前回までの起動のエラーだけを知らせ、知らせたものは次から知らせない	ある	rs:new_records_only；rs:counts_lines_after_notified；e2e:errorlog:次の起動で	知らせた所を覚えて、次の起動で 1 回だけ知らせる（E2E で確認）。
+unit	errorlog.test.js	書き込めなくても、例外を投げずに false を返す（アプリの動きを止めない）	無い		機能はある（errlog.rs:94 は書けなければ eprintln して続ける）が、書けない場所（フォルダが無い・読み取り専用）で record が panic しないテストが無い。
+unit	glass.test.js	すりガラス: 新しい設定（windowGlass）が無ければ前の見た目を保ち、既定はオフ	ある	rs:migrates_legacy_glass_like_electron	prefs.rs の migrate_glass。windowGlass が無い・前の glass・テーマごとの読み替えを確かめている（windowGlass:false と glass:true の優先の例は無いが同じ分岐）。
+unit	glass.test.js	すりガラス: 画面側（renderer/themelist.js）も、メインプロセスと同じ判定をする	当てはまらない		画面側と本体側で別々に判定する作りが jade-rs には無く、判定は prefs.rs:migrate_glass の 1 つだけ（前の行のテストで足りる）。
+unit	glass.test.js	すりガラスの下地: main/window.js の明るいテーマの一覧が、themes.css で --scheme: light のテーマと同じ	ある	rs:window_scheme_follows_theme_like_electron	themes_gen の dark と Electron 版の LIGHT_THEMES（light・jade・ledger）の一致を、全テーマで確かめている。
+unit	imagename.test.js	貼り付けた画像の名前・英数字の名前を、画像の名前とする	一部	rs:names_are_ascii_and_unique	image_store.rs:297 は生成した名前だけ。a_b-c.d.JPG・icon.svg の例が無い（IMAGE_NAME_RE の判定は image_store.rs:50）。
+unit	imagename.test.js	日本語の名前も、画像の名前とする	一部	rs:names_are_ascii_and_unique	図_1.PNG だけ。ネットワーク図_v2.jpeg・がぎぐ.webp の例が無い。
+unit	imagename.test.js	パスの区切り・上のフォルダ・ドライブ・空白を含む名前は、画像の名前としない（images フォルダの外を指せない）	一部	rs:names_are_ascii_and_unique	../a.png と空白入りだけ。バックスラッシュ・a/b.png・ドライブ名・先頭と末尾の空白の例が無い。
+unit	imagename.test.js	画像でない拡張子・拡張子の無い名前は、画像の名前としない	一部	rs:names_are_ascii_and_unique	a.exe だけ。拡張子の無い名前・a.・.png・a.png.exe の例が無い。
+unit	imageref.test.js	メモのフォルダからの相対パス（./・../・サブフォルダ）の画像を返す	一部	rs:resolves_inside_root_only	images/a%20b.png（メモのフォルダ基準）だけ。./ で始まる・../ で別のサブフォルダへ行くものの例が無い。image.rs:44 の resolve は拡張子が画像かを見ない。
+unit	imageref.test.js	ルートの外（.. で抜ける・ドライブ名・URL・画像でない拡張子・形の違う参照）は返さない	一部	rs:resolves_inside_root_only	../../x.png と URL は返さない。ドライブ名・画像でない拡張子は未確認で、resolve は拡張子を見ない（image.rs:44）。機能が一部無い。
+unit	imageref.test.js	ジャンクションでルートの外につながったフォルダの画像は返さない	無い		機能が無い。image.rs:44 の resolve は字面（normalize）だけで見て、ジャンクション・シンボリックリンクの先（canonicalize）を確かめない。ルートの外へのリンクの画像が返りうる。
+unit	imageref.test.js	![[名前]] は、まずメモのフォルダ、無ければルートの中を名前で探す（大文字・小文字は区別しない）	一部	rs:resolves_inside_root_only	メモのフォルダ・images・ルートの中を探す所は確かめている。大文字・小文字を区別しない（image.rs:69 find_shallowest）の例が無い。
+unit	imageref.test.js	![[名前]] で同じ名前の画像が複数あるときは、ルートから浅いもの、同じ深さなら名前の順で選ぶ	無い		機能が一部無い。image.rs:69 find_shallowest は同じ深さでは read_dir の順で最初の物を返し、名前の順に並べない。![[フォルダ/c.png]] の途中のパスで絞る所も無い。浅い物を先にするのは実装があるが確かめるテストが無い。
+unit	imageref.test.js	ルートの中が変わったら、名前で探す一覧を作り直す（forgetRoot）	当てはまらない		jade-rs は名前の一覧を作って覚えず、探すたびにルートを歩くので、作り直す操作（forgetRoot）に当たる物が無い。
+unit	textfile.property.test.js	画面の本文は、どの形で書いても、読み直すと同じ本文に戻る	ある	rs:画面の本文は_どの形で書いても_読み直すと同じ本文に戻る	jade-core の textfile.rs の性質のテスト。
+unit	textfile.property.test.js	改行がある本文は、書いた形（BOM・改行コード）も読み直すと同じになる	ある	rs:改行がある本文は_書いた形も読み直すと同じになる	textfile.rs の性質のテスト。
+unit	textfile.property.test.js	改行コードがそろったファイルは、読んで書き戻すと 1 バイトも変わらない	ある	rs:改行コードがそろったファイルは_読んで書き戻すと1バイトも変わらない	textfile.rs の性質のテスト。
+unit	textfile.property.test.js	読んだ本文には \r が残らず、改行の数はファイルと同じ（LF・CRLF・単独の \r が混在していても）	ある	rs:読んだ本文には_cr_が残らず_改行の数はファイルと同じ	textfile.rs の性質のテスト。
+unit	textfile.property.test.js	UTF-8 として正しいファイルは、本物の U+FFFD を含んでいても「読めない」としない	ある	rs:正しい_utf8_は_置換文字を含んでいても読めないとしない	textfile.rs の性質のテスト。
+unit	textfile.property.test.js	UTF-8 として読めないバイトが混ざったファイルは「読めない」とする	ある	rs:utf8_として読めないバイトが混ざれば読めないとする	textfile.rs の性質のテスト。
+unit	textfile.test.js	LF のファイルは、そのまま読んで LF で書く	ある	rs:lf_file_is_kept；rs:encode_restores_style	読みは lf_file_is_kept、LF のまま書くのは encode_restores_style。
+unit	textfile.test.js	CRLF のファイルは、LF にして読み、CRLF に戻して書く	ある	rs:crlf_and_bom_are_detected_and_removed；rs:encode_restores_style	読みと書き戻しを確かめている。
+unit	textfile.test.js	CRLF のファイルに足した行も CRLF で書く	ある	rs:encode_restores_style	LF の本文を CRLF で書く確かめ。
+unit	textfile.test.js	BOM 付きのファイルは、BOM を外して読み、BOM を付けて書く	ある	rs:crlf_and_bom_are_detected_and_removed；rs:encode_restores_style	BOM を外して読み、付けて書く。
+unit	textfile.test.js	改行コードが混ざっていたら、多いほうに合わせる（同数なら LF）	ある	rs:mixed_newlines_follow_majority_and_tie_is_lf	多数決と同数は LF。
+unit	textfile.test.js	単独の \r（古い Mac の改行）も改行として読み、改行の数を変えない	ある	rs:lone_cr_becomes_newline_and_is_not_counted	CR CR LF の例と、性質のテスト（読んだ本文には_cr_が残らず…）で改行の数を確かめている。
+unit	textfile.test.js	改行の無いファイル・空のファイルは LF とみなす	一部	rs:lf_file_is_kept	改行の無い・空のファイルを名指しで確かめる例は無い（性質のテストの乱数に空の本文が入りうるだけ）。textfile.rs:27 の decode に空の入力の例を足す。
+unit	textfile.test.js	形を指定しなければ LF・BOM なしで書く（新しいメモ）	ある	rs:encode_restores_style	encode(…, false, false) が LF・BOM なし。jade-rs は引数を明示する作りで既定値は無い。
+unit	textfile.test.js	UTF-8 のファイルは、そのまま読める（broken にならない）	ある	rs:lf_file_is_kept	broken が false になることを確かめている。
+unit	textfile.test.js	Shift_JIS のファイルは、UTF-8 として読めないと分かる	ある	rs:invalid_utf8_is_broken	Shift_JIS の「あ」のバイトで確かめている。
+unit	textfile.test.js	本文に書かれた置換文字（U+FFFD）だけなら、読めないファイルとはみなさない	ある	rs:real_replacement_char_is_not_broken	a と b の間の U+FFFD。
+unit	textfile.test.js	decodeBuffer も、改行コード・BOM を decodeText と同じように読む	ある	rs:crlf_and_bom_are_detected_and_removed	jade-rs は decode が 1 つだけ（バイト列を読む）で、同じ確かめになる。
+unit	textfile.test.js	空のファイルは読めるものとして扱う	一部	rs:正しい_utf8_は_置換文字を含んでいても読めないとしない	空のバイト列を名指しで確かめる例は無い（性質のテストに空の本文が入りうるだけ）。decode(&[]) の例を足す。
+unit	updates.test.js	版の比較は、数値として major・minor・patch の順に比べる	ある	rs:newer_compares_numerically	数値で major・minor・patch の順に比べる（update_check.rs:85）。
+unit	updates.test.js	インストーラーはウィザードを出さずに更新として起動し、今すぐ再起動のときだけ Jade を起動し直させる	ある	rs:インストーラーの引数は_electron_版と同じ	/S --updated と --force-run の有無。
+unit	updates.test.js	インストーラーを手元にコピーし、古い版と書きかけのファイルは消す	一部	rs:写すときは同じものを写し直さず_古い版を消す	コピーと古い版の削除と .part を残さないことは確かめている。書きかけの .part を前もって置いた状態は作っていない。
+unit	updates.test.js	同じ名前・同じ大きさのものがあればコピーし直さず、大きさが違えばコピーし直す	ある	rs:写すときは同じものを写し直さず_古い版を消す	同じ大きさなら写し直さず、違えば写し直す。
+unit	updates.test.js	共有フォルダのインストーラーが読めなければ例外になる	無い		機能はある（self_update.rs:62 の copy_installer）が、元のファイルが無い・読めないときに Err を返すテストが無い。
+unit	e2e-lib.test.js	${combo} は、クリップボードの鍵を持って押す	当てはまらない		E2E のクリップボードはアプリの中だけ（tools/e2e/lib.mjs:641）で OS のクリップボードに触らないので、鍵が要らない。
+unit	e2e-lib.test.js	クリップボードを使わないキーは、鍵を待たない（ほかのテストのコピーの間も止まらない）	当てはまらない		E2E のクリップボードはアプリの中だけ（tools/e2e/lib.mjs:641）で OS のクリップボードに触らないので、鍵が要らない。
+unit	e2e-run.test.js	既定は、コア 4 つにつき 1 本。上限を超えない	無い		tools/e2e/run.mjs:124 の既定の本数（論理コアの半分、2〜8）を確かめるテストが無い（run.mjs のテスト自体が無い）。
+unit	e2e-run.test.js	コアの少ない実行環境（CI）では、これまでどおり 1 本ずつ	当てはまらない		CI 向けの分岐が jade-rs に無い（run.mjs:124 は一律の式）。
+unit	e2e-run.test.js	JADE_E2E_JOBS を渡すと、その本数にする（上限・コア数に依らない）	無い		本数の指定は環境変数でなく --jobs（run.mjs:33）。渡したときの本数を確かめるテストが無い。
+unit	e2e-run.test.js	JADE_E2E_JOBS が 1 以上の整数でなければ、読み替えずに止まる	無い		run.mjs:37 の --jobs の検査（1 以上の整数）を確かめるテストが無い。
+unit	e2e-run.test.js	引数: --failed とテストのファイルを読み分け、知らない指定は止める	無い		run.mjs:22-39 の parseArgs（--case・--file・知らない指定で止める）を確かめるテストが無い。
+unit	e2e-run.test.js	どのテストが通ったかの記録は、作業ツリーごとに分ける（別の作業ツリーの「通った」を使わない）	無い		機能が無い。tools/e2e/run.mjs に --failed と「通った」記録が無い（落ちた分だけ回し直せない。要るか迷う）。
+unit	e2e-run.test.js	--failed: 記録の後に書き換えられたテストのファイルを見つける（そのファイルがあると、--failed は止まる）	無い		機能が無い。tools/e2e/run.mjs に --failed と「通った」記録が無い（落ちた分だけ回し直せない。要るか迷う）。
+unit	hooks.test.js	リリースに --checked を付けた実行を見つける	当てはまらない		役目は関門（tools/gate.ps1）とレビューの決まり（REVIEW.md）が持つ（2026-11-30 に作らないと決めた）。元の見立て: 機能が無い。jade-rs には Claude Code のフックが無い（.githooks/pre-commit は .rs を含むコミットでフォーマットだけを見る。CLAUDE.md:27）。--checked も無い。
+unit	hooks.test.js	--checked の無いリリースと、ほかのコマンドには反応しない	当てはまらない		役目は関門（tools/gate.ps1）とレビューの決まり（REVIEW.md）が持つ（2026-11-30 に作らないと決めた）。元の見立て: 機能が無い。jade-rs には Claude Code のフックが無い（.githooks/pre-commit は .rs を含むコミットでフォーマットだけを見る。CLAUDE.md:27）。--checked も無い。
+unit	hooks.test.js	作業ツリーを作った・入ったことを見つける。ほかのコマンド・道具には反応しない	当てはまらない		役目は関門（tools/gate.ps1）とレビューの決まり（REVIEW.md）が持つ（2026-11-30 に作らないと決めた）。元の見立て: 機能が無い。jade-rs には Claude Code のフックが無い（.githooks/pre-commit は .rs を含むコミットでフォーマットだけを見る。CLAUDE.md:27）。作業ツリーを作ったときの知らせは無い（要るか迷う）。
+unit	hooks.test.js	ほかのセッションの作業中の物を、ブランチ・コミット・変えているファイルで知らせる。無ければ何も出さない	当てはまらない		役目は関門（tools/gate.ps1）とレビューの決まり（REVIEW.md）が持つ（2026-11-30 に作らないと決めた）。元の見立て: 機能が無い。jade-rs には Claude Code のフックが無い（.githooks/pre-commit は .rs を含むコミットでフォーマットだけを見る。CLAUDE.md:27）。作業ツリーを作ったときの知らせは無い（要るか迷う）。
+unit	hooks.test.js	配った版の取り下げは、人に確かめる。ほかのコマンド・説明に書いただけでは反応しない	当てはまらない		役目は関門（tools/gate.ps1）とレビューの決まり（REVIEW.md）が持つ（2026-11-30 に作らないと決めた）。元の見立て: 機能が無い。jade-rs には Claude Code のフックが無い（.githooks/pre-commit は .rs を含むコミットでフォーマットだけを見る。CLAUDE.md:27）。取り下げ（tools/dist/withdraw.ps1）の確認も無い。要るか迷う。
+unit	hooks.test.js	関門に --skip-review を付けた実行は、人に確かめる。付けない関門・ほかのコマンドは通す	当てはまらない		役目は関門（tools/gate.ps1）とレビューの決まり（REVIEW.md）が持つ（2026-11-30 に作らないと決めた）。元の見立て: 機能が無い。jade-rs には Claude Code のフックが無い（.githooks/pre-commit は .rs を含むコミットでフォーマットだけを見る。CLAUDE.md:27）。--skip-review も無い。
+unit	hooks.test.js	レビュー役（jade-reviewer）が終わったら、報告の「見たコミット」が先頭と同じときだけ記録する	当てはまらない		役目は関門（tools/gate.ps1）とレビューの決まり（REVIEW.md）が持つ（2026-11-30 に作らないと決めた）。元の見立て: 機能が無い。jade-rs には Claude Code のフックが無い（.githooks/pre-commit は .rs を含むコミットでフォーマットだけを見る。CLAUDE.md:27）。レビュー役の記録の仕組みは無く、REVIEW.md の手順だけ。
+unit	hooks.test.js	git commit を見つけ、ステージしていない変更も入るかを見分ける	当てはまらない		役目は関門（tools/gate.ps1）とレビューの決まり（REVIEW.md）が持つ（2026-11-30 に作らないと決めた）。元の見立て: 機能が無い。jade-rs には Claude Code のフックが無い（.githooks/pre-commit は .rs を含むコミットでフォーマットだけを見る。CLAUDE.md:27）。git commit を見つける所は無い（pre-commit は git が呼ぶので見つけなくてよい）。
+unit	hooks.test.js	commit ではないコマンドには反応しない	当てはまらない		役目は関門（tools/gate.ps1）とレビューの決まり（REVIEW.md）が持つ（2026-11-30 に作らないと決めた）。元の見立て: 機能が無い。jade-rs には Claude Code のフックが無い（.githooks/pre-commit は .rs を含むコミットでフォーマットだけを見る。CLAUDE.md:27）。git commit を見つける所は無い（pre-commit は git が呼ぶので見つけなくてよい）。
+unit	hooks.test.js	git merge を見つけ、実行する場所の指定（git -C・前に並べた cd）を取り出す	当てはまらない		役目は関門（tools/gate.ps1）とレビューの決まり（REVIEW.md）が持つ（2026-11-30 に作らないと決めた）。元の見立て: 機能が無い。jade-rs には Claude Code のフックが無い（.githooks/pre-commit は .rs を含むコミットでフォーマットだけを見る。CLAUDE.md:27）。main での merge の確認は無い（CLAUDE.md:12 は「頼まれたときだけ」の決まりのみ）。要るか迷う。
+unit	hooks.test.js	merge ではないコマンド・取りやめ・続きには反応しない	当てはまらない		役目は関門（tools/gate.ps1）とレビューの決まり（REVIEW.md）が持つ（2026-11-30 に作らないと決めた）。元の見立て: 機能が無い。jade-rs には Claude Code のフックが無い（.githooks/pre-commit は .rs を含むコミットでフォーマットだけを見る。CLAUDE.md:27）。main での merge の確認は無い（CLAUDE.md:12 は「頼まれたときだけ」の決まりのみ）。要るか迷う。
+unit	hooks.test.js	main での git merge は、人に確かめる。作業ブランチでのマージ（main の取り込み）は通す	当てはまらない		役目は関門（tools/gate.ps1）とレビューの決まり（REVIEW.md）が持つ（2026-11-30 に作らないと決めた）。元の見立て: 機能が無い。jade-rs には Claude Code のフックが無い（.githooks/pre-commit は .rs を含むコミットでフォーマットだけを見る。CLAUDE.md:27）。main での merge の確認は無い（CLAUDE.md:12 は「頼まれたときだけ」の決まりのみ）。要るか迷う。
+unit	hooks.test.js	アプリとリリースのコードを見分ける（生成物・文書・テストは除く）	一部	tool:tools/review-hints.mjs；tool:tools/review-hints.test.mjs	止めずに一覧で出す（tools/review-hints.mjs。関門 ② の最後に、合否に入れずに出し、レビュー役が 1 行ずつ見る。REVIEW.md）。Electron 版は Claude Code のフックで、書く時・コミットの時に止める・注意を返す
+unit	hooks.test.js	テストの変更が 1 つでもあれば、足りないコードは無い	一部	tool:tools/review-hints.mjs；tool:tools/review-hints.test.mjs	止めずに一覧で出す（tools/review-hints.mjs。関門 ② の最後に、合否に入れずに出し、レビュー役が 1 行ずつ見る。REVIEW.md）。Electron 版は Claude Code のフックで、書く時・コミットの時に止める・注意を返す
+unit	hooks.test.js	--checked のリリースは、人に確かめる	当てはまらない		役目は関門（tools/gate.ps1）とレビューの決まり（REVIEW.md）が持つ（2026-11-30 に作らないと決めた）。元の見立て: 機能が無い。jade-rs には Claude Code のフックが無い（.githooks/pre-commit は .rs を含むコミットでフォーマットだけを見る。CLAUDE.md:27）。--checked も無い。
+unit	hooks.test.js	テストの変更が無いコミットは、足りないファイルを出して人に確かめる	一部	tool:tools/review-hints.mjs；tool:tools/review-hints.test.mjs	止めずに一覧で出す（tools/review-hints.mjs。関門 ② の最後に、合否に入れずに出し、レビュー役が 1 行ずつ見る。REVIEW.md）。Electron 版は Claude Code のフックで、書く時・コミットの時に止める・注意を返す
+unit	hooks.test.js	テストの変更があるコミット・文書だけのコミット・ほかのコマンドは通す	一部	tool:tools/review-hints.mjs；tool:tools/review-hints.test.mjs	止めずに一覧で出す（tools/review-hints.mjs。関門 ② の最後に、合否に入れずに出し、レビュー役が 1 行ずつ見る。REVIEW.md）。Electron 版は Claude Code のフックで、書く時・コミットの時に止める・注意を返す
+unit	hooks.test.js	足りないファイルが多いときは、8 件までにして残りの数を出す	当てはまらない		役目は関門（tools/gate.ps1）とレビューの決まり（REVIEW.md）が持つ（2026-11-30 に作らないと決めた）。元の見立て: 機能が無い。jade-rs には Claude Code のフックが無い（.githooks/pre-commit は .rs を含むコミットでフォーマットだけを見る。CLAUDE.md:27）。テストの無いコードのコミットを止める仕組みは無い（CLAUDE.md:8 は決まりのみ）。要るか迷う。
+unit	hooks.test.js	待ち・リトライ・skip が増えた、確認が減ったことを見つける	一部	tool:tools/review-hints.mjs；tool:tools/review-hints.test.mjs	止めずに一覧で出す（tools/review-hints.mjs。関門 ② の最後に、合否に入れずに出し、レビュー役が 1 行ずつ見る。REVIEW.md）。Electron 版は Claude Code のフックで、書く時・コミットの時に止める・注意を返す
+unit	hooks.test.js	数が変わらない書き換えと、NEEDS_DISPLAY・NEEDS_CLIPBOARD の skip には反応しない	一部	tool:tools/review-hints.mjs；tool:tools/review-hints.test.mjs	止めずに一覧で出す（tools/review-hints.mjs。関門 ② の最後に、合否に入れずに出し、レビュー役が 1 行ずつ見る。REVIEW.md）。Electron 版は Claude Code のフックで、書く時・コミットの時に止める・注意を返す
+unit	hooks.test.js	テストのファイルに待ちを足したら、注意を返す（Edit は前後の文字列で比べる）	一部	tool:tools/review-hints.mjs；tool:tools/review-hints.test.mjs	止めずに一覧で出す（tools/review-hints.mjs。関門 ② の最後に、合否に入れずに出し、レビュー役が 1 行ずつ見る。REVIEW.md）。Electron 版は Claude Code のフックで、書く時・コミットの時に止める・注意を返す
+unit	hooks.test.js	Write は、最後のコミットの中身と比べる	当てはまらない		役目は関門（tools/gate.ps1）とレビューの決まり（REVIEW.md）が持つ（2026-11-30 に作らないと決めた）。元の見立て: 機能が無い。jade-rs には Claude Code のフックが無い（.githooks/pre-commit は .rs を含むコミットでフォーマットだけを見る。CLAUDE.md:27）。テストへ待ち・リトライ・skip を足したことの注意は無い。要るか迷う。
+unit	hooks.test.js	テスト以外のファイル・生成物・リポジトリの外には反応しない	当てはまらない		役目は関門（tools/gate.ps1）とレビューの決まり（REVIEW.md）が持つ（2026-11-30 に作らないと決めた）。元の見立て: 機能が無い。jade-rs には Claude Code のフックが無い（.githooks/pre-commit は .rs を含むコミットでフォーマットだけを見る。CLAUDE.md:27）。テストへ待ち・リトライ・skip を足したことの注意は無い。要るか迷う。
+unit	hooks.test.js	run.js pre-shell: ステージしたコードだけのコミットは ask、テストも入れたら何も出さない	当てはまらない		役目は関門（tools/gate.ps1）とレビューの決まり（REVIEW.md）が持つ（2026-11-30 に作らないと決めた）。元の見立て: 機能が無い。jade-rs には Claude Code のフックが無い（.githooks/pre-commit は .rs を含むコミットでフォーマットだけを見る。CLAUDE.md:27）。テストの無いコードのコミットを止める仕組みは無い（CLAUDE.md:8 は決まりのみ）。要るか迷う。
+unit	hooks.test.js	run.js pre-shell: git add と一緒のコミットは、まだステージしていない変更と新しいファイルも見る	当てはまらない		役目は関門（tools/gate.ps1）とレビューの決まり（REVIEW.md）が持つ（2026-11-30 に作らないと決めた）。元の見立て: 機能が無い。jade-rs には Claude Code のフックが無い（.githooks/pre-commit は .rs を含むコミットでフォーマットだけを見る。CLAUDE.md:27）。テストの無いコードのコミットを止める仕組みは無い（CLAUDE.md:8 は決まりのみ）。要るか迷う。
+unit	hooks.test.js	run.js pre-shell: main を開いた場所での git merge は ask。作業ブランチでは何も出さない。場所の指定（git -C・cd）も見る	当てはまらない		役目は関門（tools/gate.ps1）とレビューの決まり（REVIEW.md）が持つ（2026-11-30 に作らないと決めた）。元の見立て: 機能が無い。jade-rs には Claude Code のフックが無い（.githooks/pre-commit は .rs を含むコミットでフォーマットだけを見る。CLAUDE.md:27）。main での merge の確認は無い（CLAUDE.md:12 は「頼まれたときだけ」の決まりのみ）。要るか迷う。
+unit	hooks.test.js	run.js review-done: レビュー役が終わった入力で、作業ツリーの先頭のコミットの記録を .git に書く	当てはまらない		役目は関門（tools/gate.ps1）とレビューの決まり（REVIEW.md）が持つ（2026-11-30 に作らないと決めた）。元の見立て: 機能が無い。jade-rs には Claude Code のフックが無い（.githooks/pre-commit は .rs を含むコミットでフォーマットだけを見る。CLAUDE.md:27）。レビュー役の記録の仕組みは無く、REVIEW.md の手順だけ。
+unit	hooks.test.js	run.js post-worktree: 作業ツリーを作ったら、ほかの作業ツリーの作業中の物を知らせる（main・作業の無い物・自分は除く）	当てはまらない		役目は関門（tools/gate.ps1）とレビューの決まり（REVIEW.md）が持つ（2026-11-30 に作らないと決めた）。元の見立て: 機能が無い。jade-rs には Claude Code のフックが無い（.githooks/pre-commit は .rs を含むコミットでフォーマットだけを見る。CLAUDE.md:27）。作業ツリーを作ったときの知らせは無い（要るか迷う）。
+unit	hooks.test.js	run.js post-edit: テストに待ちを足す Write は、最後のコミットと比べて注意を返す	一部	tool:tools/review-hints.mjs；tool:tools/review-hints.test.mjs	止めずに一覧で出す（tools/review-hints.mjs。関門 ② の最後に、合否に入れずに出し、レビュー役が 1 行ずつ見る。REVIEW.md）。Electron 版は Claude Code のフックで、書く時・コミットの時に止める・注意を返す
+unit	hooks.test.js	run.js post-edit: 同じ場所を短い名前（8.3 形式）で渡されても、注意を返す	当てはまらない		Windows の短い名前（8.3 形式）の扱いは、Electron 版のフックの実行役（run.js）の中の話。jade-rs にそのフックが無い。
+unit	hooks.test.js	run.js: 入力が JSON でない・使い方が違うときは、終了コード 1 で知らせる（作業は止めない）	当てはまらない		Electron 版のフックの実行役（run.js）の入力の読みの話で、jade-rs に同じ物が無い。
+unit	merge.test.js	文書だけの変更を見分ける（CI が回さない範囲と同じ）	当てはまらない		jade-rs には CI も「文書だけなら回さない」例外も無い（tools/gate.ps1 は常に全部回す）。
+unit	merge.test.js	作業フォルダの一覧から、開いているブランチを読む	当てはまらない		役目は関門（tools/gate.ps1）とレビューの決まり（REVIEW.md）が持つ（2026-11-30 に作らないと決めた）。元の見立て: 機能が無い。jade-rs には main へ入れる道具（merge）が無く、取り込みは人かセッションが手で行う（CLAUDE.md:12、④ は tools/gate.ps1 -Stage merge で取り込んだ後に回す）。要るか迷う。
+unit	merge.test.js	テストが通ったら、マージのコミットを作って main に入れる。中身は、テストした中身と同じ	当てはまらない		役目は関門（tools/gate.ps1）とレビューの決まり（REVIEW.md）が持つ（2026-11-30 に作らないと決めた）。元の見立て: 機能が無い。jade-rs には main へ入れる道具（merge）が無く、取り込みは人かセッションが手で行う（CLAUDE.md:12、④ は tools/gate.ps1 -Stage merge で取り込んだ後に回す）。要るか迷う。
+unit	merge.test.js	レビュー役が見ていない先頭のコミットは、順番を待つ前・テストの前に止まる。main も変えない	当てはまらない		役目は関門（tools/gate.ps1）とレビューの決まり（REVIEW.md）が持つ（2026-11-30 に作らないと決めた）。元の見立て: 機能が無い。jade-rs には main へ入れる道具（merge）が無く、取り込みは人かセッションが手で行う（CLAUDE.md:12、④ は tools/gate.ps1 -Stage merge で取り込んだ後に回す）。要るか迷う。
+unit	merge.test.js	レビューの後にコミットを足したら、もう一度レビューが要る	当てはまらない		役目は関門（tools/gate.ps1）とレビューの決まり（REVIEW.md）が持つ（2026-11-30 に作らないと決めた）。元の見立て: 機能が無い。jade-rs には main へ入れる道具（merge）が無く、取り込みは人かセッションが手で行う（CLAUDE.md:12、④ は tools/gate.ps1 -Stage merge で取り込んだ後に回す）。要るか迷う。
+unit	merge.test.js	順番を待つ間に作業ブランチにコミットが足されたら、レビューを確かめていないので止まる	当てはまらない		役目は関門（tools/gate.ps1）とレビューの決まり（REVIEW.md）が持つ（2026-11-30 に作らないと決めた）。元の見立て: 機能が無い。jade-rs には main へ入れる道具（merge）が無く、取り込みは人かセッションが手で行う（CLAUDE.md:12、④ は tools/gate.ps1 -Stage merge で取り込んだ後に回す）。要るか迷う。
+unit	merge.test.js	関門が main を取り込んだ後にテストが落ちても、何も変えずにやり直せる（取り込みのコミットはレビューを引き継ぐ）	当てはまらない		役目は関門（tools/gate.ps1）とレビューの決まり（REVIEW.md）が持つ（2026-11-30 に作らないと決めた）。元の見立て: 機能が無い。jade-rs には main へ入れる道具（merge）が無く、取り込みは人かセッションが手で行う（CLAUDE.md:12、④ は tools/gate.ps1 -Stage merge で取り込んだ後に回す）。要るか迷う。
+unit	merge.test.js	人が main を取り込んで衝突を解いたコミットは、レビューを引き継がない（解き方もコードの変更）	当てはまらない		役目は関門（tools/gate.ps1）とレビューの決まり（REVIEW.md）が持つ（2026-11-30 に作らないと決めた）。元の見立て: 機能が無い。jade-rs には main へ入れる道具（merge）が無く、取り込みは人かセッションが手で行う（CLAUDE.md:12、④ は tools/gate.ps1 -Stage merge で取り込んだ後に回す）。要るか迷う。
+unit	merge.test.js	レビューの記録が無くても、--skip-review なら進む（人が認めたとき）。記録が無いことを知らせる	当てはまらない		役目は関門（tools/gate.ps1）とレビューの決まり（REVIEW.md）が持つ（2026-11-30 に作らないと決めた）。元の見立て: 機能が無い。jade-rs には main へ入れる道具（merge）が無く、取り込みは人かセッションが手で行う（CLAUDE.md:12、④ は tools/gate.ps1 -Stage merge で取り込んだ後に回す）。要るか迷う。
+unit	merge.test.js	レビューの記録は、コミットごとに書き、番号の形でないものは書かない・読まない	当てはまらない		役目は関門（tools/gate.ps1）とレビューの決まり（REVIEW.md）が持つ（2026-11-30 に作らないと決めた）。元の見立て: 機能が無い。jade-rs には main へ入れる道具（merge）が無く、取り込みは人かセッションが手で行う（CLAUDE.md:12、④ は tools/gate.ps1 -Stage merge で取り込んだ後に回す）。要るか迷う。
+unit	merge.test.js	テストが落ちたら、main は変えない。鍵も残さない	当てはまらない		役目は関門（tools/gate.ps1）とレビューの決まり（REVIEW.md）が持つ（2026-11-30 に作らないと決めた）。元の見立て: 機能が無い。jade-rs には main へ入れる道具（merge）が無く、取り込みは人かセッションが手で行う（CLAUDE.md:12、④ は tools/gate.ps1 -Stage merge で取り込んだ後に回す）。要るか迷う。
+unit	merge.test.js	main が進んでいたら、先に取り込んでからテストする（テストするのは、合わせた中身）	当てはまらない		役目は関門（tools/gate.ps1）とレビューの決まり（REVIEW.md）が持つ（2026-11-30 に作らないと決めた）。元の見立て: 機能が無い。jade-rs には main へ入れる道具（merge）が無く、取り込みは人かセッションが手で行う（CLAUDE.md:12、④ は tools/gate.ps1 -Stage merge で取り込んだ後に回す）。要るか迷う。
+unit	merge.test.js	main を取り込むと衝突するときは、取り込みをやめて止まる。テストは回さず、main も変えない	当てはまらない		役目は関門（tools/gate.ps1）とレビューの決まり（REVIEW.md）が持つ（2026-11-30 に作らないと決めた）。元の見立て: 機能が無い。jade-rs には main へ入れる道具（merge）が無く、取り込みは人かセッションが手で行う（CLAUDE.md:12、④ は tools/gate.ps1 -Stage merge で取り込んだ後に回す）。要るか迷う。
+unit	merge.test.js	文書だけの変更は、テストを回さずに入れる	当てはまらない		jade-rs には CI も「文書だけなら回さない」例外も無い（tools/gate.ps1 は常に全部回す）。
+unit	merge.test.js	main が進んでいて、作業ブランチが文書だけでも、main の側の変更はテスト済みなので回さない	当てはまらない		jade-rs には CI も「文書だけなら回さない」例外も無い（tools/gate.ps1 は常に全部回す）。
+unit	merge.test.js	実行できない状態では、何もせずに止まる（main で実行・未コミットの変更・入れる変更が無い）	当てはまらない		役目は関門（tools/gate.ps1）とレビューの決まり（REVIEW.md）が持つ（2026-11-30 に作らないと決めた）。元の見立て: 機能が無い。jade-rs には main へ入れる道具（merge）が無く、取り込みは人かセッションが手で行う（CLAUDE.md:12、④ は tools/gate.ps1 -Stage merge で取り込んだ後に回す）。要るか迷う。
+unit	merge.test.js	main を開いているフォルダに未コミットの変更・マージの途中があれば、テストの前に止まる	当てはまらない		役目は関門（tools/gate.ps1）とレビューの決まり（REVIEW.md）が持つ（2026-11-30 に作らないと決めた）。元の見立て: 機能が無い。jade-rs には main へ入れる道具（merge）が無く、取り込みは人かセッションが手で行う（CLAUDE.md:12、④ は tools/gate.ps1 -Stage merge で取り込んだ後に回す）。要るか迷う。
+unit	merge.test.js	main を開いているフォルダが、マージの途中（衝突を解いてコミットする前）なら、テストの前に止まる	当てはまらない		役目は関門（tools/gate.ps1）とレビューの決まり（REVIEW.md）が持つ（2026-11-30 に作らないと決めた）。元の見立て: 機能が無い。jade-rs には main へ入れる道具（merge）が無く、取り込みは人かセッションが手で行う（CLAUDE.md:12、④ は tools/gate.ps1 -Stage merge で取り込んだ後に回す）。要るか迷う。
+unit	merge.test.js	main の取り込みが、衝突ではない理由で始められないときは、git の言い分を出して止まる	当てはまらない		役目は関門（tools/gate.ps1）とレビューの決まり（REVIEW.md）が持つ（2026-11-30 に作らないと決めた）。元の見立て: 機能が無い。jade-rs には main へ入れる道具（merge）が無く、取り込みは人かセッションが手で行う（CLAUDE.md:12、④ は tools/gate.ps1 -Stage merge で取り込んだ後に回す）。要るか迷う。
+unit	merge.test.js	テストの間に、作業ブランチ・ファイル・main が変わったら、main に入れない	当てはまらない		役目は関門（tools/gate.ps1）とレビューの決まり（REVIEW.md）が持つ（2026-11-30 に作らないと決めた）。元の見立て: 機能が無い。jade-rs には main へ入れる道具（merge）が無く、取り込みは人かセッションが手で行う（CLAUDE.md:12、④ は tools/gate.ps1 -Stage merge で取り込んだ後に回す）。要るか迷う。
+unit	merge.test.js	ほかのマージが動いている間は順番を待ち、終わったら進む	当てはまらない		役目は関門（tools/gate.ps1）とレビューの決まり（REVIEW.md）が持つ（2026-11-30 に作らないと決めた）。元の見立て: 機能が無い。jade-rs には main へ入れる道具（merge）が無く、取り込みは人かセッションが手で行う（CLAUDE.md:12、④ は tools/gate.ps1 -Stage merge で取り込んだ後に回す）。順番待ちの鍵も無い（E2E 起動の鍵 tools/e2e/lib.mjs の tryStartLock と画面の鍵 drive.ps1 は別の物）。
+unit	merge.test.js	鍵を持ったまま終わったプロセスの鍵は、外して取り直す	当てはまらない		役目は関門（tools/gate.ps1）とレビューの決まり（REVIEW.md）が持つ（2026-11-30 に作らないと決めた）。元の見立て: 機能が無い。jade-rs には main へ入れる道具（merge）が無く、取り込みは人かセッションが手で行う（CLAUDE.md:12、④ は tools/gate.ps1 -Stage merge で取り込んだ後に回す）。順番待ちの鍵も無い（E2E 起動の鍵 tools/e2e/lib.mjs の tryStartLock と画面の鍵 drive.ps1 は別の物）。
+unit	merge.test.js	順番が上限まで来なければ、持ち主を出して止まる。ほかのプロセスの鍵は消さない	当てはまらない		役目は関門（tools/gate.ps1）とレビューの決まり（REVIEW.md）が持つ（2026-11-30 に作らないと決めた）。元の見立て: 機能が無い。jade-rs には main へ入れる道具（merge）が無く、取り込みは人かセッションが手で行う（CLAUDE.md:12、④ は tools/gate.ps1 -Stage merge で取り込んだ後に回す）。順番待ちの鍵も無い（E2E 起動の鍵 tools/e2e/lib.mjs の tryStartLock と画面の鍵 drive.ps1 は別の物）。
+unit	merge.test.js	全件を回して（--full）テストが通り、main に入れたら、入った中身（ツリー）をテスト済みとして記録する	当てはまらない		役目は関門（tools/gate.ps1）とレビューの決まり（REVIEW.md）が持つ（2026-11-30 に作らないと決めた）。元の見立て: 機能が無い。jade-rs には main へ入れる道具（merge）が無く、取り込みは人かセッションが手で行う（CLAUDE.md:12、④ は tools/gate.ps1 -Stage merge で取り込んだ後に回す）。テスト済みの記録も無い。要るか迷う。
+unit	merge.test.js	テストが落ちたら、テスト済みの記録は書かない	当てはまらない		役目は関門（tools/gate.ps1）とレビューの決まり（REVIEW.md）が持つ（2026-11-30 に作らないと決めた）。元の見立て: 機能が無い。jade-rs には main へ入れる道具（merge）が無く、取り込みは人かセッションが手で行う（CLAUDE.md:12、④ は tools/gate.ps1 -Stage merge で取り込んだ後に回す）。テスト済みの記録も無い。要るか迷う。
+unit	merge.test.js	文書だけの変更は、テストを回していないので、テスト済みの記録を書かない（取り込む前の main に記録があっても）	当てはまらない		役目は関門（tools/gate.ps1）とレビューの決まり（REVIEW.md）が持つ（2026-11-30 に作らないと決めた）。元の見立て: 機能が無い。jade-rs には main へ入れる道具（merge）が無く、取り込みは人かセッションが手で行う（CLAUDE.md:12、④ は tools/gate.ps1 -Stage merge で取り込んだ後に回す）。テスト済みの記録も無い。要るか迷う。
+unit	merge.test.js	ふだんの関門は、全件を回さず、作業ブランチが変えた E2E のファイルだけを渡す。テスト済みの記録は書かない	当てはまらない		tools/gate.ps1 は E2E を常に全件回す（変えたファイルだけに絞る・--full の別が無い）。
+unit	merge.test.js	作業ブランチが消した E2E のファイルは、回すファイルに入れない（無いファイルを渡すと、テストの起動で落ちる）	当てはまらない		tools/gate.ps1 は E2E を常に全件回す（変えたファイルだけに絞る・--full の別が無い）。
+unit	merge.test.js	--full は、全件を回す（E2E のファイルは渡さない）	当てはまらない		tools/gate.ps1 は E2E を常に全件回す（変えたファイルだけに絞る・--full の別が無い）。
+unit	merge.test.js	--full でも、クリップボードが使えなかったときは、テスト済みの記録を書かない（main には入れる）	当てはまらない		E2E のクリップボードはアプリの中だけ（tools/e2e/lib.mjs:641）。使えるかの確認が要らない。
+unit	perfcompare.test.js	中央値: 奇数個は真ん中、偶数個は真ん中の 2 つの平均。並び順によらない	無い		bench-ui.ps1:579 で中央値を出す所はあるが、それを確かめるテストが無い。
+unit	perfcompare.test.js	基準値と同じくらいなら、劣化としない	無い		機能が無い。tools/bench-ui.ps1・bench-startup.ps1 は測って出すだけで、基準値と比べて劣化を判定する道具が無い。要るか迷う（劣化は撮り比べと人の目で見ている）。
+unit	perfcompare.test.js	基準値より ${RATIO} 倍以上悪く、差も大きければ劣化とする	無い		機能が無い。tools/bench-ui.ps1・bench-startup.ps1 は測って出すだけで、基準値と比べて劣化を判定する道具が無い。要るか迷う（劣化は撮り比べと人の目で見ている）。
+unit	perfcompare.test.js	倍率が大きくても、差がごく小さければ見逃す（PC の混み具合によるぶれ）	無い		機能が無い。tools/bench-ui.ps1・bench-startup.ps1 は測って出すだけで、基準値と比べて劣化を判定する道具が無い。要るか迷う（劣化は撮り比べと人の目で見ている）。
+unit	perfcompare.test.js	良くなったぶんは劣化としない	無い		機能が無い。tools/bench-ui.ps1・bench-startup.ps1 は測って出すだけで、基準値と比べて劣化を判定する道具が無い。要るか迷う（劣化は撮り比べと人の目で見ている）。
+unit	perfcompare.test.js	基準値に無い項目は、新しい項目として扱い、劣化としない	無い		機能が無い。tools/bench-ui.ps1・bench-startup.ps1 は測って出すだけで、基準値と比べて劣化を判定する道具が無い。要るか迷う（劣化は撮り比べと人の目で見ている）。
+unit	perfcompare.test.js	基準値は PC ごと: 別の PC の基準値しか無ければ、比べる相手は無い（その PC の基準値を作る）	無い		機能が無い。tools/bench-ui.ps1・bench-startup.ps1 は測って出すだけで、基準値と比べて劣化を判定する道具が無い。PC ごとの基準値・PC の名前の仕組みも無い。
+unit	perfcompare.test.js	基準値は PC ごと: この PC の基準値を書き足しても、ほかの PC の基準値は残る	無い		機能が無い。tools/bench-ui.ps1・bench-startup.ps1 は測って出すだけで、基準値と比べて劣化を判定する道具が無い。PC ごとの基準値・PC の名前の仕組みも無い。
+unit	perfcompare.test.js	基準値は PC ごと: 基準値のファイルがまだ無くても、この PC の分を書ける	無い		機能が無い。tools/bench-ui.ps1・bench-startup.ps1 は測って出すだけで、基準値と比べて劣化を判定する道具が無い。PC ごとの基準値・PC の名前の仕組みも無い。
+unit	perfcompare.test.js	PC の名前: CPU 名の記号・空白・末尾の空白をそろえ、フォルダ名に使える形にする	無い		機能が無い。tools/bench-ui.ps1・bench-startup.ps1 は測って出すだけで、基準値と比べて劣化を判定する道具が無い。PC ごとの基準値・PC の名前の仕組みも無い。
+unit	perfcompare.test.js	1.1.0 で足した項目（フォーカス・アプリ全体のメモリ）は、基準値に無い PC では新規として扱い、劣化としない	当てはまらない		Electron 版 1.1.0 で足した項目の経緯。jade-rs には基準値の仕組みが無い。
+unit	perfcompare.test.js	1.1.0 で足した項目も、基準値があれば判定する（アプリ全体のメモリは、差が下限 40MB を超えたときだけ）	当てはまらない		Electron 版 1.1.0 で足した項目の経緯。jade-rs には基準値の仕組みが無い。
+unit	perfcompare.test.js	揺れ: 回ごとの幅を中央値で割る。1.1.0 のときの揺れ（1306〜2210ms）は「揺れが大きい」になる	当てはまらない		Electron 版 1.1.0 の実測値（1306〜2210ms）を例にした揺れの判定。jade-rs に基準値が無く、同じ値は使えない。
+unit	perfcompare.test.js	揺れ: 測らなかった回（null）は除き、1 回だけなら 0	無い		機能が無い。tools/bench-ui.ps1・bench-startup.ps1 は測って出すだけで、基準値と比べて劣化を判定する道具が無い。揺れの計算も無い。
+unit	perfcompare.test.js	形ごとの比べ: 同じ回の基準の形に対する倍率を出し、測らなかった値は null にする	無い		機能が無い。tools/bench-ui.ps1・bench-startup.ps1 は測って出すだけで、基準値と比べて劣化を判定する道具が無い。形ごとの倍率の比べも無い。
+unit	perfcompare.test.js	形ごとの比べ: 既定では、判定する項目と内訳の項目をすべて並べる	無い		機能が無い。tools/bench-ui.ps1・bench-startup.ps1 は測って出すだけで、基準値と比べて劣化を判定する道具が無い。形ごとの倍率の比べも無い。
+unit	perfcompare.test.js	足りない項目だけを書き足す: ある項目は、悪くなった値でも書き換えない	無い		機能が無い。tools/bench-ui.ps1・bench-startup.ps1 は測って出すだけで、基準値と比べて劣化を判定する道具が無い。要るか迷う（劣化は撮り比べと人の目で見ている）。
+unit	perfcompare.test.js	足りない項目だけを書き足す: 測れなかった項目は書かず、足りない項目が無ければ何も変えない	無い		機能が無い。tools/bench-ui.ps1・bench-startup.ps1 は測って出すだけで、基準値と比べて劣化を判定する道具が無い。要るか迷う（劣化は撮り比べと人の目で見ている）。
+unit	release.test.js	引数が無ければ patch で上げ、置き場所は指定なし	当てはまらない		PowerShell の param（release.ps1:12-16）が引数を読むので、手作りの引数読みが無い。
+unit	release.test.js	--dir が無くても、1 つ目の引数を版の指定として読む	当てはまらない		PowerShell の param（release.ps1:12-16）が引数を読むので、手作りの引数読みが無い。
+unit	release.test.js	--dir の値は版の指定と取り違えない（前後どちらに書いても）	当てはまらない		PowerShell の param（release.ps1:12-16）が引数を読むので、手作りの引数読みが無い。
+unit	release.test.js	版の上げ方	一部	tool:tools/test-dist.ps1	test-dist.ps1 は 0.x の patch で止まる所だけ（release.ps1:21）。patch・minor・major の上げ方と、指定した版が古いときの停止（:32）を確かめるテストが無い。
+unit	release.test.js	関門: 変更が無く、テストが通れば、確認・テスト・性能のテスト・見た目のテスト・実データの点検・確認の順に回して通す	無い		tools/dist/release.ps1:59-66 の fmt・clippy・test の順を確かめるテストが無い（実データ・性能・見た目の段は jade-rs の release に無い）。
+unit	release.test.js	関門: 実データの点検で問題が見つかったら止める	当てはまらない		jade-rs は実 Vault に触らない決まり（CLAUDE.md:11）で、実データの点検の段が無い。
+unit	release.test.js	関門: 性能が劣化していたら止める（テストが通っていても）	無い		機能が無い。tools/dist/release.ps1 は性能の劣化を見ない（tools/bench-ui.ps1 は別の道具で、基準値も無い）。要るか迷う。
+unit	release.test.js	関門: 未コミットの変更（追加していないファイルも）があれば、テストを回さずに止め、ファイル名を知らせる	無い		tools/dist/release.ps1:55-56 の未コミットの変更で止まる所を確かめるテストが無い。
+unit	release.test.js	関門: テストが落ちたら止める	無い		tools/dist/release.ps1:62-65 の fmt・clippy・test が落ちたら止まる所（Invoke-Checked）を確かめるテストが無い。
+unit	release.test.js	関門: テストの間にファイルが変わったら止める（テストした物と配る物を同じにする）	無い		tools/dist/release.ps1:68-69 のテストの間にファイルが変わったら止まる所を確かめるテストが無い。
+unit	release.test.js	関門: Git で変更を確かめられなければ止める	無い		tools/dist/release.ps1:36 の Get-Dirty は git の失敗を見ていない（git が使えなくても通りうる）。テストも無い。迷う。
+unit	release.test.js	--checked（手で確かめる項目を確かめた）を読む。版の指定と取り違えない	無い		機能が無い。tools/dist/release.ps1 に --checked が無い（手で確かめる項目の仕組みごと無い）。
+unit	release.test.js	関門: テストの間に、コミット（マージ）で中身が変わったら止める（作業ツリーがきれいなままでも）	無い		tools/dist/release.ps1:70 のテストの間にコミットが変わったら止まる所を確かめるテストが無い。
+unit	release.test.js	関門: 通ったら、テストしたコミットを返す（インストーラーを作った後の確認に使う）	当てはまらない		tools/dist/release.ps1 は dist.ps1 の前後で自分の $head と比べる作りで、テストしたコミットを返す役目が無い。
+unit	release.test.js	作った後の確認: テストしたコミットのままで、版の上げだけなら通す	無い		tools/dist/release.ps1:77-80 の版の上げ（Cargo.toml・Cargo.lock）だけなら通す所を確かめるテストが無い。
+unit	release.test.js	作った後の確認: インストーラーを作る間にコミット（マージ）されていたら止める	無い		tools/dist/release.ps1:77 のインストーラーを作る間にコミットが変わったら止まる所を確かめるテストが無い。
+unit	release.test.js	作った後の確認: 版の上げ以外のファイルが変わっていたら止める	無い		tools/dist/release.ps1:79-80 の版の上げ以外のファイルが変わったら止まる所を確かめるテストが無い。
+unit	release.test.js	関門: 手で確かめる項目の関門は、未コミットの変更を確かめた後、時間のかかるテストの前に回す	無い		機能が無い。jade-rs に「手で確かめる項目」の文書（docs/manual-checks.md）も関門も無い。要るか迷う（verify スキルの features/ が近い役目）。
+unit	release.test.js	手で確かめる項目: 「## 項目」の下の見出しと「関係:」を読む（ほかの章の見出しは読まない）	無い		機能が無い。jade-rs に「手で確かめる項目」の文書（docs/manual-checks.md）も関門も無い。要るか迷う（verify スキルの features/ が近い役目）。
+unit	release.test.js	手で確かめる項目: 「関係:」を書き忘れた項目があれば、書き方の誤りとして止める（どの変更でも出ないまま気づけないため）	無い		機能が無い。jade-rs に「手で確かめる項目」の文書（docs/manual-checks.md）も関門も無い。要るか迷う（verify スキルの features/ が近い役目）。
+unit	release.test.js	手で確かめる項目: 変わったファイルに関係する項目だけを選ぶ（/ で終わるものはフォルダ）	無い		機能が無い。jade-rs に「手で確かめる項目」の文書（docs/manual-checks.md）も関門も無い。要るか迷う（verify スキルの features/ が近い役目）。
+unit	release.test.js	手で確かめる項目: 関係する項目があれば、項目の名前を出して止める	無い		機能が無い。jade-rs に「手で確かめる項目」の文書（docs/manual-checks.md）も関門も無い。要るか迷う（verify スキルの features/ が近い役目）。
+unit	release.test.js	手で確かめる項目: --checked なら、関係する項目があっても止めない	無い		機能が無い。jade-rs に「手で確かめる項目」の文書（docs/manual-checks.md）も関門も無い。要るか迷う（verify スキルの features/ が近い役目）。
+unit	release.test.js	手で確かめる項目: 関係するファイルが変わっていなければ止めない	無い		機能が無い。jade-rs に「手で確かめる項目」の文書（docs/manual-checks.md）も関門も無い。要るか迷う（verify スキルの features/ が近い役目）。
+unit	release.test.js	手で確かめる項目: Electron の版が変わったら、すべての項目を出す	無い		機能が無い。jade-rs に「手で確かめる項目」の文書（docs/manual-checks.md）も関門も無い。要るか迷う（verify スキルの features/ が近い役目）。
+unit	release.test.js	手で確かめる項目: 前のリリースが見つからなければ、すべての項目を出す	無い		機能が無い。jade-rs に「手で確かめる項目」の文書（docs/manual-checks.md）も関門も無い。要るか迷う（verify スキルの features/ が近い役目）。
+unit	release.test.js	手で確かめる項目: 本物の docs/manual-checks.md が読めて、関係に書いたファイル・フォルダがすべてある	無い		機能が無い。jade-rs に docs/manual-checks.md が無い。
+unit	release.test.js	関門: 見た目が基準の画像と違ったら止める（テストと性能のテストが通っていても）	無い		機能が無い。tools/dist/release.ps1 は見た目の撮り比べを回さない（tools/visual/run.ps1 は別に手で回す。CLAUDE.md:34）。要るか迷う。
+unit	release.test.js	置き場所: いま配っている版より新しければ通す。初めてのリリース（Jade-latest.json が無い）も通す	一部	tool:tools/test-dist.ps1	新しくない版で止まる側は確かめている（test-dist.ps1 の「新しくありません」）。新しければ通す側と、Jade-latest.json が無い初回のテストが無い（release.ps1:44-49）。
+unit	release.test.js	置き場所: いま配っている版・取り下げた版より新しくなければ止める（その版の人に届かない）	一部	tool:tools/test-dist.ps1	取り下げた版（2.0.1）より新しくなければ止まる所は確かめている。いま配っている版（version）で止まる側が無い（release.ps1:46）。
+unit	release.test.js	置き場所: 同じ版のインストーラーがもうあれば止める（取り下げた版のインストーラーを上書きしない）	無い		tools/dist/release.ps1:51-53 の同じ版のインストーラーがもうあれば止まる所を確かめるテストが無い。
+unit	release.test.js	置き場所: Jade-latest.json が壊れていれば止める	無い		tools/dist/common.ps1:65-76 Read-Latest の「壊れていれば止める」「version・withdrawn が正しくない」を確かめるテストが無い。
+unit	release.test.js	関門: テストの間に、この PC の基準（性能・見た目）が書き出されても止めない	当てはまらない		jade-rs の release は性能・見た目の基準を書き出さない（基準の仕組みが無い）。
+unit	release.test.js	関門: 基準と一緒でも、基準以外のファイルが変わったら止める	当てはまらない		jade-rs の release は性能・見た目の基準を書き出さない（基準の仕組みが無い）。
+unit	release.test.js	作った後の確認: 書き出した基準（日本語の名前の画像も）と版の上げだけなら通す	当てはまらない		jade-rs の release は性能・見た目の基準を書き出さない（基準の仕組みが無い）。
+unit	release.test.js	手元の設定: 作業ツリーに無ければ、main を開いたフォルダのものを使う	無い		tools/dist/common.ps1:30-41 の Resolve-ShareDir（作業ツリーに無ければ main のフォルダの release.local.json）を確かめるテストが無い。
+unit	release.test.js	リリース: 置き場所が決まっていなければ、テストの前に止める（作るだけで置かずに終わらない）	無い		tools/dist/release.ps1:39 置き場所が決まっていなければテストの前に止まる所を確かめるテストが無い（Resolve-ShareDir は common.ps1:30）。
+unit	release.test.js	関門: いまの中身にテスト済みの記録があれば、npm test を省く。性能・見た目・実データは回す	無い		機能が無い。jade-rs の release は毎回 cargo test を回し、テスト済みの記録で省く仕組みが無い。要るか迷う（時間の節約だけ）。
+unit	release.test.js	関門: 記録が無ければ（中身・依存物・Node の版のどれかが違う）npm test を回し、通ったら記録する	無い		機能が無い。jade-rs の release は毎回 cargo test を回し、テスト済みの記録で省く仕組みが無い。要るか迷う（時間の節約だけ）。
+unit	release.test.js	関門: npm test の間にファイルかコミットが変わったら、記録せずに止める	無い		機能が無い。jade-rs の release は毎回 cargo test を回し、テスト済みの記録で省く仕組みが無い。要るか迷う（時間の節約だけ）。
+unit	release.test.js	関門: 記録が無くて npm test が落ちたら、記録せずに止める	無い		機能が無い。jade-rs の release は毎回 cargo test を回し、テスト済みの記録で省く仕組みが無い。要るか迷う（時間の節約だけ）。
+unit	release.test.js	関門: クリップボードが使えなければ、npm test を回さずに止める	当てはまらない		E2E のクリップボードはアプリの中だけで、使えるかの確認が要らない（tools/e2e/lib.mjs:641）。
+unit	release.test.js	関門: クリップボードが使えれば、これまでどおり npm test を回す	当てはまらない		E2E のクリップボードはアプリの中だけで、使えるかの確認が要らない（tools/e2e/lib.mjs:641）。
+unit	release.test.js	関門: テスト済みの記録があって npm test を省くときは、クリップボードを調べない（テストを回さないので、外れるテストが無い）	当てはまらない		E2E のクリップボードはアプリの中だけで、使えるかの確認が要らない（tools/e2e/lib.mjs:641）。
+unit	tested.test.js	依存物の指紋は、入れた時点の Jade の版に左右されず、入っている物で変わる	当てはまらない		npm の依存物（node_modules）の指紋。jade-rs は Cargo.lock が中身に入り、同じ物が要らない。
+unit	tested.test.js	記録を書いて読める。無いツリー・番号でない名前は null	当てはまらない		役目は関門（tools/gate.ps1）とレビューの決まり（REVIEW.md）が持つ（2026-11-30 に作らないと決めた）。元の見立て: 機能が無い。テスト済みの記録の仕組みが無い。要るか迷う。
+unit	tested.test.js	一致は、ツリー・依存物・Node の版がすべて同じときだけ。依存物の指紋が無いときは一致させない	当てはまらない		役目は関門（tools/gate.ps1）とレビューの決まり（REVIEW.md）が持つ（2026-11-30 に作らないと決めた）。元の見立て: 機能が無い。テスト済みの記録の仕組みが無い。要るか迷う。
+unit	tested.test.js	作業ツリーで記録したものを、依存物が同じ別のフォルダ（main）で見つける。依存物を入れ直して変わったら見つけない	当てはまらない		役目は関門（tools/gate.ps1）とレビューの決まり（REVIEW.md）が持つ（2026-11-30 に作らないと決めた）。元の見立て: 機能が無い。テスト済みの記録の仕組みが無い。要るか迷う。
+unit	withdraw.test.js	前の版に向け直す。取り下げた版を書き残し、問題の版のインストーラーは消さない	一部	tool:tools/test-dist.ps1	向け直しと withdrawn を書き残す所は確かめている（test-dist.ps1 の取り下げ）。問題の版のインストーラーを消さないことは確かめていない（withdraw.ps1 は消さない）。
+unit	withdraw.test.js	向け直した後は、まだ入れ替えていない人に問題の版が知らされず、入れ替えた人も前の版へは入れ替わらない	一部	tool:tools/test-dist.ps1	Jade-latest.json の向け直しと withdrawn までは確かめている。取り下げた後の更新の確認の動きは、jade-rs のアプリ側に withdrawn を読む所が無く、確かめる物が無い。
+unit	withdraw.test.js	続けて 2 回取り下げても、これまでに配った中でいちばん新しい版を、取り下げた版として残す	ある	tool:tools/test-dist.ps1	2.0.1 から 2.0.0、1.1.0 と 2 回向け直しても withdrawn が 2.0.1 のまま、を確かめている。
+unit	withdraw.test.js	戻せないときは、何も書かずに止まる	ある	tool:tools/test-dist.ps1	インストーラーの無い版（0.9.0）と、いまの版より新しい版へは向け直さず、何も書き換えないことを確かめている。
+unit	withdraw.test.js	Jade-latest.json が無い・壊れている・版がおかしいときは止まる	無い		tools/dist/withdraw.ps1:17-18 と common.ps1:65-76 の Jade-latest.json が無い・壊れている・版がおかしい場合を確かめるテストが無い。
+unit	withdraw.test.js	引数から、戻す先の版と --dir を取り出す	当てはまらない		PowerShell の param（withdraw.ps1:8-12）が引数を読むので、手作りの引数読みが無い。
+suite	perf/run.js	性能の基準と比べる（起動・大きなメモ・入力・フォーカス・メモリ）	一部	tool:tools/bench-ui.ps1；tool:tools/bench-startup.ps1；tool:tools/bench-image-memory.mjs	測る道具はあるが、PC ごとの基準値と比べて重くなったら落とす関門が無い（別のセッション polish-perf が作る）
+suite	realdata/run.js	実データ（自分の Vault の複製）を全部開いて保存し直す	無い		無い。この作業の決まりで実 Vault を読まないため作っていない（別のセッション polish-perf が作る）。開いた本文がファイルと同じ・保存し直しても 1 バイトも変わらない・エラーが無い、を見る
+suite	soak/run.js	長時間の無作為の操作	ある	tool:tools/e2e/soak.ps1；tool:tools/e2e/random/app.mjs；e2e:random-app:無作為な操作の並び（アプリ全体）	約束と操作は Electron 版より広い（docs/parity-random.md）
+suite	visual/run.js	主な画面をテーマごとに撮り、前の基準の画像と比べる	一部	tool:tools/visual/run.ps1	Electron 版との撮り比べはあるが、jade-rs の前の版の画像と画素で比べて、見た目が変わったら落とす関門が無い
+suite	.github/workflows/test.yml	main への push と PR で全部のテストを回す（CI）	無い		無い。CI が無く、関門 ①②④（tools/gate.ps1）を人かセッションが手で回す

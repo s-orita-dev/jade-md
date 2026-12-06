@@ -1,0 +1,7 @@
+wait 1500
+keys ^p
+text DB のバックアップ
+wait 700
+keys {ENTER}
+wait 2500
+cshot 01-memo-light

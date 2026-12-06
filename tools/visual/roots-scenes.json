@@ -1,0 +1,14 @@
+{
+  "_": "ルートが 2 つの場面（run.ps1 -Scenes roots-scenes.json -SampleVault tools/visual/roots-vault）。roots の名前の見本の Vault の中のフォルダを、それぞれ別のルートとして開く。2 つ目のルートのメモを開いて撮る（題が出ること。real_path が 2 つ目以降のルートのメモを引けなかった不具合の確かめ）",
+  "roots": ["R1", "R2"],
+  "steps": [
+    { "wait": 1500 },
+    { "shot": "r0-home" },
+    { "key": "Ctrl+P" },
+    { "text": "二つ目" },
+    { "wait": 600 },
+    { "key": "Enter" },
+    { "wait": 2500 },
+    { "shot": "r1-second-root" }
+  ]
+}

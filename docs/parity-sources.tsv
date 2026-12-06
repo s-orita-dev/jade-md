@@ -1,0 +1,35 @@
+file	機能
+renderer/app.js	基盤（起動・キーの割り当て）。機能ごとの行で扱う
+renderer/brokenfile.js	文字コード（BOM・CRLF・文字化けの検出）
+renderer/ctxmenu.js	基盤（右クリックのメニュー）。機能ごとの行で扱う
+renderer/dialogs.js	基盤（確認のダイアログ・お知らせ）。機能ごとの行で扱う
+renderer/diff.js	取込・書出
+renderer/errorlog.js	エラーの記録
+renderer/favorites.js	お気に入り
+renderer/find.js	メモ内の検索・置換
+renderer/findmarks.js	メモ内の検索・置換
+renderer/fold.js	折りたたみ
+renderer/history.js	自動保存・履歴（版の差分と復元）
+renderer/icons.js	基盤（アイコンの絵）
+renderer/infopanel.js	サイドバー・情報パネルの開閉（Ctrl+Shift+B / O）
+renderer/lists.js	チェックリスト・入れ子のリスト
+renderer/mdeditor.js	基盤（編集欄）。機能ごとの行で扱う
+renderer/mdsyntax.js	基盤（Markdown の構文の設定）。機能ごとの行で扱う
+renderer/navhist.js	戻る・進む
+renderer/palette.js	コマンドパレット
+renderer/plaintext.js	基盤（記号を除いた文字を作る）
+renderer/reveal.js	ライブプレビュー（カーソル行だけ記号）
+renderer/seledges.js	本文の選択とコピー
+renderer/slash.js	入力補完（`/`・`[[`・`#`）
+renderer/tableedit.js	表の編集
+renderer/tablepicker.js	表の編集
+renderer/tags.js	タグ欄（階層・件数）・ステータス欄
+renderer/typing.js	書式のショートカット・自動で閉じる括弧
+renderer/util.js	基盤（小さな道具）
+renderer/wiki.js	`[[リンク]]`（見出し付き・表示名）
+renderer/wikilink.js	`[[リンク]]`（見出し付き・表示名）
+main/errorlog.js	エラーの記録
+main/history.js	自動保存・履歴（版の差分と復元）
+main/osdialog.js	基盤（OS のファイル・フォルダを選ぶ画面）
+main/store.js	画面の状態の記憶（倍率・開閉・閉じたフォルダ・最近開いたメモ・最後のメモ）
+main/textfile.js	文字コード（BOM・CRLF・文字化けの検出）

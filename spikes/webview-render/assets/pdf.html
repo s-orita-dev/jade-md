@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>W0 PDF の試し</title>
+<!-- Electron 版の PDF 出力と同じ描き方: 図は Mermaid の SVG をそのまま、式は KaTeX の MathML（Chromium が描く） -->
+<style>
+  body { font-family: 'Segoe UI', 'Yu Gothic UI', sans-serif; margin: 0 24px; color: #222; line-height: 1.7; }
+  h1 { font-size: 22px; border-bottom: 1px solid #ccc; }
+  .mermaid svg { max-width: 100%; }
+  math[display="block"] { font-size: 1.2em; margin: 12px 0; }
+</style>
+<script src="mermaid.min.js"></script>
+</head>
+<body>
+<h1>W0 の PDF の試し</h1>
+<p>見えない WebView2 で、Mermaid の図と KaTeX の式を置いたページを PrintToPdf で PDF にした。日本語の本文も入れる。</p>
+<div class="mermaid" id="fig"></div>
+<p>式（文中）: <span id="inline"></span>。独立した式:</p>
+<div id="block"></div>
+<script type="module">
+  import { katex } from './katex.js';
+  const FONT = "'Yu Gothic UI', 'Segoe UI', sans-serif";
+  mermaid.initialize({ startOnLoad: false, theme: 'default', securityLevel: 'strict', fontFamily: FONT });
+  const code = await (await fetch('sample-flow.mmd')).text();
+  document.getElementById('fig').innerHTML = (await mermaid.render('pdf1', code)).svg;
+  const opt = (d) => ({ displayMode: d, output: 'mathml', throwOnError: false, strict: 'ignore' });
+  document.getElementById('inline').innerHTML = katex.renderToString('e^{i\\pi} + 1 = 0', opt(false));
+  document.getElementById('block').innerHTML = katex.renderToString(await (await fetch('sample-math.tex')).text(), opt(true));
+  window.pdfReady = true;
+</script>
+</body>
+</html>

@@ -1,0 +1,95 @@
+/* =========================================================
+   jade-rs で、Electron 版のテーマの値をわざと違える所（Electron 版の renderer/themes.css には書かない）。
+   tools/gen-themes.mjs が、Electron 版の themes.css の後ろにつないで themes_gen.rs にし、違えた値の一覧を
+   docs/theme-overrides.tsv に書く（--check はこの一覧も照らす）。字の突き合わせ（tools/parity-text）は、
+   この一覧にある色の違いだけを「わざと」として通す。読み方と止める物は tools/theme-overrides.mjs。
+
+   書き方:
+   ・セレクタは :root[data-theme="テーマ"] と、その [data-glass]・:not([data-glass]) の層だけ
+   ・1 行に変数 1 つ。行の終わりに「jade-rs: 理由」を書いたコメントを必ず付ける
+     （例: --bg: #f4f8f6; のすぐ後ろに、jade-rs: 紙のミントを抜く、と書いたコメント）
+   ========================================================= */
+
+/* ---------- Light・Dark の地（2026-12-01 のユーザーの決め） ----------
+   Light は「控えめ」: 地・面・字を、配色の体系の紙（Paper）・石（Stone）・墨（Graphite）の値へ半分寄せる（今の Light を使う人が、急に別の色と感じない線）。
+   Dark は「そのまま」: 地・面・字を、配色の体系の青みの灰（Slate）の値にする（.audit/theme-indigo の Indigo Slate の表）。
+   強調の色（リンク・選択など）は、ここでは変えない（強調の色の設定。accents.css） */
+:root[data-theme="light"] {
+  --bg: #f9f8f6; /* jade-rs: 地・面・字を、紙（Paper）・石（Stone）・墨（Graphite）の色へ半分寄せる（控えめ） */
+  --panel: #fcfbfa; /* jade-rs: 地・面・字を、紙（Paper）・石（Stone）・墨（Graphite）の色へ半分寄せる（控えめ） */
+  --bar-bg: #f1f0ec; /* jade-rs: 地・面・字を、紙（Paper）・石（Stone）・墨（Graphite）の色へ半分寄せる（控えめ） */
+  --text: #1f2122; /* jade-rs: 地・面・字を、紙（Paper）・石（Stone）・墨（Graphite）の色へ半分寄せる（控えめ） */
+  --text-strong: #0f1113; /* jade-rs: 地・面・字を、紙（Paper）・石（Stone）・墨（Graphite）の色へ半分寄せる（控えめ） */
+  --sub: #686e76; /* jade-rs: 地・面・字を、紙（Paper）・石（Stone）・墨（Graphite）の色へ半分寄せる（控えめ） */
+  --line: #dcdddc; /* jade-rs: 地・面・字を、紙（Paper）・石（Stone）・墨（Graphite）の色へ半分寄せる（控えめ） */
+  --hover: #e9e9e8; /* jade-rs: 地・面・字を、紙（Paper）・石（Stone）・墨（Graphite）の色へ半分寄せる（控えめ） */
+  --input-bg: #fcfbfa; /* jade-rs: 地・面・字を、紙（Paper）・石（Stone）・墨（Graphite）の色へ半分寄せる（控えめ） */
+  --btn-bg: #fcfbfa; /* jade-rs: 地・面・字を、紙（Paper）・石（Stone）・墨（Graphite）の色へ半分寄せる（控えめ） */
+  --side-bg: #f1f0ec; /* jade-rs: 地・面・字を、紙（Paper）・石（Stone）・墨（Graphite）の色へ半分寄せる（控えめ） */
+  --side-text: #333537; /* jade-rs: 地・面・字を、紙（Paper）・石（Stone）・墨（Graphite）の色へ半分寄せる（控えめ） */
+  --side-sub: #676c74; /* jade-rs: サイドバーの補足の字（件数・欄の見出し）を、紙のサイドバーの地で 4.5 にする（半分寄せた値は 4.32。R174） */
+  --side-line: #dedddb; /* jade-rs: 地・面・字を、紙（Paper）・石（Stone）・墨（Graphite）の色へ半分寄せる（控えめ） */
+  --side-hover: #e7e6e3; /* jade-rs: 地・面・字を、紙（Paper）・石（Stone）・墨（Graphite）の色へ半分寄せる（控えめ） */
+  --rail-bg: #e8e7e4; /* jade-rs: 地・面・字を、紙（Paper）・石（Stone）・墨（Graphite）の色へ半分寄せる（控えめ） */
+  --side-input: #fcfbfa; /* jade-rs: 地・面・字を、紙（Paper）・石（Stone）・墨（Graphite）の色へ半分寄せる（控えめ） */
+  --side-btn: #fcfbfa; /* jade-rs: 地・面・字を、紙（Paper）・石（Stone）・墨（Graphite）の色へ半分寄せる（控えめ） */
+  --code-bg: #f1f1ef; /* jade-rs: 地・面・字を、紙（Paper）・石（Stone）・墨（Graphite）の色へ半分寄せる（控えめ） */
+  --code-inline-bg: #e9e9e8; /* jade-rs: 地・面・字を、紙（Paper）・石（Stone）・墨（Graphite）の色へ半分寄せる（控えめ） */
+  --quote-line: #c4c6c8; /* jade-rs: 地・面・字を、紙（Paper）・石（Stone）・墨（Graphite）の色へ半分寄せる（控えめ） */
+  --list-guide: #d8d9d9; /* jade-rs: 地・面・字を、紙（Paper）・石（Stone）・墨（Graphite）の色へ半分寄せる（控えめ） */
+  --accent-text: #1c7155; /* jade-rs: 強調色を字・細い印に使う所（Aa のオン・鍵の印・「共有中 — 終了」など）の色。翡翠（--accent）は塗り・線のまま変えず、字だけを --link の #1f7a5c から一段深くして、紙の地と面・すりガラスの実測の下地で 4.5 にする（R173） */
+}
+:root[data-theme="light"][data-glass] {
+  --bg: rgba(249, 248, 246, 0.82); /* jade-rs: 地・面・字を、紙（Paper）・石（Stone）・墨（Graphite）の色へ半分寄せる（控えめ） */
+  --bar-bg: rgba(241, 240, 236, 0.8); /* jade-rs: 地・面・字を、紙（Paper）・石（Stone）・墨（Graphite）の色へ半分寄せる（控えめ） */
+  --side-bg: rgba(241, 240, 236, 0.82); /* jade-rs: 地・面・字を、紙（Paper）・石（Stone）・墨（Graphite）の色へ半分寄せる（控えめ） */
+  --rail-bg: rgba(232, 231, 228, 0.86); /* jade-rs: 地・面・字を、紙（Paper）・石（Stone）・墨（Graphite）の色へ半分寄せる（控えめ） */
+  --panel: rgba(252, 251, 250, 0.9); /* jade-rs: 地・面・字を、紙（Paper）・石（Stone）・墨（Graphite）の色へ半分寄せる（控えめ） */
+  --btn-bg: rgba(252, 251, 250, 0.7); /* jade-rs: 地・面・字を、紙（Paper）・石（Stone）・墨（Graphite）の色へ半分寄せる（控えめ） */
+  --input-bg: rgba(252, 251, 250, 0.7); /* jade-rs: 地・面・字を、紙（Paper）・石（Stone）・墨（Graphite）の色へ半分寄せる（控えめ） */
+  --side-input: rgba(252, 251, 250, 0.7); /* jade-rs: 地・面・字を、紙（Paper）・石（Stone）・墨（Graphite）の色へ半分寄せる（控えめ） */
+  --side-btn: rgba(252, 251, 250, 0.7); /* jade-rs: 地・面・字を、紙（Paper）・石（Stone）・墨（Graphite）の色へ半分寄せる（控えめ） */
+  --code-bg: rgba(241, 241, 239, 0.6); /* jade-rs: 地・面・字を、紙（Paper）・石（Stone）・墨（Graphite）の色へ半分寄せる（控えめ） */
+  --sub: #555b62; /* jade-rs: 地・面・字を、紙（Paper）・石（Stone）・墨（Graphite）の色へ半分寄せる（控えめ） */
+  --side-sub: #565b62; /* jade-rs: 地・面・字を、紙（Paper）・石（Stone）・墨（Graphite）の色へ半分寄せる（控えめ） */
+}
+:root[data-theme="dark"] {
+  --bg: #373b41; /* jade-rs: 地・面・字を、青みの灰（Slate）の体系の値にする */
+  --panel: #3e4248; /* jade-rs: 地・面・字を、青みの灰（Slate）の体系の値にする */
+  --bar-bg: #30343a; /* jade-rs: 帯の地は、Electron 版の Dark と同じく本文の地（--bg）より 7 暗くする（Slate の 900 寄りでは差が 12 になり、帯の色から作る札 --blk が本文の地に沈んだ） */
+  --text: #edebe6; /* jade-rs: 地・面・字を、青みの灰（Slate）の体系の値にする */
+  --text-strong: #f8f7f4; /* jade-rs: 地・面・字を、青みの灰（Slate）の体系の値にする */
+  --sub: #aaafb6; /* jade-rs: 補足の字を、本文の字との強弱が付く明るさにする（地と面で 4.5 を保つ。Slate の #b9bec6 は本文の字との比 1.57 だった。R172） */
+  --line: #484c52; /* jade-rs: 地・面・字を、青みの灰（Slate）の体系の値にする */
+  --hover: #43474d; /* jade-rs: 地・面・字を、青みの灰（Slate）の体系の値にする */
+  --input-bg: #2b2e34; /* jade-rs: 地・面・字を、青みの灰（Slate）の体系の値にする */
+  --btn-bg: #3e4248; /* jade-rs: 地・面・字を、青みの灰（Slate）の体系の値にする */
+  --side-bg: #2b2e34; /* jade-rs: 地・面・字を、青みの灰（Slate）の体系の値にする */
+  --side-text: #d9d7d2; /* jade-rs: 地・面・字を、青みの灰（Slate）の体系の値にする */
+  --side-sub: #94989e; /* jade-rs: 一覧の件数・欄の見出しを、名前との強弱が付く明るさにする（サイドバーの地で 4.5 を保つ。名前との比 1.30 だった。R172） */
+  --side-line: #373b41; /* jade-rs: 地・面・字を、青みの灰（Slate）の体系の値にする */
+  --side-hover: #3d4147; /* jade-rs: 地・面・字を、青みの灰（Slate）の体系の値にする */
+  --rail-bg: #21242a; /* jade-rs: 地・面・字を、青みの灰（Slate）の体系の値にする */
+  --side-input: #21242a; /* jade-rs: 地・面・字を、青みの灰（Slate）の体系の値にする */
+  --side-btn: #21242a; /* jade-rs: 地・面・字を、青みの灰（Slate）の体系の値にする */
+  --code-bg: #2b2e34; /* jade-rs: 地・面・字を、青みの灰（Slate）の体系の値にする */
+  --code-inline-bg: #42464c; /* jade-rs: 地・面・字を、青みの灰（Slate）の体系の値にする */
+  --quote-line: #6b6f76; /* jade-rs: 地・面・字を、青みの灰（Slate）の体系の値にする */
+  --list-guide: #4a4e54; /* jade-rs: 地・面・字を、青みの灰（Slate）の体系の値にする */
+  --side-sel-bg: #31574e; /* jade-rs: 窓枠の一覧の選んだ行を、Slate のサイドバーの地より明るくする（翡翠 30%。Electron 版の #1f3a32 は地より暗く、地との比 1.11 で溶けた。R171） */
+  --accent-text: #57cca0; /* jade-rs: 強調色を字・細い印に使う所の色。翡翠（--accent #3fb58c）は塗り・線のまま変えず、字だけを --link の #5fd3a6 へ 75% 寄せて、Slate の地と面・すりガラスの実測の下地で 4.5 にする（R173） */
+}
+:root[data-theme="dark"][data-glass] {
+  --bg: rgba(55, 59, 65, 0.88); /* jade-rs: 地・面・字を、青みの灰（Slate）の体系の値にする */
+  --bar-bg: rgba(48, 52, 58, 0.86); /* jade-rs: 帯の地は、Electron 版の Dark と同じく本文の地（--bg）より 7 暗くする（Slate の 900 寄りでは差が 12 になり、帯の色から作る札 --blk が本文の地に沈んだ） */
+  --side-bg: rgba(43, 46, 52, 0.88); /* jade-rs: 地・面・字を、青みの灰（Slate）の体系の値にする */
+  --rail-bg: rgba(33, 36, 42, 0.9); /* jade-rs: 地・面・字を、青みの灰（Slate）の体系の値にする */
+  --panel: rgba(62, 66, 72, 0.92); /* jade-rs: 地・面・字を、青みの灰（Slate）の体系の値にする */
+  --btn-bg: rgba(62, 66, 72, 0.6); /* jade-rs: 地・面・字を、青みの灰（Slate）の体系の値にする */
+  --input-bg: rgba(43, 46, 52, 0.6); /* jade-rs: 地・面・字を、青みの灰（Slate）の体系の値にする */
+  --side-input: rgba(33, 36, 42, 0.6); /* jade-rs: 地・面・字を、青みの灰（Slate）の体系の値にする */
+  --side-btn: rgba(33, 36, 42, 0.6); /* jade-rs: 地・面・字を、青みの灰（Slate）の体系の値にする */
+  --code-bg: rgba(43, 46, 52, 0.6); /* jade-rs: 地・面・字を、青みの灰（Slate）の体系の値にする */
+  --sub: #b2b6be; /* jade-rs: すりガラスの補足の字を、実測の下地で地と面が 4.5 になる中で一番暗くする（#d3d8e0 は本文の字との比 1.20 だった。R172） */
+  --side-sub: #a1a5ac; /* jade-rs: すりガラスの一覧の件数を、実測の下地でサイドバーの地が 4.5 になる中で一番暗くする（#d3d8e0 は名前と同じ明るさだった。R172） */
+}

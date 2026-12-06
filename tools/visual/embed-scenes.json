@@ -1,0 +1,29 @@
+{
+  "_": "本文の書き方の確かめの続き（run.ps1 -Scenes embed-scenes.json -SampleVault tools/visual/body-vault）。検索でカーソルを別の行へ移し、![[メモ]] だけの行・引用の中のコード・伏せ字を、記号を隠した表示で撮る。2 回目の Ctrl+F は、欄の字が選ばれて置き換わることも見る",
+  "steps": [
+    { "wait": 1500 },
+    { "key": "Ctrl+P" },
+    { "text": "書き方" },
+    { "wait": 600 },
+    { "key": "Enter" },
+    { "wait": 3000 },
+    { "key": "Ctrl+F" },
+    { "text": "a.pdf" },
+    { "wait": 800 },
+    { "key": "Escape" },
+    { "wait": 1500 },
+    { "shot": "e1-embed" },
+    { "key": "Ctrl+F" },
+    { "text": "引用の後の本文" },
+    { "wait": 800 },
+    { "key": "Escape" },
+    { "wait": 1500 },
+    { "shot": "e2-quote" },
+    { "key": "Ctrl+F" },
+    { "text": "最後の行" },
+    { "wait": 800 },
+    { "key": "Escape" },
+    { "wait": 1500 },
+    { "shot": "e3-secret" }
+  ]
+}

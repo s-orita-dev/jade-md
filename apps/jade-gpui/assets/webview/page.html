@@ -1,0 +1,367 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<!-- 見えない WebView2 が開く描画のページ。Rust から DevTools の Runtime.evaluate で mermaidSvg・mathSvg を呼んで SVG の文字列を受け取り、htmlShot を呼んで HTML ブロックを置き、Page.captureScreenshot で撮る。
+     同じフォルダの mermaid.min.js・katex.js・katex/ を読む（出典は README.md）。ネットからは何も取らない -->
+<link rel="stylesheet" href="katex/katex.min.css">
+<style>
+  body { margin: 0; background: transparent; }
+  #stage { position: absolute; left: 0; top: 0; display: inline-block; padding: 0; }
+  /* 式の大きさをぴったり測るため、独立した式も中身の幅だけの箱にする */
+  #stage .katex-display { margin: 0; display: inline-block; }
+  #stage .katex-display > .katex { display: inline-block; }
+  #stage .katex-display > .katex > .katex-html { display: inline-block; }
+  #stage .katex { font-size: 1.21em; }
+  /* ---------- HTML ブロック（Electron 版 style.css の .cm-htmlblock と同じ見た目）----------
+     地は透明（編集欄の地の上に画像を重ねる）。文字の色は呼び出しの color、字体と大きさは編集欄の本文に合わせる */
+  #hb { position: absolute; left: 0; top: 0; font-family: 'Yu Gothic UI', 'Segoe UI', sans-serif; font-size: 14px; line-height: 1.75;
+    --line: color-mix(in srgb, currentColor 28%, transparent); --sub: color-mix(in srgb, currentColor 62%, transparent); --link: #1a56db; }
+  #hb.dark { --link: #7aa7ff; }
+  #hb .cm-htmlblock { padding: 4px 2px 4px 6px; }
+  #hb summary { cursor: pointer; }
+  #hb img { max-width: 100%; }
+  #hb a { color: var(--link); }
+  #hb table { border-collapse: collapse; }
+  #hb :is(th, td) { border: 1px solid var(--line); padding: 3px 10px; }
+  #hb .cm-htmlblock-noimg { color: var(--sub); font-size: .9em; }
+</style>
+<script src="mermaid.min.js"></script>
+<script type="module">
+  import { katex } from './katex.js';
+  window.katex = katex;
+</script>
+<script>
+// 図のラベルの字。resvg も同じ名前のフォントを Windows から読むので、幅の測り方がそろう。
+// 先頭に日本語の無いフォント（Segoe UI）を置くと、resvg は日本語を含むラベルの英字を等幅の字体で描く（W0 で確かめた）
+const FONT = "'Yu Gothic UI', 'Segoe UI', sans-serif";
+let seq = 0;
+
+// ライブラリの読み込みが終わるまで待つ。Rust は、これが返ってから図を頼む
+window.jadeReady = async () => {
+  while (!window.katex || !window.mermaid) await new Promise((r) => setTimeout(r, 5));
+  return { mermaid: mermaid.version ?? 'unknown', katex: katex.version };
+};
+
+// KaTeX のフォントを全部読ませる。フォントは使われたときに初めて読まれるので、読む前に測ると
+// 代わりのフォントの幅で位置が決まり、resvg の字（本物の KaTeX のフォント）と重なる（W0 で、大きい括弧と積分で起きた）。
+// 数式を描くときに 1 回だけ呼ぶ（図だけのメモでは読まない）
+let fontsLoaded = null;
+window.loadMathFonts = () => {
+  fontsLoaded ||= Promise.all([...document.fonts].map((f) => f.load().catch(() => null))).then(() => document.fonts.ready);
+  return fontsLoaded;
+};
+
+// ---------- SVG の style を、計算済みの値で各要素に書き込む ----------
+// resvg は <style> の CSS 変数や複雑なセレクタを読めないので、ブラウザが計算した値を属性の style に移して <style> を消す
+const BAKE = ['fill', 'fill-opacity', 'fill-rule', 'stroke', 'stroke-width', 'stroke-opacity', 'stroke-dasharray',
+  'stroke-linecap', 'stroke-linejoin', 'opacity', 'font-family', 'font-size', 'font-weight', 'font-style',
+  'text-anchor', 'dominant-baseline', 'visibility', 'marker-start', 'marker-end'];
+function bake(svg) {
+  for (const el of svg.querySelectorAll('*')) {
+    if (el.tagName === 'style') continue;
+    const cs = getComputedStyle(el);
+    let s = '';
+    for (const p of BAKE) {
+      const v = cs.getPropertyValue(p);
+      if (v && v !== 'none' || p === 'fill' || p === 'stroke') s += `${p}:${v};`;
+    }
+    if (cs.display === 'none') s += 'display:none;';
+    el.setAttribute('style', s);
+  }
+  for (const s of svg.querySelectorAll('style')) s.remove();
+}
+
+// ---------- foreignObject（HTML のラベル）を <text> にする ----------
+// resvg は foreignObject を描かないので、Mermaid は htmlLabels: false で描かせている。ただし mindmap は、htmlLabels: false だと
+// 中心の円がラベルより小さく測られ、字が円からはみ出す（ブラウザでも同じ）。そこで mindmap だけ HTML のラベルで描かせ、
+// 組まれた位置を読んで <text> に置き換える。ほかの図でも foreignObject が残ったら（字が消えるので）同じ処理で救う
+const SVG_NS = 'http://www.w3.org/2000/svg';
+function foreignToText(svg) {
+  const f = (n) => Math.round(n * 100) / 100;
+  for (const fo of [...svg.querySelectorAll('foreignObject')]) {
+    // 画面の 1px が、図の座標でいくつか（svg の幅が viewBox と違うと 1 にならない）
+    const k = fo.getScreenCTM()?.a || 1;
+    const R = fo.getBoundingClientRect();
+    const fx = parseFloat(fo.getAttribute('x')) || 0;
+    const fy = parseFloat(fo.getAttribute('y')) || 0;
+    const out = document.createElementNS(SVG_NS, 'g');
+    const add = (tag, attrs, text) => {
+      const e = document.createElementNS(SVG_NS, tag);
+      for (const [a, v] of Object.entries(attrs)) e.setAttribute(a, v);
+      if (text != null) e.textContent = text;
+      out.append(e);
+    };
+    // ラベルの背景（辺のラベルの地）
+    for (const el of fo.querySelectorAll('*')) {
+      const cs = getComputedStyle(el);
+      const r = el.getBoundingClientRect();
+      if (cs.backgroundColor !== 'rgba(0, 0, 0, 0)' && r.width && r.height) {
+        add('rect', { x: f(fx + (r.left - R.left) / k), y: f(fy + (r.top - R.top) / k), width: f(r.width / k), height: f(r.height / k), fill: cs.backgroundColor });
+      }
+    }
+    // 字。1 文字ずつ位置を読み、同じ行の字をまとめて 1 つの <text> にする（折り返したラベルは行ごと）
+    const walker = document.createTreeWalker(fo, NodeFilter.SHOW_TEXT);
+    while (walker.nextNode()) {
+      const t = walker.currentNode;
+      if (!t.data.trim()) continue;
+      const cs = getComputedStyle(t.parentElement);
+      const range = document.createRange();
+      const lines = [];
+      for (let i = 0; i < t.data.length; i++) {
+        range.setStart(t, i);
+        range.setEnd(t, i + 1);
+        const r = range.getClientRects()[0];
+        if (!r) continue; // 折り返しで消えた空白
+        const last = lines[lines.length - 1];
+        if (last && Math.abs(last.top - r.top) < 2) last.text += t.data[i];
+        else lines.push({ left: r.left, top: r.top, bottom: r.bottom, text: t.data[i] });
+      }
+      // 字の大きさは割らない（中の HTML は図の座標で組まれるので、画面の倍率は掛かっていない）
+      for (const l of lines) {
+        add('text', {
+          x: f(fx + (l.left - R.left) / k), y: f(fy + ((l.top + l.bottom) / 2 - R.top) / k), 'dominant-baseline': 'central',
+          'font-family': cs.fontFamily, 'font-size': f(parseFloat(cs.fontSize)), 'font-weight': cs.fontWeight,
+          'font-style': cs.fontStyle, fill: cs.color, 'xml:space': 'preserve',
+        }, l.text.replace(/\s+$/, ''));
+      }
+    }
+    fo.replaceWith(out);
+  }
+}
+
+// Mermaid → SVG。ラベルは foreignObject でなく <text> にする（resvg は foreignObject を描かないため）。
+// dark: 暗い配色にするか（Electron 版の renderMermaid と同じく、明るい・暗いの 2 通り）
+window.mermaidSvg = async (code, dark) => {
+  // 図の種類は、構文の検査で分かる（誤りがあれば、ここで Mermaid のエラーになる）
+  const { diagramType } = await mermaid.parse(code);
+  const html = diagramType === 'mindmap';
+  mermaid.initialize({ startOnLoad: false, theme: dark ? 'dark' : 'default', securityLevel: 'strict', fontFamily: FONT,
+    htmlLabels: html, flowchart: { htmlLabels: html } });
+  const id = `m${++seq}`;
+  const stage = document.getElementById('stage');
+  // stroke="currentColor" の線（ガントの目盛りなど）の色。ブラウザでは編集欄の文字色になる。Mermaid の文字色（default: #333、dark: lightgrey）に合わせる
+  stage.style.color = dark ? '#d3d3d3' : '#333';
+  try {
+    const { svg } = await mermaid.render(id, code);
+    stage.innerHTML = svg;
+    const el = stage.querySelector('svg');
+    foreignToText(el);
+    bake(el);
+    const vb = el.viewBox.baseVal;
+    el.setAttribute('width', vb.width);
+    el.setAttribute('height', vb.height);
+    el.removeAttribute('style');
+    return new XMLSerializer().serializeToString(el);
+  } finally {
+    stage.innerHTML = '';
+    // 構文の誤りのとき、Mermaid が置いたままにするエラーの絵を片付ける
+    document.getElementById(`d${id}`)?.remove();
+    document.getElementById(id)?.remove();
+  }
+};
+
+// KaTeX（HTML の出力）→ 置かれた位置を読んで SVG にする。
+// tex: 式、display: 行の数式か、color: 文字色（#rrggbb。式は編集欄の文字色で描く）。
+// 戻り値は JSON 文字列 { svg, baseline }。baseline は SVG の上端から文字のベースラインまでの長さ（文の中に挟むとき、文字の高さにそろえるのに使う）。
+// 書き間違いは throwOnError: false で、Electron 版と同じ赤字（KaTeX の .katex-error）にする
+window.mathSvg = async (tex, display, color) => {
+  await loadMathFonts();
+  const stage = document.getElementById('stage');
+  stage.style.color = color;
+  stage.innerHTML = katex.renderToString(tex, { displayMode: display, output: 'html', throwOnError: false, strict: 'ignore', trust: false });
+  try {
+    // 書き間違いのとき KaTeX は、.katex の枠なしで赤字の <span class="katex-error"> だけを返す
+    return JSON.stringify(domToSvg(stage.querySelector('.katex-html') ?? stage.firstElementChild));
+  } finally {
+    stage.innerHTML = '';
+  }
+};
+
+// ---------- 出力（HTML・PDF・印刷）に埋め込む図と式 ----------
+// Electron 版の出力（exporthtml.js）と同じ形にする。図は Mermaid が作る SVG をそのまま（明るい配色。字体は埋め込み先の字体に従う）、
+// 式は KaTeX の MathML（Chromium が描くので、CSS もフォントも要らない）。resvg 向けの手当て（bake・foreignToText）はしない。
+// json: [{ mermaid: コード } | { math: 式, display: bool }]。戻り値は JSON 文字列 [{ ok: 文字列 } | { err: 理由 }]
+window.exportPieces = async (json) => {
+  const out = [];
+  for (const p of JSON.parse(json)) {
+    try {
+      if (p.mermaid !== undefined) {
+        // 構文の誤りは、ここで Mermaid のエラーになる（理由の 1 行目を出す）
+        await mermaid.parse(p.mermaid);
+        mermaid.initialize({ startOnLoad: false, theme: 'default', securityLevel: 'strict', fontFamily: 'inherit' });
+        const id = `x${++seq}`;
+        try {
+          out.push({ ok: (await mermaid.render(id, p.mermaid)).svg });
+        } finally {
+          document.getElementById(`d${id}`)?.remove();
+          document.getElementById(id)?.remove();
+        }
+      } else {
+        out.push({ ok: katex.renderToString(p.math, { displayMode: !!p.display, output: 'mathml', throwOnError: false, strict: 'ignore', trust: false }) });
+      }
+    } catch (e) {
+      out.push({ err: String(e?.message ?? e) });
+    }
+  }
+  return JSON.stringify(out);
+};
+
+// ---------- HTML の箱を SVG にする（KaTeX 用。字・枠線・背景・中の <svg> だけを扱う） ----------
+function domToSvg(root) {
+  const R = root.getBoundingClientRect();
+  const PAD = 2;
+  const ox = R.left - PAD, oy = R.top - PAD;
+  // ベースライン: 先頭に置いた幅 0 の箱の下端（式の行のベースラインに載る）
+  const mk = document.createElement('span');
+  mk.style.cssText = 'display:inline-block;width:0;height:0;vertical-align:baseline';
+  root.prepend(mk);
+  const baseline = mk.getBoundingClientRect().bottom - oy;
+  mk.remove();
+  const f = (n) => Math.round(n * 1000) / 1000;
+  const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const parts = [];
+
+  // 背景と枠線（分数の線は border-bottom）
+  for (const el of [root, ...root.querySelectorAll('*')]) {
+    if (el.closest('svg')) continue;
+    const cs = getComputedStyle(el);
+    const r = el.getBoundingClientRect();
+    if (cs.backgroundColor !== 'rgba(0, 0, 0, 0)' && r.width && r.height) {
+      parts.push(`<rect x="${f(r.left - ox)}" y="${f(r.top - oy)}" width="${f(r.width)}" height="${f(r.height)}" fill="${cs.backgroundColor}"/>`);
+    }
+    for (const [side, rect] of [
+      ['top', (w) => [r.left, r.top, r.width, w]],
+      ['bottom', (w) => [r.left, r.bottom - w, r.width, w]],
+      ['left', (w) => [r.left, r.top, w, r.height]],
+      ['right', (w) => [r.right - w, r.top, w, r.height]],
+    ]) {
+      const w = parseFloat(cs.getPropertyValue(`border-${side}-width`));
+      const st = cs.getPropertyValue(`border-${side}-style`);
+      if (w > 0 && st !== 'none' && st !== 'hidden') {
+        const [x, y, ww, hh] = rect(w);
+        parts.push(`<rect x="${f(x - ox)}" y="${f(y - oy)}" width="${f(ww)}" height="${f(hh)}" fill="${cs.getPropertyValue(`border-${side}-color`)}"/>`);
+      }
+    }
+  }
+
+  // 字。位置は、字の直前に置いた幅 0 の箱の下端（= ベースライン）で決める
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  const texts = [];
+  while (walker.nextNode()) texts.push(walker.currentNode);
+  for (const t of texts) {
+    if (!t.data.trim()) continue;
+    const p = t.parentElement;
+    if (p.closest('svg')) continue;
+    const cs = getComputedStyle(p);
+    if (cs.visibility === 'hidden') continue;
+    const m = document.createElement('span');
+    m.style.cssText = 'display:inline-block;width:0;height:0;vertical-align:baseline';
+    p.insertBefore(m, t);
+    const mr = m.getBoundingClientRect();
+    m.remove();
+    parts.push(`<text x="${f(mr.left - ox)}" y="${f(mr.bottom - oy)}" font-family="${esc(cs.fontFamily)}" font-size="${cs.fontSize}" font-style="${cs.fontStyle}" font-weight="${cs.fontWeight}" fill="${cs.color}" xml:space="preserve">${esc(t.data)}</text>`);
+  }
+
+  // 根号や伸びる矢印の <svg>。KaTeX は幅 400em の SVG を overflow:hidden の箱で切って使うので、その箱で切り抜く
+  for (const s of root.querySelectorAll('svg')) {
+    const sr = s.getBoundingClientRect();
+    let clip = { l: -1e9, t: -1e9, r: 1e9, b: 1e9 };
+    for (let a = s.parentElement; a && a !== root.parentElement; a = a.parentElement) {
+      if (getComputedStyle(a).overflow !== 'visible') {
+        const ar = a.getBoundingClientRect();
+        clip = { l: Math.max(clip.l, ar.left), t: Math.max(clip.t, ar.top), r: Math.min(clip.r, ar.right), b: Math.min(clip.b, ar.bottom) };
+      }
+    }
+    const c = s.cloneNode(true);
+    const color = getComputedStyle(s).color;
+    c.setAttribute('fill', color);
+    c.setAttribute('stroke', color);
+    c.setAttribute('stroke-width', '0');
+    const inner = (x, y) => {
+      c.setAttribute('x', f(sr.left - x));
+      c.setAttribute('y', f(sr.top - y));
+      c.setAttribute('width', f(sr.width));
+      c.setAttribute('height', f(sr.height));
+      return new XMLSerializer().serializeToString(c);
+    };
+    if (clip.l > -1e9) {
+      const cl = Math.max(clip.l, sr.left), ct = Math.max(clip.t, sr.top);
+      const cw = Math.min(clip.r, sr.right) - cl, ch = Math.min(clip.b, sr.bottom) - ct;
+      parts.push(`<svg x="${f(cl - ox)}" y="${f(ct - oy)}" width="${f(cw)}" height="${f(ch)}" overflow="hidden">${inner(cl, ct)}</svg>`);
+    } else {
+      parts.push(inner(ox, oy));
+    }
+  }
+
+  const w = f(R.width + PAD * 2), h = f(R.height + PAD * 2);
+  return { svg: `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">${parts.join('')}</svg>`, baseline: f(baseline) };
+}
+
+// ---------- HTML ブロック ----------
+// 無害化した HTML（Rust の sanitize.rs が作る）を Electron 版の .cm-htmlblock と同じ見た目で置き、箱の大きさと、
+// リンク・<summary> の箱の位置を返す。撮るのは Rust（Page.captureScreenshot）で、撮り終えたら htmlClear() で片付ける。
+// html: 無害化した HTML。画像の src は、Rust が jade-image:<名前>（メモのフォルダの images/ の画像）か jade-noimg:元の src（表示しない）にしてある
+// images: jade-image:… → 画像の data: URL（Rust がファイルを読んだもの。読めなかったものは入っていない）
+// width: 折り返す幅（CSS px）、color: 文字色、dark: 暗いテーマか、flips: 開け閉めを書いたときと逆にする <details> の印（下の位から順に）
+// 戻り値は JSON 文字列 { w, h, dpr, hits: [{ x, y, w, h, link } | { x, y, w, h, details }] }（位置は箱の左上が原点）
+const IMAGE_PREFIX = 'jade-image:';
+const NOIMAGE_PREFIX = 'jade-noimg:';
+window.htmlShot = async (html, images, width, color, dark, flips) => {
+  const hb = document.getElementById('hb');
+  hb.className = dark ? 'dark' : '';
+  hb.style.color = color;
+  hb.style.width = `${width}px`;
+  const box = document.createElement('div');
+  box.className = 'cm-htmlblock';
+  box.innerHTML = html;
+  hb.replaceChildren(box);
+  // 画像: メモのフォルダの images/… だけを表示する。それ以外・読めなかったものは「[画像: 説明]」にする（htmlblock.js の buildHtmlBlock）
+  const noimg = (img, label) => img.replaceWith(Object.assign(document.createElement('span'),
+    { className: 'cm-htmlblock-noimg', textContent: `[画像: ${img.getAttribute('alt') || label}]` }));
+  const loading = [];
+  for (const img of box.querySelectorAll('img')) {
+    const src = img.getAttribute('src') ?? '';
+    if (src.startsWith(IMAGE_PREFIX) && images[src]) {
+      loading.push(new Promise((done) => {
+        img.addEventListener('load', done, { once: true });
+        // 壊れた画像のファイルも、ここへ来る
+        img.addEventListener('error', () => { noimg(img, decodeURIComponent(src.slice(IMAGE_PREFIX.length))); done(); }, { once: true });
+        img.setAttribute('src', images[src]);
+      }));
+    } else if (src.startsWith(IMAGE_PREFIX)) {
+      noimg(img, decodeURIComponent(src.slice(IMAGE_PREFIX.length)));
+    } else {
+      noimg(img, src.startsWith(NOIMAGE_PREFIX) ? src.slice(NOIMAGE_PREFIX.length) : src);
+    }
+  }
+  await Promise.all(loading);
+  // <details> の開け閉め（クリックで替えた分）
+  const details = [...box.querySelectorAll('details')];
+  details.forEach((d, i) => { if (i < 32 && (flips >>> i) & 1) d.open = !d.open; });
+  const R = box.getBoundingClientRect();
+  const f = (n) => Math.round(n * 100) / 100;
+  const hits = [];
+  const add = (r, extra) => { if (r.width > 0 && r.height > 0) hits.push({ x: f(r.left - R.left), y: f(r.top - R.top), w: f(r.width), h: f(r.height), ...extra }); };
+  // 閉じた <details> の中（<summary> は除く）は見えないのに、箱の位置は返ってくるので、押せる所にしない
+  const hidden = (el) => {
+    for (let d = el.closest('details'); d; d = d.parentElement?.closest('details')) {
+      if (!d.open && !d.querySelector(':scope > summary')?.contains(el)) return true;
+    }
+    return false;
+  };
+  // リンクを先に（<summary> の中のリンクは、リンクとして開く）。折り返した行ごとに 1 つの箱
+  for (const a of box.querySelectorAll('a[href]')) {
+    if (!hidden(a)) for (const r of a.getClientRects()) add(r, { link: a.getAttribute('href') });
+  }
+  details.forEach((d, i) => {
+    const s = d.querySelector(':scope > summary');
+    if (s && i < 32 && !hidden(d.parentElement)) add(s.getBoundingClientRect(), { details: i });
+  });
+  return JSON.stringify({ w: Math.ceil(R.width), h: Math.ceil(R.height), dpr: window.devicePixelRatio, hits });
+};
+window.htmlClear = () => { document.getElementById('hb').replaceChildren(); };
+</script>
+</head>
+<body><div id="stage"></div><div id="hb"></div></body>
+</html>

@@ -1,0 +1,33 @@
+[workspace]
+resolver = "3"
+members = ["apps/jade-gpui", "crates/jade-core", "crates/jade-linebreak", "crates/jade-napi", "spikes/ime-test", "spikes/glass-backdrop"]
+# GPUI は版 0.2.2 の写しを使う（下の [patch.crates-io]）。clippy・test の対象にはしない。resvg も同じ（0.45.1 の写し）
+exclude = ["vendor/gpui", "vendor/resvg"]
+
+[workspace.package]
+edition = "2024"
+publish = false
+license = "MIT"
+
+[workspace.dependencies]
+# GPUI は API が頻繁に変わるため、版を固定する（更新は動作確認とあわせて行う）
+gpui = "=0.2.2"
+unicode-segmentation = "1"
+rayon = "1"
+regex = "1"
+jade-core = { path = "crates/jade-core" }
+jade-linebreak = { path = "crates/jade-linebreak" }
+# 既定の dyn-symbols は、Windows で node.lib なしにリンクするために必要（Node / Electron の両方で読める）
+napi = { version = "3", features = ["napi4"] }
+napi-derive = "3"
+napi-build = "2"
+serde_json = "1"
+# テストの一時フォルダー（Drop で消える。OS の一時フォルダーに残さない。tools\temp-leak-check.mjs）
+tempfile = "3"
+
+# GPUI 0.2.2 の写しに、日本語の折り返しの禁則（crates/jade-linebreak）を入れたものを使う。
+# 変えたのは vendor/gpui/src/text_system/line_layout.rs の compute_wrap_boundaries だけ（README は vendor/gpui/JADE.md）
+[patch.crates-io]
+gpui = { path = "vendor/gpui" }
+# resvg 0.45.1 の写しに、変換をそのまま使って 1 つの物を描く render_node_at を足したものを使う（README は vendor/resvg/JADE.md）
+resvg = { path = "vendor/resvg" }

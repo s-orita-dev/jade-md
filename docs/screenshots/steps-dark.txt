@@ -1,0 +1,7 @@
+wait 1500
+keys ^p
+text デプロイの流れ
+wait 700
+keys {ENTER}
+wait 6000
+cshot 02-diagram-dark

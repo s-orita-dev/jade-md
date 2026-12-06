@@ -1,0 +1,54 @@
+<h1>見出し 1</h1>
+<p>本文の段落です。<strong>太字</strong> と <em>斜体</em> と <del>取り消し</del> と <code>コード</code>。<br>次の行（改行はそのまま改行に）。<br>行末に空白 2 つ<br>の改行。</p>
+<h2>見出し 2</h2>
+<ul>
+<li>箇条書き</li>
+<li>入れ子<ul>
+<li>子の項目</li>
+</ul>
+</li>
+<li><input disabled="" type="checkbox"> 未チェック</li>
+<li><input checked="" disabled="" type="checkbox"> 済み</li>
+</ul>
+<ol>
+<li>一つ目</li>
+<li>二つ目</li>
+</ol>
+<table>
+<thead>
+<tr>
+<th align="left">左</th>
+<th align="center">中</th>
+<th align="right">右</th>
+</tr>
+</thead>
+<tbody><tr>
+<td align="left">a</td>
+<td align="center">b</td>
+<td align="right">c</td>
+</tr>
+<tr>
+<td align="left">`x</td>
+<td align="center">y`</td>
+<td align="right"><strong>強</strong></td>
+</tr>
+</tbody></table>
+<blockquote>
+<p>引用の段落<br>続き</p>
+</blockquote>
+<div class="callout callout-tip"><div class="callout-title">💡 覚え書き</div><p>コールアウトの本文</p>
+</div>
+<details class="callout callout-note"><summary class="callout-title">📝 メモ</summary><p>閉じるコールアウト</p>
+</details>
+<pre><code class="language-js">const a = "&lt;b&gt;";
+</code></pre>
+<hr>
+<p>リンク <a href="https://example.com" title="題">Jade</a> と自動の <a href="https://example.com/path">https://example.com/path</a> と <a href="https://example.org">https://example.org</a> と <a href="http://www.example.net%E3%80%82">www.example.net。</a><br><span class="wikilink">別名</span> と <span class="wikilink">手順 › 節</span> と <span class="tag">#タグ</span> と <span class="tag">#tag/sub</span>。<br><span class="missing">[画像が見つかりません: ない.png]</span> と <span class="missing">[画像が見つかりません: assets/b.png]</span><br>メール <a href="mailto:foo.bar+x@example.co.jp">foo.bar+x@example.co.jp</a> と (<a href="https://example.com/a_(b)">https://example.com/a_(b)</a>) と <a href="https://example.com/x">https://example.com/x</a>. と WWW.Example.com/p!<br><a href="https://example.com">リンクの中</a> と http://リンク.example/日本語#節 と <code>https://コードの中.example</code></p>
+<p>脚注の参照<sup class="fn-ref"><a href="#fn-1" id="fnref-1">1</a></sup> と、もう一つ<sup class="fn-ref"><a href="#fn-2" id="fnref-2">2</a></sup> と、もう一度<sup class="fn-ref"><a href="#fn-1">1</a></sup>。</p>
+<div class="box"><b>HTML</b> のブロック</div>
+
+<p><svg width="20" height="20" viewBox="0 0 20 20"><circle cx="10" cy="10" r="8" fill="#23876a"></circle></svg></p>
+<p><math><mi>x</mi><mo>=</mo><mn>1</mn></math></p>
+<p>エスケープ *星* と &amp; と &lt;タグ&gt; と 5 &lt; 6。</p>
+<h2>見出しの下線</h2>
+<section class="footnotes"><ol><li id="fn-1">脚注の説明 <strong>太字</strong> <a href="#fnref-1" class="fn-back">↩</a></li><li id="fn-2">長い説明 2 行目に続く <a href="#fnref-2" class="fn-back">↩</a></li></ol></section>

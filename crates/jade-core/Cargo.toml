@@ -1,0 +1,22 @@
+[package]
+name = "jade-core"
+version = "0.1.0"
+edition.workspace = true
+publish.workspace = true
+license.workspace = true
+description = "Jade の Vault（Markdown フォルダ）を読み、タグ・リンク・検索を扱う UI 非依存のライブラリ"
+
+[dependencies]
+# 日本語の読み順の並び（Electron 版の Intl.Collator('ja', { numeric: true }) と同じ ICU の規則）
+icu_collator = "2"
+icu_locale_core = "2"
+rayon.workspace = true
+regex.workspace = true
+# 履歴のフォルダ名（Electron 版と同じ SHA-1）
+sha1_smol = "1"
+
+[dev-dependencies]
+# Electron 版の読み込みキャッシュ（JSON）と比べる examples/cache_parity.rs で使う
+serde_json.workspace = true
+# 保存のテストの一時フォルダー（Drop で消える）
+tempfile.workspace = true

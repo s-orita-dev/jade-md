@@ -1,0 +1,24 @@
+{
+  "_": "本文の書き方をまとめて撮る手順（run.ps1 -Scenes syntax-scenes.json -SampleVault tools/visual/body-vault）。2026-11-29 のリリース前の確かめで作った。カーソルは 1 行目に置き、ほかの行は記号を隠した表示。PageDown で送るとカーソルもその行へ移るので、その行だけは記号のまま",
+  "steps": [
+    { "wait": 1500 },
+    { "key": "Ctrl+P" },
+    { "text": "書き方" },
+    { "wait": 600 },
+    { "key": "Enter" },
+    { "wait": 3000 },
+    { "shot": "s1-top" },
+    { "key": "PageDown" },
+    { "wait": 1500 },
+    { "shot": "s2-page2" },
+    { "key": "PageDown" },
+    { "wait": 1500 },
+    { "shot": "s3-page3" },
+    { "key": "PageDown" },
+    { "wait": 1500 },
+    { "shot": "s4-page4" },
+    { "key": "PageDown" },
+    { "wait": 1500 },
+    { "shot": "s5-page5" }
+  ]
+}

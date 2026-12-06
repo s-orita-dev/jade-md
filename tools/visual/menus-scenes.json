@@ -1,0 +1,30 @@
+{
+  "_": "右クリックのメニューを形ごとに並べて撮る手順（run.ps1 -Scenes menus-scenes.json）。書き方は scenes.json と同じ。rclick は右クリックで、Electron 版は CSS ピクセル、jade-gpui はウィンドウの中身の左上からの物理ピクセル（125% の PC で撮った位置）",
+  "steps": [
+    { "wait": 1500 },
+    { "key": "Ctrl+P" },
+    { "text": "サンプル" },
+    { "wait": 600 },
+    { "key": "Enter" },
+    { "wait": 2500 },
+    { "app": "electron", "rclick": [372, 62] },
+    { "app": "gpui", "rclick": [475, 78] },
+    { "wait": 500 },
+    { "shot": "08-tab-menu" },
+    { "key": "Escape" },
+    { "wait": 300 },
+    { "app": "electron", "rclick": [700, 62] },
+    { "app": "gpui", "rclick": [875, 78] },
+    { "wait": 500 },
+    { "shot": "09-topbar-menu" },
+    { "key": "Escape" },
+    { "wait": 300 },
+    { "app": "electron", "rclick": [165, 226] },
+    { "app": "gpui", "rclick": [216, 287] },
+    { "wait": 500 },
+    { "shot": "10-memo-menu" },
+    { "key": "Escape" },
+    { "wait": 300 },
+    { "shot": "11-after-escape" }
+  ]
+}

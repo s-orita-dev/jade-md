@@ -1,0 +1,226 @@
+//! 取り込みの適用で、ファイルを書く部分（画面の外＝裏で動かす。Electron 版の importer.js の applyPlan）。
+//! 書く前の判断（上書きの相手・未保存の変更・場所）は画面の処理の中で済ませ、ここでは 1 件ずつ順に書く。
+//! 新しいメモの名前（同じ名前があれば「(2)」）は、前の件を書いた後のフォルダを見て決めるので、順に書く必要がある
+
+use std::path::{Path, PathBuf};
+
+/// 取り込む 1 件
+pub(super) enum ImportJob {
+    /// 書く前に分かった、取り込めない理由（「フォルダ/題（理由）」）
+    Fail(String),
+    Write {
+        /// 知らせに使う「フォルダ/題」
+        label: String,
+        target: Target,
+        raw: Option<String>,
+        body: String,
+        /// 本文が参照する画像（コピー元, ファイル名）。メモの隣の images にコピーする
+        images: Vec<(PathBuf, String)>,
+    },
+}
+
+/// 書く先
+pub(super) enum Target {
+    /// 手元のメモを上書きする（`file`: 仮想パス。書く直前に未保存の変更を確かめ直すのに使う）。
+    /// 読み込んだときの更新日時を渡し、他のアプリで更新されていれば書かずに知らせる。
+    /// Electron 版の applyPlan は上書きで更新日時を渡さず書くが、外での編集を黙って消さないよう、jade は保存と同じく確かめる
+    Existing {
+        file: String,
+        path: PathBuf,
+        base_ms: f64,
+    },
+    /// フォルダに新しく作る（`stem` はファイル名に使える題）
+    New { dir: PathBuf, stem: String },
+}
+
+/// 書いた結果
+#[derive(Debug, PartialEq, Default)]
+pub(super) struct ApplyResult {
+    pub added: usize,
+    pub overwritten: usize,
+    /// 取り込めなかったもの（並びは jobs の順。画像のコピーの失敗はそのメモの後ろ）
+    pub failed: Vec<String>,
+}
+
+/// `jobs` を順に書く。前の版は `history` に残す
+// 画面は 1 件ずつ apply_one を呼ぶ（書く直前に未保存を確かめるため）。続けて書いた結果は、テストで今と同じかを見る
+#[cfg(test)]
+pub(super) fn apply_jobs(jobs: &[ImportJob], history: Option<&Path>) -> ApplyResult {
+    let mut r = ApplyResult::default();
+    for job in jobs {
+        apply_one(job, history, &mut r);
+    }
+    r
+}
+
+/// 取り込めなかったメモの知らせ（Electron 版の importer.js の applyPlan の alert と同じ文。先頭の 10 件）
+pub(super) fn failed_report(failed: &[String]) -> Option<String> {
+    (!failed.is_empty()).then(|| {
+        format!(
+            "取り込めなかったメモが{}件あります。\n{}",
+            failed.len(),
+            failed
+                .iter()
+                .take(10)
+                .cloned()
+                .collect::<Vec<_>>()
+                .join("\n")
+        )
+    })
+}
+
+/// 1 件書き、結果を `r` に足す。書く中で止まった（panic）ときも知らせにする
+pub(super) fn apply_one(job: &ImportJob, history: Option<&Path>, r: &mut ApplyResult) {
+    let label = match job {
+        ImportJob::Fail(_) => String::new(),
+        ImportJob::Write { label, .. } => label.clone(),
+    };
+    let mut one = ApplyResult::default();
+    let ok = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        apply_one_inner(job, history, &mut one)
+    }));
+    if ok.is_err() {
+        one.failed
+            .push(format!("{label}（取り込む途中で止まりました）"));
+    }
+    r.added += one.added;
+    r.overwritten += one.overwritten;
+    r.failed.extend(one.failed);
+}
+
+fn apply_one_inner(job: &ImportJob, history: Option<&Path>, r: &mut ApplyResult) {
+    {
+        let (label, target, raw, body, images) = match job {
+            ImportJob::Fail(msg) => {
+                r.failed.push(msg.clone());
+                return;
+            }
+            ImportJob::Write {
+                label,
+                target,
+                raw,
+                body,
+                images,
+            } => (label, target, raw, body, images),
+        };
+        let (path, base) = match target {
+            Target::Existing { path, base_ms, .. } => (path.clone(), Some(*base_ms)),
+            Target::New { dir, stem } => {
+                if let Err(e) = std::fs::create_dir_all(dir) {
+                    r.failed.push(format!("{label}（{e}）"));
+                    return;
+                }
+                (jade_core::save::unique_memo_path(dir, stem), None)
+            }
+        };
+        // 前の版は履歴のスレッドに頼む（保存の版と同じ順に並べる。残せなければ history_move が errors.log に残す）
+        match crate::history_move::save_memo_in(
+            history,
+            &path,
+            raw.as_deref(),
+            body,
+            base,
+            false,
+            base.is_none(),
+        ) {
+            Ok(_) => {
+                if base.is_some() {
+                    r.overwritten += 1;
+                } else {
+                    r.added += 1;
+                }
+                // 本文が参照する画像を、取り込み先の images にコピーする（同じ名前があればコピーしない）
+                if let Some(dir) = path.parent() {
+                    for (src, name) in images {
+                        let dest = dir.join(crate::image_store::IMAGE_DIR).join(name);
+                        if !dest.exists() {
+                            let _ =
+                                std::fs::create_dir_all(dir.join(crate::image_store::IMAGE_DIR));
+                            if let Err(e) = std::fs::copy(src, &dest) {
+                                r.failed.push(format!("{label} の画像 {name}（{e}）"));
+                            }
+                        }
+                    }
+                }
+            }
+            Err(e) => r.failed.push(format!("{label}（{e}）")),
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::fs;
+
+    /// importer.js の applyPlan: 「取り込めなかったメモがn件あります。」と先頭 10 件（「…他」は付けない）
+    #[test]
+    fn failed_report_follows_electron() {
+        assert_eq!(failed_report(&[]), None);
+        assert_eq!(
+            failed_report(&["F/a（x）".to_owned()]).as_deref(),
+            Some("取り込めなかったメモが1件あります。\nF/a（x）")
+        );
+        let many: Vec<String> = (1..=12).map(|i| format!("m{i}")).collect();
+        let text = failed_report(&many).unwrap();
+        assert!(text.starts_with("取り込めなかったメモが12件あります。\nm1\n"));
+        assert!(text.ends_with("\nm10"));
+    }
+
+    /// 一時フォルダに: 書く前に分かった失敗・同じ題の新しいメモ 2 件（2 件目は「(2)」）・画像付き・
+    /// 他のアプリで更新された上書き（書かずに知らせ、続ける）
+    #[test]
+    fn applies_in_order_like_before() {
+        let dir = std::env::temp_dir().join(format!("jade-import-apply-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        let dest = dir.join("dest");
+        fs::create_dir_all(dir.join("src")).unwrap();
+        let img = dir.join("src").join("p.png");
+        fs::write(&img, b"png").unwrap();
+        let old = dir.join("old.md");
+        fs::write(&old, "old").unwrap();
+        let new = |body: &str, images: Vec<(PathBuf, String)>| ImportJob::Write {
+            label: format!("F/{body}"),
+            target: Target::New {
+                dir: dest.clone(),
+                stem: "題".into(),
+            },
+            raw: None,
+            body: body.into(),
+            images,
+        };
+        let jobs = [
+            ImportJob::Fail("F/x（未保存の変更があります）".into()),
+            new("一", vec![(img.clone(), "p.png".into())]),
+            new("二", Vec::new()),
+            ImportJob::Write {
+                label: "F/old".into(),
+                target: Target::Existing {
+                    file: "F/old.md".into(),
+                    path: old.clone(),
+                    base_ms: 0.,
+                },
+                raw: None,
+                body: "new".into(),
+                images: Vec::new(),
+            },
+        ];
+        let r = apply_jobs(&jobs, None);
+        assert_eq!(
+            r,
+            ApplyResult {
+                added: 2,
+                overwritten: 0,
+                failed: vec![
+                    "F/x（未保存の変更があります）".into(),
+                    "F/old（ファイルが他のアプリで更新されています）".into(),
+                ],
+            }
+        );
+        assert_eq!(fs::read_to_string(dest.join("題.md")).unwrap(), "一");
+        assert_eq!(fs::read_to_string(dest.join("題 (2).md")).unwrap(), "二");
+        assert_eq!(fs::read(dest.join("images").join("p.png")).unwrap(), b"png");
+        assert_eq!(fs::read_to_string(&old).unwrap(), "old");
+        let _ = fs::remove_dir_all(&dir);
+    }
+}

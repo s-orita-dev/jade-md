@@ -1,0 +1,38 @@
+[package]
+name = "webview-render"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+publish = false
+description = "W0: 見えない WebView2 で Mermaid と KaTeX を SVG にし、resvg で画像にして GPUI に出す使い捨ての検証"
+
+# ルートの workspace に入れない（ルートの Cargo.toml を触らないため、この検証だけで閉じる）
+[workspace]
+
+[dependencies]
+gpui = "=0.2.2"
+webview2-com = "0.39.1"
+resvg = "0.45.1"
+serde_json = "1"
+windows-core = "0.62"
+
+[dependencies.windows]
+version = "0.62"
+features = [
+    "Win32_Foundation",
+    "Win32_Graphics_Gdi",
+    "Win32_System_Com",
+    "Win32_System_LibraryLoader",
+    "Win32_UI_WindowsAndMessaging",
+]
+
+# 案 C: Rust だけで描く候補
+[dependencies.merman]
+version = "0.11.0"
+
+[dependencies.mermaid-rs-renderer]
+version = "0.3.1"
+default-features = false
+
+[dependencies.latex-rust]
+version = "3.0.3"

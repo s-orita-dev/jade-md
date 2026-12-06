@@ -1,0 +1,30 @@
+{
+  "_": "本文の描き方（区切り線・記号のまま出す表・透明な画像）を撮る手順（run.ps1 -Scenes body-scenes.json -SampleVault tools/visual/body-vault）。regressions.md の R48・R52 を直したときに作った。書き方は scenes.json と同じ",
+  "steps": [
+    { "wait": 1500 },
+    { "key": "Ctrl+P" },
+    { "text": "区切り線" },
+    { "wait": 600 },
+    { "key": "Enter" },
+    { "wait": 2500 },
+    { "shot": "b1-rule" },
+    { "key": "Ctrl+End", "_": "最後の行（***）にカーソル: その行だけ記号に戻り、ほかの区切りは線のまま" },
+    { "wait": 800 },
+    { "shot": "b2-rule-caret" },
+    { "key": "Ctrl+P" },
+    { "text": "表" },
+    { "wait": 600 },
+    { "key": "Enter" },
+    { "wait": 2500 },
+    { "shot": "b3-table" },
+    { "key": "Ctrl+End", "_": "長い行の末尾にカーソル: 表が記号のまま、等幅・折り返しなしで、カーソルが見える所まで横にずれる" },
+    { "wait": 800 },
+    { "shot": "b4-table-source" },
+    { "key": "Ctrl+P" },
+    { "text": "画像" },
+    { "wait": 600 },
+    { "key": "Enter" },
+    { "wait": 3000 },
+    { "shot": "b5-image" }
+  ]
+}

@@ -1,0 +1,95 @@
+kind	electron	gpui	メモ
+key	Ctrl++	Ctrl++	R14 直した（2026-11-28）。日本語配列の Ctrl+Shift+;・英語配列の Ctrl+Shift+= で拡大（app/mod.rs）
+key	Shift+;	−	zoom.js のコメント（日本語配列の + の場所の説明）。キーの割り当てではない
+key	Shift+-	−	zoom.js のコメント（日本語配列の = の場所の説明）。キーの割り当てではない
+key	Ctrl+R	−	main/window.js で配布版では消している Electron の既定のメニュー
+key	Ctrl+Shift+I	−	main/window.js で配布版では消している Electron の既定のメニュー（開発者ツール）
+key	F11	−	main/window.js で配布版では消している Electron の既定のメニュー
+key	Ctrl+M	−	main/window.js で配布版では消している Electron の既定のメニュー
+key	Ctrl+Shift+Space	"CommandOrControl+Shift+Space"	呼び出しのキー（設定の hotkey。KeyBinding でなく resident.rs の OS のホットキー）
+label	開発	−	main/window.js の開発中だけのメニュー
+label	ログを開く	ログを開く	R17 直した（2026-11-28）。前回のエラーのお知らせのボタン（app/render.rs）
+label	このメモを出力	このメモを出力	R02 R03 右クリックの「このメモを出力」の下の HTML・PDF（jade-gpui は Markdown だけ）（R02 はタブの右クリックで済。app/menus.rs）
+label	HTML（画像も埋め込み）	HTML（画像も埋め込み）	R02 R03 右クリックの「このメモを出力」→ HTML（R02 はタブの右クリックで済。app/menus.rs）
+label	既定のアプリで開く	既定のアプリで開く	R16 メモ以外のファイルの右クリック（一覧の行・画像のタブ。app/menus.rs の file_entries）
+label	装飾を解除	装飾を解除	R20 書式（ツールバー・/ コマンド）の「装飾を解除」
+label	本文（記号を外す）	本文（記号を外す）　Ctrl+Alt+0	R20 書式ツールバーの段落の形式の「本文」（キーの Ctrl+Alt+0 はある）
+label	ファイルへのリンク…	ファイルへのリンク…	R20 書式の挿入の「ファイルへのリンク…」（ファイルを選んでリンクを入れる）
+label	コードブロック（{}）	コードブロック（SQL）	/ コマンドの言語付きのコードブロック（slash.rs）
+label	切り取り	切り取り	R01 本文の右クリックのメニュー
+label	貼り付け	貼り付け	R01 本文の右クリックのメニュー
+label	リンクを開く	リンクを開く	R01 本文の右クリックのメニュー（リンクの上）
+label	ファイルのあるフォルダを開く	ファイルのあるフォルダを開く	R01 本文の右クリックのメニュー（ファイルへのリンクの上）
+label	リンク先をコピー	リンク先をコピー	R01 本文の右クリックのメニュー（リンクの上）
+label	編集できるようにする	編集できるようにする	R01 R02 R18 閲覧専用の本文・タブの右クリック、閲覧専用で打ったときのお知らせのボタン（本文の右クリックは editor/context_menu.rs、タブの右クリックは app/menus.rs）
+label	言語（{}）	言語（{}）	R01 コードブロックの中の右クリックの「言語」
+label	段落の形式	段落の形式	R01 本文の右クリック（書式ツールバーのボタンは format_bar.rs にある）
+label	挿入	挿入	R01 本文の右クリック（書式ツールバーのボタンは format_bar.rs にある）
+label	幅を変える	小（200px）	画像の右クリック。jade-gpui は下の段を開かずに 小・中・大・元の大きさ を並べる
+label	隠したフォルダを再表示（{}）	隠したフォルダを再表示（{}）	フォルダの右クリックの下の段（app/folder_ops.rs）
+label	新規メモを追加	新規メモを追加	R02 R03 フォルダ・サイドバーの空き所・タブの帯の右クリック（R02 はタブの右クリックで済。app/menus.rs）
+label	ここに新しいフォルダ	ここに新しいフォルダ	R03 直した（2026-11-28）。フォルダの右クリック → 一覧に名前の欄（app/folder_ops.rs）
+label	ここにファイルを取込	ここにファイルを取込	R03 直した（2026-11-28）。フォルダの右クリック（app/folder_ops.rs）
+label	このフォルダを出力	このフォルダを出力	R03 フォルダの右クリック（app/folder_ops.rs）
+label	エクスプローラーで開く	エクスプローラーで開く	R03 直した（2026-11-28）。フォルダの右クリック（app/folder_ops.rs）
+label	名前を変更	名前を変更	R03 直した（2026-11-28）。フォルダの右クリック → 一覧に名前の欄（app/folder_ops.rs）。メモは「名前を変更…」
+label	フォルダを削除	フォルダを削除	R03 直した（2026-11-28）。フォルダの右クリック（app/folder_ops.rs）
+label	ファイルを移動	ファイルを移動	メモの右クリック。Electron 版は下の段に移動先を並べ、jade-gpui は窓で選ぶ
+label	フォルダを開く…	フォルダを開く…	R03 直した（2026-11-28）。サイドバーの空き所の右クリック（app/folder_ops.rs）
+label	新しいフォルダ（{}）	新しいフォルダ（{}）	R03 直した（2026-11-28）。サイドバーの空き所の右クリック（app/folder_ops.rs）
+label	ファイルを取込	ファイルを取込	R03 直した（2026-11-28）。サイドバーの空き所の右クリック（app/folder_ops.rs）
+label	共有モードを終了	共有モードを終了	コマンドパレット（palette.rs）と、お知らせのボタン（notice.rs）。右上の窓の持ち場の「共有中 ― 終了」のボタン（titlebar.rs の render_top_controls。吹き出しは「共有モードを終了 (F5)」）は index.html 26 行と同じ
+label	分割を閉じる	分割を閉じる	R02 R05 タブの右クリック（app/menus.rs）・コマンドパレット・タブの帯のボタン
+label	閲覧専用にする	閲覧専用にする	R02 タブの右クリック（app/menus.rs）。コマンドパレットにもある
+label	開いたままにする	開いたままにする	R02 仮開きのタブの右クリック（R02 はタブの右クリックで済。app/menus.rs）
+label	もう一方のペインへ移動	もう一方のペインへ移動	R02 タブの右クリック（分割中）（R02 はタブの右クリックで済。app/menus.rs）
+label	右に分割（空のペインを開く）	右に分割（空のペインを開く）	R02 タブの右クリック（R02 はタブの右クリックで済。app/menus.rs）
+label	右に分割して移動	右に分割して移動	R02 タブの右クリック（R02 はタブの右クリックで済。app/menus.rs）
+label	左に分割して移動	左に分割して移動	R02 タブの右クリック（R02 はタブの右クリックで済。app/menus.rs）
+label	新規メモ（名前・保存先は保存時に決める）	新しいメモ	コマンドパレット
+label	新規メモ（名前を決めて作成）	新規メモ（名前を決めて作成）	R04 直した（2026-11-28）。コマンドパレット → 一覧に名前の欄（app/folder_ops.rs）
+label	テンプレート: {}	"テンプレート: "	コマンドパレットのテンプレートごとの項目（palette::TEMPLATE_PREFIX に名前を続ける）
+label	新規フォルダ	新規フォルダ	R04 直した（2026-11-28）。コマンドパレット → 一覧に名前の欄（app/folder_ops.rs）
+label	テーマ: {}	"テーマ: "	コマンドパレットのテーマごとの項目（palette::THEME_PREFIX に名前を続ける）
+label	形を「{}」にする	"形を「{name}」にする"	コマンドパレットの形の切り替え
+label	設定を開く	設定	コマンドパレット
+label	新しい版（{}）に入れ替えて再起動	"新しい版（{version}）に入れ替えて再起動"	R19 コマンドパレット（用意できたときだけ出す。palette::Sub::InstallUpdate）
+label	仮開き	仮開き	R10 設定の「仮開き」
+label	動き	動き	R11 設定の「動き」
+label	共有中の編集	共有中の編集	R12 設定の「共有中の編集」（pref_items.rs）
+label	このメモのステータス: {}	このメモのステータス: 進行中	コマンドパレット
+label	この列で並べ替え	この列で並べ替え（昇順・小さい順・あ→ん）	表の右クリック。jade-gpui は下の段を開かずに並べる
+label	昇順（小さい順・あ→ん）	この列で並べ替え（昇順・小さい順・あ→ん）	表の右クリック
+label	降順（大きい順・ん→あ）	この列で並べ替え（降順・大きい順・ん→あ）	表の右クリック
+label	列の寄せ方	列の寄せ方: 左寄せ	表の右クリック。jade-gpui は下の段を開かずに並べる
+label	#{} で絞り込む	#{tag} で絞り込む	R15 タイトルの下のタグの札の右クリック（app/tag_field.rs）。本文の #タグ の右クリックは書式の会話。本文の #タグ の分は context_menu.rs にある（札は未）
+label	タグの名前を変える…	タグの名前を変える…	R15 本文の #タグ の右クリック（editor/context_menu.rs）・タイトルの下のタグの札の右クリック（app/tag_field.rs）・コマンドパレット・タグ欄の行の右クリック
+label	タグの名前: #{}（{} メモ）	"タグの名前: "	コマンドパレットのタグごとの項目（palette::TAG_PREFIX に続ける）
+label	{}…（設定でテンプレートフォルダを選ぶ）	テンプレートフォルダが設定されていません（Electron 版の設定 → メモとタブ で選んでください）	テンプレートが選べないときの案内（template_menu.rs）
+label	{}…（テンプレートがありません。置き場所のフォルダにメモを置いてください）	テンプレートがありません。テンプレートフォルダにメモを置いてください	テンプレートが無いときの案内（template_menu.rs）
+label	更新を確認（社内の共有フォルダ）	更新を確認（共有フォルダ）	公開に向けて、パレットの名前から「社内の」を外した（2026-12-06）。動きは同じ。設定の説明とヘルプも同じ言い回しにした
+pref	statusBar	statusBar	R13 状態の帯（設定・コマンドパレット）
+pref	uiFont	uiFont	R08 画面のフォント
+pref	docFont	docFont	R08 本文のフォント
+pref	uiFontLatin	uiFontLatin	R08 画面の英字のフォント
+pref	docFontLatin	docFontLatin	R08 本文の英字のフォント
+pref	letterSpacing	未	R09 字間
+pref	previewTabs	previewTabs	R10 仮開きのオン・オフ（jade-gpui は常に仮開き）
+pref	motion	motion	R11 画面の出し入れの動き
+pref	shareEdit	shareEdit	R12 共有中の編集（閲覧専用にするか。pref_items.rs・app/share.rs）
+key	Alt+C	Alt+C	R22 検索の欄の「大文字・小文字を区別」のキー（ボタンはある）
+key	Alt+R	Alt+R	R22 検索の欄の「正規表現」のキー（ボタンはある）
+key	PageUp	PageUp	R46 直した（2026-11-28）。本文で 1 画面ずつ上へ（CodeMirror の既定。editor/input.rs の page）
+key	Shift+PageUp	Shift+PageUp	R46 直した（2026-11-28）。本文で 1 画面ずつ上へ選ぶ
+key	PageDown	PageDown	R46 直した（2026-11-28）。本文で 1 画面ずつ下へ
+key	Shift+PageDown	Shift+PageDown	R46 直した（2026-11-28）。本文で 1 画面ずつ下へ選ぶ
+key	Ctrl+U	Ctrl+U	R47 直した（2026-11-29）。選択の取り消し（undoSelection。editor/default_keys.rs の SelectionHistory）
+key	Alt+U	Alt+U	R47 直した（2026-11-29）。選択のやり直し（redoSelection）
+key	Shift+Backspace	Shift+Backspace	R47 直した（2026-11-29）。Shift を押したままの Backspace でも 1 文字消す（CodeMirror の既定）
+key	Alt+L	Alt+L	R47 直した（2026-11-29）。行を選ぶ（selectLine）
+key	Ctrl+[	Ctrl+[	R47 直した（2026-11-29）。字下げを戻す（indentLess）
+key	Ctrl+]	Ctrl+]	R47 直した（2026-11-29）。字下げする（indentMore）
+key	Ctrl+Alt+\	−	CodeMirror の indentSelection。Markdown の言語には字下げを決め直す規則が無く、Electron 版でも何も変わらない
+key	Ctrl+Shift+\	"ctrl-|"	R47 直した（2026-11-29）。対の括弧へ移る（cursorMatchingBracket）。GPUI は Shift と VK_OEM_5（英語配列の \・日本語配列の ¥）を Shift 後の字で渡すので、割り当ては ctrl-|（editor/mod.rs）
+key	Ctrl+/	Ctrl+/	R47 直した（2026-11-29）。コメントにする・外す（toggleComment。Markdown では <!-- --> で囲む）
+key	Alt+A	"shift-alt-a"	R47 直した（2026-11-29）。範囲をコメントにする・外す（toggleBlockComment）。CodeMirror の "Alt-A" は大文字の A で Shift+Alt+A なので、割り当ては shift-alt-a（R157。2026-12-01）

@@ -1,0 +1,11 @@
+[package]
+name = "ime-test"
+version = "0.1.0"
+edition.workspace = true
+publish.workspace = true
+license.workspace = true
+description = "GPUI で日本語入力（IME）が実用になるかを確かめる使い捨ての検証アプリ"
+
+[dependencies]
+gpui.workspace = true
+unicode-segmentation.workspace = true

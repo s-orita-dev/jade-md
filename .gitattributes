@@ -1,0 +1,2 @@
+# フックは sh が読むので、改行を LF に固定する（CRLF だと 1 行目が読めず、コミットが止まる）
+.githooks/* text eol=lf

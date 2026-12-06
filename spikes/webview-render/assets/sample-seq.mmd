@@ -1,0 +1,6 @@
+sequenceDiagram
+  participant G as GPUI
+  participant W as WebView2
+  G->>W: 図のコード
+  W-->>G: SVG
+  G->>G: resvg で画像にする

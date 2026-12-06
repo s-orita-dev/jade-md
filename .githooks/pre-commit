@@ -1,0 +1,28 @@
+#!/bin/sh
+# コミットの前の関門（①）。止めるのは、揺れない・速い 3 つだけ（clippy と単体テストはフックに入れない）:
+#   1. 取り込みのぶつかりの印（行の頭の <<<<<<< ・>>>>>>> ）が、コミットに入る中身に残っていないか。どのコミットでも見る
+#      （2026-11-30 に 2 回、docs/regressions.md に残してコミットした。tools/conflict-markers.mjs。git grep 1 回で 1 秒より短い）
+#   2. フォーマット。Rust のファイルを変えたコミットだけで見る（CLAUDE.md の「関門」）
+# このフックは、git config core.hooksPath .githooks で効く。
+root="$(git rev-parse --show-toplevel)"
+markers="$root/tools/conflict-markers.mjs"
+# 古い枝の作業ツリーには道具が無い。そのときは止めない
+if [ -f "$markers" ]; then
+  node "$markers" --cached || exit 1
+fi
+# 3. 索引の文のファイルに、CRLF・混ざった行末・制御文字が無いか（tools/text-check.mjs。2026-12-02 に、道のりの \r が CR になった
+#    行で git が文でないと見なし、docs/regressions.md の行末が全部 CRLF のままコミットされた（d737e310）。git を 2 回で 1 秒より短い）
+text="$root/tools/text-check.mjs"
+if [ -f "$text" ]; then
+  node "$text" --cached || exit 1
+fi
+if ! git diff --cached --name-only | grep -qE '\.rs$'; then
+  exit 0
+fi
+gate="$root/tools/gate.ps1"
+# 古い枝の作業ツリーには道具が無い。そのときは止めない
+[ -f "$gate" ] || exit 0
+powershell -NoProfile -ExecutionPolicy Bypass -File "$gate" -Stage commit -FormatOnly || {
+  echo 'コミットを止めました。cargo fmt --all を実行してから、もう一度コミットしてください。'
+  exit 1
+}

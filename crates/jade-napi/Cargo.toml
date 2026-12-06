@@ -1,0 +1,18 @@
+[package]
+name = "jade-napi"
+version = "0.1.0"
+edition.workspace = true
+publish.workspace = true
+license.workspace = true
+description = "jade-core を Node / Electron から呼ぶための N-API モジュール"
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+jade-core.workspace = true
+napi.workspace = true
+napi-derive.workspace = true
+
+[build-dependencies]
+napi-build.workspace = true
