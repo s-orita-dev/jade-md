@@ -193,7 +193,9 @@ mod tests {
 
     #[test]
     fn icon_names_follow_icons_js() {
-        assert_eq!(ICONS.len(), 70);
+        // icons.js の 70 個と、jade-rs だけの 1 個（gen-themes.mjs の JADE_RS_ICONS）
+        assert_eq!(ICONS.len(), 71);
+        assert_eq!(Icon::RefreshCw.name(), "refresh-cw");
         assert_eq!(Icon::Folder.name(), "folder");
         assert_eq!(Icon::StatusHold.name(), "status-hold");
         assert_eq!(Icon::WinClose.name(), "win-close");

@@ -65,8 +65,11 @@ try {
     Check ($r.Text -notmatch 'Compiling|ビルド') 'ビルドより先に止まる'
 
     # 置き場所の版（取り下げた版も）より新しくなければ止まる
-    $r = Invoke-Tool 'release.ps1' @('2.0.1', '-Dir', $tmp)
-    Check ($r.Code -ne 0 -and $r.Text -match '新しくありません') '取り下げた版（2.0.1）より新しくない版では止まる'
+    #   取り下げた版は、今の版（Cargo.toml）より必ず新しい番号にする。今の版より古い番号を渡すと、release.ps1 は
+    #   「今の版より古い」で先に止まり、ここで見たい置き場所との比べまで届かない（今の版が 2.0.1 を越えて、この確かめが落ちていた）
+    Write-Latest $tmp '1.1.0' '99.0.1'
+    $r = Invoke-Tool 'release.ps1' @('99.0.1', '-Dir', $tmp)
+    Check ($r.Code -ne 0 -and $r.Text -match '新しくありません') "取り下げた版（99.0.1）より新しくない版では止まる（$($r.Text.Split("`n")[0])）"
 } finally {
     Remove-Item $tmp -Recurse -Force -ErrorAction SilentlyContinue
 }

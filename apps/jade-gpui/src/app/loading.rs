@@ -149,9 +149,17 @@ impl JadeApp {
             let _ = this.update(cx, |this, cx| {
                 this.on_loaded(loaded, cx);
                 this.reload_done(load_id, cx);
+                this.notify_reloaded(load_id);
             });
         })
         .detach();
+    }
+
+    /// 「再読み込み」を押した後に始まった読み直し（`id`）が終わったら、読み直したと知らせる
+    fn notify_reloaded(&mut self, id: u64) {
+        if let Some((_, name)) = self.reload_notice.take_if(|(wait, _)| id >= *wait) {
+            self.notify(format!("「{name}」を読み直しました"));
+        }
     }
 
     pub(super) fn on_loaded(&mut self, loaded: Loaded, cx: &mut Context<Self>) {
@@ -258,6 +266,7 @@ impl JadeApp {
         self.scan_errors = loaded.errors;
         // 1 段目（キャッシュだけの一覧）では、キャッシュを書き直さない。2 段目が読み直した結果を書く
         if !loaded.from_cache {
+            self.last_reread = loaded.reread;
             self.caches = loaded.caches;
             // この読み直しの間に書いたファイル（次の読み直しで読む）は、書き出す控え（scan_cache.rs）でも古いことにする
             mark_written_stale(&mut self.caches, self.reread_files.iter());
@@ -565,7 +574,12 @@ impl JadeApp {
     /// フォルダの監視を始め、変更があれば読み直す
     pub(super) fn start_watching(&mut self, cx: &mut Context<Self>) {
         let _span = crate::jank::span("監視を始める");
-        let watcher = watch::watch(&self.roots);
+        let roots = if first_load::e2e_no_watch() {
+            &[]
+        } else {
+            self.roots.as_slice()
+        };
+        let watcher = watch::watch(roots);
         let dirty = watcher.dirty.clone();
         let retry = dirty.clone();
         self.watcher = Some(watcher);

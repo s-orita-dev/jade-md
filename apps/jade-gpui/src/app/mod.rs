@@ -421,6 +421,10 @@ pub struct JadeApp {
     /// 始めた読み直しの数と、終わった読み直しの番号（書き終えた箱を読み直しまで出すため。busy.rs）
     load_seq: u64,
     load_done: u64,
+    /// 直近の読み直しで実際に読んだファイルの数（変わっていないファイルは読まない。E2E の状態）
+    last_reread: usize,
+    /// フォルダの右クリックの「再読み込み」の知らせ（この番号以上の読み直しが終わったら出す。フォルダの名前。loading.rs）
+    reload_notice: Option<(u64, String)>,
     /// 書いている途中に求められた終わり（書き終えてから行う。quit.rs）
     pending_quit: Option<quit::QuitAction>,
     /// 書けなかったメモの知らせ（次に描くときに確認の窓で出す。write_jobs.rs）
@@ -553,6 +557,9 @@ pub struct JadeApp {
     busy_seq: u64,
     /// 右クリックのメニューで、下の段を出している項目の位置（app/ctx_menu.rs）
     ctx_sub: Option<usize>,
+    /// 右クリックのメニューの本体の枠と、下の段の枠（前に描いたもの。下の段を本体の横に出す・下の段を押したのを外と見ない。app/ctx_menu.rs）
+    ctx_body: Rc<std::cell::Cell<gpui::Bounds<Pixels>>>,
+    ctx_sub_box: Rc<std::cell::Cell<gpui::Bounds<Pixels>>>,
     /// 一覧のメモ以外のファイルの右クリックのメニュー（出した位置, ファイルの仮想パス。番号は読み直しで変わる）
     file_menu: Option<(Point<Pixels>, String)>,
     /// タブの帯の空き所・メモを開いていない画面の右クリックのメニュー（出した位置）
@@ -800,6 +807,8 @@ impl JadeApp {
             quit_gate: Default::default(),
             load_seq: 0,
             load_done: 0,
+            last_reread: 0,
+            reload_notice: None,
             pending_quit: None,
             pending_report: None,
             load_progress: Arc::default(),
@@ -915,6 +924,8 @@ impl JadeApp {
             pointer_last: false,
             busy_seq: 0,
             ctx_sub: None,
+            ctx_body: Default::default(),
+            ctx_sub_box: Default::default(),
             file_menu: None,
             pane_menu: None,
             pane_more: false,

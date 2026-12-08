@@ -81,6 +81,12 @@ pub(super) fn e2e_slow_reload_ms() -> Option<Duration> {
     Some(Duration::from_millis(ms.min(60_000)))
 }
 
+/// E2E のときだけ、環境変数 JADE_E2E_NO_WATCH が 1 なら、フォルダの監視をしない（変更の知らせが来ない場所を作る。
+/// Box Drive が後から足したファイルなど、監視に届かない変更を、手で読み直して拾う操作を確かめるため）
+pub(super) fn e2e_no_watch() -> bool {
+    super::e2e::enabled() && std::env::var("JADE_E2E_NO_WATCH").is_ok_and(|v| v == "1")
+}
+
 /// E2E のときだけ、起動の後の読み直しで、読み終えた結果を当てるのを遅らせる時間（環境変数 JADE_E2E_SLOW_APPLY_MS。ミリ秒。
 /// 1 分まで）。読んだ後に行った操作より古い結果が当たるときを確かめるため（R103）
 pub(super) fn e2e_slow_apply_ms() -> Option<Duration> {

@@ -415,7 +415,7 @@ fn knob(left: Pixels, top: Pixels, size: f32, fill: gpui::Rgba) -> gpui::Div {
 }
 
 /// 置かれた場所の大きさを `cell` に書く（ドラッグの位置を割合にするため）
-fn bounds_of(cell: Rc<Cell<Bounds<Pixels>>>) -> impl IntoElement {
+pub(super) fn bounds_of(cell: Rc<Cell<Bounds<Pixels>>>) -> impl IntoElement {
     gpui::canvas(move |bounds, _, _| cell.set(bounds), |_, _, _, _| ())
         .absolute()
         .size_full()

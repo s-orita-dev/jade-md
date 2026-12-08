@@ -20,6 +20,7 @@ pub(super) enum FolderAct {
     NewFolder(String),
     Import(String),
     Export(String),
+    Reload(String),
     Reveal(String),
     BoxOpen(String),
     BoxCopy(String),
@@ -77,6 +78,7 @@ pub(super) fn folder_entries(info: &FolderMenuInfo) -> Vec<Entry<FolderAct>> {
             FolderAct::Export(p.clone()),
         ),
         Entry::Sep,
+        Entry::item("再読み込み", Icon::RefreshCw, FolderAct::Reload(p.clone())),
         Entry::item(
             "エクスプローラーで開く",
             Icon::Open,
@@ -726,6 +728,16 @@ impl JadeApp {
         self.notify(format!("パスをコピーしました: {text}"));
     }
 
+    /// 読み直す（全ルート。更新日時と大きさが同じファイルは読まない）。押した後に始まる読み直しが終わったら知らせる
+    ///   （loading.rs の notify_reloaded。続けて押したら、最後のフォルダの名前で 1 回）
+    fn reload_folder(&mut self, path: &str, cx: &mut Context<Self>) {
+        let name = path.rsplit('/').next().unwrap_or(path).to_owned();
+        let (before, was) = (self.load_seq, self.reloading);
+        self.start_loading(cx);
+        let wait = super::busy::reload_to_wait(before, was, self.load_seq);
+        self.reload_notice = Some((wait, name));
+    }
+
     /// フォルダをエクスプローラーで開く
     fn reveal_folder(&mut self, path: &str) {
         let Some(dir) = self.real_path(path) else {
@@ -757,6 +769,7 @@ impl JadeApp {
             }
             FolderAct::Import(p) => self.pick_import(Some(p), cx),
             FolderAct::Export(p) => self.export_folder(p, window, cx),
+            FolderAct::Reload(p) => self.reload_folder(&p, cx),
             FolderAct::Reveal(p) => self.reveal_folder(&p),
             FolderAct::BoxOpen(p) => {
                 if let Some(dir) = self.real_path(&p) {
@@ -883,16 +896,49 @@ mod tests {
         }
     }
 
+    /// Electron 版の並びに、「エクスプローラーで開く」の直前へ「再読み込み」を 1 つ足したもの
+    /// （Electron 版より足した所。Box Drive が後から足したファイルを、窓を切り替えずに拾うため）
+    fn with_reload(electron_menu: Value) -> Value {
+        let mut items = electron_menu.as_array().unwrap().clone();
+        let at = items
+            .iter()
+            .position(|l| l == "エクスプローラーで開く")
+            .unwrap();
+        items.insert(at, Value::from("再読み込み"));
+        Value::Array(items)
+    }
+
     #[test]
-    fn フォルダの右クリックは_electron_版と同じ() {
+    fn フォルダの右クリックは_electron_版に再読み込みを足したもの() {
         assert_eq!(
             labels(&folder_entries(&info("V/sub", false))),
-            electron("folder_row")
+            with_reload(electron("folder_row"))
         );
         assert_eq!(
             labels(&folder_entries(&info("V", true))),
-            electron("root_row")
+            with_reload(electron("root_row"))
         );
+    }
+
+    /// 「再読み込み」は、Box の中のフォルダでも「エクスプローラーで開く」のすぐ上（Box の 2 項目は「エクスプローラーで開く」の後）
+    #[test]
+    fn 再読み込みはエクスプローラーで開くのすぐ上にある() {
+        for (path, is_root, boxed) in [
+            ("V/sub", false, false),
+            ("V", true, false),
+            ("V/Box", false, true),
+        ] {
+            let mut i = info(path, is_root);
+            i.boxed = boxed;
+            let l = labels(&folder_entries(&i));
+            let l = l.as_array().unwrap();
+            let at = l
+                .iter()
+                .position(|x| x == "エクスプローラーで開く")
+                .unwrap();
+            assert_eq!(l[at - 1], "再読み込み", "{path}: {l:?}");
+            assert_eq!(l[at - 2], "-", "{path}: 区切りの組の先頭にする");
+        }
     }
 
     #[test]

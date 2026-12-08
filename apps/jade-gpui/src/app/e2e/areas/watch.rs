@@ -6,6 +6,8 @@ use super::prelude::*;
 /// 状態の `watch` の段
 ///   - `cache_save_pending`: 一覧の控え（scan_cache.rs）を書く予約があり、まだ書いていないか（loading.rs の schedule_cache_save）
 ///   - `reloading`: フォルダを読み直している最中か
+///   - `load_seq`・`load_done`: 始めた読み直しの数と、終わった読み直しの番号
+///   - `last_reread`: 直近の読み直しで実際に読んだファイルの数（変わっていないファイルは読まない）
 ///   - `missing`: 監視を始められず、始め直しを待っているルートの名前（監視していなければ null）
 pub(super) fn state(
     app: &mut JadeApp,
@@ -21,6 +23,9 @@ pub(super) fn state(
     Some(json!({
         "cache_save_pending": app.cache_save_pending,
         "reloading": app.reloading,
+        "load_seq": app.load_seq,
+        "load_done": app.load_done,
+        "last_reread": app.last_reread,
         "missing": missing,
     }))
 }

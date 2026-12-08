@@ -2,7 +2,7 @@
 //   色: apps/jade-gpui/src/themes_gen.rs（形のための色も、テーマごとに計算して入れる）。
 //       すりガラスがオフの THEMES と、オンの GLASS_THEMES の 2 組（themes.css の data-glass の有無）
 //   形: apps/jade-gpui/src/shapes_gen.rs（窓枠・ブロック・帳面の宣言と、部品の寸法）
-//   絵: apps/jade-gpui/src/icons_gen.rs と apps/jade-gpui/assets/icons/<名前>.svg（icons.js の PATHS の全部）
+//   絵: apps/jade-gpui/src/icons_gen.rs と apps/jade-gpui/assets/icons/<名前>.svg（icons.js の PATHS の全部と、JADE_RS_ICONS の jade-rs だけのもの）
 //
 //   node tools/gen-themes.mjs [Jade のフォルダ]          表を書き出す
 //   node tools/gen-themes.mjs --check [Jade のフォルダ]  書かずに、今の表と照らし合わせる（違えば終了コード 1）
@@ -388,12 +388,18 @@ async function readIcons(text) {
   const entries = Object.entries(mod.PATHS ?? {});
   if (entries.length === 0) fail('icons.js の PATHS が読めません');
   // GPUI は形だけを使い、色は文字の色で塗る。currentColor は黒にしておく
-  return entries.map(([name, body]) => ({
+  return [...entries, ...Object.entries(JADE_RS_ICONS)].map(([name, body]) => ({
     name,
     variant: name.split('-').map((w) => w[0].toUpperCase() + w.slice(1)).join(''),
     svg: `<svg xmlns="http://www.w3.org/2000/svg" ${attrs}>${body}</svg>`.replace(/currentColor/g, '#000'),
   }));
 }
+
+// jade-rs だけのアイコン（Electron 版の icons.js の PATHS に無いもの）。PATHS の全部の後ろにつなぐ。形は lucide
+const JADE_RS_ICONS = {
+  // フォルダの右クリックの「再読み込み」
+  'refresh-cw': '<path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/>',
+};
 
 // ---------- mdcolors.js ----------
 

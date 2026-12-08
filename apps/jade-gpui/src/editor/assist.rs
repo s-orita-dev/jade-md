@@ -734,6 +734,12 @@ impl Editor {
         // 置き換えの後に続ける処理は無い。守りが断っても（候補は入らない。reject_edit が知らせる）、キーは確定に使ったものとして
         //   true を返す（false にすると、Enter・Tab がふつうのキーとして改行・字下げを入れる）
         self.try_edit_with(c.start..head, &text, after, EditKind::Other, cx);
+        // 入れた後は、補完を閉じる（次に字を打つまで出さない）。CodeMirror 6 は、候補を入れる書き換えを input.complete にし、
+        //   activateOnCompletion（既定は false）でなければ、その書き換えで補完を閉じる（@codemirror/autocomplete dist/index.js
+        //   950〜960 行の getUpdateType と、972 行の Reset）。after_edit の update_completion は、入れた「#タグ」を「#検索語」と読んで、
+        //   同じ候補で窓を出し直していた（Enter を何度押しても同じ置き換えを繰り返し、改行にならない。R213）。
+        //   / の書式は、書式が入れた字（「[[」）で補完を出す（format.js 191 行の startCompletion）ので、上で返して閉じない
+        self.completion = None;
         true
     }
 

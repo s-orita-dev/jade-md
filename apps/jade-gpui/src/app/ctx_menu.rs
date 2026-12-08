@@ -1,6 +1,6 @@
 //! 右クリックのメニュー（Electron 版の renderer/ctxmenu.js、見た目は style.css 865〜885 行）。
 //! メニューは項目の木（`Entry`）で組み、描くのは `render_ctx_menu` 1 か所にする。
-//! 下の段（「ステータス」「このメモを出力」など）は、マウスを乗せた項目の右に出す。
+//! 下の段（「ステータス」「このメモを出力」など）は、マウスを乗せた項目の高さに、本体の右（窓に入らなければ左）に出す。
 
 use super::*;
 use crate::icons::{Icon, icon};
@@ -82,7 +82,8 @@ impl JadeApp {
             | self.move_menu.take().is_some()
             | self.template_menu.take().is_some()
             | self.tag_menu.take().is_some()
-            | self.status_menu.take().is_some();
+            | self.status_menu.take().is_some()
+            | self.blank_menu.take().is_some();
         self.ctx_sub = None;
         open
     }
@@ -165,6 +166,8 @@ impl JadeApp {
             }
         }
         let sub_of = self.ctx_sub;
+        let body_w = self.ctx_body.get().size.width;
+        let sub_box = self.ctx_sub_box.clone();
         let sub = sub_panel.map(|(top, items)| {
             let rows = items.into_iter().enumerate().map(|(j, e)| match e {
                 Entry::Item {
@@ -185,35 +188,51 @@ impl JadeApp {
             });
             // Electron 版は下の段を、乗せた項目の 4px 上から出す（.ctx-sub の top: -4px）。ふだんは中の余白 4px と合わせて、
             // 1 行目が項目の高さにそろう。ブロックは余白が 0 なので、4px 上にずれる（1 行目なら箱の上端にそろえる）
-            panel()
+            let panel = panel()
                 .id("ctx-sub")
-                .mt(px((top + pad() - 4.).max(0.)))
                 .min_w(px(180.))
                 .max_h(px(360.))
                 .overflow_y_scroll()
-                .children(rows)
+                .children(rows);
+            // 本体の左上から、項目の高さに置く（本体の広さは変えない）。本体の幅だけ右へ置き、右に入らなければ、
+            // anchored が本体の左にぴったり付け替える。窓の縦に入らなければ、上下を替えるか窓に寄せる
+            let dock = div()
+                .relative()
+                .occlude()
+                .child(super::color_box::bounds_of(sub_box))
+                // 乗せている間だけ細いスクロールバー（scrollbar.rs）
+                // 設定「動き」: 下の段は左から少し寄って出る（motion.css 47 行の .ctx-sub）。開く項目が替われば出し直す
+                .child(crate::motion::appear(
+                    crate::scrollbar::scroll_y("ctx-sub-sb", panel, crate::scrollbar::Base::Main),
+                    ("ctx-sub-appear", sub_of.unwrap_or(0)),
+                    crate::motion::Appear::Side,
+                ));
+            div()
+                .absolute()
+                .left_0()
+                .top(px((top + pad() - 4.).max(0.)))
+                .child(anchored().offset(gpui::point(body_w, px(0.))).child(dock))
         });
+        let sub_box = self.ctx_sub_box.clone();
         let menu = div()
-            // E2E が枠を読む（Electron 版の #ctxmenu）
+            // E2E が枠を読む（Electron 版の #ctxmenu。本体だけ。下の段は含めない）
             .id("ctxmenu")
+            .relative()
             .flex()
             .items_start()
             .occlude()
-            .on_mouse_down_out(cx.listener(move |this, _, _, cx| {
+            // 下の段は本体の枠の外に出るので、そこを押したのは外ではない
+            .on_mouse_down_out(cx.listener(move |this, ev: &gpui::MouseDownEvent, _, cx| {
+                if this.ctx_sub.is_some() && sub_box.get().contains(&ev.position) {
+                    return;
+                }
                 close(this);
                 this.ctx_sub = None;
                 cx.notify();
             }))
+            .child(super::color_box::bounds_of(self.ctx_body.clone()))
             .child(panel().min_w(px(200.)).children(rows))
-            // 乗せている間だけ細いスクロールバー（scrollbar.rs）
-            // 設定「動き」: 下の段は左から少し寄って出る（motion.css 47 行の .ctx-sub）。開く項目が替われば出し直す
-            .children(sub.map(|s| {
-                crate::motion::appear(
-                    crate::scrollbar::scroll_y("ctx-sub-sb", s, crate::scrollbar::Base::Main),
-                    ("ctx-sub-appear", sub_of.unwrap_or(0)),
-                    crate::motion::Appear::Side,
-                )
-            }));
+            .children(sub);
         // 設定「動き」: 上から少し下りてくる（motion.css の mo-drop）
         deferred(anchored().position(pos).child(crate::motion::appear(
             menu,
@@ -329,4 +348,51 @@ pub(super) fn labels<A>(entries: &[Entry<A>]) -> serde_json::Value {
             })
             .collect(),
     )
+}
+
+#[cfg(test)]
+mod close_menus_tests {
+    /// `<名前>_menu: Option<` の形の欄の名前を、`mod.rs` の `JadeApp` から全部拾う
+    fn menu_fields(src: &str) -> Vec<String> {
+        const TAIL: &str = ": Option<";
+        src.lines()
+            .filter_map(|l| {
+                let name = l
+                    .trim()
+                    .strip_prefix("pub ")
+                    .unwrap_or(l.trim())
+                    .split(TAIL)
+                    .next()?;
+                let is_menu = l.contains(TAIL)
+                    && name.ends_with("_menu")
+                    && name.chars().all(|c| c.is_ascii_alphanumeric() || c == '_');
+                is_menu.then(|| name.to_string())
+            })
+            .collect()
+    }
+
+    #[test]
+    fn close_menus_は_メニューの欄を全部閉じる() {
+        let fields = menu_fields(include_str!("mod.rs"));
+        assert!(
+            !fields.is_empty(),
+            "メニューの欄を 1 つも拾えませんでした（拾い方が壊れています）"
+        );
+        let src = include_str!("ctx_menu.rs");
+        let start = src
+            .find("fn close_menus(")
+            .expect("close_menus が見つかりません");
+        let body = &src[start..];
+        let body = &body[..body
+            .find("\n    }")
+            .expect("close_menus の終わりが見つかりません")];
+        let missing: Vec<_> = fields
+            .iter()
+            .filter(|f| !body.contains(&format!("self.{f}.take()")))
+            .collect();
+        assert!(
+            missing.is_empty(),
+            "close_menus が閉じていないメニューの欄: {missing:?}"
+        );
+    }
 }

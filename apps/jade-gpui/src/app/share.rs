@@ -79,6 +79,8 @@ const NOT_OVERLAYS: &[&str] = &[
     // 書いている途中に求められた終わり・書けなかった知らせ（write_jobs.rs・quit.rs）
     "pending_quit",
     "pending_report",
+    // 「再読み込み」を押した後の、読み直しの終わりに出す知らせ（画面ではなく、覚えておく値。loading.rs）
+    "reload_notice",
     // 見せてよいメモだけの Vault（共有の開始と終了で、rebuild_shown が作り直す）
     "shown_vault",
     "hidden_problems",

@@ -75,10 +75,11 @@ pub enum Icon {
     Present,
     Sidebar,
     Settings,
+    RefreshCw,
 }
 
 /// （icons.js の名前, SVG）。並びは Icon と同じ。SVG は assets/icons/<名前>.svg
-pub const ICONS: [(&str, &str); 70] = [
+pub const ICONS: [(&str, &str); 71] = [
     ("folder", include_str!("../assets/icons/folder.svg")),
     (
         "folder-open",
@@ -185,4 +186,5 @@ pub const ICONS: [(&str, &str); 70] = [
     ("present", include_str!("../assets/icons/present.svg")),
     ("sidebar", include_str!("../assets/icons/sidebar.svg")),
     ("settings", include_str!("../assets/icons/settings.svg")),
+    ("refresh-cw", include_str!("../assets/icons/refresh-cw.svg")),
 ];
