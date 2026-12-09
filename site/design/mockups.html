@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Jade のホームページの下絵（3 案）</title>
+<!-- 選ぶための下絵。手元のサーバー（node site/serve.mjs）でだけ開く。公開する物（site/pages.mjs の一覧）には入らない。
+     3 案（a.html・b.html・c.html）と今のページを、上のボタンで切り替える。#a・#b・#c・#now、幅は ?w=375・?w=1440（1440px の組み方を、窓の幅に縮めて見る）・?w=full（窓の幅のまま）。
+     幅を指定しないときは、窓が 700〜1339px なら「1440px を縮めて」、それ以外は「幅いっぱい」で開く（3 案は PC の画面での組み方を比べる物で、狭い窓では中間の幅の組み方になるため）。
+     「375px」は、ページの中身の幅が 375px になるように、縦のスクロールバーのぶんだけ枠を広げる（撮って確かめた幅と同じにする） -->
+<style>
+  html, body { height: 100%; margin: 0; }
+  body { display: grid; grid-template-rows: auto minmax(0, 1fr); background: #3a3a3a; color: #ececec; font: 13px/1.4 "Segoe UI", "Yu Gothic UI", sans-serif; }
+  .bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; padding: 6px 12px; background: #1a1a1a; border-bottom: 1px solid #000; }
+  .bar .name { font-weight: 600; }
+  .group { display: flex; flex-wrap: wrap; gap: 4px; }
+  button { min-height: 32px; padding: 4px 12px; border: 1px solid #5a5a5a; border-radius: 3px; background: #2e2e2e; color: #ececec; font: inherit; cursor: pointer; }
+  button:hover { background: #454545; }
+  button:focus-visible { outline: 2px solid #fff; outline-offset: 1px; }
+  button[aria-pressed="true"] { background: #ececec; border-color: #ececec; color: #111; }
+  .ref { margin-left: auto; color: #b4b4b4; }
+  .view { display: grid; justify-items: center; min-height: 0; overflow: hidden; }
+  iframe { width: 100%; height: 100%; border: 0; background: #fff; }
+  .view.narrow iframe { width: 375px; border-inline: 1px solid #000; }
+  /* 幅 1440px で組んだページを、窓の幅に縮めて見せる（窓が狭くても、広い画面での組み方が分かる） */
+  .view.wide iframe { width: 1440px; height: calc(100% / var(--s, 1)); transform: scale(var(--s, 1)); transform-origin: 0 0; }
+  .view.wide.fit { justify-items: start; }
+  @media (pointer: coarse) { button { min-height: 44px; } }
+  @media (max-width: 700px) { .ref { margin-left: 0; flex-basis: 100%; } }
+</style>
+</head>
+<body>
+<div class="bar">
+  <span class="name">下絵</span>
+  <div class="group" id="tabs">
+    <button type="button" data-k="a">A カタログ</button>
+    <button type="button" data-k="b">B 対照</button>
+    <button type="button" data-k="c">C 図解</button>
+    <button type="button" data-k="now">今のページ</button>
+  </div>
+  <div class="group" id="widths">
+    <button type="button" data-w="">幅いっぱい</button>
+    <button type="button" data-w="1440">1440px を縮めて</button>
+    <button type="button" data-w="375">375px</button>
+  </div>
+  <span class="ref" id="ref"></span>
+</div>
+<div class="view" id="view"><iframe id="frame" title="下絵"></iframe></div>
+<script>
+  // 案ごとの、開くページと、もとにした参考
+  var MOCKS = {
+    a: { src: 'a.html', ref: '参考: U.S. Graphics（灰の地・密な仕様の表）と、Jade の 7 つのテーマ' },
+    b: { src: 'b.html', ref: '参考: Inkdrop・iA Writer と、Jade の「Jade」テーマ' },
+    c: { src: 'c.html', ref: '参考: Zed・Ghostty・LazyVim・lazygit と、Jade の「Solarized Osaka」テーマ' },
+    now: { src: '/index.html', ref: '比べる用: 今、公開しているページ' },
+  };
+  var frame = document.getElementById('frame');
+  var view = document.getElementById('view');
+  function show(k) {
+    if (!MOCKS[k]) k = 'a';
+    if (frame.getAttribute('data-k') !== k) { frame.setAttribute('data-k', k); frame.src = MOCKS[k].src; }
+    document.getElementById('ref').textContent = MOCKS[k].ref;
+    var bs = document.querySelectorAll('#tabs button');
+    for (var i = 0; i < bs.length; i++) bs[i].setAttribute('aria-pressed', String(bs[i].getAttribute('data-k') === k));
+    // ファイルの札の中（about:srcdoc）などでは replaceState が投げる。住所を書き換えられないだけなので、続ける
+    if (location.hash.slice(1) !== k) { try { history.replaceState(null, '', '#' + k); } catch (e) { console.warn('住所の # を書き換えられない:', e); } }
+  }
+  // 幅 1440px のページを、窓の幅に収まる倍率に縮める（窓が 1440px より広ければ、縮めない）
+  function fit() {
+    var s = Math.min(1, view.clientWidth / 1440);
+    view.style.setProperty('--s', String(s));
+    view.classList.toggle('fit', view.classList.contains('wide') && s < 1);
+  }
+  // 「375px」は、ページの中身の幅を 375px にする。枠の中に縦のスクロールバーが出るぶんだけ、枠を広げる
+  // （スマホのスクロールバーは幅を取らない。枠を 375px にすると、中身は 360px ほどで組まれて、撮って確かめた幅と違ってしまう）
+  function narrowFit() {
+    if (!view.classList.contains('narrow')) { frame.style.width = ''; return; }
+    var bar = 0;
+    try { bar = frame.clientWidth - frame.contentDocument.documentElement.clientWidth; } catch (e) { bar = 0; }
+    frame.style.width = (375 + Math.max(0, bar)) + 'px';
+  }
+  frame.addEventListener('load', function () { narrowFit(); setTimeout(narrowFit, 400); });
+  function width(w) {
+    view.classList.toggle('narrow', w === '375');
+    view.classList.toggle('wide', w === '1440');
+    fit();
+    narrowFit();
+    setTimeout(narrowFit, 400);
+    var bs = document.querySelectorAll('#widths button');
+    for (var i = 0; i < bs.length; i++) bs[i].setAttribute('aria-pressed', String(bs[i].getAttribute('data-w') === w));
+  }
+  document.getElementById('tabs').addEventListener('click', function (e) { var k = e.target.getAttribute('data-k'); if (k) show(k); });
+  document.getElementById('widths').addEventListener('click', function (e) { var w = e.target.getAttribute('data-w'); if (w != null) width(w); });
+  addEventListener('hashchange', function () { show(location.hash.slice(1)); });
+  addEventListener('resize', fit);
+  var w0 = new URLSearchParams(location.search).get('w');
+  // 幅を指定しないときは、窓の幅で決める。700〜1339px（アプリの中のブラウザーなど）では、PC の組み方を縮めて見せる
+  var auto = view.clientWidth >= 700 && view.clientWidth < 1340 ? '1440' : '';
+  width(w0 === '375' || w0 === '1440' ? w0 : w0 === 'full' ? '' : auto);
+  show(location.hash.slice(1) || 'a');
+</script>
+</body>
+</html>

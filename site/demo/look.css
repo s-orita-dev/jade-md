@@ -1,0 +1,224 @@
+/* =========================================================
+   動く画面の見た目を、Rust 版（apps/jade-gpui）に合わせる層。動かす仕組みは Electron 版の画面（renderer/）のままで、
+   組み方・寸法・色だけを、ここで Rust 版に寄せる。site/demo/build.mjs が app/index.html の頭の最後に読ませる
+   （style.css・themes.css・shapes.css・motion.css と、Rust 版の色 rust/overrides.css・accents.css の後。同じ強さなら、こちらが勝つ）。
+   寸法の出どころは Rust 版のコード（titlebar.rs・panes.rs・sidebar.rs）と、Rust 版の記録（check/rust-record.json）。
+   確かめ: node site/demo/check/look-check.mjs（場面ごとに、部品の位置と地の色を Rust 版の記録と突き合わせる）
+   ========================================================= */
+
+/* ---------- 一番上の段（titlebar.rs の頭の説明）----------
+   アプリバーを無くした 1 本の段に、持ち場を 3 つ置く: 左の持ち場（サイドバーのトグル）、ペインの持ち場（ペインごとのタブの段）、
+   窓の持ち場（目次・最小化・最大化・閉じる）。Electron 版のタイトルバー（style.css 219 行。窓枠では高さ 42。shapes.css 128 行）は
+   流れから外して段の上に重ね、地を塗らず、押せない物にする（下のタブを押せるように）。中の物（窓の持ち場・場所の行）だけを押せるようにする */
+#titlebar { position: fixed; inset: 0 0 auto 0; z-index: 60; height: 36px; display: block; background: none; border: 0; pointer-events: none; }
+#titlebar .tb-brand { display: none; }
+/* 窓の持ち場: 右上に [目次] 4px [—][□][×]（titlebar.rs の render_top_controls・ZONE_GAP 4。目次は 28px の箱に 16px の絵。ICON_HIT・ICON_SIZE） */
+#titlebar .tb-actions { position: absolute; top: 0; right: 0; height: 36px; gap: 0; pointer-events: auto; }
+#titlebar .tb-actions #btn-info { width: 28px; height: 28px; padding: 0; justify-content: center; align-self: center; }
+#titlebar .tb-actions #btn-info .ico { width: 16px; height: 16px; }
+
+/* ---------- 左の持ち場とサイドバーの頭の行（titlebar.rs の render_top_corner。sidebar.rs の頭の行）----------
+   Electron 版の左端の帯（#rail。style.css 68 行）は無くし、トグルを左上（左 8・上 4 の 28px の箱。CORNER_PAD）、
+   歯車をサイドバーの頭の行の右（右 8）に置く。トグルはサイドバーを閉じても同じ位置。歯車はサイドバーの物なので、閉じると隠れる */
+#rail { position: fixed; left: 0; top: 0; z-index: 61; width: var(--side-w, 280px); height: 36px; padding: 0; border: 0; background: none; display: block; pointer-events: none; }
+#rail .iconbtn { position: absolute; top: 4px; width: 28px; height: 28px; margin: 0; padding: 0; justify-content: center; pointer-events: auto; }
+#rail .iconbtn .ico { width: 16px; height: 16px; }
+#rail #btn-sidebar { left: 8px; }
+#rail #btn-settings { right: 8px; }
+body.sidebar-collapsed #rail #btn-settings { display: none; }
+
+/* ---------- サイドバー: 窓の上の端から。頭の行（36px。titlebar.rs の SIDE_HEAD_H）の下に検索の行 ----------
+   検索の行の上の余白は、頭の行があるので取らない（sidebar.rs）。ボタンは行の高さの真ん中にそろえる */
+#sidebar { padding-top: 36px; }
+:root[data-shape="frame"] #searchrow { padding: 0 8px 2px; align-items: center; }
+
+/* ---------- ペインの持ち場: タブの段を一番上の段に置き、その下から窓枠（panes.rs。TOPBAR_H 36・PANE_MX 4・PANES_PX 4）----------
+   Electron 版の窓枠は、タブを枠の上の線に乗せる（shapes.css 190 行。線を切る帯 --fr-cut-top）。Rust 版はタブの段の下から枠が始まるので、
+   線を切る帯は使わない。右の余白 8 は、鍵・分割の後ろ */
+#app { background: var(--bar-bg); }
+:root[data-shape="frame"] .topbar { height: 36px; margin: 0 4px; padding: 0 8px 0 0; }
+:root[data-shape="frame"] .tabbar { padding: 0; background: none; }
+:root[data-shape="frame"] .topbar > .iconbtn { background: none; }
+/* 窓の持ち場に接するペイン（情報パネルを閉じているときの、右端のペイン）は、鍵・分割を窓の持ち場の 4px 左に寄せる
+   （panes.rs 935 行。窓の持ち場の幅 170 = 28 + 4 + 46 × 3。170 + 4 − PANES_PX 4 − PANE_MX 4 = 166） */
+body.info-collapsed section.pane:last-of-type > .topbar { padding-right: 166px; }
+/* サイドバーを閉じたときは、左上のトグルの分（CORNER_PAD 8 + 28 + CORNER_GAP 12 = 48）を、最初のペインのタブの前に空ける */
+body.sidebar-collapsed section.pane:first-of-type > .topbar { padding-left: 40px; }
+/* 窓枠の中の一番上の 26px は、場所の行（titlebar.rs の PATH_ROW_H）。Electron 版はタブの帯の分の 12px（shapes.css 153 行） */
+:root[data-shape="frame"] .pane > .content { padding-top: 26px; }
+
+/* ---------- 情報パネル: 一番上の段の下から（Rust 版の side-panel は y = 36）---------- */
+#infopanel { margin-top: 36px; }
+
+/* ---------- 場所の行（パンくず）: 操作中のペインの窓枠の中の一番上 ----------
+   titlebar.rs の render_path_row: 高さ 26・左右 14・小さい字・左寄せ・枠も地も無い。押すとメモの検索（Ctrl+P）。
+   位置は look.js が書く変数（--pane-fx・--pane-fy・--pane-fw: 操作中のペインの .content の枠）から出す */
+#titlebar #cmd { position: fixed; left: calc(var(--pane-fx, 288px) + 1px); top: calc(var(--pane-fy, 36px) + 1px); width: calc(var(--pane-fw, 984px) - 2px); height: 26px; pointer-events: auto; }
+:root[data-shape] #cmd-crumb { justify-content: flex-start; height: 26px; padding: 0 14px; border: 0; border-radius: 0; background: transparent; font-size: var(--fs-xs); }
+#cmd-crumb .ico { width: 12px; height: 12px; }
+/* 探す窓（Ctrl+P）を開いている間: 場所の行の所から、高さ 42 のバーの色の帯を本文の上に重ね、その中に左寄せで幅 560 の入力欄
+   （titlebar.rs の render_pane_palette: 左右の余白 10・入力欄の幅の上限 CENTER_MAX 560。入力欄の上の線は、帯の上から 12） */
+:root[data-shape] #titlebar #cmd:has(> #cmd-input:not([hidden])) { left: calc(var(--pane-fx, 288px) + 11px); top: calc(var(--pane-fy, 36px) + 13px); width: min(560px, calc(var(--pane-fw, 984px) - 22px)); }
+#titlebar:has(#cmd-input:not([hidden]))::before { content: ''; position: fixed; left: calc(var(--pane-fx, 288px) + 1px); top: calc(var(--pane-fy, 36px) + 1px); width: calc(var(--pane-fw, 984px) - 2px); height: 42px; background: var(--bar-bg); }
+
+/* ---------- サイドバーの細かい所 ---------- */
+/* 検索の行のボタン: 絵を包む <i> を無いものとして扱い、ボタンの高さを絵と余白だけにする（Rust 版の新規メモ・新規フォルダは 26.4。
+   Electron 版は、包みの行の高さの分だけ高い 32.4。窓のボタンと同じ扱い。style.css 247 行） */
+#searchrow .iconbtn > i { display: contents; }
+/* 一覧・タグ・ステータスの行の高さ: Rust 版（GPUI）は、行の高さを物理ピクセルに丸めて並べる（125% では 30 → 30.4、26 → 26.4）。
+   同じく丸めないと、下の行ほどずれる（10 行で 4px）。丸めた高さは look.js が書く。行の高さの式は style.css 117・205 行 */
+:is(#list, #favpane) li { min-height: var(--tree-row-h, 30px); }
+.tag-row { min-height: var(--tag-row-h, 26px); }
+/* 検索の結果のメモ（sidebar.rs の memo_block）: 題の行（状態の印と題。ファイルの絵は出さない）の下に、場所の行（小さい字）。
+   tag: で絞ったときは、本文の抜き出しの行（li.hit）を出さない（Rust 版は、タグの条件では本文の行を拾わない）。
+   印（#list の demo-search・demo-tag-search と、行の data-folder）は look.js が付ける */
+#list.demo-search > li.memo { flex-wrap: wrap; row-gap: 0; column-gap: 4px; padding-top: 4px; padding-bottom: 4px; }
+#list.demo-search > li.memo > svg.ico { display: none; }
+#list.demo-search > li.memo::after { content: attr(data-folder); flex: 0 0 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-xs); line-height: 1.6; color: var(--side-sub); }
+#list.demo-search > li.memo.sel::after { color: inherit; }
+#list.demo-tag-search > li.hit { display: none; }
+/* 検索している間の一覧は、先頭のルートの行の上の余白（style.css 164 行の li.folder.rootdir の margin-top 4px）を取らない
+   （sidebar.rs の list_box。root_gap はツリーのときだけ） */
+#list.demo-search > li.folder.rootdir:not(.sep) { margin-top: 0; }
+/* 検索欄の消すボタン（×）: Rust 版は、字があればいつも右端に出す（text_input.rs の shows_clear・clear_mark。12px の「✕」を、右の余白 10px の
+   内側に。字との間は 4px。色は、暗いテーマでは文字の色、明るいテーマでは強調色の字）。Electron 版（Chromium の input type="search"）の
+   取り消しボタンは、フォーカスかホバーの間だけ出る。同じボタンをいつも見せて、形と色を Rust 版にする（押すと空にするのは Chromium のまま）。
+   幅 10.4 は「✕」の字の幅。左の余白 5.6 は、字の終わりを右の線から 26px（10 + 12 + 4）にするため */
+#search::-webkit-search-cancel-button {
+  -webkit-appearance: none; appearance: none; width: 10.4px; height: 12px; margin: 0 0 0 5.6px; opacity: 1; pointer-events: auto; cursor: pointer;
+  background: var(--text); -webkit-mask: url(clear.svg) center / 10.4px 12px no-repeat; mask: url(clear.svg) center / 10.4px 12px no-repeat;
+}
+:root:is([data-theme="light"], [data-theme="ledger"]) #search::-webkit-search-cancel-button { background: var(--accent-text, var(--accent)); }
+/* 窓枠の欄の見出し（ステータス・タグの欄、情報パネルの節）の矢印: Rust 版は 14px の矢印を、名前の札の左 3px の内側に描き、名前との間を 4px
+   あける（shape.rs の named_box・head_label）。Electron 版は、見出しの子に付く左右 3px の余白（shapes.css 50 行）が 14px の幅の内側に入り、
+   矢印が 8px に縮む。外へ出して 14px に戻し、名前の左の余白 3px（51 行の .h）と合わせて 4px にする */
+:root[data-shape="frame"] :is(#statuspane-head, #tagpane-head, .ip-head) > svg.ico:first-child { box-sizing: content-box; padding: 0 1px 0 3px; }
+
+/* ---------- 情報パネル: 節の箱の左にも 8px（Rust 版。Electron 版の窓枠は左 0。shapes.css 118 行） ---------- */
+:root[data-shape="frame"] #infopanel-body { padding-left: 8px; }
+/* バックリンク: Rust 版は、題と行の抜粋を 1 つの項目（上下の余白 3px）に入れ、乗せたときも 1 つとして色を付ける（info_panel.rs の backlinks）。
+   Electron 版は、題と抜粋が別の項目（.ip-item。style.css 300・307・309 行）で、間に 6px あく。間を詰め、地の色を項目の外側（.ip-bl）で付ける。
+   抜粋の行頭の記号（「- 」など）は、look.js が除く */
+.ip-bl { border-radius: var(--radius); }
+.ip-bl:hover { background: var(--hover); }
+.ip-bl > .ip-item:hover { background: none; }
+.ip-bl > .ip-bl-title { padding-bottom: 0; }
+.ip-bl > .ip-bl-line { padding-top: 0; }
+.ip-bl > .ip-bl-line + .ip-bl-line { padding-top: 3px; }
+
+/* ---------- 本文の細かい所 ---------- */
+/* 字の間: Rust 版（GPUI）には字間の指定が無く、どこも字を詰めずに並べる（shape.rs 658 行）。本文の字間の設定（prefs.js 107 行の --ls-doc。
+   既定 .02em。:root に直に書かれる）も効かない。本文は使う所で 0 にする。画面の札・見出し（.ip-head などの .02〜.08em）も 0 にする。
+   帳面だけは、Rust 版も欄の見出しの帯を 1 字ずつ並べて間を空ける（shape.rs 713 行）ので、Electron 版のまま */
+:is(.e-body, #help-body) .cm-scroller, .pref-preview p { letter-spacing: 0; }
+:root:not([data-theme="ledger"]) body * { letter-spacing: 0 !important; }
+/* カーソルは点滅させない: Rust 版は点滅しない（editor/render.rs に点滅の時計が無い。docs/cm-parity.md の「カーソルの点滅」）。
+   CodeMirror（edittools.js 61 行の drawSelection）は、カーソルの層を 1.2 秒で点滅させ、選択が変わるたびに animation-name を
+   直に書き替えるので、!important で止める。点滅すると、ホームページで絵から動く画面に替わる時に、カーソルが消えて見える */
+.cm-editor .cm-cursorLayer { animation: none !important; }
+/* 埋め込まれて、見る人がまだ触っていない間（:root の data-demo-idle。control.js の holdFocus）: 動く画面はフォーカスを取らないが、
+   Rust 版の絵（起動して Ctrl+P でメモを開き直した所。本文にフォーカスがあり、カーソルは本文の先頭）と同じに見せるため、操作中の
+   ペインの本文のカーソルを描く。CodeMirror は、フォーカスが無いとカーソルを隠す（.cm-cursor は display: none で、.cm-focused の
+   時だけ block）。ほかのフォーカスの印（枠の線の色）は、フォーカスが無い時も本文にある時と同じ（shapes.css 155 行） */
+:root[data-demo-idle] .pane.active .cm-editor > .cm-scroller > .cm-cursorLayer .cm-cursor { display: block; }
+/* 本文の表: Rust 版は、行の左の余白（6px。style.rs の LINE_PAD_L）の内側に表を置き、表の左の線を本文の字の左端にそろえる
+   （table_view.rs の render_table_row）。Electron 版の表（table.js の .cm-table-view）は、行の余白の外の左端から始まる */
+:is(.e-body, #help-body) .cm-table-view { padding-left: 6px; }
+/* 広い表（右に「Markdown で編集」の分を空けると収まらない表。table.js の wide）の上の余白: Rust 版は、ふだんの上の 4px に、ボタンを
+   置く 28px を足す（table_view.rs 235 行の top_pad）。Electron 版は 28px で置き換える（style.css 759 行）ので、表が 4px 上に来る */
+:root[data-shape="frame"] :is(.e-body, #help-body) .cm-table-view.wide { padding-top: 32px; }
+/* コールアウトの題: Rust 版は種類の色（editor/render.rs の callout_head）。Electron 版も題は種類の色（style.css 613 行）だが、
+   中の引用の字の色（.tok-quote）が勝って、引用の色になる */
+:is(.e-body, #help-body) .cm-callout-title .tok-quote { color: inherit; }
+/* チェックリストの箱: Rust 版は 13px の角丸 2px の箱を自分で描く。済んでいないものは本文の地に補助の色の線、済んだものは書式の強調色の
+   塗りに白い 11px のチェック（editor/render.rs の ListMark::Task）。Electron 版はブラウザのチェックボックス（style.css 673 行）で、
+   暗いテーマでは済んでいない箱が灰色に塗られる。帳面は Electron 版にも同じ形の決まりがある（themes.css 531 行）ので、そのまま */
+:root:not([data-theme="ledger"]) :is(.e-body, #help-body) .cm-task {
+  appearance: none; width: 13px; height: 13px; padding: 0; border: 1px solid var(--sub); border-radius: 2px; background: var(--bg) center / 11px 11px no-repeat;
+}
+:root:not([data-theme="ledger"]) :is(.e-body, #help-body) .cm-task:checked { border-color: var(--md-accent, var(--accent)); background-color: var(--md-accent, var(--accent)); background-image: url(check.svg); }
+/* コードブロックの中の {{変数}}: Rust 版は地の札を敷かない（editor/render.rs 2230 行の pills_canvas は、コードの行では何も描かない）。
+   字は強調色の 600 で、コードの色付けの色より後に当てる（style.rs 71 行の Deco::Var）。Electron 版は、コードの中でも札を敷き
+   （style.css 816 行の .cm-var）、変数の中の色付け（look.js の Rust 版の分け方で、db01.example.com の example・com）が勝つ */
+:is(.e-body, #help-body) .cm-line.cm-codeblock .cm-var { background: none; }
+:is(.e-body, #help-body) .cm-line.cm-codeblock .cm-var [class*="tok-"] { color: inherit; }
+/* 窓枠の箱の線: Rust 版は、コードブロックの最初の行の上の線・最後の行の下の線と、コールアウトの最後の行の下の線を、行の高さに
+   入れる（editor/render.rs 2718〜2719 行の border_t_1・border_b_1、2495 行の border_b_1）。Electron 版は線を ::before の中に描き、
+   高さに入れない（shapes.css 224〜226 行）。線の 1px を余白に足す（箱が Rust 版と同じ高さになり、下の行が 1〜2px ずつ上にずれない） */
+:root[data-shape="frame"] :is(.e-body, #help-body) .cm-line.cm-codeblock-begin { padding-top: 13px; }
+:root[data-shape="frame"] :is(.e-body, #help-body) .cm-line.cm-codeblock-end { padding-bottom: 9px; }
+:root[data-shape="frame"] :is(.e-body, #help-body) .cm-line.cm-callout-last:not(.cm-callout-head) { padding-bottom: 7px; }
+/* コードブロックの言語の名前の字体: Rust 版は決めずに、コードの行の等幅を受け継ぐ（render.rs 2736〜2739 行。Electron 版は --font-ui。
+   shapes.css 241 行） */
+:root[data-shape="frame"] :is(.e-body, #help-body) .cm-codeblock-lang .cm-code-lang { font-family: var(--font-mono); }
+
+/* ---------- 図（Mermaid）の枠（editor/rich_view.rs の block_row・rich_block_frame）----------
+   Rust 版は、図の画像を 1px の枠（ふだんは透明、乗せると線の色）で囲み、行の真ん中に置く。行の上下の余白は 8px。
+   Electron 版は、行の幅いっぱいの箱に上下 10px の余白と、乗せたときの 2px 外の outline（style.css 623・647 行）。
+   箱（CodeMirror の部品の根）は幅いっぱいのまま、余白を 8px にし、枠は図（svg）に付ける。字の指定は look.js */
+.e-body .cm-mermaid:not(.error) { padding: 8px 0; outline: 0; }
+.e-body .cm-mermaid:not(.error) > svg { display: block; margin: 0 auto; box-sizing: content-box; border: 1px solid transparent; border-radius: 2px; transition: border-color .12s; }
+.e-body .cm-mermaid:not(.error):hover > svg { border-color: var(--line); }
+
+/* ---------- 変数を入れてコピーの窓（editor/vars_dialog.rs）----------
+   窓の上から 80px（DIALOG_TOP）に置き、下は 16px あける。ボタンは やめる（Esc）・変数のままコピー・コピー（Enter）の順
+   （文言は look.js）。コピーは塗らずに、強調色の線と字。見本の上に「コピーする文字」、見本の字はインラインコードの色 */
+#vars-dialog[open] { margin: 80px auto auto; max-height: calc(100vh - 96px); }
+/* 箱の中の字は 13px（vars_dialog.rs 464 行）、行の高さは 1.8（Rust 版の記録から: ボタンの高さ 33.6 = 13 × 1.8 + 上下 4 + 線 2、
+   「コピーする文字」の行 21.6 = 12 × 1.8）。窓枠の上の余白は 24px（360 行。Electron 版は 16px。shapes.css 315 行） */
+#vars-dialog { font-size: 13px; line-height: 1.8; }
+:root[data-shape="frame"] #vars-dialog { padding-top: 24px; }
+/* 欄の行（276〜345 行）: 名前（幅 130・等幅・小さい字・補助の色）と欄の間は 8px。欄は、1px の線の箱（左右 4px の内側）の中に、
+   線のある入力欄（左右 8px・上下 4px・行の高さ 22px・地は本文の地。text_input.rs の Look::Plain）を入れる。
+   線の箱は、行の ::after で入力欄の外側に引く（DOM を足さない）。フォーカスの印は枠の色だけ（帳面は 1px の影。shape.rs の input_frame） */
+#vars-dialog .set-row { position: relative; gap: 8px; margin-bottom: 8px; }
+#vars-dialog .set-row > label { color: var(--sub); }
+#vars-dialog .set-row > input { margin: 1px 5px; padding: 4px 8px; font-size: var(--fs-ui); line-height: 22px; background: var(--bg); }
+:root:not([data-theme="ledger"]) #vars-dialog .set-row > input:focus { box-shadow: none; }
+#vars-dialog .set-row:has(> input)::after { content: ''; position: absolute; inset: 0 0 0 138px; border: 1px solid var(--line); border-radius: 2px; pointer-events: none; }
+#vars-dialog .dlg-foot > .hint { order: 0; }
+#vars-dialog #vars-cancel { order: 1; }
+#vars-dialog #vars-raw { order: 2; }
+#vars-dialog .dlg-foot { margin-top: 8px; }
+#vars-dialog .dlg-foot > button { border-radius: 2px; }
+#vars-dialog #vars-ok { order: 3; background: transparent; border-color: var(--accent); color: var(--accent-text, var(--accent)); }
+#vars-dialog #vars-ok:hover { background: var(--hover); filter: none; }
+#vars-fields::after { content: 'コピーする文字'; display: block; font-size: var(--fs-xs); color: var(--sub); }
+/* 見本: 上は「コピーする文字」から 14px（間 8 + 6）、下は 0（ボタンの行の上の 8px だけ）。Electron 版は上 10・下 4（style.css 982 行）。
+   地と字は、本文のインラインコードの色（theme.rs の code_bg = --code-inline-bg、code_text = 書式のコードの色） */
+#vars-preview { margin: 14px 0 0; background: var(--code-inline-bg); color: var(--md-code, var(--code-inline-text)); }
+
+/* ---------- 設定の画面（pref_items.rs・app/settings.rs）。行の足し・文の直しは look.js ----------
+   Electron 版だけの「文字間」（index.html 234 行）を隠す。Rust 版は文字間の設定を持たない（GPUI には字の間隔の指定が無い。shape.rs 658 行） */
+.set-row:has(> #pref-letter-spacing) { display: none; }
+/* 選択欄は、どのページも 300px まで（settings.rs 3065 行の SELECT_MAX_W）。Electron 版は、定義の一覧の欄だけ 380px（style.css 1070 行） */
+.pref-items .set-row > select { max-width: 300px; }
+/* 数の欄の字は左に寄せる（Rust 版は入力欄の部品 TextInput。Electron 版は右寄せ。style.css 1050 行） */
+.set-row .pref-num { text-align: left; }
+/* スライダーの無い数の欄の、左右の増減のボタン（look.js が足す。settings.rs 1204〜1245 行: すき間 6px、ボタンの左右 8px）。
+   単位は、ボタンの右に間 6px で置く（スライダーの欄のように欄へ寄せない） */
+.demo-stepper { display: flex; align-items: center; gap: 6px; }
+.demo-stepper > button { padding-left: 8px; padding-right: 8px; }
+.demo-stepper > .pref-unit { margin-left: 0; }
+/* 数の欄の高さ: Rust 版は入力欄の部品（text_input.rs 1337 行の Look::Plain: 左右 8px・上下 4px・行の高さ 22px・枠 1px）なので 32px。
+   Electron 版は上下 2px で 27px（style.css 1050 行）。行の高さもこのぶん変わる（Rust 版のスライダーの行は 44px） */
+.set-row .pref-num { padding: 4px 8px; line-height: 22px; }
+/* 本文の見本のコード: Rust 版は、字体と大きさを替えず、書式の色と地の札だけを付ける（settings.rs 1525〜1545 行の render_doc_preview）。
+   Electron 版は等幅の .88em（style.css 1133 行） */
+.pref-preview code { font-family: inherit; font-size: inherit; }
+/* 本文の見本の「見本」の字の段: Rust 版は行の高さを指定しない（settings.rs 1611〜1617 行）ので、GPUI の既定の 1.618034 倍
+   （vendor/gpui/src/style.rs 410 行の phi()。12px で 19.4px）。Electron 版は font の一括指定で normal（16px。style.css 1130 行） */
+.pref-preview-label { line-height: 1.618034; }
+/* 書式の色の案内（今のテーマ（…）の色です）: Rust 版は上下 8px、行の高さは GPUI の既定（settings.rs 2077〜2085 行の my(8)）。
+   Electron 版は #md-colors の中の p なので、ページ直下の案内の 8px（style.css 1005 行）が当たらず、ブラウザーの既定の 1em（12px） */
+#md-colors > p.hint { margin: 8px 0; line-height: 1.618034; }
+/* 本文の見本の下の 16px: Rust 版は、見本（ページの下端に付いてくる）の下に後ろの行を通さない。見本の無いページは、行が下の段の
+   すぐ上まで見える。Electron 版は、スクロールする所の下の余白（shapes.css 353 行の padding 16px）に、見本の下でも後ろの行が透けて
+   見える。見本の下を、画面の地（#settings-dialog::before の --panel）の影でふさぐ。影は見本の枠の外側の縁から描くので、枠の線と
+   のあいだにすき間ができない（帯を ::after で置くと、倍率 1.25 で枠の線と帯のあいだに 1 画素、後ろの行が透けた）。広げる 4px は、
+   影の下の角の丸み（--radius-lg 4px）を、スクロールする所の下端より下へ出すため。左右に出るぶんは、行の無い余白に重なる */
+.pref-preview { box-shadow: 0 16px 0 4px var(--panel); }
+/* 説明の列の幅: Rust 版は、余白と罫を含めて行の 32%（settings.rs 2993 行の w(relative(0.32))。GPUI の幅は枠の外側まで）。
+   Electron 版は、説明の無い行の空の列（::after）だけ、32% が中身の幅になり、余白 12px と罫 1px のぶん広く、罫が 13px 左に出る
+   （style.css 7 行の box-sizing は *::after に当たらない） */
+#settings-dialog .set-row::after { box-sizing: border-box; }

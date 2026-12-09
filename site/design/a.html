@@ -1,0 +1,577 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>下絵 A カタログ — Jade</title>
+<!-- 下絵 A「カタログ」。参考: U.S. Graphics の製品のページ（製品の絵・仕様の表・入手の欄だけで組む。飾りの絵や標語を置かない）。
+     製品のカタログの 1 ページとして組む: 左に製品の画面と、色違い（テーマ 7 つ）の見本。右に、品名・説明・伝票（ファイル・大きさ・対応・価格）・入手のボタン。
+     下に、細部の絵 4 枚（撮った大きさのまま）、キーと軽さ、入手、質問。
+     1〜6 回目の審査（design/judge.md）までは「帳面」（白い紙・墨の罫・縦書きの欄名・テーマ「Ledger」の画面）だった。続けて指摘された所を、骨組みから直した:
+       罫と箱が多い → 紙の枠・机の色・ずらした影・縦書きの欄名・墨の罫をやめた。線は、表の行の間の薄い線だけ。
+       テーマ「Ledger」の白黒で、製品が地味 → 主の画面は、アプリの初めの設定の「Dark」。色違いは、実物の画面を縮めた見本で選ぶ。
+       今のページと同じ骨組み（題と入手 → 大きな画面 → 特長 → 表） → 最初の 1 画面に、画面・品名・伝票・ボタンを横に並べる。特長・キー・軽さは、仕様の表にまとめる。
+       図の番号・生成りの紙・黒い罫が、よくある「エディトリアル風」に見える → 図の番号と、等幅のタイプライターの字（Courier Prime）をやめた。地は、色みの無い薄い灰。
+       図 2・図 3 の字が小さい → 細部の絵は、撮った大きさのまま置く（幅 1320px の欄で 1 倍）。
+     7 回目の審査で指摘された所:
+       細部の流れ図の右が切れて、「本番に出す」が見えない → 流れ図の全体が入る幅の窓（1160px）で撮り直した。
+       「仕様」が、左に名前・右に説明の表で、今のページと同じ型 → できることの表をやめた。細部を 4 枚（書く・探す・つなぐ・変数付きコピー）にして、説明を絵の下に付けた。
+         キーは、表にせず、札と名前を続けて流す。軽さは、数字を文の中に置く。
+       見出しが「Windows 向けの／ナレッジメモ」と折れる → 見出しを 27px、右の欄を 404px にして、3 行に収めた。
+     8 回目の審査で指摘された所:
+       細部の上の段と下の段で、絵の幅が合っていない → 2 段とも、左 738px・右 550px にした。下の段は、左に変数の窓、右に情報パネル
+         （情報パネルの絵は、本文の欄を 348px にして撮り直した）。変数の窓の台は、左右 49px・上下 30.5px の空きにした（前は、左右 15px・上下 61px で、上下だけが広かった）。
+       キーの札が、流し込みで、がたついている → 2 列に並べ、札の列と名前の列をそろえた（線は引かない）。
+       スマホ幅の説明文が「Git・VS Code・／同期ツール」と折れる → 3 つを 1 つの語として折る。
+       スマホ幅のテーマの見本が小さい → 幅 479px 以下では、4 つと 3 つの 2 段にした（1 つが幅 80px・高さ 60px）。
+     8 回目の審査の後、アプリの画面の欄（幅 800px ほど）で見つけた所: 入手の表のファイルの名前が「Jade-Setup-／2.8.0.exe」と折れる（幅 761〜1030px）
+       → 名前と形式は折らない。この折れ方を拾う検査を、breaks.mjs に足した（「名前」）。
+     窓ごと撮る絵と、窓の幅で大きさが決まる部品（探す窓・変数の窓）は、実物で取れる幅の窓で撮る（実物の窓は、幅 760px より狭くならない。Electron 版 main/window.js 39 行）。
+     本文の欄だけの絵は、狭い欄でもよい（分割表示や、両側の欄を開いた窓で、実物でもその幅になる）。
+     スマホの幅では、幅の広い絵（流れ図・変数の窓）を、字が読める大きさのまま横に送る。初めに見える所は、絵の区切りで切る。下の線に、今見えている範囲を出す。
+     色違いの見本を押すと、主の画面がそのテーマに替わる（実物が動いていれば実物、絵のままなら絵）。ページの色は変えない。
+     狭い画面では、品名 → 説明 → 入手のボタン → 画面 → 色違い → 伝票の順に置く（最初の 1 画面に、何の製品か・ボタン・画面の上の方が入る）。
+     選ぶための捨てる下絵（HTML と CSS だけ）。文言と数字は、今のページ（site/index.html）の物。 -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=BIZ+UDGothic:wght@400;700&family=BIZ+UDPGothic:wght@400;700&family=Source+Code+Pro:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    /* 地は、色みの無い薄い灰（暗い画面も、白い画面も、縁が分かる）。線は 2 段: 表の上の線（--hair）と、行の間の線（--hair2） */
+    --ground: #eceeef; --ink: #15181a; --ink2: #545b60; --hair: #c3c9cd; --hair2: #d8dcdf;
+    --green: #00794c; --green-d: #006039; --tag: #dde1e4;
+    --font: "BIZ UDPGothic", "BIZ UDPゴシック", "Yu Gothic UI", Meiryo, sans-serif;
+    /* 等幅の字は、ファイルの名前・コード・キーだけに使う。英数字は Source Code Pro、かなと漢字は BIZ UDGothic（本文と同じ書体の、幅のそろった方）。
+       英数字も BIZ UDGothic にすると、点の後ろが半角ぶん空き、「2. 8. 0. exe」と間が抜ける */
+    --mono: "Source Code Pro", "BIZ UDGothic", "BIZ UDゴシック", "Cascadia Mono", Consolas, monospace;
+    --fs: 16.5px;
+  }
+  *, *::before, *::after { box-sizing: border-box; }
+  html { background: var(--ground); scroll-behavior: smooth; }
+  body { margin: 0; color: var(--ink); font: var(--fs)/1.8 var(--font); letter-spacing: .02em; -webkit-text-size-adjust: 100%; word-break: auto-phrase; }
+  h1, h2, h3, p, ol, ul, dl, dt, dd, figure, table { margin: 0; padding: 0; }
+  ol, ul { list-style: none; }
+  a { color: inherit; text-decoration-thickness: 1px; text-underline-offset: 4px; }
+  a:hover { text-decoration-thickness: 2px; }
+  :focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
+  code, kbd, .mono { font-family: var(--mono); letter-spacing: 0; }
+  /* 札は、行の高さを変えない（line-height: 1） */
+  code { white-space: nowrap; padding: 1px 5px; border-radius: 3px; background: var(--tag); font-size: .93em; line-height: 1; }
+  kbd { display: inline-block; padding: 0 7px; border: 1px solid #aeb5ba; border-bottom-width: 2px; border-radius: 4px; background: #f8f9f9; font-size: 14px; line-height: 1.65; white-space: nowrap; }
+  .nb { white-space: nowrap; }
+
+  /* ページの幅は 1320px まで。左の画面（880px）と、間（36px）と、右の欄（404px）が入る幅 */
+  .page { width: min(1320px, 100% - 80px); margin: 0 auto; }
+
+  /* 上の段: 名前、メニュー、バージョン。線は引かない */
+  .top { display: flex; align-items: center; gap: 26px; height: 64px; }
+  .brand { display: flex; align-items: center; gap: 8px; font-size: 18px; font-weight: 700; line-height: 1.6; text-decoration: none; }
+  .brand svg { display: block; width: 24px; height: 24px; }
+  .top nav { display: flex; }
+  /* 今いる欄は、字の下の墨の線で示す。カーソルを置いた欄は、薄い線 */
+  .top nav a { position: relative; display: block; padding: 6px 12px; font-size: 15.5px; line-height: 1.7; text-decoration: none; }
+  .top nav a::after { content: ""; position: absolute; left: 12px; right: 12px; bottom: 3px; height: 2px; background: transparent; }
+  .top nav a:hover::after { background: var(--hair); }
+  .top nav a.here::after { background: var(--ink); }
+  .top .ver { margin-left: auto; font-size: 14.5px; color: var(--ink2); white-space: nowrap; }
+
+  /* 最初の 1 画面: 左に画面と色違い、右に品名・説明・伝票・ボタン。文書の順は、品名が先（読み上げと、狭い画面の順のため） */
+  .first { display: grid; grid-template-columns: minmax(0, 880fr) 404px; column-gap: 36px; align-items: start; padding-top: 8px; }
+  .info { grid-column: 2; grid-row: 1; }
+  .gallery { grid-column: 1; grid-row: 1; display: flex; flex-wrap: wrap; gap: 0 40px; }
+  .gal { flex: 0 1 880px; min-width: 0; }
+
+  /* 見出しは 27px。右の欄（404px）に、3 行で入る（30px・392px では、「Windows 向けの／ナレッジメモ」と折れて、4 行になった） */
+  h1 { font-size: 27px; line-height: 1.5; font-weight: 700; }
+  h1 .ph { display: inline-block; }
+  .lead { margin-top: 16px; line-height: 1.85; }
+  /* 伝票: ファイル・大きさ・対応・価格。行の間に、薄い線 */
+  .slip { display: grid; grid-template-columns: 92px minmax(0, 1fr); margin-top: 22px; border-top: 1px solid var(--hair); font-size: 15.5px; line-height: 1.7; }
+  .slip dt, .slip dd { padding: 9px 0; border-bottom: 1px solid var(--hair2); }
+  .slip dt { color: var(--ink2); }
+  .slip dd { display: flex; flex-wrap: wrap; gap: 0 12px; }
+  .act { display: grid; gap: 6px; margin-top: 20px; }
+  /* 入手のボタンは、翡翠で塗る（アプリのアイコンの色）。影も、光も付けない */
+  .btn { display: flex; align-items: center; justify-content: center; min-height: 54px; padding: 8px 20px; border-radius: 6px; background: var(--green); color: #fff; font-size: 17px; font-weight: 700; letter-spacing: .04em; text-decoration: none; transition: background-color .12s; }
+  .btn:hover { background: var(--green-d); }
+  .btn:active { transform: translateY(1px); }
+  .zip { justify-self: start; font-size: 15px; }
+
+  /* 主の画面。撮ったのと同じ大きさの窓（880×664）を、欄の幅に合わせて縮める（--fit は下のスクリプトが入れる）。
+     枠は、地より 1 段濃い 1px（白いテーマの画面でも、縁が分かる）。角は、Windows 11 の窓と同じ丸み */
+  .live { position: relative; display: block; aspect-ratio: 880 / 664; overflow: hidden; border: 1px solid var(--hair); border-radius: 7px; background: #1f2023; }
+  .live img { display: block; width: 100%; height: auto; }
+  .live iframe { position: absolute; inset: 0 auto auto 0; width: 880px; height: 664px; transform-origin: 0 0; transform: scale(var(--fit, 1)); border: 0; opacity: 0; pointer-events: none; }
+  .live.is-live iframe { opacity: 1; pointer-events: auto; }
+  /* 切り抜いて見せる絵。切り抜く場所の数字（--iw・--x・--y・--w・--h）は、絵と同じ要素に付ける */
+  .crop { display: block; aspect-ratio: var(--w) / var(--h); overflow: hidden; }
+  .crop img { display: block; max-width: none; width: calc(var(--iw) / var(--w) * 100%); height: auto; margin-left: calc(var(--x) / var(--w) * -100%); margin-top: calc(var(--y) / var(--w) * -100%); }
+  .pshot, .only-narrow { display: none; }
+
+  /* 色違い: テーマ 7 つを、実物の画面を縮めた見本で選ぶ。選んでいる見本は、墨の枠。名前は、上の行に出す */
+  .pick { margin-top: 14px; }
+  .pick-h { display: flex; align-items: baseline; gap: 12px; font-size: 15px; line-height: 1.7; }
+  .pick-h b { margin-right: 12px; font-weight: 700; }
+  .pick-h .hint { margin-left: auto; font-size: 14.5px; color: var(--ink2); }
+  .thumbs { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 10px; margin-top: 8px; }
+  .thumbs button { display: block; aspect-ratio: 880 / 664; margin: 0; padding: 0; border: 1px solid var(--hair); border-radius: 4px; background: none; overflow: hidden; cursor: pointer; }
+  .thumbs img { display: block; width: 100%; height: 100%; object-fit: cover; }
+  .thumbs button:hover { outline: 1px solid var(--ink2); outline-offset: 2px; }
+  .thumbs button[aria-pressed="true"] { outline: 2px solid var(--ink); outline-offset: 2px; }
+  .thumbs button:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
+
+  /* 試せること。画面の下に、短い文を 2 列。画面の右が空く幅では、右に 1 列 */
+  /* 上の間は 30px。幅 1440・高さ 900 の最初の 1 画面が、色違いの見本の下の空きで終わる（18px だと、この文の 1 行目が画面の下端で切れる） */
+  .try { flex: 1 1 260px; margin-top: 30px; font-size: 15.5px; line-height: 1.8; }
+  .try ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 0 40px; margin-top: 4px; }
+  .try li { position: relative; padding-left: 1.05em; }
+  .try li::before { content: "・"; position: absolute; left: -.15em; top: 0; }
+
+  /* 欄: 見出しと、中身。線では区切らず、上の余白で分ける */
+  .sec { padding-top: 84px; }
+  .sec > h2 { padding-bottom: 14px; font-size: 22px; line-height: 1.5; font-weight: 700; }
+
+  /* 細部: 撮った大きさのままの絵を 4 枚、2 段に置く（幅 1320px の欄で 1 倍）。
+     2 段とも、左 738px・右 550px。上の段は高さ 400px（流れ図と、探す窓）、下の段は高さ 321px（変数の窓と、情報パネル）。
+     前は、下の段を 618px と 670px にしていて、段ごとに縦の区切りがずれた（8 回目の審査） */
+  .strip { display: grid; grid-template-columns: minmax(0, 738fr) minmax(0, 550fr); gap: 32px; align-items: start; }
+  .strip + .strip { margin-top: 44px; }
+  .det .crop { border-radius: 5px; }
+  /* 窓だけを切り抜いた絵を置く、暗い台。色は、アプリの題名の欄と情報パネルの地の色（#18191c）。
+     台の大きさ（--mw・--mh）と、絵の周りの空き（--px・--py）は、絵と同じ要素に付ける。
+     空きは、台の親（.pic）の幅に対する割合で決まるので、台は .pic の幅いっぱいに置く */
+  .matte { aspect-ratio: var(--mw) / var(--mh); padding: calc(var(--py) / var(--mw) * 100%) calc(var(--px) / var(--mw) * 100%); border-radius: 5px; background: #18191c; }
+  .matte .crop { border-radius: 0; }
+  .panbar { display: none; }
+  .det figcaption { padding-top: 12px; }
+  .det h3 { font-size: var(--fs); font-weight: 700; line-height: 1.6; }
+  .det p { max-width: 34em; margin-top: 2px; font-size: 15.5px; line-height: 1.75; }
+  .more { margin-top: 34px; }
+
+  /* 仕様: 左にキー、右に軽さ。キーは、2 列に並べて、札の列と名前の列をそろえる（線は引かない。左の列は Ctrl と 1 字のキー、右の列は Ctrl+Shift のキー）。
+     7 回目は「左に名前・右に説明の表」をやめて、札と名前を続けて流した。行ごとに札の場所がずれて、がたついて見えた（8 回目の審査）。
+     軽さは、数字を文の中に置く */
+  .spec { display: grid; grid-template-columns: minmax(0, 1fr) 440px; gap: 0 64px; align-items: start; }
+  .sub { padding-bottom: 8px; border-bottom: 1px solid var(--hair); font-size: 15px; font-weight: 700; line-height: 1.6; color: var(--ink2); }
+  .keys { padding-top: 16px; }
+  .keys li { display: flex; align-items: baseline; gap: 9px; }
+  @media (min-width: 761px) {
+    .keys { display: grid; grid-template-columns: repeat(2, max-content max-content); justify-content: start; row-gap: 10px; }
+    .keys li { display: grid; grid-template-columns: subgrid; grid-column: 1 / span 2; gap: 0; white-space: nowrap; }
+    .keys li:nth-child(n+5) { grid-column: 3 / span 2; }
+    .keys li:nth-child(5) { grid-row: 1; }
+    .keys li:nth-child(6) { grid-row: 2; }
+    .keys li:nth-child(7) { grid-row: 3; }
+    .keys kbd { justify-self: start; margin-right: 12px; }
+    .keys li:nth-child(n+5) kbd { margin-left: 56px; }
+  }
+  .keys + p { margin-top: 16px; font-size: 15.5px; line-height: 1.8; }
+  .speed > p:first-of-type { padding-top: 12px; line-height: 1.85; }
+  .note { margin-top: 10px; font-size: 15px; line-height: 1.8; color: var(--ink2); }
+  .note a { color: var(--ink); }
+
+  /* 表（入手）。表の上に墨より薄い線、行の間にもう 1 段薄い線 */
+  table { width: 100%; border-collapse: collapse; }
+  th, td { padding: 10px 0 11px; border-top: 1px solid var(--hair2); font-weight: 400; text-align: left; vertical-align: baseline; }
+  tbody tr:first-child > * { border-top-color: var(--hair); }
+
+  /* 入手 */
+  .dl thead th { padding-block: 0 8px; border-top: 0; font-size: 14.5px; color: var(--ink2); }
+  .dl th, .dl td { padding-right: 28px; }
+  .dl td:last-child { padding-right: 0; }
+  /* ファイルの名前と形式は、途中で折らない（幅 761〜1030px で、「Jade-Setup-／2.8.0.exe」と折れていた。名前だけ折らないと、次に「インストー／ラー」が折れる）。
+     狭くなったぶんは、説明の列が折れて受ける */
+  .dl th[scope="row"] a { font-family: var(--mono); font-weight: 700; letter-spacing: 0; white-space: nowrap; }
+  .dl td:nth-child(2) { white-space: nowrap; }
+  .dl .num { text-align: right; white-space: nowrap; }
+  .after { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 64px; margin-top: 30px; }
+  .after h3 { font-size: var(--fs); font-weight: 700; line-height: 1.6; }
+  .after p, .steps { margin-top: 3px; font-size: 16px; line-height: 1.8; }
+  .steps { counter-reset: s; }
+  .steps li { position: relative; padding-left: 26px; counter-increment: s; }
+  .steps li + li { margin-top: 4px; }
+  .steps li::before { content: counter(s) "."; position: absolute; left: 2px; top: 0; font-weight: 700; }
+
+  /* 質問: 2 列に流す。問と答の間は詰め、次の問との間を空ける */
+  .qa { columns: 2; column-gap: 64px; }
+  .qa li { break-inside: avoid; padding-bottom: 22px; }
+  .qa h3 { font-size: var(--fs); font-weight: 700; line-height: 1.6; }
+  .qa p { margin-top: 3px; font-size: 16px; line-height: 1.8; }
+
+  /* 終わりの 1 行: 名前とバージョン、ライセンス、配る所 */
+  .foot { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 28px; margin-top: 62px; padding: 20px 0 56px; border-top: 1px solid var(--hair); font-size: 15px; line-height: 1.8; }
+  .foot .links { display: flex; gap: 22px; margin-left: auto; }
+
+  /* 画面の右に 404px の欄を置くと、画面が 700px より狭くなる幅（1219px 以下）: 上に品名・説明と伝票を横に並べ、下に画面を置く。
+     画面は、撮った大きさ（880px）より大きくしない。幅 1280px は、上の配置（左に画面、右に品名）のまま */
+  @media (max-width: 1219px) {
+    .first { grid-template-columns: minmax(0, 1fr) 340px; column-gap: 48px; }
+    .info { display: contents; }
+    .say { grid-column: 1; grid-row: 1; }
+    .buy { grid-column: 2; grid-row: 1; }
+    .slip { margin-top: 6px; }
+    .gallery { grid-column: 1 / -1; grid-row: 2; margin-top: 34px; }
+  }
+  /* そのうち、画面を 880px で置くと右が 140px より広く空く幅（1100〜1219px）: 画面を左の欄の幅にし、試せることを右の欄（伝票の下）に置く。
+     空きを残さない。欄の線は、上の段と同じ物を使う（subgrid）。前は、画面の右が最大 320px 空いていた */
+  @media (min-width: 1100px) and (max-width: 1219px) {
+    .gallery { display: grid; grid-template-columns: subgrid; column-gap: 48px; }
+    .gal { grid-column: 1; }
+    .try { grid-column: 2; margin-top: 0; }
+    .try ul { grid-template-columns: minmax(0, 1fr); }
+  }
+  /* 細部の絵が、横に並ぶと小さくなる幅（1179px 以下）: 1 枚ずつ、撮った大きさのまま置く。説明は、右が 240px 以上空けば右、空かなければ下 */
+  @media (max-width: 1179px) {
+    .strip { display: block; }
+    .strip + .strip { margin-top: 36px; }
+    .det { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 12px 28px; }
+    .det + .det { margin-top: 36px; }
+    .det > .pic { flex: 0 1 auto; width: var(--nat); max-width: 100%; }
+    .det figcaption { flex: 1 1 240px; padding-top: 0; }
+    .spec { grid-template-columns: minmax(0, 1fr); }
+    .spec > div + div { margin-top: 34px; }
+  }
+  @media (max-width: 1000px) {
+    .page { width: calc(100% - 48px); }
+    .first { grid-template-columns: minmax(0, 1fr) 300px; column-gap: 36px; }
+    h1 { font-size: 26px; }
+  }
+
+  /* 幅の狭い画面: 1 列。品名 → 説明 → 入手のボタン → 画面 → 色違い → 伝票 → 試せること、の順 */
+  @media (max-width: 760px) {
+    :root { --fs: 16px; }
+    .page { width: calc(100% - 32px); }
+    /* 上の段は 1 行。メニューの字は、押す所を 44px 取る */
+    .top { gap: 0; height: auto; padding: 4px 0; }
+    .brand { min-height: 44px; margin-right: auto; }
+    .top .ver { display: none; }
+    .top nav { margin-right: -9px; }
+    .top nav a { display: grid; place-items: center; min-width: 46px; min-height: 44px; padding: 0 9px; font-size: 14.5px; letter-spacing: 0; }
+    .top nav a::after { left: 9px; right: 9px; bottom: 6px; }
+    .first { display: flex; flex-direction: column; align-items: stretch; padding-top: 6px; }
+    .info, .say, .buy, .gallery { display: contents; }
+    /* 見出しは 22px。幅 360px の画面でも、3 行に入る（24px では、4 行になった） */
+    h1 { order: 1; font-size: 22px; line-height: 1.5; }
+    /* 行の長さをそろえて折る（そろえないと、「独自のデータベースは／持ちません。」の後ろで行が替わり、「持ちません。」だけの行ができる） */
+    .lead { order: 2; margin-top: 12px; line-height: 1.75; text-wrap: balance; }
+    .act { order: 3; gap: 0; margin-top: 18px; }
+    .zip { display: flex; align-items: center; min-height: 44px; }
+    .gal { order: 4; flex: none; margin-top: 10px; }
+    .slip { order: 5; margin-top: 24px; }
+    .try { order: 6; margin-top: 24px; }
+    .try ul { grid-template-columns: minmax(0, 1fr); }
+    /* 画面は、幅の狭い窓で撮った絵（440×760）から、題名の欄（上の 40px）と、左の細い欄（44px）を除いた所。撮った大きさ（396px）より大きくしない */
+    .live { display: none; }
+    .pshot { display: block; max-width: 396px; margin-inline: auto; border: 1px solid var(--hair); border-radius: 6px; }
+    .pick-h { flex-wrap: wrap; gap: 0 12px; }
+    .pick-h .hint { flex-basis: 100%; margin-left: 0; }
+    /* 見本は 7 つを 1 行に並べる。押す所は 44px 取る。幅 479px 以下は、下で 2 段にする */
+    .thumbs { gap: 5px; }
+    .thumbs button { aspect-ratio: auto; height: 46px; }
+    .sec { padding-top: 60px; }
+    .sec > h2 { padding-bottom: 10px; font-size: 20px; }
+    /* 細部: 1 枚ずつ、欄の幅に合わせて置く。探す窓は、幅 790px の窓で撮った絵（探す窓が 430px）に替える。
+       情報パネルは、撮った大きさ（202px）のまま、台の中央に置く */
+    .det { display: block; }
+    .det + .det, .strip + .strip { margin-top: 30px; }
+    .det > .pic { width: auto; max-width: var(--nat-n, var(--nat)); }
+    .only-wide { display: none; }
+    .only-narrow { display: block; }
+    .matte.fixed { display: flex; justify-content: center; aspect-ratio: auto; padding: 0; }
+    .matte.fixed .crop { flex: none; width: 202px; }
+    .det figcaption { padding-top: 10px; }
+    .more { margin-top: 26px; }
+    .spec > div + div { margin-top: 30px; }
+    .keys { display: grid; grid-template-columns: minmax(0, 1fr); gap: 9px 0; }
+    .keys li { white-space: normal; }
+    /* 入手の表は、1 件を 1 つのかたまりにして縦に積む */
+    .dl thead { display: none; }
+    .dl tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 12px; padding: 8px 0 12px; border-top: 1px solid var(--hair2); }
+    .dl tbody tr:first-child { border-top-color: var(--hair); }
+    .dl th, .dl td { padding: 0; border: 0; }
+    .dl th[scope="row"] { grid-column: 1 / -1; }
+    .dl th[scope="row"] a { display: flex; align-items: center; min-height: 44px; }
+    .dl td:last-child { grid-column: 1 / -1; margin-top: 2px; }
+    .after { grid-template-columns: minmax(0, 1fr); gap: 22px; margin-top: 24px; }
+    .qa { columns: 1; }
+    .foot { margin-top: 40px; padding: 12px 0 40px; }
+    .foot .links { flex-basis: 100%; margin-left: 0; }
+    .foot .links a { display: inline-flex; align-items: center; min-height: 44px; }
+  }
+  /* 幅の広い絵（流れ図・変数の窓）は、欄に合わせて縮めると、絵の中の字が読めなくなる。幅 600px 以下では、0.8 倍までは縮め、欄がそれより狭い所では、撮った大きさのまま枠の中で横に送る。
+     下の線に、今見えている範囲を出す（スマホでは、送る前の棒が出ないので、自前で引く。線は、送れるときだけスクリプトが出す） */
+  @media (max-width: 600px) {
+    .pan { overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; scrollbar-width: none; border-radius: 5px; }
+    .pan::-webkit-scrollbar { display: none; }
+    .pan .crop { width: max(100%, min(calc(var(--w) * 1px), calc((var(--w) * .8px - 100%) * 9999))); border-radius: 0; }
+    .matte.pan { aspect-ratio: auto; padding: 0; }
+    .panbar.on { display: flex; align-items: center; gap: 12px; margin-top: 8px; font-size: 14px; line-height: 1.5; color: var(--ink2); }
+    .panbar span { flex: 1; height: 3px; border-radius: 2px; background: var(--hair2); }
+    .panbar b { display: block; width: var(--see, 55%); height: 100%; margin-left: var(--at, 0%); border-radius: 2px; background: var(--ink2); }
+    .det .panbar + figcaption, .det .pic + figcaption { padding-top: 8px; }
+  }
+  /* スマホの幅（479px 以下）では、初めに見える範囲（--span。絵の左からの幅）を、絵ごとに決める。流れ図は 443.5px（流れ図は「はい」と「検証に出す」の
+     間で切れ、下の文は「出す」と「時間」の字の間で切れ、数式は全部入る）。変数の窓は 346px（ボタンの手前で切れ、下の案内は全部入る）。
+     枠は、その幅より広くしない（絵を、撮った大きさより大きくしない） */
+  @media (max-width: 479px) {
+    .pan, .panbar { max-width: calc(var(--span) * 1px); }
+    .pan .crop { width: calc(100% * var(--w) / var(--span)); }
+    /* テーマの見本は、4 つと 3 つの 2 段にする（1 行に 7 つ並べると、1 つが幅 44px で、違いが見えない。8 回目の審査） */
+    .thumbs { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+    .thumbs button { aspect-ratio: 880 / 664; height: auto; }
+  }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } * { transition: none !important; } }
+</style>
+</head>
+<body>
+<div class="page" id="top">
+
+  <header class="top">
+    <a class="brand" href="#top" aria-label="Jade（ページの先頭へ）">
+      <svg viewBox="0 0 256 256" aria-hidden="true"><g transform="translate(128 128) scale(1.17) translate(-116 -131)"><g transform="translate(12 0) rotate(-28 128 128)"><path d="M128 42 A86 86 0 0 0 128 214 A43 43 0 0 1 128 128 A43 43 0 0 0 128 42 Z" fill="#00794c" stroke="#00794c" stroke-width="16" stroke-linejoin="round"/><circle cx="128" cy="83" r="15" fill="#eceeef"/></g></g></svg>
+      Jade</a>
+    <nav aria-label="ページの中">
+      <a href="#demo">画面</a><a href="#details">細部</a><a href="#spec">仕様</a><a href="#get">入手</a><a href="#faq">質問</a>
+    </nav>
+    <span class="ver">バージョン 2.8.0</span>
+  </header>
+
+  <main>
+  <section class="first" id="demo">
+    <div class="info">
+      <div class="say">
+        <h1><span class="ph">ローカルの</span> <span class="ph">Markdown</span> <span class="ph">ファイルを</span><span class="ph">そのまま使う、</span><span class="ph">Windows 向けの</span><span class="ph">ナレッジメモ</span></h1>
+        <p class="lead">Markdown で書く、Windows 向けのメモアプリです。開いたフォルダの <span class="nb"><code>.md</code> が、</span>そのままメモになります。独自のデータベースは持ちません。<span class="nb">Git・VS Code・同期ツール</span>からも、<span class="nb">普通のファイルとして</span>使えます。</p>
+      </div>
+      <div class="buy">
+        <dl class="slip">
+          <dt>ファイル</dt><dd class="mono">Jade-Setup-2.8.0.exe</dd>
+          <dt>大きさ</dt><dd>9.7 MB</dd>
+          <dt>対応</dt><dd>Windows 10 / 11</dd>
+          <dt>価格</dt><dd><b>無料</b><span>MIT ライセンス</span></dd>
+        </dl>
+        <div class="act">
+          <a class="btn" href="https://github.com/s-orita-dev/jade-md/releases/download/v2.8.0/Jade-Setup-2.8.0.exe">Windows 版を入手</a>
+          <a class="zip" href="#get">zip で取る・入れ方を見る</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="gallery">
+      <div class="gal">
+        <div class="live" id="live" data-live="dark" data-live-min="700" data-live-side="368">
+          <img id="shot" src="app/dark-cat.png" width="1320" height="996" alt="テーマ「Dark」の Jade の画面。左に一覧・ステータス・タグ、右にコールアウトとチェックリストのあるメモ">
+        </div>
+        <div class="crop pshot" style="--iw:440; --x:44; --y:40; --w:396; --h:512"><img id="pshot" src="app/dark-phone.png" width="660" height="1140" loading="lazy" alt="テーマ「Dark」の Jade の画面。コールアウト・チェックリスト・コードブロックのあるメモ"></div>
+        <div class="pick" role="group" aria-label="テーマ">
+          <div class="pick-h"><p><b>テーマ</b><span id="tname">Dark</span></p><p class="hint">7 つあります。押すと、上の画面が替わります。</p></div>
+          <div class="thumbs" id="thumbs">
+            <button type="button" data-theme="dark" data-file="dark" aria-pressed="true" aria-label="Dark" title="Dark"><img src="app/dark-cat-thumb.png" width="238" height="179" alt=""></button>
+            <button type="button" data-theme="light" data-file="light" aria-pressed="false" aria-label="Light" title="Light"><img src="app/light-cat-thumb.png" width="238" height="179" alt=""></button>
+            <button type="button" data-theme="jade" data-file="jade" aria-pressed="false" aria-label="Jade" title="Jade"><img src="app/jade-cat-thumb.png" width="238" height="179" alt=""></button>
+            <button type="button" data-theme="jade-deep" data-file="deep" aria-pressed="false" aria-label="Deep Jade" title="Deep Jade"><img src="app/deep-cat-thumb.png" width="238" height="179" alt=""></button>
+            <button type="button" data-theme="solarized-osaka" data-file="osaka" aria-pressed="false" aria-label="Solarized Osaka" title="Solarized Osaka"><img src="app/osaka-cat-thumb.png" width="238" height="179" alt=""></button>
+            <button type="button" data-theme="solarized-okinawa" data-file="okinawa" aria-pressed="false" aria-label="Solarized Okinawa" title="Solarized Okinawa"><img src="app/okinawa-cat-thumb.png" width="238" height="179" alt=""></button>
+            <button type="button" data-theme="ledger" data-file="ledger" aria-pressed="false" aria-label="Ledger" title="Ledger"><img src="app/ledger-cat-thumb.png" width="238" height="179" alt=""></button>
+          </div>
+        </div>
+      </div>
+      <div class="try">
+        <p>画面は、実物の Jade です。幅の広い画面では、この場で動かせます。</p>
+        <ul>
+          <li>左の一覧のメモを押すと、開きます。</li>
+          <li><kbd>Ctrl+P</kbd> で、メモを名前から探せます。</li>
+          <li>本文を押すと、そのまま書けます。</li>
+          <li>左下の歯車から、テーマと形を選べます。</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec" id="details">
+    <h2>細部</h2>
+    <div class="strip">
+      <figure class="det" style="--nat: 738px; --span: 443.5">
+        <div class="pic">
+          <div class="pan"><div class="crop" style="--iw:1160; --x:400; --y:288; --w:738; --h:400"><img src="app/dark-diagram-mid.png" width="1740" height="1334" loading="lazy" alt="メモ「デプロイの流れ」の本文。main に取り込む・テスト・通った?・検証に出す・本番に出す、と進む流れ図。見出し「目安」の下に、合計を表す数式"></div></div>
+          <div class="panbar"><span aria-hidden="true"><b></b></span>横に送れます</div>
+        </div>
+        <figcaption><h3>書いたそばから <span class="nb">Markdown の見た目に</span></h3><p>見出し・表・コードブロック・数式・Mermaid の図などを、編集しながら表示します。HTML・PDF への出力と印刷ができ、画像・Mermaid の図・数式も含まれます。</p></figcaption>
+      </figure>
+      <figure class="det" style="--nat: 550px; --nat-n: 446px">
+        <div class="pic">
+          <div class="matte only-wide" style="--mw:550; --mh:400; --px:15; --py:22.5"><div class="crop" style="--iw:880; --x:180; --y:4; --w:520; --h:355"><img src="app/dark-palette.png" width="1320" height="996" loading="lazy" alt="メモを探す窓。Ctrl+P を押した所で、メモ 9 件の名前とフォルダが並ぶ"></div></div>
+          <div class="matte only-narrow" style="--mw:446; --mh:371; --px:8; --py:8"><div class="crop" style="--iw:790; --x:180; --y:4; --w:430; --h:355"><img src="app/dark-palette-phone.png" width="1185" height="996" loading="lazy" alt="メモを探す窓。Ctrl+P を押した所で、メモ 9 件の名前とフォルダが並ぶ"></div></div>
+        </div>
+        <figcaption><h3>探す</h3><p><kbd>Ctrl+P</kbd> で、メモを名前から探せます。<span class="nb">全文検索は、</span><code>tag:</code>・<code>title:</code>・<code>code:</code>・<code>status:</code> と、正規表現で絞れます。</p></figcaption>
+      </figure>
+    </div>
+    <div class="strip">
+      <figure class="det" style="--nat: 738px; --span: 346">
+        <div class="pic">
+          <div class="matte pan" style="--mw:738; --mh:321; --px:49; --py:30.5"><div class="crop" style="--iw:880; --x:120; --y:202; --w:640; --h:260"><img src="app/dark-vars-880.png" width="1320" height="996" loading="lazy" alt="変数を入れてコピーする窓。host・user・db の欄に値を入れると、下に、値を埋めたコマンドが出る"></div></div>
+          <div class="panbar"><span aria-hidden="true"><b></b></span>横に送れます</div>
+        </div>
+        <figcaption><h3>変数付きコピー</h3><p>コードブロックなどに <code>{{名前}}</code> を書いておくと、コピーするときに値を聞かれ、値を埋めた文字がコピーされます。</p></figcaption>
+      </figure>
+      <figure class="det" style="--nat: 550px">
+        <div class="pic">
+          <div class="crop only-wide" style="--iw:920; --x:370; --y:42; --w:550; --h:321"><img src="app/dark-panel.png" width="1380" height="1050" loading="lazy" alt="メモ「DB のバックアップ手順」と、右の情報パネル。アウトラインと、バックリンク 2 件が並ぶ"></div>
+          <div class="matte fixed only-narrow"><div class="crop" style="--iw:920; --x:718; --y:42; --w:202; --h:382"><img src="app/dark-panel.png" width="1380" height="1050" loading="lazy" alt="情報パネル。アウトライン、バックリンク 2 件、このメモのタグが並ぶ"></div></div>
+        </div>
+        <figcaption><h3>つなぐ</h3><p>メモは <code>[[メモへのリンク]]</code> でつなぎます。情報パネルに、開いているメモのアウトラインとバックリンクが並びます。タグとステータスでも分けられます。</p></figcaption>
+      </figure>
+    </div>
+    <p class="more">ほかに、表の入力支援、パスワードなどの伏せ字、複数カーソル、分割表示があります。</p>
+  </section>
+
+  <section class="sec" id="spec">
+    <h2>仕様</h2>
+    <div class="spec">
+      <div>
+        <h3 class="sub" id="keys">キー</h3>
+        <ul class="keys">
+          <li><kbd>Ctrl+N</kbd>新しいメモ</li>
+          <li><kbd>Ctrl+S</kbd>保存する</li>
+          <li><kbd>Ctrl+P</kbd>メモを名前で探す</li>
+          <li><kbd>F1</kbd>ヘルプ</li>
+          <li><kbd>Ctrl+Shift+P</kbd>コマンドパレット</li>
+          <li><kbd>Ctrl+Shift+N</kbd>書き留め窓を開く</li>
+          <li><kbd>Ctrl+Shift+Space</kbd>ほかのアプリの上から呼び出す</li>
+        </ul>
+        <p>トレイに常駐し、ほかのアプリの上から呼び出せます。書き留め窓で、思いついたことをその場でメモにできます。</p>
+      </div>
+      <div class="speed">
+        <h3 class="sub" id="speed">軽さ</h3>
+        <p>大きい<span class="nb">フォルダでも、</span>一覧の表示と検索が軽く動くように作っています。テスト用のメモ <span class="nb">2 万件</span>（<span class="nb">フォルダ 48、</span><span class="nb">本文 53.6 MB）で、</span><span class="nb">全文検索 1 回が</span> <b class="nb">43 ms</b>、起動から一覧が出るまで<span class="nb">（2 回目以降）が</span> <b class="nb">988 ms</b> でした。<span class="nb">5 回の</span>中央値です。</p>
+        <p class="note">測り方と、ほかの記録は、GitHub の <a href="https://github.com/s-orita-dev/jade-md/blob/main/docs/PERF.md">docs/PERF.md</a> にあります。</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec" id="get">
+    <h2>入手</h2>
+    <table class="dl">
+      <thead><tr><th scope="col">ファイル</th><th scope="col">形式</th><th scope="col" class="num">大きさ</th><th scope="col">説明</th></tr></thead>
+      <tbody>
+        <tr>
+          <th scope="row"><a href="https://github.com/s-orita-dev/jade-md/releases/download/v2.8.0/Jade-Setup-2.8.0.exe">Jade-Setup-2.8.0.exe</a></th>
+          <td>インストーラー</td><td class="num">9.7 MB</td>
+          <td>実行すると、スタートメニューとデスクトップに Jade が入ります。</td>
+        </tr>
+        <tr>
+          <th scope="row"><a href="https://github.com/s-orita-dev/jade-md/releases/download/v2.8.0/Jade-2.8.0-win.zip">Jade-2.8.0-win.zip</a></th>
+          <td>zip</td><td class="num">12.8 MB</td>
+          <td>展開して、中の <code>Jade.exe</code> を起動します。</td>
+        </tr>
+      </tbody>
+    </table>
+    <div class="after">
+      <div role="note">
+        <h3>署名していません</h3>
+        <p>どちらも署名していません。初めて実行するとき、Windows が「Windows によって PC が保護されました」と出すことがあります。</p>
+      </div>
+      <div>
+        <h3>入れた後</h3>
+        <ol class="steps">
+          <li>最初の画面の<span class="nb">「<b>フォルダを開く</b>」で、</span>メモを置くフォルダ（例: <code>D:\Vault</code>）を開きます。</li>
+          <li><kbd>Ctrl+N</kbd> で書いて、<kbd>Ctrl+S</kbd> で保存します。</li>
+        </ol>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec" id="faq">
+    <h2>質問</h2>
+    <ul class="qa">
+      <li><h3>Jade は無料ですか？</h3><p>はい、無料です。MIT ライセンスで公開しています。</p></li>
+      <li><h3>メモはどこに保存されますか？</h3><p>開いたフォルダの中に、普通の .md <span class="nb">ファイルとして</span>保存します。独自のデータベースは持ちません。</p></li>
+      <li><h3>Markdown（マークダウン）を知らなくても使えますか？</h3><p>使えます。「# 」で見出し、「- 」で<span class="nb">箇条書き</span>になり、書いたそばからその<span class="nb">見た目</span>になります。書き方は、F1 のヘルプにまとめてあります。</p></li>
+      <li><h3>ほかのエディタと一緒に使えますか？</h3><p>使えます。メモは普通の .md ファイルなので、<span class="nb">VS Code</span>・Git・同期ツールからも、そのまま開けます。</p></li>
+      <li><h3>Mac や Linux で使えますか？</h3><p>今は Windows 10 / 11 版だけです。</p></li>
+    </ul>
+  </section>
+  </main>
+
+  <footer class="foot">
+    <p><b>Jade</b> 2.8.0</p>
+    <p>MIT License</p>
+    <p class="links"><a href="https://github.com/s-orita-dev/jade-md">GitHub</a><a href="https://github.com/s-orita-dev/jade-md/releases">これまでの版</a></p>
+  </footer>
+</div>
+
+<script>
+  // 実物の画面を、絵を撮ったのと同じ大きさの窓（880×664）のまま、欄の幅に合わせて縮める
+  (function () {
+    var box = document.getElementById('live');
+    function fit() { box.style.setProperty('--fit', box.clientWidth / 880); }
+    addEventListener('resize', fit);
+    fit();
+  })();
+
+  // 色違いの見本: 押すと、主の画面をそのテーマに替える。実物が動いていれば実物を替え（live.js の setLiveTheme）、絵のままなら絵を替える。
+  // 絵は、テーマごとに 2 つの大きさで撮ってある（880×664 の窓と、狭い幅用の 440×760 の窓）。
+  // カーソルを置いた見本の名前を、上の行に出す。離すと、選んでいるテーマの名前に戻る
+  (function () {
+    var box = document.getElementById('live');
+    var row = document.getElementById('thumbs');
+    var name = document.getElementById('tname');
+    var img = document.getElementById('shot');
+    var pimg = document.getElementById('pshot');
+    var chosen = row.querySelector('[aria-pressed="true"]');
+    function label(b) { return b.getAttribute('aria-label'); }
+    row.addEventListener('click', function (e) {
+      var b = e.target.closest('button');
+      if (!b) return;
+      var f = b.getAttribute('data-file');
+      [].forEach.call(row.querySelectorAll('button'), function (o) { o.setAttribute('aria-pressed', o === b ? 'true' : 'false'); });
+      chosen = b;
+      name.textContent = label(b);
+      img.src = 'app/' + f + '-cat.png';
+      img.alt = 'テーマ「' + label(b) + '」の Jade の画面。左に一覧・ステータス・タグ、右にコールアウトとチェックリストのあるメモ';
+      pimg.src = 'app/' + f + '-phone.png';
+      pimg.alt = 'テーマ「' + label(b) + '」の Jade の画面。コールアウト・チェックリスト・コードブロックのあるメモ';
+      if (window.setLiveTheme) window.setLiveTheme(box, b.getAttribute('data-theme'));
+    });
+    function peek(e) { var b = e.target.closest('button'); if (b) name.textContent = label(b); }
+    function back() { name.textContent = label(chosen); }
+    row.addEventListener('mouseover', peek);
+    row.addEventListener('focusin', peek);
+    row.addEventListener('mouseleave', back);
+    row.addEventListener('focusout', back);
+  })();
+
+  // 横に送る絵（幅の狭い画面）: 下の線に、今見えている範囲を出す。送れるときだけ線を出し、キーでも送れるようにする
+  (function () {
+    [].forEach.call(document.querySelectorAll('.pan'), function (pan) {
+      var bar = pan.nextElementSibling;
+      function mark() {
+        var all = pan.scrollWidth, see = pan.clientWidth, can = all > see + 1;
+        bar.classList.toggle('on', can);
+        bar.style.setProperty('--see', see / all * 100 + '%');
+        bar.style.setProperty('--at', pan.scrollLeft / all * 100 + '%');
+        if (can) pan.tabIndex = 0; else pan.removeAttribute('tabindex');
+      }
+      pan.addEventListener('scroll', mark, { passive: true });
+      addEventListener('resize', mark);
+      mark();
+    });
+  })();
+
+  // 今見ている欄を、上のメニューに墨の線で示す
+  (function () {
+    var links = [].slice.call(document.querySelectorAll('.top nav a'));
+    var targets = links.map(function (a) { return document.querySelector(a.getAttribute('href')); });
+    function mark() {
+      var here = -1;
+      for (var i = 0; i < targets.length; i++) if (targets[i] && targets[i].getBoundingClientRect().top < innerHeight * 0.45) here = i;
+      for (var j = 0; j < links.length; j++) links[j].classList.toggle('here', j === here);
+    }
+    addEventListener('scroll', mark, { passive: true });
+    mark();
+  })();
+</script>
+<script src="live.js"></script>
+</body>
+</html>

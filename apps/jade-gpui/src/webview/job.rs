@@ -160,6 +160,16 @@ enum State<I> {
     Failed(String),
 }
 
+/// 依頼の今の状態（Book::known。頼まずに見るだけ）
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Known {
+    /// まだ頼んでいない
+    Unknown,
+    Pending,
+    Ready,
+    Failed,
+}
+
 /// 編集欄が受け取る結果
 #[derive(Debug, PartialEq)]
 pub enum Seen<I> {
@@ -316,6 +326,29 @@ impl<I: Clone> Book<I> {
     /// 画面の描画のたびに 1 回。これ以後に頼むものが、いま見えているものとして先に描かれる
     pub fn next_frame(&mut self) {
         self.frame += 1;
+    }
+
+    /// 今の状態を見るだけ（頼まない・見た順も変えない）。見えていない図の行が、描くと高さ 0 になるかを決めるのに使う
+    pub fn known(&self, source: &Source) -> Known {
+        match self.store.map.get(source).map(|e| &e.state) {
+            Some(State::Ready { .. }) => Known::Ready,
+            Some(State::Pending) => Known::Pending,
+            Some(State::Failed(_)) => Known::Failed,
+            // 描く仕組みを起こせなかった後は、頼むとすぐ失敗にする（lookup と同じ）
+            None if self.killed.is_some() => Known::Failed,
+            None => Known::Unknown,
+        }
+    }
+
+    /// 描けなかったものが 1 つでもあるか（描く仕組みを起こせなかった後も）。表は上限（STORE_CAP 件）までなので、
+    /// ブロックの数によらない。無ければ、図・式のブロックごとに本文を写して状態を引かずに済む（rich_view の empty_tail_of）
+    pub fn any_failed(&self) -> bool {
+        self.killed.is_some()
+            || self
+                .store
+                .map
+                .values()
+                .any(|e| matches!(e.state, State::Failed(_)))
     }
 
     /// 結果を求める。無ければ待ち行列に積む。戻り値の 2 つ目は、新しい仕事を待ち行列に入れたか（描く側を起こす印）
@@ -702,6 +735,25 @@ mod tests {
             (Seen::Failed("構文の誤り".into()), false)
         );
         assert!(book.next_job().is_none());
+    }
+
+    #[test]
+    fn 描けなかったものがあるかを見る() {
+        let mut book: Book<u32> = Book::new(1);
+        let one = Scale::from_factor(1.);
+        book.lookup(&src("a"), one);
+        assert!(!book.any_failed(), "待っているだけ");
+        let j = book.next_job().unwrap();
+        book.finish(&j, Err("構文の誤り".into()));
+        assert!(book.any_failed());
+        // 表から捨てられれば、無いことになる（もう一度見えたら頼み直して、また失敗になる）
+        book.lookup(&src("b"), one);
+        let j = book.next_job().unwrap();
+        book.finish(&j, done("<svg/>", 1));
+        assert!(!book.any_failed());
+        // 描く仕組みを起こせなかった後は、表に無くても失敗
+        book.kill("WebView2 が無い");
+        assert!(book.any_failed());
     }
 
     #[test]

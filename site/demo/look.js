@@ -1,0 +1,567 @@
+// 動く画面の見た目を Rust 版に合わせる層のうち、CSS だけでは足りない所（site/demo/build.mjs が app/index.html に読ませる。defer）。
+
+// コードブロックの色付け: Rust 版は、色を付ける所を自前の字句の分け方で決める（apps/jade-gpui/src/highlight.rs）。Electron 版の
+//   CodeMirror の古いモード（@codemirror/legacy-modes）とは、色の付く所が違う（2026-12-08、サンプルの bash の行で、`-h`・`-U` は
+//   Rust 版では地の字の色、`.sql.gz` の sql・gz はプロパティの色。動く画面はその逆だった）。サンプルの Vault のコードは bash だけ
+//   なので、Shell の言語だけを Rust 版の分け方（highlight.rs の Scanner と SHELL）に替え、ほかの言語は Electron 版のまま
+//   （.audit/demo-rust-look.md の残る差）。build.mjs が mdsyntax.js の末尾に足した行が、jadeLook.codeLanguages で言語の一覧を
+//   入れ替える。この先に置くのは、画面のモジュール（app.js）より先に動かすため（defer のスクリプトは、app.js より前に書いてある）
+(function () {
+  'use strict';
+  // highlight.rs 347 行の SHELL
+  const KEYWORDS = new Set([
+    'if', 'then', 'else', 'elif', 'fi', 'for', 'while', 'until', 'do', 'done', 'case', 'esac',
+    'in', 'function', 'return', 'exit', 'local', 'export', 'readonly', 'declare', 'select',
+    'time', 'break', 'continue', 'source', 'alias', 'unset', 'shift', 'trap', 'eval', 'exec',
+    'set',
+  ]);
+  const ATOMS = new Set(['true', 'false']);
+  // Rust の char::is_whitespace・is_alphabetic・is_alphanumeric（highlight.rs 1063〜1069 行）
+  const SPACE = /\p{White_Space}/u;
+  const IDENT_START = /[\p{Alphabetic}_]/u;
+  const IDENT = /[\p{Alphabetic}\p{N}_]/u;
+  const IDENT_RUN = /[\p{Alphabetic}\p{N}_]*/uy;
+  const charAt = (s, i) => String.fromCodePoint(s.codePointAt(i));
+  // i の前の 1 字（サロゲートの対は 1 字）
+  function charBefore(s, i) {
+    let j = i - 1;
+    if (j > 0 && /[\uDC00-\uDFFF]/.test(s[j]) && /[\uD800-\uDBFF]/.test(s[j - 1])) j--;
+    return charAt(s, j);
+  }
+  function identEnd(s, at) {
+    IDENT_RUN.lastIndex = at;
+    IDENT_RUN.exec(s);
+    return IDENT_RUN.lastIndex;
+  }
+  // 数の終わり（highlight.rs 1076 行 number_end）: 英数字・.・_ の続く所まで。末尾の . は含めない
+  function numberEnd(s, at) {
+    let end = at;
+    while (end < s.length && /[A-Za-z0-9._]/.test(s[end])) end++;
+    return s[end - 1] === '.' ? end - 1 : end;
+  }
+  // 文字列の続き（highlight.rs 1306 行 string。" と ' は 1 行だけ、\ は次の 1 字を飛ばす）。閉じの後ろか行の終わりまで進める。
+  //   行の終わりの \ は改行を飛ばすので、文字列は次の行へ続く。続くなら true
+  function stringRest(stream, quote) {
+    const s = stream.string;
+    for (let i = stream.pos; i < s.length; ) {
+      if (s[i] === '\\') {
+        if (i + 1 >= s.length) {
+          stream.pos = s.length;
+          return true;
+        }
+        i += 2;
+      } else if (s[i] === quote) {
+        stream.pos = i + 1;
+        return false;
+      } else i++;
+    }
+    stream.pos = s.length;
+    return false;
+  }
+  // CodeMirror の StreamParser。highlight.rs の Scanner は本文をまとめて読むが、SHELL の決まりは 1 行の中で閉じる（行をまたぐのは、
+  //   行の終わりの \ で続く文字列だけ）ので、行ごとに読んでも同じ所に色が付く。違いは 1 つ: `${` の閉じの } が同じ行に無いとき、
+  //   Rust 版は後ろの行の } まで（無ければ行の終わりまで）をまとめるが、ここでは行の終わりまで。
+  //   返す名前は、Electron 版の色付け（livepreview.js 550 行の highlightStyle）で tok-keyword・tok-string・tok-comment・tok-number・
+  //   tok-func・tok-prop になる名前
+  const shellParser = {
+    name: 'shell',
+    startState: () => ({ line: -1, str: null }),
+    // 空の行: 行の終わりの \ で続いていた文字列も、ここで切れる（Rust 版は、\ の直後の改行だけを飛ばし、次の改行で閉じる）
+    blankLine(state) {
+      state.line++;
+      state.str = null;
+    },
+    token(stream, state) {
+      if (stream.sol()) state.line++;
+      const s = stream.string;
+      if (state.str) {
+        state.str = stringRest(stream, state.str) ? state.str : null;
+        return 'string';
+      }
+      const start = stream.pos;
+      const c = charAt(s, start);
+      if (SPACE.test(c)) {
+        stream.pos += c.length;
+        return null;
+      }
+      // 前の字（コードの頭なら無し。行の頭なら改行）
+      const prev = start > 0 ? charBefore(s, start) : state.line > 0 ? '\n' : null;
+      // # のコメントは語の頭だけ（highlight.rs 1281〜1301 行。前が空白・; か、コードの頭）
+      if (c === '#' && (prev === null || SPACE.test(prev) || prev === ';')) {
+        stream.skipToEnd();
+        return 'comment';
+      }
+      if (c === '"' || c === "'") {
+        stream.pos = start + 1;
+        state.str = stringRest(stream, c) ? c : null;
+        return 'string';
+      }
+      // $名前・${…} はプロパティの色（highlight.rs 1176〜1203 行。$1・$@ などは $ を飛ばし、数は数の色）
+      if (c === '$') {
+        if (s[start + 1] === '{') {
+          const close = s.indexOf('}', start);
+          stream.pos = close < 0 ? s.length : close + 1;
+          return 'propertyName';
+        }
+        if (start + 1 < s.length && IDENT_START.test(charAt(s, start + 1))) {
+          stream.pos = identEnd(s, start + 1);
+          return 'propertyName';
+        }
+      }
+      // 数は、前の字が名前の字でないときだけ（highlight.rs 1241 行）
+      if (/[0-9]/.test(c) && !(prev !== null && IDENT.test(prev))) {
+        stream.pos = numberEnd(s, start);
+        return 'number';
+      }
+      // 名前（highlight.rs 1387 行 word）: 予約語、true・false は数の色、後ろに ( があれば関数、. の後ろならプロパティ
+      if (IDENT_START.test(c)) {
+        const end = identEnd(s, start);
+        stream.pos = end;
+        const word = s.slice(start, end);
+        if (KEYWORDS.has(word)) return 'keyword';
+        if (ATOMS.has(word)) return 'number';
+        if (/^[ \t]*\(/.test(s.slice(end))) return 'variableName.function';
+        // コードの 2 字目より後ろの . の後ろ（highlight.rs 1434 行の self.s[..start].len() >= 2）
+        if (prev === '.' && (state.line > 0 || start >= 2)) return 'propertyName';
+        return null;
+      }
+      stream.pos = start + c.length;
+      return null;
+    },
+  };
+  window.jadeLook = {
+    // Electron 版の言語の一覧から、Shell だけを差し替えた一覧を返す。束は LanguageDescription・LanguageSupport・StreamLanguage を
+    //   export しないので、Electron 版の Shell の物から作り方をたどる
+    codeLanguages(langs) {
+      return langs.map((d) => {
+        if (d.name !== 'Shell') return d;
+        const StreamLanguage = d.support.language.constructor;
+        return d.constructor.of({ name: d.name, alias: d.alias, support: new d.support.constructor(StreamLanguage.define(shellParser)) });
+      });
+    },
+  };
+})();
+
+// 場所の行（パンくず）と探す窓: 場所の行（パンくず）と探す窓は、Rust 版では操作中のペインの窓枠の中の一番上にある（apps/jade-gpui/src/app/titlebar.rs の
+//   render_path_row・render_pane_palette）。Electron 版では一番上の段の真ん中（#cmd）。#cmd は元の場所（#titlebar の中）に置いたまま、
+//   操作中のペインの枠（.content）の位置を :root の変数（--pane-fx・--pane-fy・--pane-fw）に書き、look.css がその位置へ重ねる。
+//   DOM を動かさないのは、パレットのクリック・フォーカスの扱い（palette.js）と、クリックの伝わり方を変えないため
+(function () {
+  'use strict';
+  const panes = document.getElementById('panes');
+  const style = document.documentElement.style;
+  let last = '';
+  function place() {
+    const box = (panes.querySelector(':scope > .pane.active > .content') || panes.querySelector(':scope > .pane > .content'))?.getBoundingClientRect();
+    if (!box || !box.width) return;
+    const key = `${box.left},${box.top},${box.width}`;
+    if (key === last) return;
+    last = key;
+    style.setProperty('--pane-fx', box.left + 'px');
+    style.setProperty('--pane-fy', box.top + 'px');
+    style.setProperty('--pane-fw', box.width + 'px');
+  }
+  // 枠の大きさの変化（窓・サイドバーの幅・情報パネルの開閉）は ResizeObserver、ペインの出入り（分割）と操作中のペインの切り替えは
+  //   MutationObserver で知る。ペインの中（本文）の class の変化は見ない（打つたびに呼ばれないように）
+  const sizes = new ResizeObserver(place);
+  const changes = new MutationObserver(watch);
+  function watch() {
+    sizes.disconnect();
+    changes.disconnect();
+    changes.observe(panes, { childList: true });
+    for (const p of panes.querySelectorAll(':scope > .pane')) {
+      changes.observe(p, { attributes: true, attributeFilter: ['class'] });
+      sizes.observe(p.querySelector(':scope > .content'));
+    }
+    place();
+  }
+  // サイドバー・情報パネルの開閉は、動き（motion.css）の後に位置だけが変わることがあるので、body の class と動きの終わりでも測る
+  new MutationObserver(place).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+  document.addEventListener('transitionend', place);
+  addEventListener('resize', place);
+  watch();
+
+  // 一覧・タグ・ステータスの行の高さ（--tree-row-h・--tag-row-h）。Rust 版（GPUI）は、行の高さを物理ピクセルに丸めて並べる
+  //   （125% では 30 → 30.4、26 → 26.4。半分は上へ）。動く画面は、ホームページで Rust 版の絵（125% で撮る。site/shots-src/README.md）
+  //   と入れ替えて見せるので、見る人の倍率ではなく、絵と同じ 125% で丸める（見る人の倍率で丸めると、100% では 30px になり、図 1 で
+  //   絵から替わるときに、一覧の下の方の行が 5px 上へ動いた。2026-12-08）。CSS の round() は、0.8px のような刻みで半分を下へ丸める
+  //   ことがある（2 進で割り切れない）ので、ここで数える
+  const SHOT_SCALE = 1.25;
+  const snap = (v) => Math.round(v * SHOT_SCALE) / SHOT_SCALE + 'px';
+  style.setProperty('--tree-row-h', snap(30));
+  style.setProperty('--tag-row-h', snap(26));
+
+  // 起動したときのフォーカスは、Electron 版のまま本文に置く（前回のタブを開くときに本文へ移し、カーソルは本文の先頭）。ホームページの
+  //   Rust 版の絵は、どれも起動して Ctrl+P で同じメモを開き直した所から撮る（site/shots-src/steps-fig*.txt。本文にフォーカスがあり、
+  //   カーソルは本文の先頭）ので、その絵と同じになる。前は Rust 版の起動したままの所（検索欄）に移していて、図 1 で絵から動く画面に
+  //   替わるときに、フォーカスが本文から検索欄へ動いて見えた（2026-12-08）
+
+  // 検索の結果の印（look.css の「検索の結果のメモ」）: 検索している間は #list に demo-search、tag: の条件なら demo-tag-search を付け、
+  //   メモの行に場所（フォルダ）を data-folder で持たせる。一覧は描き直すたびに中身を入れ替えるので、描き直しのたびに付ける
+  const list = document.getElementById('list');
+  function marks() {
+    const q = search.value.trim();
+    list.classList.toggle('demo-search', !!q);
+    list.classList.toggle('demo-tag-search', /^(tag:|#)/.test(q));
+    if (!q) return;
+    for (const li of list.querySelectorAll(':scope > li.memo[title]')) li.dataset.folder = li.title.slice(0, li.title.lastIndexOf('/'));
+  }
+  new MutationObserver(marks).observe(list, { childList: true });
+
+  // 情報パネルのバックリンクの抜粋: Rust 版は、行頭の記号（- * + > # と空白）を除いて出す（app/mod.rs の snippet）。Electron 版は
+  //   行の前後の空白だけを除く（infopanel.js 84 行）。パネルは描き直すたびに中身を入れ替えるので、描き直しのたびに除く
+  const panel = document.getElementById('infopanel-body');
+  new MutationObserver(() => {
+    for (const line of panel.querySelectorAll('.ip-bl-line')) {
+      const text = line.textContent.replace(/^[-*+># ]+/, '').trim();
+      if (text !== line.textContent) line.textContent = text;
+    }
+  }).observe(panel, { childList: true, subtree: true });
+
+  // 図（Mermaid）: Rust 版は、図の種類を調べてから、字を 'Yu Gothic UI', 'Segoe UI', sans-serif にし、マインドマップ以外はラベルを
+  //   SVG の字（htmlLabels: false）で描く（apps/jade-gpui/assets/webview/page.html 37・139 行）。Electron 版（mermaid.js 31 行）は
+  //   fontFamily: 'inherit' と HTML のラベルで、字の幅が違うぶん、箱の大きさと並びが変わる。本体（vendor/mermaid.min.js。同じ 11.17.2）が
+  //   window.mermaid に置かれた所で render を包み、描く前に Rust 版と同じ指定を重ねる（配色の指定は Electron 版のまま）
+  const MERMAID_FONT = "'Yu Gothic UI', 'Segoe UI', sans-serif";
+  let mermaidLib;
+  Object.defineProperty(window, 'mermaid', {
+    configurable: true,
+    get: () => mermaidLib,
+    set(lib) {
+      mermaidLib = lib;
+      let config = {};
+      const initialize = lib.initialize.bind(lib);
+      const render = lib.render.bind(lib);
+      lib.initialize = (c) => {
+        config = c;
+        initialize(c);
+      };
+      lib.render = async (id, code, ...rest) => {
+        const { diagramType } = await lib.parse(code);
+        const html = diagramType === 'mindmap';
+        initialize({ ...config, fontFamily: MERMAID_FONT, htmlLabels: html, flowchart: { ...config.flowchart, htmlLabels: html } });
+        return render(id, code, ...rest);
+      };
+    },
+  });
+
+  // 変数を入れてコピーの窓（editor/vars_dialog.rs）: ボタンの文言と、空の欄の案内（「名前 の値」）。欄は開くたびに作り直される（vars.js）
+  document.getElementById('vars-cancel').textContent = 'やめる（Esc）';
+  document.getElementById('vars-ok').textContent = 'コピー（Enter）';
+  const fields = document.getElementById('vars-fields');
+  new MutationObserver(() => {
+    for (const row of fields.querySelectorAll('.set-row')) {
+      const input = row.querySelector('input');
+      if (input && !input.placeholder) input.placeholder = `${row.querySelector('label')?.textContent ?? ''} の値`;
+    }
+  }).observe(fields, { childList: true });
+
+  // 設定の画面: Rust 版の設定の表（apps/jade-gpui/src/pref_items.rs・app/settings.rs）に合わせる。HTML に書いた行（外観・本文の
+  //   ページ）は、ここで 1 度だけ直す。定義の一覧から作る欄（.pref-items）は、設定画面を開くたび・設定を変えるたびに作り直される
+  //   （prefs.js 200 行の renderItems）ので、作り直しのたびに直す。Electron 版だけの「文字間」は look.css が隠す
+  const dialog = document.getElementById('settings-dialog');
+  const settingsRow = (id) => document.getElementById(id)?.closest('.set-row');
+  const setText = (node, text) => node && node.textContent !== text && (node.textContent = text);
+  const make = (tag, props) => Object.assign(document.createElement(tag), props);
+  // 本文の「折り返し」は、Rust 版では「本文の領域」（pref_items.rs 238〜252 行。同じ設定 pageFit の、名前と文だけを変えた）
+  const fit = settingsRow('pref-page-fit');
+  setText(fit.firstElementChild, '本文の領域');
+  setText(document.getElementById('pref-page-fit').nextSibling, '編集欄の幅いっぱいに使う');
+  setText(fit.querySelector('.hint'), 'オフにすると、本文を上の「本文の幅」までに抑えて、左に寄せて置きます');
+  setText(document.getElementById('pref-format-bar').nextSibling, '本文の上に書式ツールバーを表示する');
+
+  // 強調の色（Rust 版だけ。settings.rs 2397〜2461 行の render_accent_row）: 形の行のすぐ下。Light・Dark では、翡翠（既定）と 4 色から
+  //   選び、:root の data-accent で色を替える（rust/accents.css。Rust 版と同じ値）。ほかのテーマの間は選べない欄にし、選んでいた色は覚える。
+  //   選んだ色は、ほかの設定と同じく、このページの中だけに置く（読み直すと既定に戻る。shim.js）
+  const ACCENTS = [['jade', '翡翠（既定）'], ['indigo', 'Indigo'], ['sky', 'Sky'], ['coral', 'Coral'], ['sage', 'Sage']];
+  let accent = 'jade';
+  const accentSelect = make('select', { id: 'demo-accent' });
+  const accentHint = make('span', { className: 'hint' });
+  const accentRow = make('div', { className: 'set-row' });
+  accentRow.append(make('label', { htmlFor: accentSelect.id, textContent: '強調の色' }), accentSelect, accentHint);
+  settingsRow('pref-shape').after(accentRow);
+  accentSelect.addEventListener('change', () => {
+    accent = accentSelect.value;
+    paintAccent();
+  });
+  // テーマの表は、設定画面を開くたび・テーマを変えるたびに描き直される（prefs.js 445 行）。使用中の行（tr.on）から、今のテーマを読む
+  const themeRows = document.getElementById('theme-table').tBodies[0];
+  function paintAccent() {
+    const on = themeRows.querySelector('tr.on');
+    if (!on) return;
+    const name = on.querySelector('.c-name').textContent;
+    const free = on.dataset.themeKey === 'light' || on.dataset.themeKey === 'dark'; // theme.rs 78 行の accent_selectable
+    const choices = free ? ACCENTS : [[accent, `${name} の色（固定）`]];
+    accentSelect.replaceChildren(...choices.map(([key, text]) => new Option(text, key, false, key === accent)));
+    accentSelect.disabled = !free;
+    accentHint.textContent = free
+      ? 'リンク・タグ・選んだ行とタブの塗り・ボタンなどの色です。Light・Dark で選べます'
+      : `${name} は色が決まっているので、強調の色は選べません。Light・Dark に戻すと、選んでいた色（${ACCENTS.find(([key]) => key === accent)[1]}）に戻ります`;
+    if (accent === 'jade') delete document.documentElement.dataset.accent;
+    else document.documentElement.dataset.accent = accent;
+  }
+  new MutationObserver(paintAccent).observe(themeRows, { childList: true });
+
+  // 項目名の横の ⓘ（詳しい説明）: Rust 版の文にする。'' は ⓘ を出さない（Rust 版は「ツリーに出す拡張子」に ⓘ が無い）。
+  //   形は、Electron 版がほかの欄に付けた ⓘ（prefs.js 268 行の .pref-tip）を写す
+  const TIPS = {
+    startup: 'ようこそ画面にしても、未保存の下書きはタブに戻します（次の起動から効きます）',
+    treeExts: '',
+    updateDir: 'リリースを置いている共有フォルダです。起動したときに、新しい版があれば知らせます。\n空なら確認しません',
+  };
+  // 欄の右の説明: Rust 版の文（pref_items.rs 396〜419 行）
+  const HINTS = {
+    ignore: '1 行に 1 つ。* が使えます（閉じると読み直します）',
+    treeExts: 'メモ以外のファイルもツリーに出します。空白・カンマで区切ります（閉じると読み直します）',
+  };
+  // 書き留め窓のキー（Rust 版だけ。pref_items.rs 464〜480 行）: 呼び出しのキーのすぐ下。ブラウザーでは、呼び出しのキーと同じく効かない
+  const CAPTURE_KEYS = [['CommandOrControl+Shift+N', 'Ctrl+Shift+N'], ['CommandOrControl+Alt+N', 'Ctrl+Alt+N'], ['', '使わない']];
+  const CAPTURE_TIP =
+    '他のアプリの上に小さな窓を出して書き留めます（Ctrl+Enter で Vault の一番上のフォルダに新しいメモとして保存。もう一度押すと隠れます）。トレイのメニューの「書き留める」でも出せます';
+  let capture = CAPTURE_KEYS[0][0]; // prefs.rs 551 行の DEFAULT_CAPTURE_HOTKEY
+  function tipOf(text) {
+    const tip = dialog.querySelector('.pref-tip')?.cloneNode(true);
+    if (tip) tip.title = text;
+    return tip;
+  }
+  function fixItems() {
+    for (const [key, text] of Object.entries(TIPS)) {
+      const label = dialog.querySelector(`label[for="pref-item-${key}"]`);
+      const tip = label?.querySelector('.pref-tip');
+      if (!label) continue;
+      if (!text) tip?.remove();
+      else if (tip) tip.title = text;
+      else label.append(tipOf(text) ?? '');
+    }
+    for (const [key, text] of Object.entries(HINTS)) setText(settingsRow(`pref-item-${key}`)?.querySelector('.hint'), text);
+    const ext = document.getElementById('pref-item-treeExts');
+    if (ext) ext.placeholder = 'svg png pdf'; // pref_items.rs 415 行
+    const hotkey = settingsRow('pref-item-hotkey');
+    if (hotkey && !document.getElementById('demo-capture-hotkey')) {
+      const select = make('select', { id: 'demo-capture-hotkey' });
+      select.append(...CAPTURE_KEYS.map(([key, text]) => new Option(text, key, false, key === capture)));
+      select.addEventListener('change', () => (capture = select.value));
+      const label = make('label', { htmlFor: select.id, textContent: '書き留め窓のキー' });
+      label.append(tipOf(CAPTURE_TIP) ?? '');
+      const row = make('div', { className: 'set-row' });
+      row.append(label, select);
+      hotkey.after(row);
+    }
+    // スライダーの無い数の欄（自動保存の間隔）: Rust 版は、欄の左右に増減のボタン（settings.rs 1195〜1250 行）。押すと、刻みで動かし、
+    //   範囲の端で止める（stepUp・stepDown）。欄の変更（change）として送るので、設定には Electron 版の欄と同じ道で入る
+    for (const num of dialog.querySelectorAll('.pref-items .set-row > input.pref-num')) {
+      const step = (text, up) => {
+        const button = make('button', { type: 'button', textContent: text });
+        button.addEventListener('click', () => {
+          if (up) num.stepUp();
+          else num.stepDown();
+          num.dispatchEvent(new Event('change', { bubbles: true }));
+        });
+        return button;
+      };
+      const unit = num.nextElementSibling; // 単位（.pref-unit）
+      const stepper = make('span', { className: 'demo-stepper' });
+      num.before(stepper);
+      stepper.append(step('−', false), num, step('＋', true), unit);
+    }
+    // 数の欄の字: Rust 版は、整数なら小数点を出さず、ほかは短い形にする（pref_items.rs 778 行の number_text。1.80 → 1.8）。
+    //   Electron 版は、スライダーの欄を桁をそろえて書く（prefs.js 423 行の toFixed）。打っている途中の欄は書き換えない
+    for (const num of dialog.querySelectorAll('input.pref-num')) {
+      if (num === document.activeElement || num.value === '') continue;
+      const text = String(Number(num.value));
+      if (num.value !== text) num.value = text;
+    }
+  }
+  // 作り直しは、箱の中身の入れ替え（innerHTML）なので、箱の子の出入りだけを見る（ここで足す行も箱の子なので、もう 1 度呼ばれるが、
+  //   足した後は何も変えないので止まる）
+  const items = new MutationObserver(fixItems);
+  for (const box of dialog.querySelectorAll('.pref-items')) items.observe(box, { childList: true });
+  fixItems();
+
+  // 本文の表の列の幅（editor/render/table_view.rs の render_table_row、table.rs の col_bounds・fit_columns）: Rust 版は、列の幅を
+  //   セルの Markdown の字の数から見積もる（全角 1em・半角 .6em。em は表の字の大きさ）。どのセルも 3em 以上、16 字以上のセルのある
+  //   列は 12em 以上、見出しは折り返さない幅以上で、左右の余白 12px（値のコピーボタンのある列は右 64px）を足す。欄（右に「Markdown
+  //   で編集」の 128px を空ける）に収まらなければ、最小の幅と見積もりの幅の間で縮める。Electron 版は、表を字の実際の幅で組む
+  //   （auto の表。style.css 782〜783 行）ので、同じ表でも列が狭い（2026-12-08、サンプルの表で Rust 版 598px・動く画面 541px）。
+  //   窓枠の形だけ（帳面は Rust 版も余白と字の大きさが違う）。札（#タグ）の幅は、Rust 版は字体で測るが、ここでは描いた札の幅を使う
+  const TABLE_LONG = 16; // table.rs 115 行 LONG_CELL
+  const TABLE_COPY_PAD = 64; // table.rs 77 行 COPY_PAD
+  const TABLE_PAD = 12; // table_view.rs の pad_x（窓枠）
+  const TABLE_MD_SPACE = 128; // table_view.rs 10 行 MD_SPACE
+  const LINE_PAD_L = 6; // style.rs 384 行（look.css の「本文の表」の左の余白）
+  const LINE_PAD_R = 2; // style.rs 385 行
+  const trimSpace = (s) => s.replace(/^\p{White_Space}+|\p{White_Space}+$/gu, '');
+  // 字の幅の見積もり（em の 10 分の 1。table.rs 119 行 char_width）
+  const textWidth = (s) => [...s].reduce((w, ch) => w + (ch.codePointAt(0) >= 0x1100 ? 10 : 6), 0);
+  // 行の中のセルの文字（table.rs 165 行 split_cells: 先頭・末尾の | は区切り、\| は区切らない、前後の空白を除く）
+  function splitCells(line) {
+    let start = line.length - line.replace(/^\p{White_Space}+/u, '').length;
+    let end = line.replace(/\p{White_Space}+$/u, '').length;
+    if (line.startsWith('|', start)) start++;
+    if (end > start && line[end - 1] === '|' && !line.slice(start, end).endsWith('\\|')) end--;
+    const cells = [];
+    let from = start;
+    for (let i = start; i < end; ) {
+      if (line[i] === '\\') i += 2;
+      else if (line[i] === '|') {
+        cells.push(trimSpace(line.slice(from, i)));
+        from = ++i;
+      } else i++;
+    }
+    cells.push(trimSpace(line.slice(from, Math.max(from, end))));
+    return cells;
+  }
+  let cmModule = null; // 束（vendor/codemirror.js）。EditorView.findFromDOM で、表の元の行を読む
+  async function fitTable(wrap) {
+    const table = wrap.querySelector('table');
+    const head = table?.rows[0];
+    if (!head) return;
+    tableSizes.observe(table);
+    // 窓枠でない形・帳面は、Electron 版の組み方のまま（前に組んだ幅は外す）
+    if (document.documentElement.dataset.shape !== 'frame' || document.documentElement.dataset.theme === 'ledger') {
+      table.style.tableLayout = table.style.width = '';
+      for (const cell of head.cells) cell.style.width = '';
+      return;
+    }
+    cmModule ??= await import(new URL('vendor/codemirror.js', document.baseURI).href);
+    const view = cmModule.EditorView.findFromDOM(wrap);
+    const pos = Number(head.cells[0]?.dataset.pos);
+    if (!view || !Number.isFinite(pos) || !wrap.isConnected) return;
+    // 表の行（見出し・区切り・データ）。区切りの行は数えない（table.rs 257 行）
+    const doc = view.state.doc;
+    const first = doc.lineAt(Math.min(pos, doc.length)).number;
+    const lines = [];
+    for (let n = first; n < first + table.rows.length + 1 && n <= doc.lines; n++) lines.push(doc.line(n).text);
+    const cols = head.cells.length;
+    const info = Array.from({ length: cols }, () => ({ width: 0, head: 0, long: false, copy: false, tag: 0 }));
+    lines.forEach((line, k) => {
+      if (k === 1) return;
+      splitCells(line)
+        .slice(0, cols)
+        .forEach((text, c) => {
+          const tags = table.rows[k === 0 ? 0 : k - 1]?.cells[c]?.querySelectorAll('.cm-tag') ?? [];
+          const w = textWidth(text) + tags.length * 10; // table.rs 132 行 shown_width（札の左右の余白 1em）
+          info[c].width = Math.max(info[c].width, w);
+          info[c].long ||= [...text].length >= TABLE_LONG;
+          for (const t of tags) info[c].tag = Math.max(info[c].tag, t.getBoundingClientRect().width);
+          if (k === 0) info[c].head = w;
+          else info[c].copy ||= c > 0 && text !== '';
+        });
+    });
+    // table.rs 94 行 col_bounds
+    const em = parseFloat(getComputedStyle(table).fontSize);
+    const unit = em / 10;
+    const natural = [];
+    const min = [];
+    for (const c of info) {
+      const pads = TABLE_PAD + (c.copy && !c.long ? Math.max(TABLE_COPY_PAD, TABLE_PAD) : TABLE_PAD);
+      const low = Math.max(3 * em, c.long ? 12 * em : 0, c.head * unit, c.tag) + pads;
+      min.push(low);
+      natural.push(Math.max(c.width * unit + pads, low));
+    }
+    // table.rs 56 行 fit_columns（欄の幅から左右の枠の線 2px を除いて配る）
+    const sum = (a) => a.reduce((s, w) => s + w, 0);
+    const avail = wrap.parentElement.clientWidth - LINE_PAD_L - LINE_PAD_R - 2;
+    const wide = sum(min) > avail - TABLE_MD_SPACE;
+    const room = wide ? avail : avail - TABLE_MD_SPACE;
+    const k = sum(natural) <= room ? 1 : sum(min) >= room ? 0 : (room - sum(min)) / (sum(natural) - sum(min));
+    const widths = natural.map((n, i) => min[i] + (n - min[i]) * k);
+    const px = (w) => `${w.toFixed(3)}px`;
+    table.style.tableLayout = 'fixed';
+    table.style.width = px(sum(widths) + 2);
+    [...head.cells].forEach((cell, i) => (cell.style.width = px(widths[i])));
+  }
+  // 表は、書き換えるたびに CodeMirror が作り直す（table.js の toDOM）ので、本文に入った表を組む。字の大きさを替えたときは、表の
+  //   高さが変わるので、表の大きさの変化で組み直す（同じ幅なら何も変えないので、そこで止まる）。欄の幅が変わったときは、本文の
+  //   大きさの変化で組み直す（収まらない表を縮めるため）
+  const fitOne = (wrap) => fitTable(wrap).catch((e) => console.error('表の列の幅:', e));
+  const fitAll = (root) => root.querySelectorAll('.cm-table-view').forEach(fitOne);
+  const tableSizes = new ResizeObserver((entries) => {
+    for (const { target } of entries) if (target.isConnected) fitOne(target.closest('.cm-table-view'));
+  });
+  const contentWidths = new WeakMap();
+  const contentSizes = new ResizeObserver((entries) => {
+    for (const { target, contentRect } of entries) {
+      if (contentWidths.get(target) === contentRect.width) continue;
+      contentWidths.set(target, contentRect.width);
+      fitAll(target);
+    }
+  });
+  new MutationObserver((records) => {
+    for (const r of records) {
+      for (const node of r.addedNodes) {
+        if (node.nodeType !== 1) continue;
+        if (node.classList.contains('cm-table-view')) fitOne(node);
+        else fitAll(node);
+        for (const content of node.classList.contains('cm-content') ? [node] : node.querySelectorAll('.cm-content')) contentSizes.observe(content);
+      }
+    }
+  }).observe(panes, { childList: true, subtree: true });
+  fitAll(panes);
+  for (const content of panes.querySelectorAll('.cm-content')) contentSizes.observe(content);
+  // 形・テーマを替えたとき（:root の data-shape・data-theme）も組み直す（窓枠でなくなった表は、Electron 版の組み方に戻す）
+  new MutationObserver(() => fitAll(panes)).observe(document.documentElement, { attributes: true, attributeFilter: ['data-shape', 'data-theme'] });
+
+  // 本文のカーソルの縦線の長さ: Rust 版は、カーソルを段の行の高さいっぱいに描く（editor/render.rs 2094〜2100 行。本文の行では
+  //   28.8px）。CodeMirror は、字の高さで描く（vendor/codemirror.js の RectangleMarker.forRange。coordsAtPos の上と下）ので、本文の
+  //   行では 21px になる（2026-12-08、ホームページの図 1 で、絵から動く画面に替わる時に、カーソルの長さだけが縮んで見えた。site-impl
+  //   が見つけた）。CodeMirror がカーソルを描いたら、その段（カーソルの縦の真ん中のある行の、上下の余白を除いた所を、行の高さで
+  //   区切った 1 つ）の上と高さに置き直す。CodeMirror は、自分の持つ値が変わらなければ描き直さない（LayerView.draw）ので、置き直した
+  //   値は残る。フォーカスが無くて隠している時も置き直す（後でフォーカスが入っても、描き直しは来ないため）。画像などで段の高さが
+  //   そろわない行は、CodeMirror のまま
+  function fitCaret(layer, caret) {
+    const top = parseFloat(caret.style.top);
+    const height = parseFloat(caret.style.height);
+    const content = layer.parentElement?.querySelector(':scope > .cm-content');
+    if (!content || !Number.isFinite(top) || !Number.isFinite(height)) return;
+    const base = layer.getBoundingClientRect().top;
+    const line = lineAt(content, base + top + height / 2);
+    if (!line) return;
+    const cs = getComputedStyle(line);
+    const lh = parseFloat(cs.lineHeight);
+    if (!(lh > 0)) return;
+    const box = line.getBoundingClientRect();
+    const above = parseFloat(cs.paddingTop) + parseFloat(cs.borderTopWidth);
+    const inner = box.height - above - parseFloat(cs.paddingBottom) - parseFloat(cs.borderBottomWidth);
+    const rows = Math.round(inner / lh);
+    if (rows < 1 || Math.abs(inner - rows * lh) > 1) return;
+    const row = Math.min(rows - 1, Math.max(0, Math.floor((base + top + height / 2 - box.top - above) / lh)));
+    const want = box.top + above + row * lh - base;
+    // 置き直した値は、もう一度測っても同じになるので、自分の書き換えでもう一度呼ばれても、ここで止まる。CSS の長さは 6 桁に丸めて
+    //   持つ（12345.67px は 12345.7px）ので、大きな値ではここを抜けて同じ値を書き直すが、文字列の変わらない書き込みは
+    //   MutationObserver に記録を出さないので、回り続けない（2026-12-08、Edge で確かめた）
+    if (Math.abs(want - top) < 0.01 && Math.abs(lh - height) < 0.01) return;
+    caret.style.top = `${want}px`;
+    caret.style.height = `${lh}px`;
+  }
+  // 本文（.cm-content）の子（行と、表などの部品。上から順に並ぶ）のうち、縦の位置 y を含む行（.cm-line）。無ければ null
+  function lineAt(content, y) {
+    const kids = content.children;
+    let lo = 0;
+    let hi = kids.length - 1;
+    while (lo <= hi) {
+      const m = (lo + hi) >> 1;
+      const r = kids[m].getBoundingClientRect();
+      if (y < r.top) hi = m - 1;
+      else if (y >= r.bottom) lo = m + 1;
+      else return kids[m].classList.contains('cm-line') ? kids[m] : null;
+    }
+    return null;
+  }
+  const fitCarets = (layer) => layer.querySelectorAll('.cm-cursor').forEach((c) => fitCaret(layer, c));
+  // カーソルの層（.cm-cursorLayer）の中の変化（カーソルの出し入れと、style の書き換え）で置き直す
+  const caretMoves = new MutationObserver((records) => {
+    for (const layer of new Set(records.map((r) => r.target.closest?.('.cm-cursorLayer')))) if (layer) fitCarets(layer);
+  });
+  function watchCarets(root) {
+    for (const layer of root.classList?.contains('cm-cursorLayer') ? [root] : root.querySelectorAll('.cm-cursorLayer')) {
+      caretMoves.observe(layer, { childList: true, subtree: true, attributes: true, attributeFilter: ['style'] });
+      fitCarets(layer);
+    }
+  }
+  // 本文の欄は、メモを開くたび・ペインを分けるたびに作られる
+  new MutationObserver((records) => {
+    for (const r of records) for (const node of r.addedNodes) if (node.nodeType === 1) watchCarets(node);
+  }).observe(panes, { childList: true, subtree: true });
+  watchCarets(panes);
+})();

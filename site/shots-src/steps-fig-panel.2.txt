@@ -1,0 +1,5 @@
+cclick 1216 23
+wait 3000
+move 200 22
+wait 400
+cshot fig-panel

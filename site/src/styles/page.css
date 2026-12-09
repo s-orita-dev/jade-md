@@ -1,0 +1,388 @@
+/* ページの組み方。下絵 C（site/design/c.html 66〜362 行）の CSS を、shadcn/ui の部品に合わせて移した物と、
+   C 案に無い段（元の文字と見た目の対照。下絵 B の #features の構図を、C の罫・枠・番号で組んだ物）。
+   決まり: 要素に付ける決まり（body・a・code など）は @layer base に入れる（部品の Tailwind の class が、上書きできるように）。
+   class に付ける決まりは、層に入れない（shadcn/ui の部品の既定の見た目より、こちらが勝つ）。
+   幅で組み替える所は、C 案と同じ（1386・1180・1039・900・800・600・479px） */
+
+@layer base {
+  html { scroll-behavior: smooth; scroll-padding-top: 16px; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font: 400 16px/1.85 var(--sans); word-break: auto-phrase; -webkit-font-smoothing: antialiased; -webkit-text-size-adjust: 100%; }
+  a { color: var(--mint); text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
+  a:hover { color: var(--strong); }
+  :focus-visible { outline: 2px solid var(--mint); outline-offset: 2px; border-radius: 3px; }
+  p, dd, li { text-wrap: pretty; }
+  h1, h2, h3, p, ol, ul, dl, dd, figure { margin: 0; }
+  code { padding: 1px 5px; border-radius: 3px; background: var(--chip); color: var(--yellow); font: .9em/1.4 var(--mono); white-space: nowrap; }
+}
+
+.ph { white-space: nowrap; }
+.frame { width: min(1360px, 100% - 80px); margin: 0 auto; }
+/* 区切りの線（shadcn/ui の Separator）。C 案の節の上の罫線（border-top: 1px solid var(--line)）と同じ */
+.rule { display: block; height: 1px; background: var(--line); }
+
+/* ---------- 上の帯（c.html 81〜88 行） ---------- */
+.top { position: relative; display: flex; align-items: center; gap: 24px; height: 52px; border-bottom: 1px solid var(--line); }
+.brand { display: flex; align-items: center; gap: 9px; color: var(--strong); font: 700 20px/1 var(--sans); text-decoration: none; }
+.brand:hover { color: var(--strong); }
+.brand svg { display: block; width: 21px; height: 21px; }
+.links [data-slot="navigation-menu-list"] { display: flex; gap: 2px; margin: 0; padding: 0; }
+.toc { display: none; }
+
+/* ---------- 最初の 1 画面: 左に、文と「画面の見方」。右に、Rust 版の画面（図 1）（c.html 90〜136 行） ---------- */
+/* 図の幅は、画面の高さに収まる所まで（図は上に留まるので、高さからはみ出すと、下の印がずっと隠れる）。
+   --figw = 図の枠の幅。（画面の高さ − 160px）× 絵の縦横比（1128 / 888）＋ 左右の印の余白 72px。160px は、上の帯と余白 66px・印の余白 32px・図の説明 2 行 62px。
+   800px より狭くはしない（アプリの字が読めなくなり、動く画面も重ならなくなる）。左の欄（--lw）は、画面の幅で 384〜416px */
+.first { --lw: clamp(384px, 30vw, 416px); --figw: max(800px, calc((100vh - 160px) * 1.2703 + 72px)); display: grid; grid-template-columns: minmax(var(--lw), 1fr) minmax(0, min(100% - var(--lw) - 20px, var(--figw))); column-gap: 20px; align-items: start; padding: 14px 0 26px; }
+h1 { color: var(--strong); font: 700 25px/1.5 var(--sans); }
+.first h1 { margin-top: 4px; }
+h1 .l { display: block; }
+/* 最初の文は、行の長さをそろえる */
+.lead { margin-top: 12px; text-wrap: balance; }
+/* 左の欄（416px）では、文ごとに行を改める（「独自のデータベースは／持ちません。」と、文の途中で折れないように。c.html の 8 回目の審査） */
+@media (min-width: 1181px) { .lead .st { display: inline-block; } }
+.get { margin-top: 16px; }
+.btn { display: flex; width: 100%; }
+.meta { margin-top: 8px; color: var(--sub); font-size: 14px; line-height: 1.7; }
+.meta a { white-space: nowrap; }
+
+.lh { display: flex; align-items: baseline; gap: 12px; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
+.lh h2 { flex: none; color: var(--strong); font: 700 16px/1.5 var(--sans); white-space: nowrap; }
+.lh p { color: var(--sub); font-size: 13.5px; line-height: 1.5; }
+.lh .n { display: none; }
+/* 一覧（shadcn/ui の ToggleGroup）。組の既定の並べ方は使わず、番号付きの並び 3 つを縦に積む */
+.parts { display: block; }
+.legend { margin: 0; padding: 0; list-style: none; }
+#legend-a { margin-top: 6px; }
+.legend > li { border-bottom: 1px solid var(--line); }
+.row { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; align-items: center; gap: 12px; width: 100%; min-height: 38px; padding: 0; border: 0; color: var(--fg); font: 500 16px/1.3 var(--sans); }
+.row b { font-weight: 500; transition: color .12s; }
+.row:hover b, .sel .row b, .hot .row b { color: var(--strong); }
+.sel .row b { font-weight: 700; }
+/* 番号の印。一覧と、図のまわりで、同じ形にする */
+.disc, .marks b { display: grid; place-items: center; width: 24px; height: 24px; border: 1.5px solid var(--strong); border-radius: 50%; background: var(--bg); color: var(--strong); font: 600 13px/1 var(--num); }
+.disc { transition: background-color .12s, color .12s; }
+.row:hover .disc, .sel .disc, .hot .disc, .marks b:hover, .marks .on b, .marks .hot b { background: var(--strong); color: var(--bg); }
+.more { display: none; padding: 0 0 12px 36px; }
+.sel .more { display: block; }
+.more p { font-size: 15px; line-height: 1.8; }
+.try { margin-top: 8px; }
+.m-shot { display: none; }
+
+/* 図。印を置く余白（左・右・上）を、絵のまわりに取る */
+.fig { --gl: 36px; --gr: 36px; --gt: 32px; --d: 24px; --gap: 10px; position: sticky; top: 14px; }
+#fig-b { display: none; }
+.plate { position: relative; padding: var(--gt) var(--gr) 0 var(--gl); }
+.screen { position: relative; overflow: hidden; aspect-ratio: 1128 / 888; border: 1px solid var(--line2); border-radius: 6px; background: var(--screen); }
+.screen picture { display: block; }
+.screen img { display: block; width: 100%; height: auto; }
+/* 動く画面は、絵と同じ大きさ（1128×888）で組んで、枠の幅に合わせて縮める（--s。FigureGuide.tsx）。絵と動く画面で、部品の場所がずれない */
+.screen iframe { position: absolute; left: 0; top: 0; z-index: 1; width: 1128px; height: 888px; border: 0; transform-origin: 0 0; transform: scale(var(--s, 1)); opacity: 0; pointer-events: none; }
+.screen.is-live iframe { opacity: 1; pointer-events: auto; }
+/* 絵の一部だけを見せる枠。--iw は窓の幅、--x・--y は切り出す所の左上、--w・--h は切り出す大きさ（どれも窓の CSS の px） */
+.crop { display: block; overflow: hidden; aspect-ratio: var(--w) / var(--h); }
+.crop img { display: block; max-width: none; width: calc(var(--iw) / var(--w) * 100%); height: auto; margin-left: calc(var(--x) / var(--w) * -100%); margin-top: calc(var(--y) / var(--w) * -100%); }
+/* 幅で絵を替える所は、絵ごとに箱を分ける（.only-wide と .only-narrow）。出す方は、下のメディアクエリで決める */
+.only-wide { display: block; }
+.only-narrow { display: none; }
+
+/* 印と線。場所は、絵の幅・高さに対する割合（--x・--y）で持つ。印は余白に、線の先の点は部品の上に置く（c.html 145〜173 行） */
+.marks { position: absolute; inset: var(--gt) var(--gr) 0 var(--gl); z-index: 2; margin: 0; padding: 0; list-style: none; pointer-events: none; }
+.marks li { display: contents; }
+.marks b { position: absolute; width: var(--d); height: var(--d); cursor: pointer; pointer-events: auto; transition: background-color .12s, color .12s; }
+.marks .ln, .marks .fk { position: absolute; border: 0 solid var(--lead); transition: border-color .12s; }
+.marks .ln::after, .marks .fk::before, .marks .fk::after { content: ""; position: absolute; width: 5px; height: 5px; border-radius: 50%; background: var(--strong); box-shadow: 0 0 0 2px var(--screen); }
+.marks .on .ln, .marks .on .fk, .marks .hot .ln, .marks .hot .fk { border-color: var(--strong); }
+/* 右の余白から、横に引く */
+.marks .r b { left: calc(100% + var(--gap)); top: calc(var(--y) * 1% - var(--d) / 2); }
+.marks .r .ln { left: calc(var(--x) * 1%); right: calc(var(--gap) * -1); top: calc(var(--y) * 1%); border-top-width: 1px; }
+.marks .r .ln::after { left: -2px; top: -3px; }
+/* 左の余白から、横に引く */
+.marks .l b { right: calc(100% + var(--gap)); top: calc(var(--y) * 1% - var(--d) / 2); }
+.marks .l .ln { left: calc(var(--gap) * -1); width: calc(var(--x) * 1% + var(--gap)); top: calc(var(--y) * 1%); border-top-width: 1px; }
+.marks .l .ln::after { right: -2px; top: -3px; }
+/* 左から引いて、2 つの部品に分かれる */
+.marks .lf .ln { width: calc(var(--bx) * 1% + var(--gap)); }
+.marks .lf .ln::after { display: none; }
+.marks .lf .fk { left: calc(var(--bx) * 1%); width: calc((var(--x) - var(--bx)) * 1%); top: calc(var(--y1) * 1%); height: calc((var(--y2) - var(--y1)) * 1%); border-width: 1px 0 1px 1px; }
+.marks .lf .fk::before { right: -2px; top: -3px; }
+.marks .lf .fk::after { right: -2px; bottom: -3px; }
+/* 上の余白から、下に引く */
+.marks .t b { left: calc(var(--x) * 1% - var(--d) / 2); bottom: calc(100% + var(--gap) - 2px); }
+.marks .t .ln { left: calc(var(--x) * 1%); top: calc((var(--gap) - 2px) * -1); height: calc(var(--y) * 1% + var(--gap) - 2px); border-left-width: 1px; }
+.marks .t .ln::after { left: -3px; bottom: -2px; }
+/* 一覧で選んだ番号は、線の先の点から輪が 1 度広がる（0.6 秒。DESIGN.md 4.3。Magic UI に合う部品が無いので、CSS で付けた） */
+.marks .on .ln::after, .marks .on .fk::before, .marks .on .fk::after { animation: ping .6s ease-out 1; }
+@keyframes ping { from { box-shadow: 0 0 0 2px var(--screen), 0 0 0 2px rgba(241, 235, 217, .6); } to { box-shadow: 0 0 0 2px var(--screen), 0 0 0 13px rgba(241, 235, 217, 0); } }
+.acted .marks { display: none; }
+
+.cap { display: flex; align-items: baseline; gap: 10px; min-height: 30px; margin-top: 8px; color: var(--sub); font-size: 14px; line-height: 1.6; }
+.cap b { flex: none; color: var(--strong); font-weight: 600; }
+.fig .cap { margin-left: var(--gl); margin-right: var(--gr); }
+#reset { flex: none; margin-left: auto; }
+
+/* ---------- 元の文字と見た目（下絵 B の #features の構図を、C の罫・枠・番号で組む） ----------
+   1 段は、C 案の図 2 の欄（.var）と同じ 2 列: 左に説明と元の文字（.md の中身）、右に見た目（Rust 版の本文の切り抜き）。
+   右の余白 36px は、図 1 の印の余白と同じ。右の絵の左の端が、図 1 の画面の左の端と、同じ縦の線に乗る */
+/* 上下の余白は、C 案（30px・34px）より 4px ずつ詰めた。対照の段を足しても、幅 1440px でページが 4,000px を超えないように（DESIGN.md 2.2 の 6） */
+.pair { display: grid; grid-template-columns: clamp(384px, 30vw, 416px) minmax(0, 1fr); column-gap: 56px; align-items: start; padding: 26px 36px 30px 0; }
+/* 段の頭: 見出しは左の欄、説明は右の欄（下の段と同じ 2 列。横に通して、段の左の欄を短くする） */
+.looks-h { display: grid; grid-template-columns: clamp(384px, 30vw, 416px) minmax(0, 1fr); column-gap: 56px; align-items: baseline; padding: 26px 36px 0 0; }
+.looks-h h2 { color: var(--strong); font: 700 20px/1.4 var(--sans); }
+.looks-h p + p { margin-top: 6px; }
+.looks-h b { margin-right: 10px; color: var(--strong); font-weight: 700; }
+.pair + .pair { border-top: 1px solid var(--line); }
+.pair h2, .col h2, .var h2 { margin-bottom: 12px; color: var(--strong); font: 700 20px/1.4 var(--sans); }
+.pair h3 { margin: 0 0 6px; color: var(--strong); font: 700 16.5px/1.5 var(--sans); }
+.pair h2 + p { margin-bottom: 22px; }
+.pair p + p { margin-top: 8px; }
+.pair .note p { font-size: 15px; line-height: 1.8; }
+
+/* 元の文字の枠（C 案の「コピーされた文字」の枠 .out と同じ作り: 枠の線の上に名前を載せる。アプリの「窓枠」の形） */
+.src { position: relative; margin-top: 20px; padding: 17px 0 12px; border: 1px solid var(--line2); border-radius: 5px; background: var(--screen); }
+.lbl { position: absolute; left: 12px; top: -10px; padding: 0 6px; background: var(--bg); color: var(--sub); font-size: 13px; line-height: 20px; white-space: nowrap; }
+.src .file { margin: 0 16px 6px 14px; color: var(--sub); font: 12px/1.6 var(--mono); overflow-wrap: anywhere; }
+/* 行の高さは 1.6（C 案の .out の 1.7 より詰めた。16 行の枠で 21px 短くなる） */
+.code { color: var(--fg); font: 13px/1.6 var(--mono); }
+.code .l { display: block; position: relative; min-height: 1.6em; padding: 0 16px 0 46px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.code .l::before { content: attr(data-n); position: absolute; left: 0; top: 0; width: 32px; color: var(--sub); text-align: right; }
+/* Jade が見た目に変える記号（##・- [x]・> [!TIP]・[[ ]]・``` など） */
+.code .k { color: var(--yellow); }
+.code .nb { white-space: nowrap; }
+
+/* 左右の同じ所を指す番号。手順の番号（塗った四角）・図 1 の部品の番号（丸）と、形で分ける（縁だけの四角）。
+   左は元の文字の枠の左の線に、右は見た目の枠の左の線に、指す行の高さで載せる（字に重ねない） */
+.cn { position: absolute; z-index: 1; display: grid; place-items: center; width: 20px; height: 20px; border: 1.5px solid var(--strong); border-radius: 3px; background: var(--bg); color: var(--strong); font: 600 12px/1 var(--num); }
+.code .cn { left: -11px; top: calc((1.6em - 20px) / 2); }
+.look .cn { left: -11px; top: calc(var(--cy) * 1% - 10px); }
+
+/* 見た目の枠: Rust 版の本文の切り抜き。等倍より大きくしない（DESIGN.md 2.3 の 17） */
+.look { position: relative; }
+.look .shot { position: relative; max-width: calc(var(--w) * 1px + 2px); border: 1px solid var(--line2); border-radius: 6px; background: var(--screen); }
+.look .shot .crop { border-radius: 5px; }
+.frame-in { position: relative; display: block; }
+/* 図 2〜4 の説明には「初めの画面に戻す」のボタンが無いので、図 1 の説明の最低の高さ（30px）を外す */
+.look .cap, .flow .cap { min-height: 0; }
+.look .cap { margin-top: 10px; }
+
+/* 変数付きコピーの流れ（C 案の図 2。c.html 180〜213 行）: 3 つの枠を、どの幅でも縦に積む。撮った大きさより大きくはしない */
+.vsteps { margin: 16px 0 0; padding: 0; list-style: none; counter-reset: v; }
+.vsteps li { position: relative; padding: 7px 0 8px 36px; border-top: 1px solid var(--line); font-size: 15px; line-height: 1.8; counter-increment: v; }
+.vsteps li:last-child { border-bottom: 1px solid var(--line); }
+.vsteps b { display: block; color: var(--strong); font-size: 16px; font-weight: 700; line-height: 1.6; }
+/* 手順の番号は、四角。図 1 の部品の番号（丸）と、形で分ける */
+.vsteps li::before, .sq { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 3px; background: var(--strong); color: var(--bg); font: 700 13px/1 var(--num); }
+.vsteps li::before { content: counter(v); position: absolute; left: 0; top: 9px; }
+/* 図 3 の 3 つの枠は、同じ幅にそろえる。幅は、手順 1 の絵を撮った大きさ（--s1w。index.astro の STEP1。枠の線 2px を足す）か、欄の幅の狭い方。
+   手順 2 の窓は、その幅まで縮める（幅 600px 以下で、0.8 倍より縮むなら横に送る）。手順 3 の枠も同じ幅。幅 479px 以下は、下の @media。
+   2026-12-08 まで、手順 1 だけが撮った大きさで止まり、2・3 は欄の幅だった（1440px で 89px 短い。初見の審査役の指摘）。幅 801〜1039px では、
+   手順 2 の窓が、撮った大きさの 1.19 倍に引き伸ばされていた（DESIGN.md 2.3 の 17）。.pair > * の上限（1039px 以下の 764px・800px 以下の 100%）
+   より強くするため、.pair > .flow と書く */
+.pair > .flow { width: 100%; max-width: calc(var(--s1w) * 1px + 2px); }
+.s1-n { display: none; }
+.st { position: relative; }
+/* 手順 1 の絵は、撮った大きさ（--w。枠の線 2px を足す）より大きくしない */
+.s1 .crop { max-width: calc(var(--w) * 1px + 2px); }
+.sq { position: absolute; left: -9px; top: -9px; z-index: 1; box-shadow: 0 0 0 3px var(--bg); }
+.st .crop, .out { border: 1px solid var(--line2); border-radius: 5px; background: var(--screen); }
+.out { position: relative; padding: 17px 16px 14px; }
+.out pre { margin: 0; color: var(--fg); font: 13px/1.7 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }
+.out mark { background: none; color: var(--yellow); border-bottom: 1px solid rgba(224, 196, 106, .55); }
+/* 枠の間の矢印（下向き）。枠 3 は、名前が枠の線の上に 10px 出るので、その分、矢印の先から離す */
+.arr { display: block; position: relative; width: 1px; height: 18px; margin: 8px 0 8px 44px; background: var(--strong); }
+.arr::after { content: ""; position: absolute; left: -3px; bottom: 0; width: 7px; height: 7px; border-top: 1px solid var(--strong); border-right: 1px solid var(--strong); transform: rotate(135deg); }
+.a2 { margin-bottom: 18px; }
+.flow .cap { margin-top: 12px; }
+
+/* 横に送る絵（shadcn/ui の ScrollArea）。幅 600px 以下で、絵が欄に収まらないときだけ送る。下の線に、今見えている範囲を出す（C 案の .panbar）。
+   線と「横に送れます」は、送れるときだけ出す（Base UI が、送れるときに data-has-overflow-x を付ける） */
+.pan { position: relative; }
+.pan [data-slot="scroll-area-scrollbar"] { display: none; }
+[data-slot="scroll-area-hint"] { display: none; }
+
+/* ---------- ほかにできること（c.html 528〜540 行。図 3 は、上の対照の段へ移した） ---------- */
+.var { display: grid; grid-template-columns: clamp(384px, 30vw, 416px) minmax(0, 1fr); column-gap: 56px; align-items: start; padding: 26px 36px 30px 0; }
+.also, .qa { margin: 0; border-top: 1px solid var(--line); }
+#more .also { columns: 3; column-gap: 36px; }
+.also div { padding: 7px 0 9px; border-bottom: 1px solid var(--line); break-inside: avoid; }
+.qa div { padding: 8px 0 10px; border-bottom: 1px solid var(--line); }
+.also dt, .qa dt { color: var(--strong); font-weight: 700; line-height: 1.6; }
+.also dd { margin-top: 1px; font-size: 15px; line-height: 1.8; }
+.qa dd { margin-top: 3px; font-size: 15px; line-height: 1.8; }
+
+/* ---------- 下の段: 入れ方 ／ よくある質問。その下に、軽さ ／ キー。2 列ずつ（c.html 216〜263 行） ---------- */
+.ref { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 68px; }
+.col { position: relative; padding: 26px 0 32px; }
+.col + .col::before { content: ""; position: absolute; left: -34px; top: 0; bottom: 0; width: 1px; background: var(--line); }
+.col h3 { margin: 22px 0 6px; color: var(--strong); font: 700 16.5px/1.5 var(--sans); }
+.col p { margin: 0 0 12px; }
+.col b { color: var(--strong); font-weight: 700; }
+.files { margin: 0 0 14px; padding: 0; list-style: none; border-top: 1px solid var(--line); }
+.files li { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; align-items: baseline; padding: 9px 0 10px; border-bottom: 1px solid var(--line); }
+.files a { color: var(--strong); font: 600 17px/1.5 var(--num); text-decoration-color: var(--teal); }
+.files a:hover { color: var(--mint); }
+.files .size { color: var(--sub); font-size: 14px; white-space: nowrap; }
+.files p { grid-column: 1 / -1; margin: 2px 0 0; font-size: 15px; line-height: 1.75; }
+.warn { padding: 1px 0 1px 14px; border-left: 2px solid var(--warn); font-size: 15px; line-height: 1.8; }
+.warn b { margin-right: 10px; color: var(--warn); }
+.steps { margin: 0; padding: 0; list-style: none; counter-reset: s; }
+.steps li { position: relative; padding: 0 0 6px 26px; counter-increment: s; }
+.steps li::before { content: counter(s); position: absolute; left: 0; top: 0; color: var(--strong); font: 600 15px/1.8 var(--num); }
+/* 測った数の表（shadcn/ui の Table）。数字は、太さだけを変える。大きくしない（c.html の 5 回目の審査） */
+.perf { font-size: 15.5px; line-height: 1.6; }
+.perf th, .perf td { padding: 7px 0 8px; font-weight: 400; }
+.perf td { padding-left: 14px; text-align: right; white-space: nowrap; }
+.perf thead th { padding: 5px 0; color: var(--sub); font-size: 13.5px; }
+.perf thead th + th { text-align: right; }
+/* 「2 回目以降」は、途中で折らない（幅 320px で「2／回目以降」と折れていた） */
+.perf th small { margin-left: 8px; color: var(--sub); font-size: 13.5px; white-space: nowrap; }
+.perf td b { margin-right: 2px; color: var(--strong); font-weight: 600; font-family: var(--num); }
+.fine { margin-top: 12px; color: var(--sub); font-size: 14px; }
+/* キーの表は、キーを左に置く（右にそろえると、名前とキーの間が空いて、目で追いにくい） */
+.keys { margin: 14px 0 0; padding: 0; list-style: none; border-top: 1px solid var(--line); font-size: 15.5px; line-height: 1.6; }
+.keys li { display: grid; grid-template-columns: 164px minmax(0, 1fr); align-items: baseline; column-gap: 14px; padding: 6px 0 7px; border-bottom: 1px solid var(--line); }
+.keys kbd { justify-self: start; }
+
+.foot { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 26px; padding: 14px 0 22px; color: var(--sub); font-size: 14px; }
+.foot b { color: var(--strong); font-weight: 600; }
+.foot a { color: var(--fg); }
+.foot a:hover { color: var(--strong); }
+
+/* 右の欄が狭い幅では、左の欄を狭くする（c.html 265 行） */
+@media (max-width: 1386px) { .pair, .var, .looks-h { grid-template-columns: 320px minmax(0, 1fr); column-gap: 44px; } }
+
+/* ---------- 間の幅: 文と一覧を 2 列で上に、図を下に（c.html 268〜280 行） ---------- */
+@media (max-width: 1180px) {
+  .first { display: block; }
+  .intro { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 44px; align-items: start; }
+  .lh { margin-top: 4px; padding-top: 0; border-top: 0; }
+  .fig { position: static; margin-top: 16px; }
+  .pair, .var, .looks-h { padding-right: 0; }
+  #more { display: block; }
+  #more h2 { margin-bottom: 14px; }
+}
+
+/* 対照の段は、右の欄が 600px を割る幅（1039px 以下）で、文・元の文字・見た目を 1 列に積む。列の幅は、見た目の絵と同じまで */
+@media (max-width: 1039px) {
+  .pair, .looks-h { display: block; }
+  .pair > *, .looks-h > * { max-width: 764px; }
+  .looks-h h2 { margin-bottom: 10px; }
+  .look { margin-top: 26px; }
+}
+
+/* 2 列のまま幅が狭くなる所では、見出しを 1 段小さくして、1 行を欄に収める */
+@media (max-width: 900px) { h1 { font-size: 23px; } }
+
+/* ---------- 幅の狭い画面: 図は、幅の狭い窓で撮った絵に替える。説明は、初めから全部出す（c.html 283〜352 行） ---------- */
+@media (max-width: 800px) {
+  /* 1 行が 20 字ほどになるので、行の間を詰める（1.85 のままだと、間延びして見える。c.html の 6 回目の審査） */
+  body { font-size: 16px; line-height: 1.75; }
+  .frame { width: calc(100% - 32px); }
+  .top { gap: 10px; }
+  .links { display: none; }
+  .brand { min-height: 44px; }
+  /* 案内は、目次（shadcn/ui の Collapsible）にまとめる。押すと、全部の章が出る */
+  .toc { display: block; margin-left: auto; }
+  .toc-btn { display: flex; align-items: center; gap: 9px; min-height: 44px; padding: 0 2px 0 14px; border: 0; background: none; color: var(--strong); font: 400 15px/1 var(--sans); cursor: pointer; }
+  .toc-btn::after { content: ""; width: 7px; height: 7px; margin-top: -4px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: rotate(45deg); }
+  .toc-btn[data-panel-open]::after { margin-top: 4px; transform: rotate(-135deg); }
+  .toc nav { position: absolute; left: -16px; right: -16px; top: calc(100% + 1px); z-index: 5; display: grid; grid-template-columns: 1fr 1fr; column-gap: 24px; padding: 0 16px 8px; background: var(--bg); border-bottom: 1px solid var(--line2); }
+  .toc nav a { display: flex; align-items: center; min-height: 46px; border-bottom: 1px solid var(--line); color: var(--fg); font-size: 15px; text-decoration: none; }
+  .first { display: flex; flex-direction: column; align-items: stretch; padding: 12px 0 8px; }
+  .intro, .parts { display: contents; }
+  .say { order: 1; }
+  .lh { order: 2; margin-top: 26px; padding-top: 16px; border-top: 1px solid var(--line); }
+  #fig-a { order: 3; margin-top: 12px; }
+  #legend-a { order: 4; }
+  #fig-b { order: 5; display: block; margin-top: 26px; }
+  #legend-b { order: 6; margin-top: 6px; }
+  #legend-c { order: 7; }
+  h1 { font-size: 22px; }
+  .lh .w { display: none; }
+  .lh .n { display: inline; }
+  .fig .wide, .try, #reset { display: none; }
+  .row { min-height: 46px; font-size: 16px; }
+  .more { display: block; padding-bottom: 14px; }
+  .m-shot { display: block; position: relative; margin-top: 10px; border: 1px solid var(--line2); border-radius: 5px; }
+  /* 図は、撮った大きさより大きくしない。引き伸ばすと、アプリの字が見出しより大きくなる */
+  .fig { max-width: 436px; }
+  /* 小さい絵は、欄の幅か、撮った大きさ（--w。枠の線 2px を足す）の狭い方まで */
+  .m-shot { max-width: min(436px, calc(var(--w) * 1px + 2px)); }
+  .m-shot.slim { max-width: min(264px, calc(var(--w) * 1px + 2px)); }
+  /* 図 1 は、一覧を広げた窓の、本文の所だけを見せる（題名の帯と、左のサイドバーは切る。src/data/figure.tsx の PHONE_RECT）。
+     印は、線を引かず、番号の丸だけを指す物のすぐ横に置く */
+  #fig-a { --gl: 0px; --gr: 0px; --gt: 0px; --d: 22px; max-width: var(--pw); }
+  #screen { aspect-ratio: var(--pw-n) / var(--ph-n); }
+  #screen img { max-width: none; width: calc(var(--piw) / var(--pw-n) * 100%); margin-left: calc(var(--px) / var(--pw-n) * -100%); margin-top: calc(var(--py) / var(--pw-n) * -100%); }
+  .marks b { font-size: 12.5px; cursor: default; pointer-events: none; }
+  #fig-a .marks li:not(.mp) { display: none; }
+  #fig-a .marks .ln, #fig-a .marks .fk { display: none; }
+  /* 番号の丸は、図の枠の線に載せない。指す所（--my）は変えず、丸だけを枠の内へ寄せる（場所の行は図のいちばん上にあり、③ の丸が上の線に
+     重なった。2026-12-08、初見の審査役の指摘） */
+  #fig-a .marks .mp b { left: calc(var(--mx) * 1% + 7px); right: auto; bottom: auto; top: clamp(3px, calc(var(--my) * 1% - var(--d) / 2), calc(100% - var(--d) - 3px)); }
+  #fig-a .marks .ml b { left: calc(var(--mx) * 1% - 7px - var(--d)); }
+  /* 図 1 の続き（サイドバー）は、左と上に余白を取って、印を外に出す */
+  #fig-b { --gl: 34px; --gr: 0px; --gt: 30px; --d: 22px; --gap: 8px; max-width: calc(var(--sw) * 1px + 34px); }
+  .pair { padding: 26px 0 30px; }
+  .looks-h { padding: 26px 0 0; }
+  .pair > *, .looks-h > * { max-width: 100%; }
+  .look { margin-top: 22px; }
+  .only-wide { display: none; }
+  .only-narrow { display: block; }
+  .flow .cap { margin-top: 10px; }
+  .var { display: block; padding: 26px 0 30px; }
+  #more .also { columns: auto; }
+  .looks-h b { display: block; margin: 0; }
+  .ref { display: block; }
+  .col { padding: 26px 0 30px; }
+  .col + .col { border-top: 1px solid var(--line); }
+  .col + .col::before { display: none; }
+  .keys li { grid-template-columns: 148px minmax(0, 1fr); }
+  .files a { display: inline-block; padding: 10px 0; }
+  .foot a { display: inline-flex; align-items: center; min-height: 44px; }
+}
+/* 幅の広い絵（変数の窓、流れ図）は、欄に合わせて縮めると、絵の中の字が読めなくなる。幅 600px 以下では、0.8 倍までは縮め、
+   欄がそれより狭い所では、撮った大きさのまま枠の中で横に送る（DESIGN.md 2.3 の 19） */
+@media (max-width: 600px) {
+  .pan { border: 1px solid var(--line2); border-radius: 5px; background: var(--screen); }
+  /* 見た目の枠の中の送る枠は、送る枠の線だけを引く（外の枠が、下の線と案内まで囲んで、枠が 2 重になっていた。2026-12-08、幅 375px の図 4） */
+  /* 送る枠の下の線と案内の分（margin-bottom 30px）は、この箱の中に収める（線が無いと、その分が外へ抜けて、図の題が案内に 3px まで寄った） */
+  .look .shot.has-pan { display: flow-root; border: 0; background: none; }
+  .pan .crop { width: max(100%, min(calc(var(--w) * 1px), calc((var(--w) * .8px - 100%) * 9999))); border: 0; border-radius: 0; }
+  /* 下の線と案内の場所は、組み立てる前から空けておく。送れると分かった時（data-has-overflow-x）に空けると、絵が画面に入って
+     組み立てられた時に、下の物が 30px ずつ下がった（2026-12-08、幅 375px で目次から「よくある質問」へ飛ぶと、52px ずれて止まった）。
+     空けるのは送れる枠だけ。送れるかは、下の線と案内と同じく CSS で決める（clamp の真ん中は、送れれば大きな正、送れなければ負）。
+     margin の 100% は、枠の外側の幅（枠の線の外）なので、線の内側で測る .pan .crop の決まりに合わせて 2px 足す。
+     2026-12-08 まで、送らない幅 550〜600px の図 3 の手順 2 も 30px 空けていて、手順の枠の間がそこだけ広かった（hydshift.mjs が見る） */
+  .pan { margin-bottom: clamp(0px, calc((var(--w) * .8px - 100% + 2px) * 9999), 30px); }
+  .pan[data-has-overflow-x] [data-slot="scroll-area-scrollbar"] { display: flex; position: absolute !important; left: 0 !important; right: calc(7em + 12px) !important; bottom: -19px !important; height: 3px; border-radius: 2px; background: var(--line); }
+  .pan [data-slot="scroll-area-thumb"] { border-radius: 2px; background: var(--sub); }
+  /* 組み立てる前（部品の JS を読む前。遅い端末と、JS の無いとき）も、送れることを示す。送る枠は、組み立てる前から指で送れる
+     （Base UI が HTML に overflow: scroll を書く）。線は、組み立てた後の棒と同じ所に、つまみ無しで引く。
+     2026-12-08 まで、組み立てる前は線も案内も無く、絵が右で切れているだけに見えた（初見の審査役が、図 3・図 4 を「切れている」と読んだ）。
+     組み立ての前と後で案内の有無が変われば、hydshift.mjs が落ちる（ここで出す案内が、本当に送れる枠にだけ出ているかを見る）。
+     送れるかは、組み立てる前は CSS で決める: 絵の撮った幅（--w）の 0.8 倍が、枠より広い時（上の .pan .crop と同じ決まり。479px 以下は下の @media）。
+     clamp の真ん中は、送れれば大きな正、送れなければ負になり、線と案内の幅が 0 になる（560・600px の図 3 の手順 2 は、0.82・0.86 倍で収まる） */
+  astro-island[ssr] > .pan::after { content: ""; position: absolute; left: 0; bottom: -19px; width: clamp(0px, calc((var(--w) * .8px - 100%) * 9999), calc(100% - 7em - 12px)); height: 3px; border-radius: 2px; background: var(--line); }
+  .pan[data-has-overflow-x] [data-slot="scroll-area-hint"], astro-island[ssr] > .pan [data-slot="scroll-area-hint"] { display: block; position: absolute; right: 0; bottom: -28px; color: var(--sub); font-size: 13.5px; line-height: 1.5; }
+  astro-island[ssr] > .pan [data-slot="scroll-area-hint"] { max-width: clamp(0px, calc((var(--w) * .8px - 100%) * 9999), 7em); overflow: hidden; white-space: nowrap; }
+}
+/* スマホの幅（479px 以下）では、初めに見える範囲（--span。絵の左からの幅）を、絵ごとに決める。枠は、その幅より広くしない。
+   --span は絵の中の切れ目なので、どの枠も送れる。下の線と案内の場所（30px）は、いつも空ける */
+@media (max-width: 479px) {
+  .pan { max-width: calc(var(--span) * 1px + 2px); margin-bottom: 30px; }
+  .pan .crop { width: calc(100% * var(--w) / var(--span)); }
+  /* 図 3 の 3 つの枠は、手順 2 の初めに見せる幅（--span）にそろえる。手順 1 は、幅 784px の窓の絵にする（幅の広い窓の絵は、ここでは 0.8 倍より縮む）。
+     その絵の撮った大きさ（--s1n）より広くはしない */
+  .pair > .flow { max-width: min(calc(var(--span) * 1px + 2px), calc(var(--s1n) * 1px + 2px)); }
+  .s1-w { display: none; }
+  .s1-n { display: block; }
+  /* 初めに見せる幅（--span）は絵の中の切れ目なので、どの送る枠も送れる。組み立てる前の線と案内を、いつも出す */
+  astro-island[ssr] > .pan::after { width: calc(100% - 7em - 12px); }
+  astro-island[ssr] > .pan [data-slot="scroll-area-hint"] { max-width: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .marks .on .ln::after, .marks .on .fk::before, .marks .on .fk::after { animation: none; }
+  html { scroll-behavior: auto; }
+  .row b, .disc, .marks b, .marks .ln, .marks .fk { transition: none; }
+}
+.still .marks .on .ln::after, .still .marks .on .fk::before, .still .marks .on .fk::after { animation: none; }

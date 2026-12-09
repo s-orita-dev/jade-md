@@ -130,6 +130,17 @@ fn math_margin_bottom(line_h: f32, ascent: f32, descent: f32, math_depth: f32) -
 }
 
 impl RichCtx {
+    /// カーソルの無い図・式のブロックを描くと、2 行目から高さ 0 になるか（row が 1 行目に画像・「図を描いています…」の箱を
+    /// 出すとき）。頼まずに今の状態を見るだけなので、見えていないブロックにも使える（本文のスクロールバーが、その行を
+    /// 位置に数えない。render.rs の empty_rows。R216）。
+    /// 図は、描けなかったとき（文字のまま）のほかは高さ 0（まだ頼んでいなくても、見えたら「描いています」の箱になる）。
+    /// 式も、描けなかったときのほかは true にする。描いている間は文字のまま出す（高さがある）が、描き終わるたびに数が
+    /// 変わらないよう、描けたものとして扱う。HTML ブロックは、幅と撮り直しで決まるので false（行に数える）
+    /// `any_failed` は webview::any_failed() を描くたびに 1 回引いたもの
+    pub fn empty_tail(&self, block: &RichBlock, any_failed: bool) -> bool {
+        empty_tail_of(block, self.look, any_failed, webview::known)
+    }
+
     /// この行の出し方を決める。画像にするのは、図・式のブロックの行で、カーソルが無く、描けているとき。
     /// 文字のまま出すのは、ブロックの外・カーソルがある・描いている最中・描けなかったとき。
     /// `revealed` は、そのブロックの行のどれかにカーソルがあるか
@@ -583,9 +594,121 @@ fn block_tip(kind: BlockKind) -> &'static str {
     }
 }
 
+/// RichCtx::empty_tail の中身。`any_failed` は、描けなかったものが 1 つでもあるか（描くたびに 1 回だけ引く）。
+/// `known` は、ブロックの状態を引く（webview::known）
+pub(super) fn empty_tail_of(
+    block: &RichBlock,
+    look: Look,
+    any_failed: bool,
+    known: impl FnOnce(&Source) -> webview::Known,
+) -> bool {
+    // 描けないのは、図・式がどれも「描けなかった」ときだけ。1 つも無ければ引かずに決まる。引くには本文を写して
+    // ハッシュを取るので、描くたびに全部のブロックで引くと、図 1,000 個（1.9MB）のメモで打つ 1 コマが 2.8ms 遅れた
+    if !any_failed {
+        return block.kind != BlockKind::Html;
+    }
+    match block.kind {
+        BlockKind::Mermaid => {
+            let source = Source::new(Kind::Mermaid, block.text.as_str(), look);
+            known(&source) != webview::Known::Failed
+        }
+        BlockKind::Math => {
+            // 描いている最中は文字のまま出す（高さがある）が、行には数えない。描き終わった時に数が変わると、
+            // 初めてつまみを動かす間に式が次々と描けて全体の行の数が減り、離した瞬間につまみが 161px 跳んだ
+            // （式 100 個のメモ、溝の 3/4。描き終わるまで数える形で測った）
+            if block.text.is_empty() {
+                return true;
+            }
+            let source = Source::new(Kind::Math { display: true }, block.text.as_str(), look);
+            known(&source) != webview::Known::Failed
+        }
+        BlockKind::Html => false,
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn blocks(n: usize) -> Vec<RichBlock> {
+        (0..n)
+            .flat_map(|i| {
+                let at = i * 10;
+                [
+                    RichBlock {
+                        kind: BlockKind::Mermaid,
+                        lines: at..at + 4,
+                        text: format!(
+                            "graph TD
+  A{i} --> B{i}"
+                        ),
+                    },
+                    RichBlock {
+                        kind: BlockKind::Math,
+                        lines: at + 5..at + 8,
+                        text: format!("x_{i} = {i}"),
+                    },
+                ]
+            })
+            .collect()
+    }
+
+    const LOOK: Look = Look { dark: false, fg: 0 };
+
+    /// 描くたびに全部のブロックで求めるので、描けなかったものが無いときは、ブロックの本文を写して状態を引かない
+    /// （図 1,000 個・1.9MB のメモで、打つ 1 コマが 9.3〜10.1ms → 12.1〜12.3ms に遅れた。R216）
+    #[test]
+    fn empty_tail_looks_nothing_up_when_nothing_failed() {
+        let blocks = blocks(1_000);
+        let looked = std::cell::Cell::new(0);
+        let all = blocks.iter().all(|b| {
+            empty_tail_of(b, LOOK, false, |_| {
+                looked.set(looked.get() + 1);
+                webview::Known::Ready
+            })
+        });
+        assert!(all);
+        assert_eq!(
+            looked.get(),
+            0,
+            "描けなかったものが無いのに、ブロックの状態を引いた"
+        );
+    }
+
+    /// 描けなかったものがあれば、ブロックごとに引き、描けなかったブロックだけ行に数える（文字のまま出す）
+    #[test]
+    fn empty_tail_counts_failed_blocks() {
+        let blocks = blocks(3);
+        let failed = |s: &Source| {
+            if s.text.contains("A1 ") {
+                webview::Known::Failed
+            } else {
+                webview::Known::Pending
+            }
+        };
+        let got: Vec<bool> = blocks
+            .iter()
+            .map(|b| empty_tail_of(b, LOOK, true, failed))
+            .collect();
+        assert_eq!(got, [true, true, false, true, true, true]);
+        // 中身の空の式は「（空の数式）」を出すので、描けなくても高さ 0
+        let empty = RichBlock {
+            kind: BlockKind::Math,
+            lines: 0..2,
+            text: String::new(),
+        };
+        assert!(empty_tail_of(&empty, LOOK, true, |_| {
+            webview::Known::Failed
+        }));
+        let html = RichBlock {
+            kind: BlockKind::Html,
+            lines: 0..2,
+            text: "<div>x</div>".into(),
+        };
+        assert!(!empty_tail_of(&html, LOOK, false, |_| {
+            webview::Known::Ready
+        }));
+    }
 
     /// ブロックの枠を作っても落ちない（hover を 2 回付けると debug 版で止まる）
     #[cfg(debug_assertions)]

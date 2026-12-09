@@ -78,6 +78,39 @@ struct StateInner {
     pending_reveal_center: Option<usize>,
     /// jade-rs: 前に組んだときに見えていた項目（scroll_to_reveal_item が、見えている項目を測り直しただけのときに動かないため）
     last_visible: Option<Range<usize>>,
+    /// jade-rs: アプリが「描くと高さ 0 になる」と知っている項目の範囲。一覧は使わず、アプリのスクロールバーが
+    /// 位置に数えない行として読む（set_skipped・skipped_before。vendor/gpui/JADE.md）
+    skipped: Skipped,
+    /// jade-rs: 最後の項目の、まだ測っていない間の高さ（set_last_height・last_height。vendor/gpui/JADE.md）
+    last_height: Option<Pixels>,
+}
+
+/// jade-rs: 並んだ順・重ならない項目の範囲と、その長さの累計（skipped_before を二分探しで答える）
+#[derive(Default)]
+struct Skipped {
+    ranges: Vec<Range<usize>>,
+    /// `prefix[i]` は `ranges[..i]` の長さの合計
+    prefix: Vec<usize>,
+}
+
+impl Skipped {
+    fn new(ranges: Vec<Range<usize>>) -> Self {
+        let mut prefix = Vec::with_capacity(ranges.len() + 1);
+        prefix.push(0);
+        for r in &ranges {
+            prefix.push(prefix.last().copied().unwrap_or(0) + r.len());
+        }
+        Self { ranges, prefix }
+    }
+
+    fn before(&self, ix: usize) -> usize {
+        let i = self.ranges.partition_point(|r| r.end <= ix);
+        let partial = self
+            .ranges
+            .get(i)
+            .map_or(0, |r| ix.saturating_sub(r.start).min(r.len()));
+        self.prefix.get(i).copied().unwrap_or(0) + partial
+    }
 }
 
 /// Whether the list is scrolling from top to bottom or bottom to top.
@@ -207,6 +240,8 @@ struct ListItemSummary {
     unrendered_count: usize,
     height: Pixels,
     has_focus_handles: bool,
+    /// jade-rs: 測ってある項目のうち、高さが 0 の項目の数（measured_before。vendor/gpui/JADE.md）
+    zero_count: usize,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq, PartialOrd, Ord)]
@@ -237,6 +272,8 @@ impl ListState {
             pending_reveal_bottom: None,
             pending_reveal_center: None,
             last_visible: None,
+            skipped: Skipped::default(),
+            last_height: None,
         })));
         this.splice(0..0, item_count);
         this
@@ -540,6 +577,42 @@ impl ListState {
         let offset = summary.height + logical_scroll_top.offset_in_item - drag_offset;
 
         Point::new(px(0.), -offset)
+    }
+
+    /// jade-rs: 項目 `ix` より前の項目の、測ってある高さの合計と、まだ測っていない項目の数と、測って高さが 0 だった項目の数
+    /// （木の合計を引くだけ。アプリのスクロールバーが、測ってある行の高さの平均と、1 つの行の今の高さを求める。vendor/gpui/JADE.md）
+    pub fn measured_before(&self, ix: usize) -> (Pixels, usize, usize) {
+        let state = &self.0.borrow();
+        let mut cursor = state.items.cursor::<ListItemSummary>(());
+        let summary: ListItemSummary = cursor.summary(&Count(ix), Bias::Right);
+        (summary.height, summary.unrendered_count, summary.zero_count)
+    }
+
+    /// jade-rs: アプリが「描くと高さ 0 になる」と知っている項目の範囲を覚える（並んだ順・重ならない範囲。一覧の組み方は変えない。
+    /// アプリのスクロールバーが、まだ測っていない行も含めて、位置に数えない行として読む。vendor/gpui/JADE.md）。
+    /// 同じ範囲なら何もしない（描くたびに呼んでよい）
+    pub fn set_skipped(&self, ranges: Vec<Range<usize>>) {
+        let state = &mut self.0.borrow_mut();
+        if *state.skipped.ranges == *ranges {
+            return;
+        }
+        state.skipped = Skipped::new(ranges);
+    }
+
+    /// jade-rs: 項目 `ix` より前の、set_skipped で覚えた範囲の項目の数（範囲の数の対数の手間）
+    pub fn skipped_before(&self, ix: usize) -> usize {
+        self.0.borrow().skipped.before(ix)
+    }
+
+    /// jade-rs: 最後の項目を、まだ測っていない間はこの高さとみなすよう覚える（本文の下の空きのように、アプリが高さを知っている
+    /// 項目。一覧の組み方は変えない。アプリのスクロールバーが読む。vendor/gpui/JADE.md）
+    pub fn set_last_height(&self, height: Option<Pixels>) {
+        self.0.borrow_mut().last_height = height;
+    }
+
+    /// jade-rs: set_last_height で覚えた高さ
+    pub fn last_height(&self) -> Option<Pixels> {
+        self.0.borrow().last_height
     }
 
     /// Return the bounds of the viewport in pixels.
@@ -1305,6 +1378,7 @@ impl sum_tree::Item for ListItem {
                 unrendered_count: 1,
                 height: px(0.),
                 has_focus_handles: focus_handle.is_some(),
+                zero_count: 0,
             },
             ListItem::Measured {
                 size, focus_handle, ..
@@ -1314,6 +1388,7 @@ impl sum_tree::Item for ListItem {
                 unrendered_count: 0,
                 height: size.height,
                 has_focus_handles: focus_handle.is_some(),
+                zero_count: usize::from(size.height <= px(0.)),
             },
         }
     }
@@ -1330,6 +1405,7 @@ impl sum_tree::ContextLessSummary for ListItemSummary {
         self.unrendered_count += summary.unrendered_count;
         self.height += summary.height;
         self.has_focus_handles |= summary.has_focus_handles;
+        self.zero_count += summary.zero_count;
     }
 }
 

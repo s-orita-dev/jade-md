@@ -2447,9 +2447,9 @@ fn pane_frame(body: Div, accent: bool) -> Div {
 const MARK_W: f32 = 3.;
 const MARK_HIT_W: f32 = 9.;
 
-/// 印をつかんだときのマウスの縦の位置と、そのときのスクロール（ペインごとに、描くたびに引き継ぐ）
+/// 印をつかんでいる間の状態（つかんだときの見積もり。ペインごとに、描くたびに引き継ぐ。scrollbar.rs の Grip）
 #[derive(Default)]
-struct MarkDrag(Option<(Pixels, Pixels)>);
+struct MarkDrag(Option<crate::scrollbar::Grip>);
 
 /// 窓枠の、本文のスクロールの印（Electron 版の scrollmark.js）。枠の右の線の上に、今見えている範囲を太さ 3px で乗せる。
 /// 本文の縦の範囲（行の並びの見えている所）を線の長さとし、スクロールしない長さなら出さない。
@@ -2484,13 +2484,18 @@ fn scroll_mark(list: gpui::ListState, other_pane: bool, focus_aside: bool) -> im
             let (_, max, offset) = crate::scrollbar::list_metrics(&list);
             let (max, offset) = (px(max), px(offset));
             let track = view.size.height;
-            let (top, h) = crate::scrollbar::thumb(
-                f32::from(track),
-                f32::from(track),
-                f32::from(max),
-                f32::from(offset),
-                crate::scrollbar::MIN_THUMB,
-            );
+            // つかんでいる間は、つかんだときの見積もりで描く（動かすたびの見積もりで描くと、印がマウスから跳ぶ。R216）
+            let grip = drag.read(cx).0;
+            let (top, h) = match grip {
+                Some(g) => g.thumb(),
+                None => crate::scrollbar::thumb(
+                    f32::from(track),
+                    f32::from(track),
+                    f32::from(max),
+                    f32::from(offset),
+                    crate::scrollbar::MIN_THUMB,
+                ),
+            };
             let hit = hitbox.bounds;
             // 本文の I の形のカーソルにしない（scrollmark.js の cursor: default）
             window.set_cursor_style(gpui::CursorStyle::Arrow, &hitbox);
@@ -2498,7 +2503,7 @@ fn scroll_mark(list: gpui::ListState, other_pane: bool, focus_aside: bool) -> im
                 gpui::point(bounds.left(), view.top() + px(top)),
                 gpui::size(bounds.size.width, px(h)),
             );
-            let dragging = drag.read(cx).0.is_some();
+            let dragging = grip.is_some();
             let hover = hitbox.is_hovered(window);
             let color = if mark_accent(other_pane, focus_aside, hover, dragging) {
                 theme::accent()
@@ -2522,7 +2527,15 @@ fn scroll_mark(list: gpui::ListState, other_pane: bool, focus_aside: bool) -> im
                     }
                     cx.stop_propagation();
                     if thumb_hit.contains(&e.position) {
-                        drag.update(cx, |d, _| d.0 = Some((e.position.y, offset)));
+                        let grip = crate::scrollbar::Grip::new(
+                            f32::from(e.position.y),
+                            f32::from(offset),
+                            f32::from(track),
+                            h,
+                            f32::from(max),
+                            crate::scrollbar::list_row(&list),
+                        );
+                        drag.update(cx, |d, _| d.0 = Some(grip));
                     } else {
                         let dir = if e.position.y < thumb_hit.top() {
                             -1.
@@ -2540,21 +2553,16 @@ fn scroll_mark(list: gpui::ListState, other_pane: bool, focus_aside: bool) -> im
                     if phase != DispatchPhase::Bubble {
                         return;
                     }
-                    let Some((y0, start)) = drag.read(cx).0 else {
+                    let Some(mut grip) = drag.read(cx).0 else {
                         // 乗せた・外したときに色を変える
                         if hit.contains(&e.position) != hover {
                             window.refresh();
                         }
                         return;
                     };
-                    let to = crate::scrollbar::drag_offset(
-                        f32::from(start),
-                        f32::from(e.position.y - y0),
-                        f32::from(track),
-                        h,
-                        f32::from(max),
-                    );
-                    crate::scrollbar::list_set(&list, to);
+                    grip.drag(f32::from(e.position.y));
+                    crate::scrollbar::list_drag(&list, &grip);
+                    drag.update(cx, |d, _| d.0 = Some(grip));
                     window.refresh();
                 }
             });

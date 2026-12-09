@@ -65,12 +65,14 @@ pub(super) const PAGE_FRACTION: f32 = 0.875;
 
 impl Editor {
     /// 主のカーソルのある表の、横のスクロールを今の本文に合わせる（カーソルが動いたときだけ追う）。
-    /// カーソルが表の外なら None。`head` は主のカーソルの行と位置、`text_w` は本文の文字の幅
+    /// カーソルが表の外なら None。`head` は主のカーソルの行と位置、`text_w` は本文の文字の幅、
+    /// `gutter_w` は行番号の欄の幅（render.rs の gutter_width。行番号を出さないときは 0）
     pub(super) fn update_table_scroll(
         &mut self,
         head: (usize, usize),
         zoom: f32,
         text_w: f32,
+        gutter_w: f32,
     ) -> Option<TableScroll> {
         let lines = self.lines.clone();
         let Some(range) = block_nav::table_range(&lines, head.0) else {
@@ -78,13 +80,8 @@ impl Editor {
             return None;
         };
         let font = 14. * style::TABLE_EM * zoom;
-        // 行番号の欄の分も狭い（with_gutter の min-width 2.5em）
-        let gutter = if preview::line_numbers() {
-            14. * zoom * GUTTER_EM * 2.5
-        } else {
-            0.
-        };
-        let visible = (text_w - style::LINE_PAD_L - style::LINE_PAD_R - gutter).max(1.);
+        // 行番号の欄の分も狭い
+        let visible = (text_w - style::LINE_PAD_L - style::LINE_PAD_R - gutter_w).max(1.);
         let max = max_offset(
             content_width(range.clone().map(|l| lines[l].text.as_str()), font),
             font,

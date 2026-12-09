@@ -1,0 +1,21 @@
+{
+  "prefs": {
+    "theme": "solarized-osaka",
+    "shape": "frame",
+    "windowGlass": false,
+    "hotkey": "",
+    "captureHotkey": ""
+  },
+  "showPanel": false,
+  "varValues": {
+    "user": "backup",
+    "db": "app"
+  },
+  "window": {
+    "x": 40,
+    "y": 40,
+    "w": 1000,
+    "h": 920,
+    "maximized": false
+  }
+}

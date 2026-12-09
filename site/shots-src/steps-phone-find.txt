@@ -1,0 +1,13 @@
+wait 1500
+keys ^p
+text DB のバックアップ
+wait 700
+keys {ENTER}
+wait 2500
+keys ^p
+wait 600
+text 手順
+wait 1000
+move 200 22
+wait 400
+cshot phone-find

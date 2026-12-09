@@ -27,7 +27,7 @@ use futures_channel::oneshot;
 use gpui::{App, RenderImage};
 
 use self::job::{Book, Done, Job, STORE_CAP, Seen};
-pub use self::job::{Hit, HitAction, Kind, Look, Scale, Source, failure_note, html_width};
+pub use self::job::{Hit, HitAction, Kind, Known, Look, Scale, Source, failure_note, html_width};
 use self::output::Task;
 pub use self::output::{PdfLayout, Piece};
 
@@ -253,6 +253,16 @@ pub fn lookup(source: &Source, scale: Scale, cx: &mut App) -> View {
     // （GPUI は、終了の前に 100ms だけ待つ）
     start_engine(cx);
     SHARED.lookup(source, scale)
+}
+
+/// 今の状態を見るだけ（頼まない。WebView2 も起こさない）。見えていない図の行が、描くと高さ 0 になるかを決めるのに使う
+pub fn known(source: &Source) -> Known {
+    lock(&SHARED.inner).book.known(source)
+}
+
+/// 描けなかったものが 1 つでもあるか（job.rs の Book::any_failed）
+pub fn any_failed() -> bool {
+    lock(&SHARED.inner).book.any_failed()
 }
 
 /// 画面の描画の頭で 1 回呼ぶ。以後の `lookup` を「いま見えているもの」として先に描く。

@@ -178,16 +178,32 @@ pub fn fold_all(lines: &[DocLine]) -> Vec<usize> {
 }
 
 /// 畳んだ行（始まりの行）から、隠す行の印を作る。畳めなくなったものは `folds` から外す
+/// （描くときは、範囲も使うので hidden_ranges と mark_lines を呼ぶ）
+#[cfg(test)]
 pub fn hidden_lines(lines: &[DocLine], folds: &mut Vec<usize>) -> Vec<bool> {
-    let mut hidden = vec![false; lines.len()];
+    mark_lines(lines.len(), &hidden_ranges(lines, folds))
+}
+
+/// 畳んだ行（始まりの行）から、隠す行の範囲を作る（畳んだ順。入れ子なら重なる）。畳めなくなったものは `folds` から外す
+pub fn hidden_ranges(lines: &[DocLine], folds: &mut Vec<usize>) -> Vec<Range<usize>> {
     let heading = heading_ranges(lines);
+    let mut out = Vec::new();
     folds.retain(|&f| match range_of(lines, &heading, f) {
         Some(r) => {
-            hidden[r].iter_mut().for_each(|h| *h = true);
+            out.push(r);
             true
         }
         None => false,
     });
+    out
+}
+
+/// `n` 行のうち、`ranges` の中の行に印を付ける
+pub fn mark_lines(n: usize, ranges: &[Range<usize>]) -> Vec<bool> {
+    let mut hidden = vec![false; n];
+    for r in ranges {
+        hidden[r.clone()].iter_mut().for_each(|h| *h = true);
+    }
     hidden
 }
 

@@ -1,0 +1,60 @@
+---
+// 対照の段の右の「見た目」: Rust 版の本文の切り抜きと、図の題（図 n）。
+// 幅の広い画面と狭い画面で、絵ごとに箱を分ける（.only-wide・.only-narrow。切り抜きの数字が、絵と同じ要素に付く。DESIGN.md 2.3 の 18）。
+// marks は、左の元の文字の枠と同じ番号を、枠の左の線の、指す物の高さ（y。窓の CSS の px）に置く。
+// span を渡した絵は、幅 600px 以下で、欄に収まらなければ横に送る（shadcn/ui の ScrollArea。span は、幅 479px 以下で初めに見える幅）。
+// 絵は、画面に入ったときに 8px 上がりながら出る（Magic UI の Blur Fade。動きを減らす設定と ?still では動かない）
+import Crop from "./Crop.astro"
+import { BlurFade } from "@/components/ui/blur-fade"
+import { ScrollArea } from "@/components/ui/scroll-area"
+import type { Rect, Shot } from "@/data/shots"
+
+export interface View {
+  shot: Shot
+  rect: Rect
+  alt: string
+  marks?: { n: number; y: number }[]
+  span?: number
+}
+interface Props {
+  /** 図の番号 */
+  n: number
+  /** 図の題（HTML） */
+  cap: string
+  wide: View
+  narrow: View
+}
+const { n, cap, wide, narrow } = Astro.props
+const views = [
+  ["only-wide", wide],
+  ["only-narrow", narrow],
+] as const
+const cy = (v: View, y: number) => {
+  if (y < v.rect.y || y > v.rect.y + v.rect.h) throw new Error(`図 ${n}: 番号の高さ ${y} が、切り抜き（${v.rect.y}〜${v.rect.y + v.rect.h}）の外`)
+  return (((y - v.rect.y) / v.rect.h) * 100).toFixed(3)
+}
+---
+<figure class="look">
+  {views.map(([cls, v]) => (
+    <BlurFade client:visible className={cls}>
+      <div class:list={["shot", v.span && "has-pan"]} style={`--w:${v.rect.w}${v.span ? `; --span:${v.span}` : ""}`}>
+        {v.span ? (
+          // 番号は、送る枠の外（枠の左の線）に置く。中に置くと、絵の左の字に重なり、右へ送ると番号も見えなくなった（2026-12-08、
+          // 幅 375px の図 4 で、2 が「1 回の」を隠し、右の数式を見るときに 3 が消えた）
+          <span class="frame-in">
+            <ScrollArea client:visible orientation="horizontal" className="pan" label={`${v.alt}（横に送れます）`} hint="横に送れます">
+              <Crop shot={v.shot} rect={v.rect} alt={v.alt} />
+            </ScrollArea>
+            {(v.marks ?? []).map((m) => <span class="cn" aria-hidden="true" style={`--cy:${cy(v, m.y)}`}>{m.n}</span>)}
+          </span>
+        ) : (
+          <span class="frame-in">
+            <Crop shot={v.shot} rect={v.rect} alt={v.alt} />
+            {(v.marks ?? []).map((m) => <span class="cn" aria-hidden="true" style={`--cy:${cy(v, m.y)}`}>{m.n}</span>)}
+          </span>
+        )}
+      </div>
+    </BlurFade>
+  ))}
+  <figcaption class="cap"><b>図 {n}</b><span set:html={cap} /></figcaption>
+</figure>

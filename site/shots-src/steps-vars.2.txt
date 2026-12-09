@@ -1,0 +1,5 @@
+cclick 1171 449
+wait 900
+move 200 22
+wait 400
+cshot vars

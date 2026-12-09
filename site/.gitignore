@@ -1,2 +1,5 @@
 # build.mjs の出力
 dist/
+# Astro と npm が作る物
+node_modules/
+.astro/

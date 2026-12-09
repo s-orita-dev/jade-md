@@ -150,7 +150,8 @@ impl Editor {
         // カーソルが畳んだ中へ移ったら（検索の一致・見出しへの移動など）、その折りたたみを開く
         let caret_lines: Vec<usize> = carets.keys().copied().collect();
         fold::unfold_containing(&self.lines, &mut self.folds, &caret_lines);
-        let hidden = Rc::new(fold::hidden_lines(&self.lines, &mut self.folds));
+        let folded = fold::hidden_ranges(&self.lines, &mut self.folds);
+        let hidden = Rc::new(fold::mark_lines(self.lines.len(), &folded));
         self.hidden = hidden.clone();
         self.drawn_focused = focused;
         // 開閉の印（▾ / ▸）を出す行と、畳んでいるか
@@ -246,13 +247,15 @@ impl Editor {
         }
         let body_shift = nowrap.then(|| self.hscroll.get());
         let body_paint = self.body_paint.clone();
+        // 行番号の欄の幅（行番号を出さないときは 0）。全部の行・ブロックの行の切り方・表の横のスクロールが、この 1 つの値を使う
+        let gutter_w = gutter_width(self.lines.len(), zoom, window);
         // カーソルのある、記号のまま出す表の横のスクロール（R78。render/table_scroll.rs）。折り返さないときは、表の行も
         //   本文と一緒に横に動くので、表だけのスクロールは使わない
         let table_scroll = if nowrap {
             self.table_scroll = None;
             None
         } else {
-            self.update_table_scroll(head, zoom, rich.width_px)
+            self.update_table_scroll(head, zoom, rich.width_px, gutter_w)
         };
         let table_bar_listener = self.render_table_bar_drag(cx);
         // 折り返さないときの本文の下の横のスクロールバー（render/body_bar.rs）
@@ -272,6 +275,21 @@ impl Editor {
         let wrap_before: Rc<Vec<usize>> = Rc::new(self.wrap_before_heads().to_vec());
         // 閲覧専用では、カーソルの行でも記号を見せない（reveal.js 39 行）
         let read_only = self.readonly || self.locked;
+        // 描くと高さ 0 になる行を、本文のスクロールバーが位置に数えないよう、一覧に覚えさせる（scrollbar.rs の Tally。R216）
+        // 描けなかった図・式があるかは、ブロックごとでなく描くたびに 1 回だけ引く（rich_view.rs の empty_tail_of）
+        let any_failed = crate::webview::any_failed();
+        self.list_state.set_skipped(empty_rows(
+            &self.lines,
+            &folded,
+            &self.rich,
+            &code_blocks,
+            |r| {
+                r.clone()
+                    .any(|l| line_revealed(read_only, frozen_reveal.as_ref(), &shown_rows, l))
+            },
+            |b| rich.empty_tail(b, any_failed),
+            preview::show_marks(),
+        ));
         let found: Rc<Vec<Range<usize>>> = Rc::new(
             self.find
                 .as_ref()
@@ -612,7 +630,7 @@ impl Editor {
                         // 折り返さないときは、図・式・HTML のブロックも本文と一緒に横に動かす（幅は変えない。block_clip）
                         rich_view::RichRow::Image(row) => {
                             return on_page(match body_shift {
-                                Some(shift) => block_clip(row, shift, zoom),
+                                Some(shift) => block_clip(row, shift, gutter_w),
                                 None => row,
                             });
                         }
@@ -717,9 +735,15 @@ impl Editor {
                             {
                                 s.offset
                             }
-                            (true, _) => {
-                                source_table_shift(&lines, ix, head, &carets, zoom, rich.width_px)
-                            }
+                            (true, _) => source_table_shift(
+                                &lines,
+                                ix,
+                                head,
+                                &carets,
+                                zoom,
+                                rich.width_px,
+                                gutter_w,
+                            ),
                         },
                         // 主のカーソルのある表の最後の行に、横のスクロールバーを置く（はみ出しているときだけ）
                         table_bar: table_scroll.filter(|s| {
@@ -770,7 +794,7 @@ impl Editor {
                         Some(shift) => body_clip(line_el, shift, body_paint.clone()),
                         None => line_el,
                     };
-                    let row = with_gutter(ix, line_el, active, zoom);
+                    let row = with_gutter(ix, line_el, active, zoom, gutter_w);
                     // E2E のときだけ、行を `#ln-<行の番号>` で探せるようにする（tools/e2e。ふつうの起動では包まない）
                     let row = if crate::app::e2e::enabled() {
                         div().id(("ln", ix)).w_full().child(row).into_any_element()
@@ -806,6 +830,8 @@ impl Editor {
                     let n = self.lines.len();
                     self.list_state.splice(n..n + 1, 1);
                 }
+                // 下の空きの高さは分かっているので、まだ測っていない間もスクロールバーがその高さで数える（scrollbar.rs の Rows）
+                self.list_state.set_last_height(Some(px(tail)));
                 list(self.list_state.clone(), move |ix, window, cx| {
                     if ix >= line_count {
                         // 本文の下の空きで押す・押したまま通ると、本文の尻に当てる（Electron 版は、本文より下の点を本文の尻と読み、
@@ -887,9 +913,16 @@ impl Editor {
 /// 行番号（設定でオンのとき）と、カーソルのある行の強調（設定でオンのとき）を付ける（Electron 版の設定と同じ）。
 /// 行番号は CodeMirror の番号の欄と同じく、行の大きさによらず本文の 0.8 倍の等幅の字で、行の箱の上端にそろえる
 /// （style.css 450〜452 行。見出しの行でも番号は大きくならない）。
+/// 番号の欄の幅は `gutter_w`（gutter_width。全部の行で同じ）で、番号は右にそろえる。
 /// 強調は行と番号に --active-line-bg（文字の色の 6%）を敷き、番号を文字の色の太字にする（style.css 542〜550 行）。
 /// 帳面は塗らずに、行の下に墨の罫を 1 本引く（themes.css 542 行）
-fn with_gutter(ix: usize, row: gpui::AnyElement, active: bool, zoom: f32) -> gpui::AnyElement {
+fn with_gutter(
+    ix: usize,
+    row: gpui::AnyElement,
+    active: bool,
+    zoom: f32,
+    gutter_w: f32,
+) -> gpui::AnyElement {
     let numbers = preview::line_numbers();
     let highlight = active && preview::active_line();
     if !numbers && !highlight {
@@ -897,15 +930,15 @@ fn with_gutter(ix: usize, row: gpui::AnyElement, active: bool, zoom: f32) -> gpu
     }
     let ruled = theme::current().key == "ledger";
     let gutter = numbers.then(|| {
-        let size = 14. * zoom * GUTTER_EM;
+        let size = gutter_font_px(zoom);
         div()
-            // E2E が、番号と本文の行の上端を比べる（tools/e2e/cases/linenumbers.test.mjs）
+            // E2E が、番号と本文の行の上端・番号の右の端・本文の左の端を比べる（tools/e2e/cases/linenumbers.test.mjs）
             .id(("ln-num", ix))
             .flex_none()
-            // min-width: 2.5em（box-sizing: border-box なので、左右の余白 4px・10px を含む）
-            .min_w(px(size * 2.5))
-            .pl(px(4.))
-            .pr(px(10.))
+            // 行ごとの最小の幅（min-width: 2.5em）にすると、3 桁の番号の行だけ箱が広がり、本文が段々になった（2026-12-08）
+            .w(px(gutter_w))
+            .pl(px(GUTTER_PAD_L))
+            .pr(px(GUTTER_PAD_R))
             .flex()
             .justify_end()
             .font_mono()
@@ -1012,12 +1045,8 @@ fn row_overhang() -> f32 {
 /// 逆に付けると、縦に並べる flex の箱が、子の幅を箱の幅のままにする。
 /// 行番号を出しているときは、横に送った分だけ切る所を右へ寄せ、番号の欄の右の端で止める（本文の行と同じく、番号の欄の上に
 /// 描かない）。送る前は切らず、折り返すときと同じ所に描く（ブロックの行は番号の欄を持たず、紙の左の端から置くため）
-fn block_clip(row: gpui::AnyElement, shift: f32, zoom: f32) -> gpui::AnyElement {
-    let gutter = if preview::line_numbers() {
-        shift.min(gutter_width(zoom))
-    } else {
-        0.
-    };
+fn block_clip(row: gpui::AnyElement, shift: f32, gutter_w: f32) -> gpui::AnyElement {
+    let gutter = shift.min(gutter_w);
     div()
         .w_full()
         .flex()
@@ -1035,13 +1064,56 @@ fn block_clip(row: gpui::AnyElement, shift: f32, zoom: f32) -> gpui::AnyElement 
         .into_any_element()
 }
 
-/// 行番号の欄の幅（px。with_gutter の min-width 2.5em）
-fn gutter_width(zoom: f32) -> f32 {
-    14. * zoom * GUTTER_EM * 2.5
+/// 行番号の欄の幅（px。行番号を出さないときは 0）。`lines` はメモの行の数。
+/// CodeMirror 6 の lineNumbers と同じく、最後の行の番号の桁の数だけ 9 を並べた番号の幅で決め、全部の行で同じにする
+/// （@codemirror/view の maxLineNumber・initialSpacer）。行が 99 → 100 と増えると、欄の全体が一度に広がる。
+/// 最小は 2.5em（style.css 452 行の min-width: 2.5em。box-sizing: border-box なので、左右の余白 4px・10px を含む）。
+/// 字を組むのは 1 回の描画で 1 回だけ（行ごとには測らない）
+fn gutter_width(lines: usize, zoom: f32, window: &Window) -> f32 {
+    if !preview::line_numbers() {
+        return 0.;
+    }
+    let size = gutter_font_px(zoom);
+    let nines = "9".repeat(gutter_digits(lines));
+    let mut font = gpui::font(crate::themes_gen::FONT_MONO[0]);
+    font.fallbacks = Some(gpui::FontFallbacks::from_fonts(
+        crate::themes_gen::FONT_MONO[1..]
+            .iter()
+            .map(|f| f.to_string())
+            .collect(),
+    ));
+    let run = gpui::TextRun {
+        len: nines.len(),
+        font,
+        color: gpui::black(),
+        background_color: None,
+        underline: None,
+        strikethrough: None,
+    };
+    let digits_w = f32::from(
+        window
+            .text_system()
+            .shape_line(nines.into(), px(size), &[run], None)
+            .width,
+    );
+    (GUTTER_PAD_L + digits_w + GUTTER_PAD_R).max(size * 2.5)
+}
+
+/// 行番号の欄に入れる番号の桁の数（`lines` 行のメモの、最後の行の番号の桁。少なくとも 1。@codemirror/view の maxLineNumber）
+fn gutter_digits(lines: usize) -> usize {
+    lines.max(1).to_string().len()
+}
+
+/// 行番号の字の大きさ（px）
+fn gutter_font_px(zoom: f32) -> f32 {
+    14. * zoom * GUTTER_EM
 }
 
 /// 行番号の字は本文の何倍か（style.css 450 行の .cm-gutters の font-size: .8em）
 const GUTTER_EM: f32 = 0.8;
+/// 行番号の箱の左右の余白（px。style.css 452 行の padding: 0 10px 0 4px）
+const GUTTER_PAD_L: f32 = 4.;
+const GUTTER_PAD_R: f32 = 10.;
 
 /// 帳面（Ledger）の朱（themes.css 232 行の --shu。帳面だけの色なので、テーマの表には無い）
 const LEDGER_SHU: u32 = 0xd7391fff;
@@ -1132,7 +1204,7 @@ fn row_kind(line: &DocLine, title_echo: bool) -> LineKind {
 /// 記号のまま出す表（`ix` 行目を含む）を、左へずらす幅（px）。表の行は折り返さないので、本文の幅からはみ出した所に
 /// カーソルがあると見えない。そのときは表のすべての行を同じだけずらす（縦線はそろったまま。Electron 版は本文の
 /// スクロール .e-scroll が横に動く。style.css 726 行）。ずらすのは主のカーソル（`head` は行と位置）が表の中なら
-/// それで、無ければ表の中のほかのカーソルで。`text_w` は本文の文字の幅
+/// それで、無ければ表の中のほかのカーソルで。`text_w` は本文の文字の幅、`gutter_w` は行番号の欄の幅（gutter_width）
 fn source_table_shift(
     lines: &[DocLine],
     ix: usize,
@@ -1140,6 +1212,7 @@ fn source_table_shift(
     carets: &HashMap<usize, Vec<usize>>,
     zoom: f32,
     text_w: f32,
+    gutter_w: f32,
 ) -> f32 {
     let Some(range) = block_nav::table_range(lines, ix) else {
         return 0.;
@@ -1157,13 +1230,8 @@ fn source_table_shift(
     let line = &lines[l];
     let col = pos.saturating_sub(line.src).min(line.text.len());
     let before = line.text.get(..col).unwrap_or(&line.text);
-    // 行番号の欄の分も狭い（with_gutter の min-width 2.5em）
-    let gutter = if preview::line_numbers() {
-        gutter_width(zoom)
-    } else {
-        0.
-    };
-    let visible = text_w - style::LINE_PAD_L - style::LINE_PAD_R - gutter;
+    // 行番号の欄の分も狭い
+    let visible = text_w - style::LINE_PAD_L - style::LINE_PAD_R - gutter_w;
     table_shift(before, 14. * style::TABLE_EM * zoom, visible)
 }
 
@@ -2669,6 +2737,66 @@ fn line_revealed(
     }
 }
 
+/// 描くと高さ 0 になる行の範囲（並んだ順・重ならない）。本文のスクロールバーが位置に数えない（ListState::set_skipped。R216）。
+/// 描く所（行の closure）と同じ決まりで、見えていない行も含めて求める:
+/// - 畳んだ行（hidden）
+/// - カーソルの無い図・式のブロックで、`empty_tail` が true のものの 2 行目から（rich_view.rs の row が 1 行目に画像を出す。
+///   式は描いている間だけ文字のまま出すが、描き終わるたびに数が変わらないよう含める）
+/// - カーソルの無いコードブロックの ``` の行（code_row の hidden）。描けなかった図は、閉じの ``` の行に理由を出すので数える
+///
+/// 高さ 0 の行を位置に数えると、つまみを動かしても本文が止まる区間ができ、ホイールで渡るとつまみが一度に動いた
+fn empty_rows(
+    lines: &[DocLine],
+    folded: &[Range<usize>],
+    rich: &[doc::RichBlock],
+    code_blocks: &[Range<usize>],
+    revealed: impl Fn(&Range<usize>) -> bool,
+    empty_tail: impl Fn(&doc::RichBlock) -> bool,
+    marks: bool,
+) -> Vec<Range<usize>> {
+    let mut out: Vec<Range<usize>> = folded.to_vec();
+    // 図のブロックの始まりの行と、画像（か箱）を出すか
+    let mut pictures: Vec<(usize, bool)> = Vec::new();
+    for b in rich.iter().filter(|b| !revealed(&b.lines)) {
+        let image = empty_tail(b);
+        if image {
+            out.push(b.lines.start + 1..b.lines.end);
+        }
+        if b.kind == doc::BlockKind::Mermaid {
+            pictures.push((b.lines.start, image));
+        }
+    }
+    for r in code_blocks {
+        let picture = pictures
+            .binary_search_by_key(&r.start, |p| p.0)
+            .ok()
+            .map(|i| pictures[i].1);
+        if picture == Some(true) || revealed(r) || marks {
+            continue;
+        }
+        let (open, last) = (r.start, r.end - 1);
+        let closed = last > open && lines[last].kind == LineKind::Fence;
+        if (open + 1..if closed { last } else { last + 1 }).is_empty() {
+            continue;
+        }
+        out.push(open..open + 1);
+        if closed && picture.is_none() {
+            out.push(last..last + 1);
+        }
+    }
+    // 並べて、重なり・続きをまとめる
+    out.retain(|r| !r.is_empty());
+    out.sort_by_key(|r| r.start);
+    let mut merged: Vec<Range<usize>> = Vec::with_capacity(out.len());
+    for r in out {
+        match merged.last_mut() {
+            Some(m) if r.start <= m.end => m.end = m.end.max(r.end),
+            _ => merged.push(r),
+        }
+    }
+    merged
+}
+
 /// `block` の中の `ix` 行目の位置。`revealed` はカーソルが箱の中にあるか（``` の行を見せる）
 fn code_row(lines: &[DocLine], block: &Range<usize>, ix: usize, revealed: bool) -> CodeRow {
     let (open, last) = (block.start, block.end - 1);
@@ -2921,6 +3049,30 @@ mod popup_retry_tests {
 }
 
 #[cfg(test)]
+mod gutter_tests {
+    use super::gutter_digits;
+
+    /// 行番号の欄の桁は、メモの最後の行の番号の桁（@codemirror/view の maxLineNumber と同じ: 1〜9 行は 1 桁、
+    /// 10〜99 行は 2 桁、100〜999 行は 3 桁）。欄の幅は全部の行でこの桁に合わせるので、行ごとの番号の桁は見ない
+    #[test]
+    fn digits_follow_the_last_line_number() {
+        for (lines, digits) in [
+            (0, 1),
+            (1, 1),
+            (9, 1),
+            (10, 2),
+            (99, 2),
+            (100, 3),
+            (999, 3),
+            (1000, 4),
+            (10_000, 5),
+        ] {
+            assert_eq!(gutter_digits(lines), digits, "{lines} 行");
+        }
+    }
+}
+
+#[cfg(test)]
 mod table_source_tests {
     use super::*;
 
@@ -2955,23 +3107,56 @@ mod table_source_tests {
         );
         let carets = HashMap::from([(caret_line, vec![head.1])]);
         let shifts: Vec<f32> = (1..=3)
-            .map(|ix| source_table_shift(&lines, ix, head, &carets, 1., 400.))
+            .map(|ix| source_table_shift(&lines, ix, head, &carets, 1., 400., 0.))
             .collect();
         // 表のすべての行が同じだけずれる（縦線がそろう）
         assert!(shifts[0] > 0.);
         assert!(shifts.iter().all(|&s| s == shifts[0]));
         // 表の外の行は、ずらさない
-        assert_eq!(source_table_shift(&lines, 0, head, &carets, 1., 400.), 0.);
+        assert_eq!(
+            source_table_shift(&lines, 0, head, &carets, 1., 400., 0.),
+            0.
+        );
         // カーソルが表の頭なら、ずらさない
         let top = (1, lines[1].src);
         let carets = HashMap::from([(1, vec![top.1])]);
-        assert_eq!(source_table_shift(&lines, 3, top, &carets, 1., 400.), 0.);
+        assert_eq!(
+            source_table_shift(&lines, 3, top, &carets, 1., 400., 0.),
+            0.
+        );
     }
 }
 
 #[cfg(test)]
 mod code_block_tests {
     use super::*;
+
+    /// 描くと高さ 0 になる行（本文のスクロールバーが位置に数えない。R216）: 図の 2 行目から・コードブロックの ``` の行・畳んだ行。
+    /// カーソルのあるブロック・記号を見せる設定のコードブロックは数えず、描けなかった図は閉じの ``` の行（理由を出す）を数える
+    #[test]
+    fn empty_rows_lists_rows_that_draw_empty() {
+        // 0 # A / 1〜4 図 / 5〜7 コードブロック / 8 段落
+        let text = "# A\n```mermaid\ngraph TD\nA-->B\n```\n```sh\nls\n```\n段落";
+        let lines = crate::doc::layout_with(text, false);
+        let rich = crate::doc::rich_blocks(&lines);
+        let code = code_block_ranges(&lines);
+        let rows = |folded: &[Range<usize>], cursor: Option<usize>, drawn: bool, marks: bool| {
+            let revealed = |r: &Range<usize>| cursor.is_some_and(|c| r.contains(&c));
+            empty_rows(&lines, folded, &rich, &code, revealed, |_| drawn, marks)
+        };
+        // 図は 2 行目から閉じの ``` まで、コードブロックは開き・閉じの ``` の行（続く範囲はまとめる）
+        assert_eq!(rows(&[], None, true, false), vec![2..6, 7..8]);
+        // 描けなかった図: 開きの ``` だけ（中身は文字のまま、閉じの ``` の行に理由を出す）
+        assert_eq!(rows(&[], None, false, false), vec![1..2, 5..6, 7..8]);
+        // カーソルのあるコードブロックは ``` を見せる
+        assert_eq!(rows(&[], Some(6), true, false), vec![2..5]);
+        // カーソルのある図は文字のまま。コードブロックの ``` だけ
+        assert_eq!(rows(&[], Some(2), true, false), vec![5..6, 7..8]);
+        // 記号を見せる設定では、コードブロックの ``` を見せる（図は画像のまま）
+        assert_eq!(rows(&[], None, true, true), vec![2..5]);
+        // 畳んだ行と重なる・続く範囲はまとめる
+        assert_eq!(rows(&[1..3, 6..9], None, true, false), vec![1..9]);
+    }
 
     /// 札ごと次の行へ送ったとき（範囲の始まりがちょうど折り返しの位置）、前の行の終わりに空の地を塗らない（V04）
     #[test]

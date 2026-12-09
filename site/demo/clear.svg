@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10.4 12">
+  <!-- 検索欄の消すボタン（×）の形。look.css が色を塗る型（mask）に使う。大きさと位置は、Rust 版の × の字
+       （apps/jade-gpui/src/text_input.rs の clear_mark。12px の「✕」）を 125% で撮った画素に合わせた（字の幅 10.4・高さ 12 の箱） -->
+  <path d="M0.4 2 9.2 10M9.2 2 0.4 10" fill="none" stroke="#000" stroke-width="1.2"/>
+</svg>

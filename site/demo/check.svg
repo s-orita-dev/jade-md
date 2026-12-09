@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+  <!-- 本文のチェックリストの済んだ印（白いチェック）。形は Electron 版の icons.js の check と同じ（線は 1.8 → 2.4。Rust 版の画素に合わせた）。Rust 版は、強調色の箱に白い 11px のチェック
+       （apps/jade-gpui/src/editor/render.rs の ListMark::Task）。look.css が .cm-task の地に置く -->
+  <path d="M20 6 9 17l-5-5"/>
+</svg>

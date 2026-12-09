@@ -1,0 +1,14 @@
+wait 1500
+keys ^p
+text DB のバックアップ
+wait 700
+keys {ENTER}
+wait 2500
+keys ^p
+text @手順
+wait 700
+keys {ENTER}
+wait 400
+move 200 22
+wait 400
+cshot steps

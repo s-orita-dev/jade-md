@@ -1,0 +1,28 @@
+---
+// 元の文字の枠: ファイルの名前と、行の番号と、その行（サンプルの Vault の .md から読む。1 字も手で写さない）。
+// Jade が見た目に変える記号に、色を付ける。枠の線の上に「元の文字」と載せる（C 案の .out と同じ作り）。
+// marks を渡すと、その行の頭に、右の見た目の同じ所と同じ番号を、枠の左の線に載せて出す（{ 行の番号: 番号 }）
+import { readLines } from "@/data/vault"
+import { units } from "@/lib/source-lines"
+import Units from "./Units.astro"
+interface Props {
+  /** Vault の中の場所（「/」区切り） */
+  file: string
+  /** 出す行（1 から数える。両端を含む） */
+  from: number
+  to: number
+  marks?: Record<number, number>
+}
+const { file, from, to, marks = {} } = Astro.props
+const lines = readLines(file).slice(from - 1, to)
+if (lines.length !== to - from + 1) throw new Error(`${file} に ${from}〜${to} 行が無い`)
+for (const n of Object.keys(marks)) if (+n < from || +n > to) throw new Error(`${file}: 番号を付ける行 ${n} が、出す行（${from}〜${to}）の外`)
+---
+<div class="src">
+  <span class="lbl">元の文字</span>
+  <p class="file">{file.replaceAll("/", "\\")}</p>
+  <div class="code">{lines.map((line, i) => {
+    const n = from + i
+    return <span class="l" data-n={n}>{marks[n] ? <span class="cn" aria-hidden="true">{marks[n]}</span> : null}<Units units={units(line, true)} /></span>
+  })}</div>
+</div>

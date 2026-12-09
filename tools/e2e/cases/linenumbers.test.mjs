@@ -215,3 +215,113 @@ describe('行番号が本文の行とそろう（テーマ・設定を変えた�
     await assertAligned('共有モード: 終えた直後');
   });
 });
+
+// 行番号の欄の幅（2026-12-08 のユーザーの報告: 149 行のメモで、99 行目までと 100 行目からで本文の左の端が段々になり、
+//   番号の右の端もそろわなかった）。CodeMirror 6 の lineNumbers は、欄の幅を最後の行の番号の桁（9 を桁の数だけ並べた
+//   見えない番号。@codemirror/view の maxLineNumber・initialSpacer）で決め、全部の行で同じにする。番号は右にそろえる
+//   （.cm-lineNumbers .cm-gutterElement の text-align: right。最小の幅は style.css 452 行の min-width: 2.5em）
+describe('行番号の欄の幅が、全部の行で同じ（桁が変わる所でも本文が段々にならない）', () => {
+  let app;
+  // n 行のメモ（1 行目は題の見出し。最後に改行を付けないので、編集欄の行の数は n）。long の行（1 から数える）は長い行
+  const memo = (n, long = 0) =>
+    Array.from({ length: n }, (_, i) => (i === 0 ? '# 番号' : i + 1 === long ? '折り返す長い行。'.repeat(40) : `行 ${i + 1}`)).join('\n');
+  // 本文の位置: ix 行目（0 から）の頭
+  const lineStart = (text, ix) => text.split('\n').slice(0, ix).reduce((a, l) => a + l.length + 1, 0);
+  before(async () => {
+    app = await App.launch({ files: { '番号.md': memo(5) }, prefs: { theme: 'dark', lineNumbers: true, activeLine: true } });
+    await app.openMemo('番号');
+  });
+  after(() => app?.kill());
+
+  // 本文を text にし、ix 行目にカーソルを置いて（見える所へ送る）、行の枠が落ち着くまで待つ
+  async function show(text, ix) {
+    await app.loadDoc(text);
+    await app.select(lineStart(text, ix));
+    await app.target(`#ln-num-${ix}`);
+    await app.send('frame');
+    await app.send('frame');
+  }
+  // ix 行目の、番号の箱の右の端・本文の行の箱の左の端・番号の箱の幅
+  async function edges(ix) {
+    const n = await app.target(`#ln-num-${ix}`);
+    const r = await app.target(`#ln-row-${ix}`);
+    return { numRight: n.x + n.w, rowLeft: r.x, numW: n.w, rowRight: r.x + r.w, rowH: r.h };
+  }
+  // a 行目と b 行目で、番号の右の端と本文の左の端がそろっているか
+  async function assertSame(a, b, label) {
+    const [ea, eb] = [await edges(a), await edges(b)];
+    assert.ok(Math.abs(ea.rowLeft - eb.rowLeft) <= 0.5, `${label}: 本文の左の端が ${a + 1} 行目 ${ea.rowLeft} と ${b + 1} 行目 ${eb.rowLeft} で違う（欄の幅 ${ea.numW} / ${eb.numW}）`);
+    assert.ok(Math.abs(ea.numRight - eb.numRight) <= 0.5, `${label}: 番号の右の端が ${a + 1} 行目 ${ea.numRight} と ${b + 1} 行目 ${eb.numRight} で違う`);
+    return [ea, eb];
+  }
+
+  it('（jade-rs）99 行までのメモは、欄の幅が 5 行のメモと同じ（2.5em のまま）', async () => {
+    await show(memo(5), 0);
+    const small = await edges(0);
+    await show(memo(99), 98);
+    const [, e99] = await assertSame(89, 98, '99 行');
+    assert.ok(Math.abs(e99.rowLeft - small.rowLeft) <= 0.5, `99 行のメモの本文の左の端 ${e99.rowLeft} が、5 行のメモ ${small.rowLeft} と違う`);
+  });
+
+  it('（jade-rs）120 行のメモで、99 行目と 100 行目の本文の左の端・番号の右の端がそろう', async () => {
+    await show(memo(120), 99);
+    await assertSame(98, 99, '120 行');
+    // 画面に出ている全部の行で、本文の左の端が 1 つ
+    const els = await app.elements('ln-row-');
+    const lefts = new Set(els.filter((e) => e.visible).map((e) => e.bounds[0].toFixed(1)));
+    assert.equal(lefts.size, 1, `本文の左の端が ${[...lefts].join('・')} と分かれている`);
+  });
+
+  it('（jade-rs）1,050 行のメモで、999 行目と 1000 行目がそろう', async () => {
+    await show(memo(1050), 999);
+    await assertSame(998, 999, '1,050 行');
+  });
+
+  it('（jade-rs）行が 99 → 100 → 99 と増減すると、全部の行が一緒に動く', async () => {
+    const t99 = memo(99);
+    await show(t99, 98);
+    const before = await edges(97);
+    // 最後の行の末尾で改行して 100 行にする
+    await app.select(t99.length);
+    await app.key('Enter');
+    await app.waitFor((s) => s.doc?.text.split('\n').length === 100, { message: '100 行になりません' });
+    await app.send('frame');
+    await app.send('frame');
+    const [e98] = await assertSame(97, 99, '100 行にした直後');
+    assert.ok(e98.rowLeft > before.rowLeft + 0.5, `100 行にしても、98 行目の本文が右へ動かない（${before.rowLeft} → ${e98.rowLeft}）`);
+    await app.key('Backspace');
+    await app.waitFor((s) => s.doc?.text.split('\n').length === 99, { message: '99 行に戻りません' });
+    await app.send('frame');
+    await app.send('frame');
+    const back = await edges(97);
+    assert.ok(Math.abs(back.rowLeft - before.rowLeft) <= 0.5, `99 行に戻しても、98 行目の本文が元の所に戻らない（${before.rowLeft} → ${back.rowLeft}）`);
+  });
+
+  it('（jade-rs）100 行目より後ろの長い行は、紙の右の端までで折り返す', async () => {
+    const text = memo(120, 105);
+    await show(text, 104);
+    const [, long] = await assertSame(103, 104, '長い行');
+    const short = await edges(103);
+    assert.ok(Math.abs(long.rowRight - short.rowRight) <= 0.5, `長い行の右の端 ${long.rowRight} が、短い行 ${short.rowRight} と違う`);
+    assert.ok(long.rowH > short.rowH * 2, `長い行が折り返していない（高さ ${long.rowH}）`);
+  });
+
+  // 倍率・折り返さない設定・帳面のテーマでも、欄の幅は全部の行で同じ（カーソルのある 100 行目は太字の番号で強調する）
+  const VARIANTS = [
+    ['倍率 110%', async () => app.zoom(1), async () => app.zoom(0)],
+    ['倍率 90%', async () => { await app.zoom(-1); }, async () => app.zoom(0)],
+    ['折り返さない', () => app.setPrefs({ lineWrap: false }), () => app.setPrefs({ lineWrap: true })],
+    ['帳面のテーマ', () => app.setPrefs({ theme: 'ledger' }), () => app.setPrefs({ theme: 'dark' })],
+  ];
+  for (const [name, on, off] of VARIANTS) {
+    it(`（jade-rs）${name}でも、99 行目と 100 行目がそろう`, async () => {
+      await on();
+      try {
+        await show(memo(120), 99);
+        await assertSame(98, 99, name);
+      } finally {
+        await off();
+      }
+    });
+  }
+});

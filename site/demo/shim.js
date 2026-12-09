@@ -74,10 +74,11 @@
   const params = new URLSearchParams(location.search);
   let stateText = null;
 
-  // 初めの状態: メモを 1 つ開いておく。テーマは、ページから渡された明暗（?theme=light / dark）に合わせる
+  // 初めの状態: メモを 1 つ開いておく。テーマは、ページから渡された名前（?theme=。Rust 版のテーマの名前）にする。
+  //   知らない名前は、設定の読み込み（prefs.js）が既定の dark に戻す
   const FIRST_MEMO = ROOT + '/infra/runbook/DB のバックアップ手順.md';
   function firstState() {
-    const theme = params.get('theme') === 'light' ? 'light' : 'dark';
+    const theme = params.get('theme') || 'dark';
     return { prefs: { theme }, panes: [{ tabs: [FIRST_MEMO], active: FIRST_MEMO, pinned: [], locked: [] }], activePane: 0 };
   }
 

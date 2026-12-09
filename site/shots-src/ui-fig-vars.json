@@ -1,0 +1,17 @@
+{
+  "prefs": {
+    "theme": "solarized-osaka",
+    "shape": "frame",
+    "windowGlass": false,
+    "hotkey": "",
+    "captureHotkey": ""
+  },
+  "showPanel": false,
+  "window": {
+    "x": 40,
+    "y": 40,
+    "w": 1128,
+    "h": 888,
+    "maximized": false
+  }
+}

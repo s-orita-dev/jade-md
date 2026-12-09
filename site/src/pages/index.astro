@@ -1,0 +1,406 @@
+---
+// Jade のホームページ。組み方・色・書体・文言は下絵 C（site/design/c.html）。最初の 1 画面（図 1）のすぐ下に、
+// 下絵 B の #features の構図（.md の元の文字と、同じファイルの見た目を、左右に並べる段）を、C の罫・枠・番号で組んで挟む
+// （2026-12-08、親の会話の指示）。アプリの画面は、すべて Rust 版 Jade から撮った絵（site/shots-src/ で撮り直せる）。
+// 幅の広い画面の図 1 には、Rust 版の見た目に合わせたブラウザー用の体験版（/demo/。別の会話 demo-rust-look が作る）を重ねる。
+// 部品は shadcn/ui（components/ui/）、小さい動きは Magic UI の Blur Fade。client: を付けた部品だけがブラウザーで動き、
+// ほかは HTML に書き出すだけ。文は、どれも JavaScript 無しで読める
+import "@/styles/global.css"
+import "@/styles/page.css"
+import { buttonVariants } from "@/components/ui/button"
+import { Kbd } from "@/components/ui/kbd"
+import { Separator } from "@/components/ui/separator"
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
+import { ScrollArea } from "@/components/ui/scroll-area"
+import FigureGuide from "@/components/FigureGuide"
+import SiteNav from "@/components/SiteNav"
+import SiteToc from "@/components/SiteToc"
+import Logo from "@/components/Logo.astro"
+import Code from "@/components/Code.astro"
+import Crop from "@/components/Crop.astro"
+import Look from "@/components/Look.astro"
+import { REPO, SETUP, VERSION, ZIP, megabytes } from "@/data/release"
+import { SHOTS, px, type Rect } from "@/data/shots"
+import { readLines } from "@/data/vault"
+import { fill } from "@/lib/source-lines"
+
+const SITE = "https://jade-md.app/"
+const TITLE = "Jade｜Markdown メモアプリ（Windows・無料）— フォルダの .md をそのままメモに"
+const DESCRIPTION =
+  "Jade は、Markdown（マークダウン）で書く Windows 向けの無料のメモアプリです。開いたフォルダの .md ファイルがそのままメモになり、全文検索・タグ・リンク・図・数式が使えます。"
+const og = px(SHOTS.og)
+const OG_IMAGE = new URL(SHOTS.og.src, SITE).href
+
+// 対照の段に出すメモ（サンプルの Vault。絵も同じ Vault で撮っている）
+const DB = "infra/runbook/DB のバックアップ手順.md"
+const DEPLOY = "dev/デプロイの流れ.md"
+// 変数の窓に入れた値（手順 2 の絵と同じ。host はメモに書いてある既定値、user・db は覚えていた値。shots-src/ui-vars-filled.json）
+const VALUES = { host: "db01.example.com", user: "backup", db: "app" }
+const pasted = fill(readLines(DB)[17], VALUES)
+
+// 切り抜く所（どれも、撮った窓の CSS の px。src/data/shots.ts。画像の px を測って 1.25 で割った値）
+/** 図 2: 本文の、コールアウトからチェックリストまで（fig-cursor.png。画像 380〜1380 × 355〜700） */
+const LOOK_DB: Rect = { x: 304, y: 284, w: 800, h: 276 }
+/** 図 2 の狭い画面: 幅 784px の窓の本文の、同じ所（phone-cursor.png。画像 440〜962.5 × 395〜760） */
+const LOOK_DB_PHONE: Rect = { x: 352, y: 316, w: 418, h: 292 }
+/** 図 3 の手順 1: コードブロック。幅 601px 以上は、情報パネルを開いた窓（本文が狭く、コマンドが 2 行に収まる。fig-panel.png。
+ *  枠は画像 390〜1060 × 748〜843）。幅 600px 以下は、幅 784px の窓（phone-fig.png。枠は画像 457〜948 × 784〜935）。
+ *  右の余白は広げられない（fig-panel.png では、枠の右 25px の所に本文の枠の線とスクロールの印がある） */
+const STEP1: Rect = { x: 305.6, y: 592, w: 548.8, h: 88.8 }
+const STEP1_PHONE: Rect = { x: 359, y: 621, w: 406, h: 134 }
+/** 図 3 の手順 2: 変数を入れてコピーする窓（vars-filled.png。窓は画像 305〜1105 × 100〜484） */
+const STEP2: Rect = { x: 244, y: 80, w: 640, h: 307.2 }
+/** 幅 479px 以下で、手順 2 の窓の初めに見せる幅（DESIGN.md 2.3 の 19。字と字の間で切る）。画像 x 788 で切る: 「やめる（Esc）」と
+ *  「変数のままコピー」のボタンの間（画像 781〜790 に何も無い）で、下の段のコマンドの字の間（画像 787〜789）。
+ *  初めは 274px（ボタンの手前）で切っていたが、枠が上下の手順 1・3 より 67px 細かった（幅 375px。初見の審査役の指摘。2026-12-08）。
+ *  3 つの枠は、この幅にそろえる（page.css の .flow） */
+const STEP2_SPAN = 386.4
+/** 図 4: 流れ図から数式まで（fig-diagram.png。画像 380〜1380 × 380〜840。見出し「流れ」の手前で切る）。幅の狭い画面でも同じ所を
+ *  切り抜いて、横に送る。左の余白（本文の字まで 25px）は詰めない: 詰めると、枠の左の線に載せた番号が、字に重なる */
+const LOOK_DEPLOY: Rect = { x: 304, y: 304, w: 800, h: 368 }
+
+// 左右の同じ所を指す番号の高さ（窓の CSS の px。指す物の高さの真ん中、コールアウトは名前の行）
+const DB_MARKS = [
+  { n: 1, y: 304 }, // コールアウトの名前の行（画像 y 380）
+  { n: 2, y: 411.2 }, // カーソルのある見出し「## 手順」（画像 502〜527）
+  { n: 3, y: 472 }, // チェックリストの 1 行目（画像 y 590）
+]
+const DB_MARKS_PHONE = [
+  { n: 1, y: 332.8 }, // コールアウトの名前の行（画像 y 416）
+  { n: 2, y: 469.2 }, // 見出し（画像 574〜599）
+  { n: 3, y: 529.6 }, // チェックリストの 1 行目（画像 y 662）
+]
+const DEPLOY_MARKS = [
+  { n: 1, y: 368.8 }, // 流れ図（画像 400〜522）
+  { n: 2, y: 550.4 }, // 文の中の式の行（画像 677〜699）
+  { n: 3, y: 631.6 }, // 数式（画像 756〜823）
+]
+
+// よくある質問。HTML と、検索エンジン向けの説明（FAQPage）の両方を、ここから作る（文言は c.html 569〜575 行）
+const FAQ: { q: string; a: string; html?: string }[] = [
+  {
+    q: "Jade は無料ですか？",
+    a: "はい、無料です。MIT ライセンスで公開しています。",
+    html: 'はい、無料です。<span class="ph">MIT ライセンス</span>で公開しています。',
+  },
+  {
+    q: "メモはどこに保存されますか？",
+    a: "開いたフォルダの中に、普通の .md ファイルとして保存します。独自のデータベースは持ちません。",
+    html: '開いたフォルダの中に、普通の .md <span class="ph">ファイルとして</span>保存します。独自のデータベースは持ちません。',
+  },
+  {
+    q: "Markdown（マークダウン）を知らなくても使えますか？",
+    a: "使えます。「# 」で見出し、「- 」で箇条書きになり、書いたそばからその見た目になります。書き方は、F1 のヘルプにまとめてあります。",
+    html: '使えます。「# 」で見出し、「- 」で<span class="ph">箇条書き</span>になり、書いたそばからその<span class="ph">見た目</span>になります。書き方は、<span class="ph">F1 のヘルプ</span>にまとめてあります。',
+  },
+  {
+    q: "ほかのエディタと一緒に使えますか？",
+    a: "使えます。メモは普通の .md ファイルなので、VS Code・Git・同期ツールからも、そのまま開けます。",
+    html: '使えます。メモは普通の .md ファイルなので、<span class="ph">VS Code</span>・Git・同期ツールからも、そのまま開けます。',
+  },
+  // Windows 10 では確かめていない（README.md 37 行「確かめているのは Windows 11 だけです」）
+  { q: "Mac や Linux で使えますか？", a: "今は Windows 11 版だけです。", html: '今は <span class="ph">Windows 11</span> 版だけです。' },
+]
+
+const LD = [
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    name: "Jade",
+    description: DESCRIPTION,
+    url: SITE,
+    image: OG_IMAGE,
+    applicationCategory: "ProductivityApplication",
+    applicationSubCategory: "Markdown メモアプリ",
+    operatingSystem: "Windows 11",
+    softwareVersion: VERSION,
+    fileSize: megabytes(SETUP).replace(" ", ""),
+    inLanguage: "ja",
+    downloadUrl: SETUP.url,
+    license: "https://opensource.org/licenses/MIT",
+    offers: { "@type": "Offer", price: "0", priceCurrency: "JPY" },
+  },
+  { "@context": "https://schema.org", "@type": "WebSite", name: "Jade", url: SITE, inLanguage: "ja" },
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    mainEntity: FAQ.map(({ q, a }) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })),
+  },
+]
+// </script> を文の中に含めない（JSON の中の「<」を \u003c にする）
+const ldJson = JSON.stringify(LD).replace(/</g, "\\u003c")
+
+// 上の帯のメニュー（c.html 382 行）と、幅の狭い画面の目次（c.html 386 行。対照の段を足した）
+const NAV = [
+  { href: "#fig", label: "画面の見方" },
+  { href: "#look", label: "できること" },
+  { href: "#get", label: "入れ方" },
+  { href: "#faq", label: "質問" },
+  { href: "#speed", label: "軽さ" },
+]
+const TOC = [
+  { href: "#fig", label: "画面の見方" },
+  { href: "#look", label: "Markdown の見た目" },
+  { href: "#vars", label: "変数付きコピー" },
+  { href: "#more", label: "ほかにできること" },
+  { href: "#get", label: "入れ方" },
+  { href: "#faq", label: "よくある質問" },
+  { href: "#speed", label: "軽さ" },
+  { href: "#keys", label: "キー" },
+]
+
+const KEYS: [string, string][] = [
+  ["Ctrl+N", "新しいメモ"],
+  ["Ctrl+S", "保存する"],
+  ["Ctrl+P", "メモを名前で探す"],
+  ["Ctrl+Shift+P", "コマンドパレット"],
+  ["Ctrl+Shift+Space", "ほかのアプリの上から呼び出す"],
+  ["Ctrl+Shift+N", "書き留め窓を開く"],
+  ["F1", "ヘルプ"],
+]
+---
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{TITLE}</title>
+<meta name="description" content={DESCRIPTION}>
+<link rel="canonical" href={SITE}>
+<link rel="icon" href="/favicon.ico" sizes="32x32">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="theme-color" content="#00141a">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Jade">
+<meta property="og:locale" content="ja_JP">
+<meta property="og:url" content={SITE}>
+<meta property="og:title" content={TITLE}>
+<meta property="og:description" content={DESCRIPTION}>
+<meta property="og:image" content={OG_IMAGE}>
+<meta property="og:image:width" content={String(og.width)}>
+<meta property="og:image:height" content={String(og.height)}>
+<meta property="og:image:alt" content="Jade の画面。左にメモの一覧・ステータス・タグ、右に Markdown で書いたメモ">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content={TITLE}>
+<meta name="twitter:description" content={DESCRIPTION}>
+<meta name="twitter:image" content={OG_IMAGE}>
+<script type="application/ld+json" set:html={ldJson} />
+<!-- 描く前に <html> に印を付ける。?still（撮影）は still（印の輪を広げない・体験版を読まない）。
+     動かしてよいとき（動きを減らす設定でない・?still でない）は motion-ok（Blur Fade が、画面の下の絵を、見えたときに出す） -->
+<script is:inline>
+  (function () {
+    var d = document.documentElement;
+    if (/[?&]still\b/.test(location.search)) { d.classList.add('still'); return; }
+    if (matchMedia('(prefers-reduced-motion: no-preference)').matches && 'IntersectionObserver' in window) d.classList.add('motion-ok');
+  })();
+</script>
+</head>
+<body>
+<div class="frame" id="top">
+
+<header class="top">
+  <a class="brand" href="#top" aria-label="Jade（ページの先頭へ）"><Logo size={21} />Jade</a>
+  <SiteNav items={NAV} />
+  <SiteToc client:media="(max-width: 800px)" items={TOC} />
+</header>
+
+<main>
+  <section class="first" id="fig">
+    <FigureGuide client:load>
+      <div slot="say" class="say">
+        <h1><span class="l">ローカルの Markdown</span><span class="l">ファイルをそのまま使う、</span><span class="l">Windows 向けのナレッジメモ</span></h1>
+        <p class="lead"><span class="st">Markdown で書く、Windows 向けのメモアプリです。</span><span class="st">開いたフォルダの <span class="ph"><code>.md</code> が、</span>そのままメモになります。</span><span class="st">独自のデータベースは持ちません。</span><span class="st"><span class="ph">Git・VS Code・同期ツール</span>からも、<span class="ph">普通のファイルとして</span>使えます。</span></p>
+        <div class="get">
+          <a class={buttonVariants({ className: "btn" })} href={SETUP.url}>Windows 版を入手</a>
+          <p class="meta">インストーラーは {megabytes(SETUP)} です。<span class="ph">Windows 11</span> で動きます。<span class="ph">MIT ライセンス</span>で、無料です。<a href="#get">zip 版と入れ方</a></p>
+        </div>
+      </div>
+    </FigureGuide>
+  </section>
+
+  <Separator className="rule" />
+
+  <!-- 元の文字と見た目（下絵 B の #features の構図）。左に説明と .md の元の文字、右に同じファイルの Jade での見た目。
+       番号（縁だけの四角）は、左右の同じ所を指す -->
+  <section class="looks" id="look" aria-labelledby="look-h">
+    <div class="looks-h">
+      <h2 id="look-h"><span class="ph">書いたそばから</span> <span class="ph">Markdown の見た目に</span></h2>
+      <div>
+        <p>見出し・表・コードブロック・数式・<span class="ph">Mermaid の図</span>などを、その<span class="ph">見た目</span>で表示します。</p>
+        <p><b>1 ファイル 1 メモ</b>開いたフォルダの <span class="ph"><code>.md</code> を、</span>そのまま<span class="ph">メモとして</span>扱います。<span class="ph">「元の文字」</span>の枠が .md ファイルの中身、図が同じファイルを Jade で開いた所です。番号は、同じ所を指します。</p>
+      </div>
+    </div>
+    <div class="pair">
+      <div class="note">
+        <h3>カーソルのある行</h3>
+        <p>カーソルを入れた所だけ、記号が出ます。</p>
+        <Code file={DB} from={8} to={15} marks={{ 8: 1, 11: 2, 13: 3 }} />
+      </div>
+      <Look
+        n={2}
+        cap={'メモ「DB のバックアップ手順」の一部です。見出しの行にカーソルを入れたので、その行だけ <code>##</code> が出ています。'}
+        wide={{
+          shot: SHOTS.figCursor,
+          rect: LOOK_DB,
+          alt: "Jade の本文。コールアウト「先に確かめること」、見出し、チェックリストが並ぶ。カーソルのある見出しの行だけ「## 手順」と記号ごと出ている",
+          marks: DB_MARKS,
+        }}
+        narrow={{
+          shot: SHOTS.phoneCursor,
+          rect: LOOK_DB_PHONE,
+          alt: "Jade の本文。コールアウト「先に確かめること」、見出し、チェックリストが並ぶ。カーソルのある見出しの行だけ「## 手順」と記号ごと出ている",
+          marks: DB_MARKS_PHONE,
+        }}
+      />
+    </div>
+
+    <!-- 変数付きコピー（C 案の #vars を、この段に合わせた。c.html 503〜526 行） -->
+    <div class="pair" id="vars">
+      <div class="note">
+        <h3>変数付きコピー</h3>
+        <p>コードブロックなどに <code>{"{{名前}}"}</code> を書いておくと、コピーするときに値を聞かれ、値を埋めた文字がコピーされます。</p>
+        <ol class="vsteps">
+          <li><b>書いておく</b><code>{"{{名前=既定値}}"}</code> と書くと、既定値が入ります。<code>{"{{名前:A|B|C}}"}</code> と書くと、選択肢から選べます。</li>
+          <li><b>コピーのボタンを押す</b><span class="ph">「変数を入れてコピー」</span>の窓が出ます。窓の下の段に、値を埋めた文字が出ます。</li>
+          <li><b>貼り付ける</b>値を埋めた文字が、コピーされています。</li>
+        </ol>
+        <Code file={DB} from={17} to={19} />
+      </div>
+      <!-- 3 つの枠の幅は、手順 1 の絵を撮った大きさ（--s1w・--s1n）と、手順 2 の初めに見せる幅（--span）から、page.css の .flow が決める -->
+      <figure class="flow" style={`--s1w: ${STEP1.w}; --s1n: ${STEP1_PHONE.w}; --span: ${STEP2_SPAN}`}>
+        <div class="st s1">
+          <span class="sq" aria-hidden="true">1</span>
+          <span class="s1-w"><Crop shot={SHOTS.figPanel} rect={STEP1} alt="手順 1。コードブロックに、pg_dump のコマンドが書いてある。host・user・db の 3 か所が、{{ }} で囲んだ変数になっている" /></span>
+          <span class="s1-n"><Crop shot={SHOTS.phoneFig} rect={STEP1_PHONE} alt="手順 1。コードブロックに、pg_dump のコマンドが書いてある。host・user・db の 3 か所が、{{ }} で囲んだ変数になっている" /></span>
+        </div>
+        <span class="arr a1" aria-hidden="true"></span>
+        <div class="st s2" style={`--w: ${STEP2.w}`}>
+          <span class="sq" aria-hidden="true">2</span>
+          <ScrollArea client:visible orientation="horizontal" className="pan" label="手順 2 の絵（横に送れます）" hint="横に送れます">
+            <Crop shot={SHOTS.varsFilled} rect={STEP2} alt="手順 2。変数を入れてコピーする窓。host・user・db の欄に値が入り、下の段に、値を埋めたコマンドが出ている" />
+          </ScrollArea>
+        </div>
+        <span class="arr a2" aria-hidden="true"></span>
+        <div class="st s3">
+          <span class="sq" aria-hidden="true">3</span>
+          <div class="out"><span class="lbl">コピーされた文字</span><pre>{pasted.map((u) => u.pieces.map((p) => (p.k ? <mark>{p.text}</mark> : p.text)))}</pre></div>
+        </div>
+        <figcaption class="cap"><b>図 3</b><span>変数付きコピーの流れです。1 と 2 は Jade の画面、3 はコピーされた文字です。</span></figcaption>
+      </figure>
+    </div>
+
+    <div class="pair">
+      <div class="note">
+        <h3>図と数式</h3>
+        <p>Mermaid の図と数式を、メモの中にそのまま描きます。</p>
+        <Code file={DEPLOY} from={8} to={23} marks={{ 8: 1, 19: 2, 21: 3 }} />
+      </div>
+      <Look
+        n={4}
+        cap="メモ「デプロイの流れ」の一部です。流れ図は Mermaid で書いた物です。"
+        wide={{
+          shot: SHOTS.figDiagram,
+          rect: LOOK_DEPLOY,
+          alt: "メモ「デプロイの流れ」の本文。見出し「流れ」の下に、main に取り込む・テスト・通った?・検証に出す・本番に出す、の順の流れ図。見出し「目安」の下に、文の中の式と、合計を表す数式",
+          marks: DEPLOY_MARKS,
+        }}
+        narrow={{
+          shot: SHOTS.figDiagram,
+          rect: LOOK_DEPLOY,
+          alt: "メモ「デプロイの流れ」の本文。見出し「流れ」の下に、main に取り込む・テスト・通った?・検証に出す・本番に出す、の順の流れ図。見出し「目安」の下に、文の中の式と、合計を表す数式",
+          marks: DEPLOY_MARKS,
+          // 初めに見せる幅。右の端は、前と同じ所（窓の x 791。流れ図の「通った?」の先）
+          span: 487,
+        }}
+      />
+    </div>
+  </section>
+
+  <Separator className="rule" />
+
+  <!-- ほかにできること（c.html 528〜540 行。「図と数式」は上の段へ移した） -->
+  <section class="var" id="more">
+    <div class="var-say">
+      <h2>ほかにできること</h2>
+    </div>
+    <dl class="also">
+      <div><dt>全文検索</dt><dd><code>tag:</code>・<code>title:</code>・<code>code:</code>・<code>status:</code> と、正規表現で絞れます。</dd></div>
+      <div><dt>伏せ字</dt><dd>項目名が <code>password</code>・<code>token</code> などの行は、値が ●●● で隠れます。</dd></div>
+      <div><dt>表の入力支援</dt><dd>表のセルを押すと、<span class="ph">その場で</span>編集できます。<span class="ph">Excel の</span>セルを貼り付けると、表にして入れます。</dd></div>
+      <div><dt>複数カーソル</dt><dd><Kbd>Ctrl+D</Kbd> で、同じ文字の次の出現を選択に足します。</dd></div>
+      <div><dt>分割表示</dt><dd><Kbd>Ctrl+\</Kbd> で、画面を右に分割します。</dd></div>
+      <div><dt>出力</dt><dd>HTML・PDF への出力と印刷ができます。画像・<span class="ph">Mermaid の図</span>・数式も含まれます。</dd></div>
+    </dl>
+  </section>
+
+  <Separator className="rule" />
+
+  <section class="ref">
+    <div class="col" id="get">
+      <h2>入れ方</h2>
+      <p>版は {VERSION} です。インストーラーと zip があり、どちらも無料です。</p>
+      <ul class="files">
+        <li>
+          <a href={SETUP.url}>{SETUP.name}</a><span class="size">インストーラー、{megabytes(SETUP)}</span>
+          <p>実行すると、スタートメニューとデスクトップに <span class="ph">Jade が</span>入ります。</p>
+        </li>
+        <li>
+          <a href={ZIP.url}>{ZIP.name}</a><span class="size">zip、{megabytes(ZIP)}</span>
+          <p>展開して、中の <code>Jade.exe</code> を起動します。</p>
+        </li>
+      </ul>
+      <p class="warn"><b>注意</b>どちらも署名していません。初めて実行するとき、Windows が「<span class="ph">Windows によって</span> <span class="ph">PC が</span>保護されました」と出すことがあります。</p>
+      <h3>入れた後</h3>
+      <ol class="steps">
+        <li>最初の画面の<span class="ph">「<b>フォルダを開く</b>」で、</span>メモを置くフォルダ（例: <code>D:\Vault</code>）を開きます。</li>
+        <li><span class="ph"><Kbd>Ctrl+N</Kbd> で</span>書いて、<span class="ph"><Kbd>Ctrl+S</Kbd> で</span>保存します。</li>
+      </ol>
+    </div>
+
+    <div class="col" id="faq">
+      <h2>よくある質問</h2>
+      <dl class="qa">
+        {FAQ.map(({ q, a, html }) => <div><dt>{q}</dt>{html ? <dd set:html={html} /> : <dd>{a}</dd>}</div>)}
+      </dl>
+    </div>
+  </section>
+
+  <Separator className="rule" />
+
+  <section class="ref two">
+    <div class="col" id="speed">
+      <h2>軽さ</h2>
+      <p>大きい<span class="ph">フォルダでも、</span>一覧の表示と検索が軽く動くように作っています。</p>
+      <Table className="perf">
+        <TableHeader><TableRow><TableHead scope="col">測ったもの</TableHead><TableHead scope="col">時間</TableHead></TableRow></TableHeader>
+        <TableBody>
+          <TableRow><TableHead scope="row">全文検索 1 回</TableHead><TableCell><b>43</b> ms</TableCell></TableRow>
+          <TableRow><TableHead scope="row">起動から一覧が出るまで<small>2 回目以降</small></TableHead><TableCell><b>988</b> ms</TableCell></TableRow>
+        </TableBody>
+      </Table>
+      <p class="fine">2 万件のテスト用のフォルダ（48 フォルダ・<span class="ph">本文 53.6 MB）で、</span><span class="ph">各 5 回</span>測った中央値です。測り方と、ほかの記録は、GitHub の <span class="ph"><a href={`${REPO}/blob/main/docs/PERF.md`}>docs/PERF.md</a> に</span>あります。</p>
+    </div>
+
+    <div class="col" id="keys">
+      <h2>キー</h2>
+      <p>トレイに常駐し、ほかのアプリの上から呼び出せます。書き留め窓で、思いついたことを<span class="ph">その場で</span>メモにできます。</p>
+      <ul class="keys">
+        {KEYS.map(([key, name]) => <li><Kbd>{key}</Kbd><span>{name}</span></li>)}
+      </ul>
+    </div>
+  </section>
+</main>
+
+<Separator className="rule" />
+
+<footer class="foot">
+  <span><b>Jade</b> {VERSION}</span>
+  <a href={`${REPO}/blob/main/LICENSE`}>MIT ライセンス</a>
+  <a href={REPO}>GitHub</a>
+  <a href={`${REPO}/releases`}>これまでの版</a>
+</footer>
+
+</div>
+</body>
+</html>

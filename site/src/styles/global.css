@@ -1,0 +1,100 @@
+/* Jade のホームページの土台: 書体・色・shadcn/ui の変数。
+   色と書体は、下絵 C（site/design/c.html 48〜66 行）の値。色は、Jade のテーマ「Solarized Osaka」から取った物で、このファイルの :root だけで決める。
+   ページの組み方（列・余白・図の印・切り抜き）は page.css、部品の形は components/ui/ の各ファイル */
+@import "tailwindcss";
+/* shadcn/ui の部品が前提にする決まり（data-horizontal: が data-orientation="horizontal" に効く、など）。読まないと、区切りの線が高さ 0 で消える */
+@import "shadcn/tailwind.css";
+
+/* 書体は C 案のまま: 英数字は Barlow、日本語は M PLUS 2（c.html 34 行）。Inter は使わない（DESIGN.md 3 章）。
+   自前で配る（Google Fonts へは取りに行かない）。M PLUS 2 は unicode-range で分けてあるので、ページで使う字の束だけを読む。
+   Barlow は、C 案と同じく 500・600・700 だけを読む（本文の 400 の英数字も、いちばん近い 500 で描く。C 案の見た目と同じになる）。
+   等幅の日本語は BIZ UDGothic（Windows は自前の物を持つが、スマホには無いので配る） */
+@import "@fontsource/barlow/500.css";
+@import "@fontsource/barlow/600.css";
+@import "@fontsource/barlow/700.css";
+@import "@fontsource/m-plus-2/400.css";
+@import "@fontsource/m-plus-2/500.css";
+@import "@fontsource/m-plus-2/700.css";
+@import "@fontsource/biz-udgothic/400.css";
+
+:root {
+  /* ---- C 案の色（site/design/c.html 48〜62 行） ---- */
+  --bg: #00141a;      /* ページの地（アプリの地より 1 段暗い） */
+  --screen: #001c24;  /* アプリの本文の地。Rust 版の画面から測った値と同じ（切り抜きの絵を、継ぎ目なく乗せる） */
+  --chip: #062b35;    /* キーとコードの地、ホバーの地 */
+  --line: #0f3b46;    /* 罫線 */
+  --line2: #1d5a69;   /* 図の枠 */
+  --fg: #c9d2d3;      /* 文 */
+  --strong: #f1ebd9;  /* 見出しと、印 */
+  --sub: #94a9ad;     /* 注 */
+  --teal: #2aa298;    /* 入手のボタン */
+  --teal-h: #48beb3;  /* 入手のボタン（ホバー） */
+  --mint: #7fd3c8;    /* リンク、フォーカスの枠 */
+  --yellow: #e0c46a;  /* コード */
+  --warn: #d9a514;    /* 注意 */
+  --lead: rgba(241, 235, 217, .58); /* 印と部品を結ぶ線 */
+
+  /* ---- 書体（c.html 63〜65 行） ---- */
+  --sans: "Barlow", "M PLUS 2", "Yu Gothic UI", "Hiragino Sans", "Noto Sans JP", sans-serif;
+  --num: "Barlow", sans-serif;
+  --mono: "Cascadia Mono", "Cascadia Code", Consolas, "BIZ UDGothic", monospace;
+
+  /* ---- shadcn/ui の変数（部品は、この名前で色を引く）。上の色から引くだけで、ここで新しい色は作らない ---- */
+  --background: var(--bg);
+  --foreground: var(--fg);
+  --card: var(--bg);
+  --card-foreground: var(--fg);
+  --popover: var(--screen);
+  --popover-foreground: var(--fg);
+  --primary: var(--teal);
+  --primary-foreground: var(--bg);
+  --secondary: var(--chip);
+  --secondary-foreground: var(--strong);
+  --muted: var(--chip);
+  --muted-foreground: var(--sub);
+  --accent: var(--chip);
+  --accent-foreground: var(--strong);
+  --destructive: var(--warn);
+  --border: var(--line);
+  --input: var(--line2);
+  --ring: var(--mint);
+  /* 角は、ボタン 5px・図の枠 6px・キー 4px（c.html の値）。shadcn/ui の既定（10px 前後）は使わない */
+  --radius: 5px;
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-strong: var(--strong);
+  --color-sub: var(--sub);
+  --color-teal: var(--teal);
+  --color-teal-h: var(--teal-h);
+  --color-mint: var(--mint);
+  --color-yellow: var(--yellow);
+  --color-chip: var(--chip);
+  --color-line: var(--line);
+  --color-line2: var(--line2);
+  --font-sans: var(--sans);
+  --font-num: var(--num);
+  --font-mono: var(--mono);
+  --radius-sm: 4px;
+  --radius-md: var(--radius);
+  --radius-lg: 6px;
+}

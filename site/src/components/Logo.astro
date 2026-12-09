@@ -1,0 +1,16 @@
+---
+// Jade のロゴ（翡翠の勾玉。アプリのアイコンと同じ形。Electron 版 renderer/jade.svg）。
+// 色は、ページの地に合わせた 2 色（勾玉は --teal、紐の穴はページの地）。C 案と同じ（site/design/c.html 379 行）
+interface Props {
+  size: number
+}
+const { size } = Astro.props
+---
+<svg viewBox="0 0 256 256" width={size} height={size} aria-hidden="true" focusable="false">
+  <g transform="translate(128 128) scale(1.17) translate(-116 -131)">
+    <g transform="translate(12 0) rotate(-28 128 128)">
+      <path d="M128 42 A86 86 0 0 0 128 214 A43 43 0 0 1 128 128 A43 43 0 0 0 128 42 Z" fill="var(--teal)" stroke="var(--teal)" stroke-width="16" stroke-linejoin="round"></path>
+      <circle cx="128" cy="83" r="15" fill="var(--bg)"></circle>
+    </g>
+  </g>
+</svg>

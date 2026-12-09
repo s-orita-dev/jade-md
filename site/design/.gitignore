@@ -1,0 +1,8 @@
+# ほかのサイトの画面（refs）と、確かめのために撮った画像（shots）は、リポジトリに入れない。
+# tools/refs.mjs と tools/shots.mjs で撮り直せる。
+refs/
+shots/
+artifact/
+# 下絵（a・b・c.html）が使う絵。中のアプリの画面は Electron 版（前の版）なので、リポジトリに入れない（本番の絵は site/public/shots の Rust 版）。
+# tools/appshots.mjs で撮り直せる。
+app/

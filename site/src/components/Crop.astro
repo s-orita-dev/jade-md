@@ -1,0 +1,17 @@
+---
+// Rust 版の画面の切り抜き。--iw は窓の幅、--x・--y・--w・--h は見せる所（どれも、撮った窓の CSS の px。src/data/shots.ts）。
+// 幅で絵を替える所は、絵ごとに Crop を分けて置く（切り抜きの数字が、絵と同じ要素に付く。DESIGN.md 2.3 の 18）
+import { px, type Rect, type Shot } from "@/data/shots"
+interface Props {
+  shot: Shot
+  rect: Rect
+  alt: string
+  /** 最初の 1 画面の外の絵は、見える所まで読まない */
+  eager?: boolean
+}
+const { shot, rect, alt, eager = false } = Astro.props
+const style = `--iw:${shot.w}; --x:${rect.x}; --y:${rect.y}; --w:${rect.w}; --h:${rect.h}`
+---
+<span class="crop" style={style}>
+  <img src={shot.src} {...px(shot)} loading={eager ? "eager" : "lazy"} decoding="async" alt={alt} />
+</span>

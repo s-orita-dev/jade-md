@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <!-- Jade のアイコン: 翡翠の勾玉（枠なし）。形は「大きな円の左半分 ＋ 上の小円 − 下の小円」（巴の形） -->
+  <!-- 枠が無いぶん、勾玉を真ん中に寄せて大きく描く（タスクバーなどの小さい表示でも小さく見えないように） -->
+  <g transform="translate(128 128) scale(1.17) translate(-116 -131)">
+  <g transform="translate(12 0) rotate(-28 128 128)">
+    <!-- 中間の緑の細い縁取り: 枠が無くても形が立つように。濃すぎるとタスクバーで他のアイコンから浮くので控えめに -->
+    <path d="M128 42 A86 86 0 0 0 128 214 A43 43 0 0 1 128 128 A43 43 0 0 0 128 42 Z" fill="none" stroke="#22785E" stroke-width="18" stroke-linejoin="round"/>
+    <!-- 勾玉。同じ色の太い縁取り（角を丸める）で、尾の先を丸くする -->
+    <path d="M128 42 A86 86 0 0 0 128 214 A43 43 0 0 1 128 128 A43 43 0 0 0 128 42 Z" fill="#3FB58C" stroke="#3FB58C" stroke-width="16" stroke-linejoin="round"/>
+    <!-- つやの光 -->
+    <path d="M70 92 A72 72 0 0 0 66 156" fill="none" stroke="#A6EBCD" stroke-width="9" stroke-linecap="round" opacity=".75"/>
+    <!-- 紐を通す穴 -->
+    <circle cx="128" cy="83" r="15" fill="#1B5E4B"/>
+  </g>
+  </g>
+</svg>

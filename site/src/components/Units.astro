@@ -1,0 +1,13 @@
+---
+// 元の文字の 1 行（src/lib/source-lines.ts の units・fill の答え）を、HTML にする。
+// 折らない語は .nb、Jade が見た目に変える記号は .k
+import type { Unit } from "@/lib/source-lines"
+interface Props {
+  units: Unit[]
+}
+const { units } = Astro.props
+---
+{units.map((u) => {
+  const inner = u.pieces.map((p) => (p.k ? <span class="k">{p.text}</span> : p.text))
+  return u.nb ? <span class="nb">{inner}</span> : inner
+})}

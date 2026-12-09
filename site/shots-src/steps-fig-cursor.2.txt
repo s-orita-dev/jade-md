@@ -1,0 +1,5 @@
+cclick 432 514
+wait 900
+move 200 22
+wait 400
+cshot fig-cursor

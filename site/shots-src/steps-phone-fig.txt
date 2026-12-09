@@ -1,0 +1,9 @@
+wait 1500
+keys ^p
+text DB のバックアップ
+wait 700
+keys {ENTER}
+wait 2500
+move 200 22
+wait 400
+cshot phone-fig
