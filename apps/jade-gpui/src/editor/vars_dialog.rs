@@ -3,6 +3,7 @@
 //! Enter（「コピー」）で値を埋めてコピー、「変数のままコピー」でそのまま、Esc（「やめる」）で閉じる。Tab で次の欄へ。
 //! パスワードなどの変数は入力を伏せ字にし、値を覚えない
 
+use crate::i18n::{n_, tr};
 use gpui::{Entity, Subscription};
 
 use super::*;
@@ -68,7 +69,7 @@ impl Editor {
     ) {
         if !vars::has_vars(&text) {
             cx.write_to_clipboard(ClipboardItem::new_string(text));
-            cx.emit(EditorEvent::Notice("コピーしました".into()));
+            cx.emit(EditorEvent::Notice(tr("コピーしました").into()));
             return;
         }
         let list = vars::parse_vars(&text);
@@ -83,7 +84,8 @@ impl Editor {
             if v.choices.is_empty() {
                 let secret = vars::is_secret(&v.name);
                 let input = cx.new(|cx| {
-                    let mut input = TextInput::new(format!("{} の値", v.name), cx);
+                    let mut input =
+                        TextInput::new(crate::i18n::tf!("{name} の値", name = v.name), cx);
                     input.set_masked(secret);
                     input.set_text(initial, cx);
                     input
@@ -161,7 +163,7 @@ impl Editor {
         };
         if let Some(t) = text {
             cx.write_to_clipboard(ClipboardItem::new_string(t));
-            cx.emit(EditorEvent::Notice("コピーしました".into()));
+            cx.emit(EditorEvent::Notice(tr("コピーしました").into()));
         }
         window.focus(&self.focus_handle);
         cx.notify();
@@ -349,7 +351,7 @@ impl Editor {
         let frame = head == crate::shape::Head::Line;
         let block = head == crate::shape::Head::Cut;
         // 見出しは Electron 版の index.html 288 行と同じ
-        const TITLE: &str = "変数を入れてコピー";
+        const TITLE: &str = n_("変数を入れてコピー");
         let body = div()
             .flex()
             .flex_col()
@@ -367,13 +369,13 @@ impl Editor {
                 if frame {
                     d
                 } else if crate::ledger::on() {
-                    d.child(crate::ledger::dialog_title(TITLE, 16., 20.).mb(px(6.)))
+                    d.child(crate::ledger::dialog_title(tr(TITLE), 16., 20.).mb(px(6.)))
                 } else {
                     d.child(
                         div()
                             .text_size(style::fs_ui() + px(3.))
                             .font_weight(gpui::FontWeight::SEMIBOLD)
-                            .child(TITLE),
+                            .child(tr(TITLE)),
                     )
                 }
             })
@@ -382,7 +384,7 @@ impl Editor {
                 div()
                     .text_xs()
                     .text_color(theme::muted())
-                    .child("コピーする文字"),
+                    .child(tr("コピーする文字")),
             )
             // コピーする文字の見本（#vars-preview。style.css 981 行）: 上 10px・下 4px、内側 8px 12px、
             // 高さは画面の 30% まで（超えたらスクロール）、等幅・--fs-sm・行の高さ 1.6、折り返す
@@ -418,22 +420,24 @@ impl Editor {
                             .min_w(px(0.))
                             .text_size(crate::style::fs_xs())
                             .text_color(theme::muted())
-                            .child("Enter: コピー　空欄の変数は {{名前}} のまま残ります"),
+                            .child(tr("Enter: コピー　空欄の変数は {{名前}} のまま残ります")),
                     )
                     .child(
-                        button("vars-cancel", "やめる（Esc）", false).on_click(cx.listener(
+                        button("vars-cancel", tr("やめる（Esc）"), false).on_click(cx.listener(
                             |this, _, window, cx| this.finish_vars(Finish::Cancel, window, cx),
                         )),
                     )
                     .child(
-                        button("vars-raw", "変数のままコピー", false)
-                            .tooltip(crate::tooltip::tip("{{変数}} を埋めずに、そのままコピー"))
+                        button("vars-raw", tr("変数のままコピー"), false)
+                            .tooltip(crate::tooltip::tip(tr(
+                                "{{変数}} を埋めずに、そのままコピー",
+                            )))
                             .on_click(cx.listener(|this, _, window, cx| {
                                 this.finish_vars(Finish::Raw, window, cx)
                             })),
                     )
                     .child(
-                        button("vars-ok", "コピー（Enter）", true).on_click(cx.listener(
+                        button("vars-ok", tr("コピー（Enter）"), true).on_click(cx.listener(
                             |this, _, window, cx| this.finish_vars(Finish::Fill, window, cx),
                         )),
                     ),
@@ -501,7 +505,7 @@ impl Editor {
                         .items_center()
                         .bg(theme::panel())
                         .text_size(style::fs_xs())
-                        .child(TITLE),
+                        .child(tr(TITLE)),
                 )
             });
 

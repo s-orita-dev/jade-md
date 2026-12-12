@@ -2,6 +2,7 @@
 //! 描く側（render.rs）は、行の文字を InteractiveText にして、マウスの下の文字の位置でこれを呼ぶ
 
 use crate::doc::{DocLine, SpanKind};
+use crate::i18n::tr;
 use crate::inline::Inline;
 
 /// 行の描き方（吹き出しの決め方に使う）
@@ -29,7 +30,7 @@ pub fn span_tip(
             .iter()
             .any(|(r, k)| matches!(k, Inline::Footnote(_)) && r.contains(&col))
     {
-        return Some("脚注へ移る".into());
+        return Some(tr("脚注へ移る").into());
     }
     let span = line.spans.iter().find(|s| s.range.contains(&col))?;
     match &span.kind {
@@ -41,10 +42,10 @@ pub fn span_tip(
                 s = format!("{s}#{}", t.heading);
             }
             if !link_exists(&t.target) {
-                s.push_str("（まだ無いメモ。クリックで作成）");
+                s.push_str(tr("（まだ無いメモ。クリックで作成）"));
             }
             Some(if state.always_marks {
-                format!("{s}（Ctrl+クリックで開く）")
+                crate::i18n::tf!("{s}（Ctrl+クリックで開く）", s = s)
             } else {
                 s
             })
@@ -56,7 +57,7 @@ pub fn span_tip(
                     .iter()
                     .any(|r| r.contains(&col)) =>
         {
-            Some("クリックで開く".into())
+            Some(tr("クリックで開く").into())
         }
         _ => None,
     }

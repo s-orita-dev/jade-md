@@ -1,0 +1,5 @@
+日本語	英語
+テンプレート「{title}」から新しいメモを作りました（保存すると確定します）	Created a new note from the template “{title}”. Save to keep it.
+テンプレートから新規メモ（{folder} に作る）	New note from template (in {folder})
+テンプレートがありません。テンプレートフォルダにメモを置いてください	No templates. Put notes in the template folder.
+テンプレートフォルダが設定されていません（設定 → メモとタブ で選んでください）	No template folder is set. Choose one in Settings → Notes & tabs.

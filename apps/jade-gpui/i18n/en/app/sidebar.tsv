@@ -1,0 +1,17 @@
+日本語	英語
+frontmatter の tags: {tags}	frontmatter tags: {tags}
+{n} 件	{n} {n|note|notes}
+{text}（{detail}）	{text} ({detail})
+ドラッグで幅を変更（ダブルクリックで既定に戻す）	Drag to resize. Double-click to reset.
+ファイルの先頭（frontmatter）の tags に書かれたタグです	Tags listed under tags in the frontmatter at the top of the file.
+メモを検索（Ctrl+Shift+F）\nA B：すべて含む / A OR B：どちらか / -A：含まない / "A B"：語句そのまま / folder:名前：フォルダで絞る / status:active：ステータスで絞る / tag:名前（#名前）：タグで絞る / title:語：タイトルだけ / code:語：コードの中だけ / lang:sql：その言語のコードがある / /正規表現/：正規表現（/…/i で大文字・小文字を区別しない）	Search notes (Ctrl+Shift+F)\nA B: all words / A OR B: either word / -A: without the word / A B in quotes: exact phrase / folder:name: in a folder / status:active: by status / tag:name (#name): by tag / title:word: titles only / code:word: code only / lang:sql: has code in that language / /regex/: regular expression (/…/i ignores case)
+一覧	List
+並び順: {key}（クリックで切り替え）	Sort: {key}. Click to switch.
+他 {more} 行	{more} more {more|line|lines}
+新規フォルダ（選択中のフォルダの中に作る）	New folder in the selected folder
+新規メモ（選択中のフォルダに、名前を決めて作る）	New note in the selected folder (name it now)
+設定 (Ctrl+,)	Settings (Ctrl+,)
+該当するメモがありません	No matching notes
+開く	Open
+（「開く」かダブルクリックで、既定のアプリで開きます）	\s– Click Open or double-click to open it in the default app.
+（開いています…）	\s– Opening…

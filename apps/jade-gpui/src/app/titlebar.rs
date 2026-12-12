@@ -19,6 +19,7 @@ use gpui::{
 };
 
 use super::{JadeApp, OpenQuick, TogglePanel};
+use crate::i18n::tr;
 use crate::icons::{Icon, icon};
 use crate::titlebar_gen::{self as tb, LOOKS, Look};
 use crate::tooltip::tip;
@@ -112,9 +113,9 @@ impl JadeApp {
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let (glyph, label) = if window.is_maximized() {
-            (Icon::WinRestore, "元のサイズに戻す")
+            (Icon::WinRestore, tr("元のサイズに戻す"))
         } else {
-            (Icon::WinMax, "最大化")
+            (Icon::WinMax, tr("最大化"))
         };
         let sharing = crate::share::is_sharing();
         div()
@@ -160,18 +161,18 @@ impl JadeApp {
                         .whitespace_nowrap()
                         .cursor_pointer()
                         .hover(|s| s.bg(theme::hover_bg()))
-                        .tooltip(tip("共有モードを終了 (F5)"))
+                        .tooltip(tip(tr("共有モードを終了 (F5)")))
                         .child(icon(Icon::Present, 14.))
-                        .child("共有中")
+                        .child(tr("共有中"))
                         .child(div().opacity(0.6).child("―"))
-                        .child("終了")
+                        .child(tr("終了"))
                         .on_click(cx.listener(|this, _, _, cx| this.toggle_share(cx))),
                 )
             })
             .when(!sharing, |d| {
                 d.child(
                     top_icon("tb-info", Icon::Panel, theme::muted())
-                        .tooltip(tip("アウトライン・バックリンク・タグ (Ctrl+Shift+O)"))
+                        .tooltip(tip(tr("アウトライン・バックリンク・タグ (Ctrl+Shift+O)")))
                         .on_click(cx.listener(|_, _, window, cx| {
                             window.dispatch_action(Box::new(TogglePanel), cx)
                         })),
@@ -182,7 +183,7 @@ impl JadeApp {
                 "win-min",
                 Icon::WinMin,
                 WindowControlArea::Min,
-                "最小化",
+                tr("最小化"),
                 false,
             ))
             .child(win_button(
@@ -196,7 +197,7 @@ impl JadeApp {
                 "win-close",
                 Icon::WinClose,
                 WindowControlArea::Close,
-                "閉じる",
+                tr("閉じる"),
                 true,
             ))
             .into_any_element()
@@ -222,7 +223,7 @@ impl JadeApp {
                         theme::side_muted()
                     },
                 )
-                .tooltip(tip("サイドバーの開閉 (Ctrl+Shift+B)"))
+                .tooltip(tip(tr("サイドバーの開閉 (Ctrl+Shift+B)")))
                 .on_click(cx.listener(|_, _, window, cx| {
                     window.dispatch_action(Box::new(super::ToggleSidebar), cx)
                 })),
@@ -252,7 +253,7 @@ impl JadeApp {
             .flex()
             .items_center()
             .cursor_pointer()
-            .tooltip(tip("メモを検索 (Ctrl+P) / コマンド (Ctrl+Shift+P)"))
+            .tooltip(tip(tr("メモを検索 (Ctrl+P) / コマンド (Ctrl+Shift+P)")))
             .on_click(
                 cx.listener(|_, _, window, cx| window.dispatch_action(Box::new(OpenQuick), cx)),
             )
@@ -324,7 +325,7 @@ fn path_items(place: Option<(String, String, bool)>) -> gpui::Div {
     let Some((folder, title, dirty)) = place else {
         return el
             .child(icon(Icon::Search, 12.).text_color(sub))
-            .child(crate::ellipsis::ellipsis("メモを検索・コマンドを実行"))
+            .child(crate::ellipsis::ellipsis(tr("メモを検索・コマンドを実行")))
             .child(div().ml(px(tb::KBD_GAP)).opacity(0.8).child("Ctrl+P"));
     };
     let mut el = el.child(icon(Icon::Folder, 12.).text_color(sub));

@@ -1,18 +1,18 @@
 // 動く画面（[data-live] の箱に重ねる iframe）が起動した時に、外のページのフォーカスと送った量を変えないか、Tab で動く画面を通り抜けられるかを
 // 調べる。どれかが外れれば、終了コード 1。
-// 動く画面の HTML（/demo/app/index.html）の読み込みを止めておき、その間に人の手を入れてから通す（いつ起動しても同じ順になる）:
+// 動く画面の HTML（/demo/<印>/app/index.html）の読み込みを止めておき、その間に人の手を入れてから通す（いつ起動しても同じ順になる）:
 //   起動     … 2500px まで送ってから、動く画面を起動させる。送っただけ（フォーカスが無い）と、Tab でページの初めの部品に入ってからの 2 通り。
 //              起動した後も、フォーカスと送った量が変わらないか。続けてスペースを押して、ページが下へ送られるか（キーが動く画面に入らないか）
-//   読み直し … 開き直したページで、一覧の「試す」（.try）を Enter で押した後、「初めの画面に戻す」（#reset）を Enter で押す。読み直しを
+//   読み直し … 開き直したページで、「試す」の行のボタン（.try）を Enter で押した後、「初めの画面に戻す」（#reset）を Enter で押す。読み直しを
 //              止めている間に 2000px まで送り、通す。動く画面がまた出た後も、iframe にフォーカスが無く、送った量が変わらないか
 //              （.try と #reset が無いページは飛ばす）
-//   Tab      … 開き直したページで、凡例の選んだ行から Tab を押し続け、動く画面に入った後、外のページへ出られるか（WCAG 2.1.2）。
+//   Tab      … 開き直したページで、体験版の前の入手のボタン（.first .btn）から Tab を押し続け、動く画面に入った後、外のページへ出られるか（WCAG 2.1.2）。
 //              Tab が同じ所から動かなければ（本文の字下げに取られた）、Esc の後の Tab で抜ける（CodeMirror 6 の抜け方）。Esc が要る時は、
-//              図 1 にその案内（「Esc」の字）が無ければ落ちる。Esc でも抜けなければ落ちる
+//              体験版（#demo）にその案内（「Esc」の字）が無ければ落ちる。Esc でも抜けなければ落ちる
 //              （2026-12-08、本文で Tab を押すたびに字下げ（2 字）が入り、外へ出なかった。Esc の後の Tab なら抜けて、チェックボックスと
 //              コピーのボタンを通って外のページへ出たが、ページに案内が無かった）
-// きっかけ: 2026-12-08、動く画面が起動する時に、外のページのフォーカスを取った（検索欄の autofocus と、本文へのフォーカス）。図 1 の外まで
-// 送っていた人は、0.9 秒で図 1 まで戻された（2500 → 0。外のページにフォーカスが無い時だけ autofocus が効く）。Tab で部品に入っていた人も、
+// きっかけ: 2026-12-08、動く画面が起動する時に、外のページのフォーカスを取った（検索欄の autofocus と、本文へのフォーカス）。体験版の外まで
+// 送っていた人は、0.9 秒で体験版まで戻された（2500 → 0。外のページにフォーカスが無い時だけ autofocus が効く）。Tab で部品に入っていた人も、
 // フォーカスを動く画面に取られ、スペースが動く画面の本文に入った（ページは 2500 → 289）。demo-rust-look の会話の知らせを、本物のページで測った。
 // ページの側の iframe に inert を付けても止まらない（Edge 158。inert・visibility: hidden・opacity: 0 の iframe でも、中の autofocus と
 // focus() が外のフォーカスを取り、ページを送る。止まるのは display: none だけ）。動く画面の側が、埋め込まれた時に自分からフォーカスを取らないこと
@@ -61,9 +61,10 @@ const open = async (n) => {
   await p.size(1440, 900, { dpr: 1 });
   const held = [];
   const off = p.on('Fetch.requestPaused', (e) => held.push(e.requestId));
-  await p.cmd('Fetch.enable', { patterns: [{ urlPattern: '*/demo/app/index.html*', requestStage: 'Request' }] });
+  await p.cmd('Fetch.enable', { patterns: [{ urlPattern: '*/demo/*/app/index.html*', requestStage: 'Request' }] });
   // 止めた iframe の分、ページの load が来ないので、短く待って先へ進む
-  await p.goto(await pageUrl(n, { still: false }), { wait: 0, timeout: 3000 });
+  // 畳んだ節を全部開いた形（?open）で開く。閉じた形はページが短く（幅 1440px で 1,700px ほど）、2500px まで送れない（2026-12-11）
+  await p.goto(await pageUrl(n, { still: false, open: true }), { wait: 0, timeout: 3000 });
   return {
     p,
     release: async () => { for (const id of held.splice(0)) await p.cmd('Fetch.continueRequest', { requestId: id }); },
@@ -112,7 +113,10 @@ try {
         await p.eval(`scrollTo({ top: 0, behavior: 'instant' })`);
         await p.eval(`[...document.querySelectorAll('.try')].find((e) => e.offsetParent).focus()`);
         await press(p, 'Enter', 'Enter', 13, '\r');
-        if (!(await until(p, `!!document.querySelector('#reset').offsetParent`, 10000))) errs.push('読み直し: 「試す」を押しても、#reset が出ない');
+        // 押した操作が済む（動く画面の本文にフォーカスが入る）のと、右の端のボタンが「初めの画面に戻す」になるのを待つ。
+        // offsetParent は visibility: hidden でも在るので、待っていなかった。2026-12-12 に字が替わる 1 つのボタンにした後、操作が済む前に
+        // 「初めの画面に戻す」を押し、操作のフォーカスが後から iframe へ入って落ちた（押す前に済むのを待つのが、見る人の順）
+        if (!(await until(p, `document.querySelector('#reset').innerText.trim() === '初めの画面に戻す' && document.activeElement.tagName === 'IFRAME'`, 10000))) errs.push('読み直し: 「試す」を押しても、操作が済まないか、「初めの画面に戻す」が出ない');
         else {
           await p.eval(`document.querySelector('#reset').focus()`);
           await press(p, 'Enter', 'Enter', 13, '\r');
@@ -138,9 +142,9 @@ try {
       await release();
       if (!(await until(p, isLive))) errs.push('Tab: 動く画面が出ない');
       await sleep(1500);
-      if (!(await p.eval(`!!document.querySelector('.legend li.sel .row')`))) notes.push('Tab: 凡例が無いので飛ばす');
+      if (!(await p.eval(`!!document.querySelector('.first .btn')`))) notes.push('Tab: 入手のボタンが無いので飛ばす');
       else {
-        await p.eval(`document.querySelector('.legend li.sel .row').focus()`);
+        await p.eval(`document.querySelector('.first .btn').focus()`);
         let inside = false, out = false, esc = 0, prev = '', stuck = '';
         for (let i = 0; i < 80 && !out && !stuck; i++) {
           await press(p, 'Tab', 'Tab', 9);
@@ -163,11 +167,11 @@ try {
           } else if (inside) out = true;
           prev = s;
         }
-        const hint = await p.eval(`/Esc/.test(document.querySelector('#fig-a') ? document.querySelector('#fig-a').textContent : '')`);
+        const hint = await p.eval(`/Esc/.test(document.querySelector('#demo') ? document.querySelector('#demo').textContent : '')`);
         if (!inside) errs.push('Tab: 80 回押しても、動く画面に入らない');
         else if (stuck) errs.push(`Tab: ${stuck} から、Tab でも Esc の後の Tab でも出られない`);
         else if (!out) errs.push('Tab: 80 回押しても、動く画面から外へ出ない');
-        else if (esc && !hint) errs.push(`Tab: 動く画面の本文で Tab が字下げに取られ、Esc の後の Tab でないと出られない（${esc} 回）。図 1 にその案内が無い`);
+        else if (esc && !hint) errs.push(`Tab: 動く画面の本文で Tab が字下げに取られ、Esc の後の Tab でないと出られない（${esc} 回）。体験版にその案内が無い`);
         notes.push(`Tab: ${!inside ? '入らない' : out ? (esc ? `Esc ${esc} 回で外へ出た` : '外へ出た') : '出ない'}`);
       }
       await close();

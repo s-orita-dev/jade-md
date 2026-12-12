@@ -151,6 +151,8 @@ pub(super) fn state(app: &mut JadeApp, window: &mut Window, cx: &mut Context<Jad
         // 読む前の描き直しの待ちが上限で切れた回数（0 でなければ、どこかで前の画のまま読んだ。e2e/mod.rs の settle）
         "settle_timeouts": super::super::settle_timeouts(),
         "svg_renders": gpui::e2e_svg_render_count(),
+        // 図・式を描き終えた（描けなかったものも含む）結果の数（webview/mod.rs の e2e_results）
+        "webview_results": crate::webview::e2e_results(),
         // アトラスに入れるのに失敗した回数（失敗した物は覚えて作り直さないので、描き続けても増えない。vendor/gpui/src/e2e.rs）
         "atlas_failures": gpui::e2e_atlas_failure_count(),
         // 生きているアトラスのテクスチャの [数, バイト数]（操作をくり返して増え続けないか。tools/bench-svg/soak-jade.mjs）

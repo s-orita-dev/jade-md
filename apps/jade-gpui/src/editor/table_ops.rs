@@ -2,6 +2,7 @@
 
 use super::table_edit::{self, Formatted, Table, TableOp};
 use super::*;
+use crate::i18n::{n_, tr};
 use crate::style::JadeStyled as _;
 
 impl Editor {
@@ -289,7 +290,11 @@ impl Editor {
                 div()
                     .text_xs()
                     .text_color(theme::muted())
-                    .child(format!("{cols} 列 × {rows} 行（見出しを除く）")),
+                    .child(crate::i18n::tf!(
+                        "{cols} 列 × {rows} 行（見出しを除く）",
+                        cols = cols,
+                        rows = rows
+                    )),
             );
         let pos = point(caret.left(), caret.bottom() + px(2.));
         Some(deferred(anchored().position(pos).child(menu)).into_any_element())
@@ -344,7 +349,7 @@ impl Editor {
                             .cursor_pointer()
                             .when(danger, |d| d.text_color(theme::error()))
                             .hover(|s| s.bg(theme::hover_bg()))
-                            .child(*label)
+                            .child(tr(label))
                             .on_click(cx.listener(move |this, _, window, cx| {
                                 this.table_menu = None;
                                 // そのセルにカーソルを置いてから操作する（Electron 版と同じ）
@@ -373,7 +378,7 @@ impl Editor {
         let rows = table_edit::parse_delimited(text, sep);
         if r.is_empty() || !table_edit::is_grid(&rows) {
             return Err(
-                "表にできる形ではありません（タブかカンマで区切った 2 行以上の文字を選んでください）"
+                tr("表にできる形ではありません（タブかカンマで区切った 2 行以上の文字を選んでください）")
                     .into(),
             );
         }
@@ -393,24 +398,26 @@ impl Editor {
 pub(super) fn table_menu_items() -> &'static [Option<(&'static str, TableOp)>] {
     use table_edit::Align as A;
     use table_edit::TableOp as T;
-    &[
-        Some(("上に行を追加  Shift+Alt+↑", T::RowAbove)),
-        Some(("下に行を追加  Shift+Alt+↓", T::RowBelow)),
-        Some(("左に列を追加  Shift+Alt+←", T::ColLeft)),
-        Some(("右に列を追加  Shift+Alt+→", T::ColRight)),
-        None,
-        Some(("列を左へ移動", T::ColMoveLeft)),
-        Some(("列を右へ移動", T::ColMoveRight)),
-        Some(("この列で並べ替え（昇順・小さい順・あ→ん）", T::SortAsc)),
-        Some(("この列で並べ替え（降順・大きい順・ん→あ）", T::SortDesc)),
-        None,
-        Some(("この行を削除", T::DeleteRow)),
-        Some(("この列を削除", T::DeleteCol)),
-        None,
-        Some(("列の寄せ方: 指定なし", T::Align(A::None))),
-        Some(("列の寄せ方: 左寄せ", T::Align(A::Left))),
-        Some(("列の寄せ方: 中央", T::Align(A::Center))),
-        Some(("列の寄せ方: 右寄せ", T::Align(A::Right))),
-        Some(("表を整える（列の幅をそろえる）  Shift+Alt+F", T::Format)),
-    ]
+    const {
+        &[
+            Some((n_("上に行を追加  Shift+Alt+↑"), T::RowAbove)),
+            Some((n_("下に行を追加  Shift+Alt+↓"), T::RowBelow)),
+            Some((n_("左に列を追加  Shift+Alt+←"), T::ColLeft)),
+            Some((n_("右に列を追加  Shift+Alt+→"), T::ColRight)),
+            None,
+            Some((n_("列を左へ移動"), T::ColMoveLeft)),
+            Some((n_("列を右へ移動"), T::ColMoveRight)),
+            Some((n_("この列で並べ替え（昇順・小さい順・あ→ん）"), T::SortAsc)),
+            Some((n_("この列で並べ替え（降順・大きい順・ん→あ）"), T::SortDesc)),
+            None,
+            Some((n_("この行を削除"), T::DeleteRow)),
+            Some((n_("この列を削除"), T::DeleteCol)),
+            None,
+            Some((n_("列の寄せ方: 指定なし"), T::Align(A::None))),
+            Some((n_("列の寄せ方: 左寄せ"), T::Align(A::Left))),
+            Some((n_("列の寄せ方: 中央"), T::Align(A::Center))),
+            Some((n_("列の寄せ方: 右寄せ"), T::Align(A::Right))),
+            Some((n_("表を整える（列の幅をそろえる）  Shift+Alt+F"), T::Format)),
+        ]
+    }
 }

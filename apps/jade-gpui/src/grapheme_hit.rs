@@ -39,13 +39,22 @@ pub fn round_to_grapheme(
     } else {
         step(ix, false).unwrap_or(0)
     };
-    [step(floor, false), Some(floor), step(floor, true)]
+    let near: Vec<(usize, f32)> = [step(floor, false), Some(floor), step(floor, true)]
         .into_iter()
         .flatten()
         .filter_map(|b| x_of(b).map(|bx| (b, (bx - x).abs())))
-        // 同じ近さなら、前の境目（GPUI が返した位置に近い方）
-        .min_by(|a, b| a.1.total_cmp(&b.1))
-        .map_or(floor, |(b, _)| b)
+        .collect();
+    let Some(min) = near.iter().map(|&(_, d)| d).min_by(f32::total_cmp) else {
+        return floor;
+    };
+    // 同じ近さなら、前の境目。CodeMirror の posAtCoords は、x が字の真ん中より右のときだけ後ろに着く
+    //   （@codemirror/view dist/index.js 4019 行）。↑↓ の横の位置は窓と本文の座標を行き来して求めるので、字のちょうど
+    //   真ん中に来ても f32 の端数で後ろの方がわずかに近く出る（表の本文で 3e-5。窓の大きさしだいで前にも後ろにもなった）。
+    //   その端数より大きく、画面で見分けられる差より小さい幅（Chromium の配置の最小の単位、1/64px）までを同じ近さとみる
+    const TIE: f32 = 1. / 64.;
+    near.iter()
+        .find(|&&(_, d)| d - min <= TIE)
+        .map_or(floor, |&(b, _)| b)
 }
 
 #[cfg(test)]
@@ -128,5 +137,32 @@ mod tests {
         // 書記素の境目で、点もその境目なら、そのまま（行の外の位置は行の終わり）
         assert_eq!(round_to_grapheme("abc", 2, 20., x_of("abc")), 2);
         assert_eq!(round_to_grapheme("abc", 9, 30., x_of("abc")), 3);
+    }
+
+    #[test]
+    fn 字のちょうど真ん中なら前の境目() {
+        // 表の本文で、区切りの行の尻から ↓ を押したときに測った値（隠した記法を除いた行「| 1 | 太 |」。2026-12-12）。
+        //   399.2 は「太」の左 392.0・右 406.4 のちょうど真ん中だが、f32 では右の方が 3e-5 だけ近く出る。
+        //   CodeMirror の posAtCoords は x が真ん中より右のときだけ後ろに着く（@codemirror/view dist/index.js 4019 行）
+        let t = "| 1 | 太 |";
+        let tai = t.find('太').unwrap();
+        let x_of = |i: usize| {
+            Some(match i {
+                i if i == tai => 392.0,
+                i if i == tai + '太'.len_utf8() => 406.4,
+                i => 392.0 + (i as f32 - tai as f32) * 7.2,
+            })
+        };
+        // GPUI が後ろの境目を返しても、前の境目を返しても、前の境目に着く
+        assert_eq!(
+            round_to_grapheme(t, tai + '太'.len_utf8(), 399.2, x_of),
+            tai
+        );
+        assert_eq!(round_to_grapheme(t, tai, 399.2, x_of), tai);
+        // 真ん中より目に見えて右なら、後ろ
+        assert_eq!(
+            round_to_grapheme(t, tai, 399.3, x_of),
+            tai + '太'.len_utf8()
+        );
     }
 }

@@ -10,14 +10,17 @@
 //! 重ねて残る（出す側は順番を気にしなくてよい）。消える時間の時計は、描くときに動かす（`cx` が要るため）。
 
 use super::*;
+use crate::i18n::{tf, tr};
 use std::time::Duration;
 
 /// 前回までの起動のエラーの知らせ（Electron 版の errorlog.js の notifyPreviousErrors）。「ログを開く」を付ける
-const PREVIOUS_ERRORS: &str = "前回までの起動で、予期しないエラーが記録されました";
+const PREVIOUS_ERRORS: &str = crate::i18n::n_("前回までの起動で、予期しないエラーが記録されました");
 
 pub(super) fn previous_errors_text(count: usize) -> String {
-    format!(
-        "{PREVIOUS_ERRORS}（{count}件）。不具合の手がかりになるので、困っていることがあれば、ログを開発者に送ってください。"
+    tf!(
+        "{head}（{count}件）。不具合の手がかりになるので、困っていることがあれば、ログを開発者に送ってください。",
+        head = tr(PREVIOUS_ERRORS),
+        count = count
     )
 }
 
@@ -58,9 +61,9 @@ pub(super) enum NoticeButton {
 impl NoticeButton {
     pub(super) fn label(&self) -> &'static str {
         match self {
-            NoticeButton::Unlock(_) => "編集できるようにする",
-            NoticeButton::StopShare => "共有モードを終了",
-            NoticeButton::RestartForUpdate => "今すぐ再起動",
+            NoticeButton::Unlock(_) => tr("編集できるようにする"),
+            NoticeButton::StopShare => tr("共有モードを終了"),
+            NoticeButton::RestartForUpdate => tr("今すぐ再起動"),
         }
     }
 }
@@ -75,17 +78,21 @@ pub(super) fn locked_notice(
 ) -> (&'static str, NoticeButton) {
     if sharing && edit_body {
         (
-            "このタブは閲覧専用です（共有モード中は解除できません。F5 で共有モードを終了します）",
+            tr(
+                "このタブは閲覧専用です（共有モード中は解除できません。F5 で共有モードを終了します）",
+            ),
             NoticeButton::StopShare,
         )
     } else if sharing {
         (
-            "共有モード中は編集できません（F5 で共有モードを終了します）",
+            tr("共有モード中は編集できません（F5 で共有モードを終了します）"),
             NoticeButton::StopShare,
         )
     } else {
         (
-            "このタブは閲覧専用です（ペイン右上の鍵ボタンか Ctrl+Shift+E で編集できるようにします）",
+            tr(
+                "このタブは閲覧専用です（ペイン右上の鍵ボタンか Ctrl+Shift+E で編集できるようにします）",
+            ),
             NoticeButton::Unlock(editor),
         )
     }
@@ -348,7 +355,7 @@ impl JadeApp {
 
     /// 前回までの起動のエラーの知らせか（「ログを開く」を付ける）
     pub(super) fn is_error_log_notice(text: &str) -> bool {
-        text.starts_with(PREVIOUS_ERRORS)
+        text.starts_with(tr(PREVIOUS_ERRORS))
     }
 
     /// 今のお知らせにボタンがあるか（「元に戻す」・お知らせのボタン・「ログを開く」）

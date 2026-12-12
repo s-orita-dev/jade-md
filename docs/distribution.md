@@ -10,7 +10,7 @@ GPUI 版は「Jade」という名前のまま、Electron 版 Jade と同じイ�
 
 ## インストーラーの作り方と、そう決めた理由
 
-GPUI 版のインストーラーは、Electron 版 Jade のリポジトリにある electron-builder（26.15.3）で作ります。`--prepackaged` に、`Jade.exe` とライセンスのファイル 2 つ（`LICENSE.txt`・`THIRD-PARTY-LICENSES.txt`）のフォルダを渡し、Electron 版の `package.json` の `build` の設定（`appId`・`productName`・`nsis`・`artifactName`）をそのまま使います（`tools/dist/common.ps1` の `New-JadeInstaller`）。
+GPUI 版のインストーラーは、Electron 版 Jade と同じ版の electron-builder（26.15.3。`tools/dist/package.json` に固定。`tools\dist` に入っていなければ、`dist.ps1` が包む前に `npm ci` します）で作ります。`--prepackaged` に、`Jade.exe` とライセンスのファイル 2 つ（`LICENSE.txt`・`THIRD-PARTY-LICENSES.txt`）のフォルダを渡し、Electron 版の `package.json` の `build` の設定（`appId`・`productName`・`nsis`・`artifactName`）を写した `tools/dist/installer.json` を使います（`tools/dist/common.ps1` の `New-JadeInstaller`）。非公開の Electron 版のリポジトリが無くても（公開リポジトリの CI でも）作れます。写した値が Electron 版とずれたときは、Electron 版のある PC で、道具のテスト `tools/installer-config.test.mjs`（関門 ①）が落ちます。
 
 | 案 | 中身 | 判断 |
 |---|---|---|
@@ -349,6 +349,29 @@ $env:CSC_KEY_PASSWORD = '（証明書のパスワード）'
 - パスワードは、リポジトリやメモに書かないでください。
 
 情シスに確認することは、Electron 版の [docs/distribution.md](../../Jade/docs/distribution.md) の「情シスに確認すること」と同じです。
+
+## CI で作って署名する（SignPath Foundation）
+
+公開リポジトリ（s-orita-dev/jade-md）の GitHub Actions（`.github/workflows/release.yml`）で、インストーラーと zip を作り、SignPath Foundation の無料のコード署名で署名します。SignPath の条件は、公開のソースから確かめられる自動ビルドです。手で動かします（Actions の Run workflow。push では走りません）。入力 `tag` を入れると、署名した物を付けた下書きのリリースを作ります（公開は、中身を見てから人がします）。
+
+`dist.ps1` は、署名を外のステップに任せられるよう、2 段に分けて使えます（何も付けなければ、これまでと同じ 1 回です）。
+
+```powershell
+.\tools\dist\dist.ps1 -StageOnly -OutDir D:\out                       # ビルドして stage（Jade.exe とライセンスのファイル 2 つ）を作り、パスを出して終わる
+# ここで stage の Jade.exe に署名する（SignPath）
+.\tools\dist\dist.ps1 -FromStage D:\out\stage-Jade-2.0.0 -OutDir D:\out  # ビルドせず、その stage の版を確かめて包む。署名はしない（済んでいる前提）
+# ここで Jade-Setup-2.0.0.exe に署名する（SignPath）。zip の中の Jade.exe は署名済み
+```
+
+`CSC_LINK` を指定したときの `signtool` での署名は、stage を作るところ（何も付けない回と `-StageOnly`）で行い、`-FromStage` では行いません。
+
+ワークフローの流れ: ビルド → stage → 署名（artifact-configuration `exe`）→ `-FromStage` で包む → 署名（artifact-configuration `installer`）→ artifact に上げる → 下書きのリリース。SignPath の段は、リポジトリの変数 `SIGNPATH_ORGANIZATION_ID` が入っているときだけ走ります（入っていなければ、署名せずに作ります。承認の前に CI のビルドを確かめられます）。
+
+SignPath と GitHub 側で用意するもの（承認の後）:
+
+- Secret `SIGNPATH_API_TOKEN`。変数 `SIGNPATH_ORGANIZATION_ID`、（既定の `release-signing` と違うときは）`SIGNPATH_POLICY_SLUG`。
+- SignPath のプロジェクト `jade`（project-slug）に、artifact-configuration `exe`（stage の zip の中の `Jade.exe` に署名）と `installer`（`Jade-Setup-*.exe` に署名）を作る。GitHub のリポジトリとワークフローを、信頼するビルドとして登録する。
+- 署名したときは、できたインストーラーの署名が Valid かを、ワークフローが確かめます。
 
 ## 配り方を確かめる
 

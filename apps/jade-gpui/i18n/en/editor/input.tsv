@@ -1,0 +1,7 @@
+日本語	英語
+このファイルは UTF-8 として読めないため、保存できません。\nUTF-8 で保存し直してから編集してください。	This file can't be saved because it isn't valid UTF-8.\nSave it as UTF-8 in another app, then edit it here.
+保存しましたが、{e}	Saved. {e}
+保存しましたが、前の版を履歴に残せませんでした: {e}	Saved, but couldn't keep the previous version in history: {e}
+保存できませんでした。\n{e}	Couldn't save.\n{e}
+保存先のフォルダが分かりません	There's no folder to save to.
+入力を反映できませんでした（記録に残しました）	Couldn't apply the input (written to the log).

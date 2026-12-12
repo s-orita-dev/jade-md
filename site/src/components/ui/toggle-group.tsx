@@ -6,9 +6,8 @@ import { cn } from "cn"
 
 import { toggleVariants } from "@/components/ui/toggle"
 
-// 1 つだけ押せるボタンの組。shadcn/ui の ToggleGroup を、下絵 C の「画面の見方」の一覧に使う（DESIGN.md 5 章の表）。
-// 組の並べ方（横に並べる・間を空ける）は、shadcn/ui の既定から外した。一覧は 3 つの番号付きの並び（<ol>）に分かれていて、
-// 幅の狭い画面では、その間に図が入る（並べ方は page.css の .parts と .legend が決める）
+// 1 つだけ押せるボタンの組。shadcn/ui の ToggleGroup を、体験版の上の「試す」の行に使う（FigureGuide.tsx。DESIGN.md 5 章の表）。
+// 組の並べ方（横に並べる・間を空ける）は、shadcn/ui の既定から外した（並べ方は page.css の .try-btns が決める）
 const ToggleGroupContext = React.createContext<VariantProps<typeof toggleVariants>>({
   size: "default",
   variant: "default",

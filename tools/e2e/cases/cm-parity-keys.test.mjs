@@ -23,6 +23,10 @@ const CASES = [
   // R151: 選択があるときの ↑↓ は、選択の端へ畳むだけ（cursorLineDown の rangeEnd）
   ['hr', [0, 1], 'ArrowDown', { sels: [[1, 1]] }],
   ['para', [12, 20], 'ArrowUp', { sels: [[12, 12]] }],
+  // ↑↓ の横の位置が字のちょうど真ん中なら、字の前に着く（posAtCoords の after は x が真ん中より右のときだけ）。
+  //   区切りの行の尻の x が、下の行の「太」の真ん中に来る（表の記号の行の字体は、全角が半角 2 字分）
+  ['table', [21, 21], 'ArrowDown', { sels: [[30, 30]] }],
+  ['table', [21, 21], 'Shift+ArrowDown', { sels: [[21, 30]] }],
   // R152: Escape で選択を畳む（simplifySelection）
   ['edges', [0, 1], 'Escape', { sels: [[1, 1]] }],
   // R153: チェックの行でない Ctrl+Enter は、下に空行（insertBlankLine。その行の字下げを写す）

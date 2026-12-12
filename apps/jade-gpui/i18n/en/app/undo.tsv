@@ -1,0 +1,11 @@
+日本語	英語
+{done}（{undone} 件のメモ）	{done} ({undone} {undone|note|notes})
+{label}（書き換えた後に変更されています）	{label} (changed after the rewrite)
+{label}（見つかりません）	{label} (not found)
+「{title}」を元に戻しました	Restored “{title}”.
+その後に{what}が変えられているため、元に戻しませんでした	{what}: Not undone because it was changed afterward.
+元に戻しています…	Undoing…
+元に戻しました	Undone
+元に戻せませんでした。\n{e}	Couldn’t undo.\n{e}
+同じ名前のメモ「{title}」があるため、元に戻せませんでした。	Couldn’t undo because a note named “{title}” already exists.
+（書き換えた後に変更されています）	\s(changed after the rewrite)

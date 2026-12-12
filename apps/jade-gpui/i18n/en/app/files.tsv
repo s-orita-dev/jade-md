@@ -1,0 +1,8 @@
+日本語	英語
+この OS では開けません	Can’t open files on this OS.
+ファイルの場所が分かりません: {path}	Can’t find the file: {path}
+ファイルを開けませんでした。\n{e}	Couldn’t open the file.\n{e}
+プログラムは実行しません。入っているフォルダを開きました	Programs aren’t run. Opened the containing folder instead.
+指定されたファイルが見つかりません。	The file wasn’t found.
+既定のアプリで開きました: {name}	Opened in the default app: {name}
+見つかりません: {path}	Not found: {path}

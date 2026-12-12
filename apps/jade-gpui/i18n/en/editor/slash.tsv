@@ -1,0 +1,44 @@
+日本語	英語
+インラインコード	Inline code
+コードブロック	Code block
+コードブロック（Bash）	Code block (Bash)
+コードブロック（C#）	Code block (C#)
+コードブロック（C++）	Code block (C++)
+コードブロック（CSS）	Code block (CSS)
+コードブロック（Diff）	Code block (Diff)
+コードブロック（Dockerfile）	Code block (Dockerfile)
+コードブロック（Go）	Code block (Go)
+コードブロック（HTML）	Code block (HTML)
+コードブロック（INI）	Code block (INI)
+コードブロック（JSON）	Code block (JSON)
+コードブロック（JavaScript）	Code block (JavaScript)
+コードブロック（Java）	Code block (Java)
+コードブロック（PowerShell）	Code block (PowerShell)
+コードブロック（Python）	Code block (Python)
+コードブロック（Rust）	Code block (Rust)
+コードブロック（SQL）	Code block (SQL)
+コードブロック（TOML）	Code block (TOML)
+コードブロック（TypeScript）	Code block (TypeScript)
+コードブロック（VB）	Code block (VB)
+コードブロック（XML）	Code block (XML)
+コードブロック（YAML）	Code block (YAML)
+チェックリスト	Checklist
+ファイルへのリンク…	Link to file…
+メモへのリンク [[ ]]	Link to note [[ ]]
+リンク	Link
+今日の日付	Today's date
+区切り線	Horizontal rule
+取り消し線	Strikethrough
+変数 {{名前}}	Variable {{Name}}
+太字	Bold
+太字＋斜体	Bold italic
+引用	Quote
+斜体	Italic
+画像	Image
+番号付きリスト	Numbered list
+箇条書き	Bulleted list
+表	Table
+見出し1	Heading 1
+見出し2	Heading 2
+見出し3	Heading 3
+見出し4	Heading 4

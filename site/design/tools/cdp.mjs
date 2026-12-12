@@ -18,15 +18,28 @@ export async function launch() {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'jade-site-cdp-'));
   const args = ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${dir}`, '--no-first-run', '--no-default-browser-check', ...(process.env.CDP_SCROLLBARS ? [] : ['--hide-scrollbars']), '--mute-audio', '--window-size=1440,900', 'about:blank'];
   const child = spawn(EDGE, args, { stdio: ['ignore', 'ignore', 'pipe'] });
+  // 通信の住所は、Edge が stderr に出す行か、プロファイルの DevToolsActivePort（1 行目が番号、2 行目が道）から取る。
+  // 起動した msedge.exe が、自分を別の処理として起こし直して、終了コード 0 で終わることがある（2026-12-12。stderr には何も出ず、
+  // 「Edge が終わった（0）」で落ちていた。起こし直した方は動いていて、DevToolsActivePort を書く）
+  const portFile = path.join(dir, 'DevToolsActivePort');
   const wsUrl = await new Promise((resolve, reject) => {
     let buf = '';
-    const timer = setTimeout(() => reject(new Error('Edge が 20 秒で起動しない: ' + buf.slice(-400))), 20000);
+    let done = false;
+    const finish = (fn, v) => { if (done) return; done = true; clearTimeout(timer); clearInterval(poll); fn(v); };
+    const timer = setTimeout(() => finish(reject, new Error('Edge が 20 秒で起動しない: ' + buf.slice(-400))), 20000);
+    const poll = setInterval(() => {
+      try {
+        const [port, wsPath] = fs.readFileSync(portFile, 'utf8').split(/\r?\n/);
+        if (port && wsPath) finish(resolve, `ws://127.0.0.1:${port}${wsPath}`);
+      } catch { /* まだ書かれていない */ }
+    }, 100);
     child.stderr.on('data', (d) => {
       buf += d;
       const m = buf.match(/DevTools listening on (ws:\/\/\S+)/);
-      if (m) { clearTimeout(timer); resolve(m[1]); }
+      if (m) finish(resolve, m[1]);
     });
-    child.on('exit', (code) => { clearTimeout(timer); reject(new Error(`Edge が終わった（${code}）: ${buf.slice(-400)}`)); });
+    // 0 で終わった時は、起こし直した方が DevToolsActivePort を書くのを待つ（上の poll と timer）
+    child.on('exit', (code) => { if (code !== 0) finish(reject, new Error(`Edge が終わった（${code}）: ${buf.slice(-400)}`)); });
   });
   const ws = new WebSocket(wsUrl);
   await new Promise((resolve, reject) => { ws.onopen = resolve; ws.onerror = (e) => reject(new Error('CDP につながらない: ' + (e.message || e.type))); });

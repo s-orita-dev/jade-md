@@ -51,8 +51,8 @@ pub(super) fn state(
                 let active = query
                     .split_whitespace()
                     .filter_map(|t| t.strip_prefix("status:"))
-                    .any(|v| v == s.key() || v == s.label());
-                format!("{} {n}{}", s.label(), if active { " *" } else { "" })
+                    .any(|v| v == s.key() || v == s.search_name());
+                format!("{} {n}{}", s.search_name(), if active { " *" } else { "" })
             })
             .collect::<Vec<_>>()
     });
@@ -62,11 +62,12 @@ pub(super) fn state(
             let status = vault.status_of(idx);
             let uses_status = app.status_counts.iter().any(|(_, n)| *n > 0);
             let locked = app.meta_locked_reason(idx, cx).is_some();
-            let chip = status.map(|s| format!("{}{}", s.label(), if locked { "!" } else { "" }));
+            let chip =
+                status.map(|s| format!("{}{}", s.search_name(), if locked { "!" } else { "" }));
             let add = status.is_none() && uses_status && !locked;
             let mut row: Vec<String> = Vec::new();
             if let Some(s) = status {
-                row.push(s.label().to_owned());
+                row.push(s.search_name().to_owned());
             } else if add {
                 row.push("+ ステータス".to_owned());
             }

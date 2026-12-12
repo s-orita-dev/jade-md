@@ -58,12 +58,98 @@ pub fn installed(exe: &Path) -> bool {
 }
 
 /// 別のプロセスが使っている間だけ起きるエラーか（使用中 32・ロック 33）。
-/// 入れ替えに使ったインストーラーは、動いている間（NSIS は自分のファイルを読みに開いている）と、終わった直後の
-/// ウイルス対策の検査の間は、消せない。少し待てば消せる（会社の PC の記録の os error 32。2.0.0・2.2.0・2.5.0・2.6.0）。
-/// アクセス拒否（5）は入れない。動いている exe を消すと 5 になる（2026-12-02 に Windows で測った）が、記録に残っていたのは
-/// 32 だけで、5 は権限が無いときにも出て、そのときは待っても直らない（確認のたびに、ファイル 1 つにつき 7 秒待つことになる）
+/// 入れ替えに使ったインストーラーを、ほかのプロセス（ウイルス対策の検査など）が開いている間は、消せない。
+/// 少し待てば消せる（会社の PC の記録の os error 32。2.0.0・2.2.0・2.5.0・2.6.0）。
+/// アクセス拒否（5）は入れない（待ってやり直さない）。インストーラーが動いている間（exe が動いている）も 5 になる
+/// （2.11.0 の記録。2026-12-09）が、インストーラーが終わるまで数秒〜数十秒かかり、5 は権限が無いときにも出て、そのときは
+/// 待っても直らない（確認のたびに、ファイル 1 つにつき 7 秒待つことになる）。5 は、起動をまたいで見分ける（`Leftovers`）
 fn is_busy(e: &std::io::Error) -> bool {
     matches!(e.raw_os_error(), Some(32 | 33))
+}
+
+/// アクセス拒否（5）か。権限が無いときのほか、動いている exe を消そうとしたときにも出る
+/// （2026-12-10 に、置き場所に写した ping を動かしたまま、remove_file・remove_dir_all で測った）
+fn is_denied(e: &std::io::Error) -> bool {
+    e.raw_os_error() == Some(5)
+}
+
+/// アクセス拒否で消せなかった物の覚え（起動をまたぐ）。
+/// 消せなかったその場では、「動いているインストーラー（終われば消える）」と「権限が無い（待っても直らない）」を見分けられない。
+/// 入れ替えに使ったインストーラーは、次の起動のころには終わっている。そこで、続けて 2 回の起動で同じ物を消せなかったときだけ、
+/// 待っても直らない物とみなす（理由を問わず「次の起動で消えたなら害は無い」と言える）。消せなかった exe が動いているかを
+/// プロセスを並べて調べる形は、5 の訳が動いている exe のときしか見分けられず、Win32 の呼び出しも増えるので採らない。
+/// 覚えは置き場所の隣のファイル（`updates.leftover`）に、1 行に「初めて消せなかった起動（プロセスの番号）\t名前」で書く。
+/// 同じ起動のうちの確かめ直し（手で押した「更新を確認」）は、2 回目に数えない
+struct Leftovers {
+    path: PathBuf,
+    launch: u32,
+}
+
+impl Leftovers {
+    fn for_dir(dest_dir: &Path) -> Self {
+        Self {
+            path: dest_dir.with_extension("leftover"),
+            launch: std::process::id(),
+        }
+    }
+
+    /// 今回アクセス拒否で消せなかった物（`names`）を覚え直し、前の起動から消せないままの物を返す。`names` が空なら覚えを消す。
+    /// - 覚えを読めない（無いのは除く）・書けない: 次の起動で見分けられないので、全部を消せないままの物として返す
+    ///   （記録しすぎの方に倒す。黙ったまま、古いインストーラーが版ごとに溜まっていくのを防ぐ）
+    /// - 覚えの行が壊れている・消えた: その行は無いものとみなす（知らせるのが、1 回の起動ぶん遅れるだけ）
+    fn settle(&self, names: &[String]) -> Vec<String> {
+        let bytes = match std::fs::read(&self.path) {
+            Ok(bytes) => bytes,
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => Vec::new(),
+            Err(e) => {
+                eprintln!(
+                    "消せなかった物の覚えを読めません（{}）: {e}",
+                    self.path.display()
+                );
+                return names.to_vec();
+            }
+        };
+        // 中身が UTF-8 でない（書きかけで字の途中で切れた、など）のは、読めないのではなく壊れているだけ。壊れた行と同じく、
+        // 読めない行を無いものとみなして、消す・書き直す所まで進める。読めないで返すと、覚えがずっと残り、
+        // 初めての物を毎回その場で記録した（R220 のレビュー）
+        let before = String::from_utf8_lossy(&bytes);
+        if names.is_empty() {
+            if let Err(e) = std::fs::remove_file(&self.path)
+                && e.kind() != std::io::ErrorKind::NotFound
+            {
+                eprintln!(
+                    "消せなかった物の覚えを消せません（{}）: {e}",
+                    self.path.display()
+                );
+            }
+            return Vec::new();
+        }
+        let seen: std::collections::HashMap<&str, u32> = before
+            .lines()
+            .filter_map(|l| {
+                let (launch, name) = l.split_once('\t')?;
+                Some((name, launch.parse().ok()?))
+            })
+            .collect();
+        let mut lasting = Vec::new();
+        let mut text = String::new();
+        for name in names {
+            // 初めて消せなかった起動を残す（同じ起動の確かめ直しで、前の起動の印を上書きしない）
+            let first = seen.get(name.as_str()).copied().unwrap_or(self.launch);
+            if first != self.launch {
+                lasting.push(name.clone());
+            }
+            text.push_str(&format!("{first}\t{name}\n"));
+        }
+        if let Err(e) = std::fs::write(&self.path, text) {
+            eprintln!(
+                "消せなかった物の覚えを書けません（{}）: {e}",
+                self.path.display()
+            );
+            return names.to_vec();
+        }
+        lasting
+    }
 }
 
 /// 使用中のときのやり直し（回数・間）。更新の確認は裏のスレッドなので、待っても画面は止まらない
@@ -102,10 +188,15 @@ static PLACE_LOCK: Mutex<()> = Mutex::new(());
 /// `.part` に書いてから名前を変える。ほかの名前（古い版）のファイルは消す（Electron 版の copyInstaller と同じ）。
 /// 古い版を消せなくても、新しいインストーラーは置けているので、用意できたことにする（残ったものは、次の確認で消す）
 pub fn copy_installer(src: &Path, dest_dir: &Path) -> Result<PathBuf, String> {
-    copy_installer_with(src, dest_dir, &RETRY)
+    copy_installer_with(src, dest_dir, &RETRY, &Leftovers::for_dir(dest_dir))
 }
 
-fn copy_installer_with(src: &Path, dest_dir: &Path, retry: &Retry) -> Result<PathBuf, String> {
+fn copy_installer_with(
+    src: &Path,
+    dest_dir: &Path,
+    retry: &Retry,
+    memo: &Leftovers,
+) -> Result<PathBuf, String> {
     let err = |what: &str, e: std::io::Error| format!("{what}: {e}");
     let _lock = PLACE_LOCK.lock().unwrap_or_else(|e| e.into_inner());
     let name = src.file_name().ok_or("インストーラーの名前がありません")?;
@@ -122,8 +213,15 @@ fn copy_installer_with(src: &Path, dest_dir: &Path, retry: &Retry) -> Result<Pat
         retry_busy(retry, || std::fs::rename(&part, &dest))
             .map_err(|e| err("インストーラーを置けません", e))?;
     }
-    for (what, e) in remove_others(dest_dir, name, retry) {
-        report_leftover(&what, &e);
+    let left = remove_others(dest_dir, name, retry);
+    let denied: Vec<String> = left
+        .iter()
+        .filter(|(_, e)| is_denied(e))
+        .map(|(what, _)| what.clone())
+        .collect();
+    let lasting = memo.settle(&denied);
+    for (what, e) in left {
+        report_leftover(dest_dir, &what, &e, lasting.contains(&what));
     }
     Ok(dest)
 }
@@ -136,14 +234,14 @@ fn remove_others(
 ) -> Vec<(String, std::io::Error)> {
     let entries = match std::fs::read_dir(dest_dir) {
         Ok(entries) => entries,
-        Err(e) => return vec![("置き場所".into(), e)],
+        Err(e) => return vec![(PLACE.into(), e)],
     };
     let mut left = Vec::new();
     for entry in entries {
         let entry = match entry {
             Ok(entry) => entry,
             Err(e) => {
-                left.push(("置き場所".into(), e));
+                left.push((PLACE.into(), e));
                 continue;
             }
         };
@@ -167,14 +265,18 @@ fn remove_others(
     left
 }
 
-/// 消せずに残った物（`what`: 名前）を、どう知らせるか。
-/// - 使用中（やり直しを使い切った）: 黙る。入れ替えに使ったインストーラーがまだ動いている間などで、次の起動の確認で消える。
+/// 消せずに残った物（`what`: 名前）を、どう知らせるか。`lasting` は、前の起動からアクセス拒否で消せないままか（`Leftovers`）。
+/// - 使用中（やり直しを使い切った）: 黙る。ほかのプロセスが開いている間などで、次の起動の確認で消える。
 ///   エラーの記録に書くと、起動のときに「エラーが記録されています」と出てしまう
-/// - それ以外（権限が無い・ディスクの異常など）: エラーの記録に残す。待っても直らず、確認のたびに失敗し続けて、古い
-///   インストーラーが版ごとに溜まっていく。配る exe は窓だけで標準エラーは誰にも見えないので、eprintln だけでは気づけない。
-///   起動のたびに同じ物で何行も書かないよう、同じ名前は起動ごとに 1 行まで（errlog には、数えない種類の仕組みが無い）
-fn report_leftover(what: &str, e: &std::io::Error) {
-    static RECORDED: LazyLock<Mutex<std::collections::HashSet<String>>> =
+/// - アクセス拒否（5）で、この起動で初めて: 黙る。入れ替えに使ったインストーラーがまだ動いている間（新しい版の最初の起動の
+///   確認）も 5 になり、次の起動で消える（2.11.0 で、これを記録して「エラーが記録されています」と出た。2026-12-09）
+/// - それ以外（続けて 2 回の起動でアクセス拒否・ディスクの異常など）: エラーの記録に残す。待っても直らず、確認のたびに
+///   失敗し続けて、古いインストーラーが版ごとに溜まっていく。配る exe は窓だけで標準エラーは誰にも見えないので、eprintln
+///   だけでは気づけない。起動のたびに同じ物で何行も書かないよう、同じ置き場所（`dest_dir`）の同じ名前は起動ごとに 1 行まで
+///   （errlog には、数えない種類の仕組みが無い）。置き場所ごとに分けるのは、名前だけで見ると、別の置き場所（並んで走る
+///   ほかのテスト）が同じ名前を先に記録したとき記録せず、テストの結果が回す順番で変わったため（配る exe の置き場所は 1 つ）
+fn report_leftover(dest_dir: &Path, what: &str, e: &std::io::Error, lasting: bool) {
+    static RECORDED: LazyLock<Mutex<std::collections::HashSet<(PathBuf, String)>>> =
         LazyLock::new(Default::default);
     if is_busy(e) {
         eprintln!(
@@ -182,10 +284,16 @@ fn report_leftover(what: &str, e: &std::io::Error) {
         );
         return;
     }
+    if is_denied(e) && !lasting {
+        eprintln!(
+            "更新の置き場所の古いインストーラーを消せないため残しました（次の起動でも消せなければ記録します）: {what}: {e}"
+        );
+        return;
+    }
     let first = RECORDED
         .lock()
         .unwrap_or_else(|e| e.into_inner())
-        .insert(what.to_owned());
+        .insert((dest_dir.to_path_buf(), what.to_owned()));
     if first {
         crate::errlog::record(
             "error",
@@ -198,16 +306,47 @@ fn report_leftover(what: &str, e: &std::io::Error) {
 /// 新しい版で最初に起動した直後は、入れ替えに使ったインストーラーがまだ使われているので、使用中なら待ってやり直す。
 /// 消せなければ、残して終わる（次の起動の確認で消す。残った訳は report_leftover が知らせる）
 pub fn clear_updates(dest_dir: &Path) {
-    if let Err(e) = clear_updates_with(dest_dir, &RETRY) {
-        report_leftover("更新の置き場所", &e);
-    }
+    // 消せなかった訳は、中で知らせ終えている（返すのはテストのため）
+    let _ = clear_updates_with(dest_dir, &RETRY, &Leftovers::for_dir(dest_dir));
 }
 
-fn clear_updates_with(dest_dir: &Path, retry: &Retry) -> std::io::Result<()> {
+/// 置き場所の全体を指す名前（片付けの失敗の知らせ・消せなかった物の覚えで使う）
+const PLACE: &str = "更新の置き場所";
+
+fn clear_updates_with(dest_dir: &Path, retry: &Retry, memo: &Leftovers) -> std::io::Result<()> {
     let _lock = PLACE_LOCK.lock().unwrap_or_else(|e| e.into_inner());
-    match retry_busy(retry, || std::fs::remove_dir_all(dest_dir)) {
+    let r = match retry_busy(retry, || std::fs::remove_dir_all(dest_dir)) {
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(()),
         other => other,
+    };
+    match &r {
+        Ok(()) => {
+            memo.settle(&[]);
+        }
+        Err(e) => {
+            // remove_dir_all のエラーは、どの物で止まったかを言わないので、残った物の名前で覚える。
+            // 5 以外（使用中など）のときは覚えを変えない: どの物が 5 でなかったか分からず、覚えから外す物を決められない
+            // （写す道は 1 つずつ訳が分かるので、5 の物だけを覚え直す）
+            let lasting = is_denied(e) && !memo.settle(&left_names(dest_dir)).is_empty();
+            report_leftover(dest_dir, PLACE, e, lasting);
+        }
+    }
+    r
+}
+
+/// 片付けきれなかった置き場所に残った物の名前（並べられない・空なら、置き場所そのものの名前）
+fn left_names(dest_dir: &Path) -> Vec<String> {
+    let names: Vec<String> = std::fs::read_dir(dest_dir)
+        .map(|entries| {
+            entries
+                .filter_map(|e| Some(e.ok()?.file_name().to_string_lossy().into_owned()))
+                .collect()
+        })
+        .unwrap_or_default();
+    if names.is_empty() {
+        vec![PLACE.into()]
+    } else {
+        names
     }
 }
 
@@ -440,7 +579,7 @@ mod tests {
         let used = updates.join("Jade-Setup-2.6.0.exe");
         std::fs::write(&used, b"x").unwrap();
         let hold = hold_open(&used, 300);
-        let r = clear_updates_with(&updates, &RETRY);
+        let r = clear_updates_with(&updates, &RETRY, &Leftovers::for_dir(&updates));
         hold.join().unwrap();
         assert!(
             r.is_ok(),
@@ -554,6 +693,7 @@ mod tests {
     fn 古い版を消せないままでも_新しい版は用意できたことにする() {
         let d = Dir::new("copy-stuck");
         let (share, updates) = (d.0.join("share"), d.0.join("updates"));
+        let memo = Leftovers::for_dir(&updates);
         std::fs::create_dir_all(&share).unwrap();
         std::fs::create_dir_all(&updates).unwrap();
         let src = share.join("Jade-Setup-2.6.0.exe");
@@ -565,8 +705,8 @@ mod tests {
             tries: 3,
             wait: std::time::Duration::from_millis(20),
         };
-        let r = copy_installer_with(&src, &updates, &quick);
-        let cleared = clear_updates_with(&updates, &quick);
+        let r = copy_installer_with(&src, &updates, &quick, &memo);
+        let cleared = clear_updates_with(&updates, &quick, &memo);
         hold.join().unwrap();
         assert_eq!(r, Ok(updates.join("Jade-Setup-2.6.0.exe")));
         // 残った古い版は、次の起動で片付く無害な物。エラーの印（起動のときの「エラーが記録されています」）に数えさせない
@@ -578,8 +718,101 @@ mod tests {
         assert!(old.exists(), "使われている間に、古い版が消えた");
         assert!(cleared.is_err(), "使われているのに、片付けが成功した");
         // 使い終わった次の確認では、消える
-        clear_updates_with(&updates, &quick).unwrap();
+        clear_updates_with(&updates, &quick, &memo).unwrap();
         assert!(!updates.exists());
+    }
+
+    /// 害の無い exe（Windows の ping）を `p` に写して動かす。新しい版で最初に起動した直後の更新の確認のとき、
+    /// 入れ替えに使ったインストーラー（NSIS）がまだ動いているのと同じで、動いている間は、消そうとすると
+    /// 「アクセスが拒否されました (os error 5)」になる（使用中の 32 ではない）。
+    /// Drop で必ず終わらせて待つ（一時フォルダーを消せるように。テストが落ちても残さない）
+    #[cfg(windows)]
+    struct Running(std::process::Child);
+
+    #[cfg(windows)]
+    impl Running {
+        fn start(p: &Path) -> Self {
+            let root = std::env::var_os("SystemRoot").expect("SystemRoot がある");
+            std::fs::copy(Path::new(&root).join(r"System32\ping.exe"), p).expect("ping を写せる");
+            let child = Command::new(p)
+                .args(["-n", "60", "127.0.0.1"])
+                .stdin(Stdio::null())
+                .stdout(Stdio::null())
+                .stderr(Stdio::null())
+                .spawn()
+                .expect("写した ping を動かせる");
+            Self(child)
+        }
+
+        fn stop(&mut self) {
+            let _ = self.0.kill();
+            let _ = self.0.wait();
+        }
+    }
+
+    #[cfg(windows)]
+    impl Drop for Running {
+        fn drop(&mut self) {
+            self.stop();
+        }
+    }
+
+    /// 2.11.0 の会社の PC の記録（2026-12-09）の「更新の置き場所の古いインストーラーを消せませんでした（更新の置き場所）:
+    /// アクセスが拒否されました。 (os error 5)」。2.11.0 に入れ替えた直後の最初の起動で、確認が最新になり、置き場所を
+    /// 片付けようとして、まだ動いている入れ替えのインストーラーを消せなかった。次の起動では消える無害な物なのに、
+    /// エラーとして記録し、次の起動で「エラーが記録されています」と出た
+    #[cfg(windows)]
+    #[test]
+    fn 入れ替えに使ったインストーラーが動いている間の片付けは_記録しない() {
+        let d = tempfile::TempDir::new().unwrap();
+        let updates = d.path().join("updates");
+        std::fs::create_dir_all(&updates).unwrap();
+        let exe = updates.join("busy-installer.exe");
+        let mut running = Running::start(&exe);
+        // 動いている exe は、消そうとすると 5 になる（ファイルでも、置き場所ごとでも）
+        let denied = |r: std::io::Result<()>| r.err().and_then(|e| e.raw_os_error());
+        assert_eq!(denied(std::fs::remove_file(&exe)), Some(5));
+        assert_eq!(denied(std::fs::remove_dir_all(&updates)), Some(5));
+        crate::errlog::take_recorded();
+        clear_updates(&updates);
+        assert_eq!(
+            crate::errlog::take_recorded(),
+            [],
+            "動いているインストーラーが残っただけで、エラーとして記録した"
+        );
+        assert!(exe.exists(), "動いている間に消えた");
+        // 終わった後の確認（次の起動）では、消える
+        running.stop();
+        clear_updates(&updates);
+        assert!(!updates.exists(), "終わった後の確認で、消えなかった");
+        assert_eq!(crate::errlog::take_recorded(), []);
+    }
+
+    /// 同じく、新しい版を写すときに、ほかの名前の古い版がまだ動いていても、記録しない（次の確認で消える）
+    #[cfg(windows)]
+    #[test]
+    fn 古い版のインストーラーが動いていても_記録せず_次の確認で消す() {
+        let d = tempfile::TempDir::new().unwrap();
+        let (share, updates) = (d.path().join("share"), d.path().join("updates"));
+        std::fs::create_dir_all(&share).unwrap();
+        std::fs::create_dir_all(&updates).unwrap();
+        let src = share.join("Jade-Setup-2.12.0.exe");
+        std::fs::write(&src, b"new version").unwrap();
+        let old = updates.join("busy-installer.exe");
+        let mut running = Running::start(&old);
+        crate::errlog::take_recorded();
+        let r = copy_installer(&src, &updates);
+        assert_eq!(r, Ok(updates.join("Jade-Setup-2.12.0.exe")));
+        assert_eq!(
+            crate::errlog::take_recorded(),
+            [],
+            "動いている古い版が残っただけで、エラーとして記録した"
+        );
+        assert!(old.exists(), "動いている間に消えた");
+        running.stop();
+        copy_installer(&src, &updates).unwrap();
+        assert!(!old.exists(), "終わった後の確認で、消えなかった");
+        assert_eq!(crate::errlog::take_recorded(), []);
     }
 
     #[test]
@@ -620,22 +853,28 @@ mod tests {
         }
     }
 
-    /// 消せずに残った物の知らせ方。使用中（待ってもやり直しを使い切った）だけは、次の起動の確認で消えるので、黙る。
-    /// それ以外（権限が無い・ディスクの異常など）は、待っても直らず、古いインストーラーが版ごとに溜まっていくので、
-    /// エラーの記録に残す。ただし起動のたびに同じ物で何行も書かないよう、同じ名前は 1 行まで
-    /// （配る exe は窓だけで、標準エラーは誰にも見えない）
+    /// 消せずに残った物の知らせ方。使用中（待ってもやり直しを使い切った）と、この起動で初めてのアクセス拒否は、
+    /// 次の起動の確認で消えるので、黙る。それ以外（続けて 2 回の起動でアクセス拒否・ディスクの異常など）は、待っても直らず、
+    /// 古いインストーラーが版ごとに溜まっていくので、エラーの記録に残す。ただし起動のたびに同じ物で何行も書かないよう、
+    /// 同じ名前は 1 行まで（配る exe は窓だけで、標準エラーは誰にも見えない）
     #[test]
-    fn 残った物のうち_使用中だけは黙り_ほかは記録に残す() {
+    fn 残った物のうち_使用中と初めてのアクセス拒否は黙り_ほかは記録に残す() {
         let os = |code| std::io::Error::from_raw_os_error(code);
         let none = || crate::errlog::take_recorded();
         none();
-        // 使用中（32）・ロック（33）: 黙る
-        report_leftover("Jade-Setup-1.0.0.exe", &os(32));
-        report_leftover("Jade-Setup-1.0.1.exe", &os(33));
+        // 重なり止めは置き場所ごとなので、このテストだけの置き場所（ほかのテストと重ならない）
+        let d = tempfile::TempDir::new().unwrap();
+        let here = d.path();
+        // 使用中（32）・ロック（33）: 黙る（前の起動から残っていても）
+        report_leftover(here, "Jade-Setup-1.0.0.exe", &os(32), true);
+        report_leftover(here, "Jade-Setup-1.0.1.exe", &os(33), false);
         assert_eq!(none(), [], "使用中のままの物を、エラーとして記録した");
-        // アクセス拒否（5）・ディスクがいっぱい（112）: 記録に残す
-        report_leftover("Jade-Setup-1.1.0.exe", &os(5));
-        report_leftover("Jade-Setup-1.1.1.exe", &os(112));
+        // この起動で初めてのアクセス拒否（5）: 黙る
+        report_leftover(here, "Jade-Setup-1.1.0.exe", &os(5), false);
+        assert_eq!(none(), [], "初めてのアクセス拒否を、エラーとして記録した");
+        // 前の起動から消せないままのアクセス拒否・ディスクがいっぱい（112）: 記録に残す
+        report_leftover(here, "Jade-Setup-1.1.0.exe", &os(5), true);
+        report_leftover(here, "Jade-Setup-1.1.1.exe", &os(112), false);
         let recorded = none();
         assert_eq!(recorded.len(), 2, "{recorded:?}");
         assert!(recorded.iter().all(|(kind, _)| kind == "error"));
@@ -644,12 +883,176 @@ mod tests {
             "{recorded:?}"
         );
         // 同じ名前は、起動ごとに 1 行まで
-        report_leftover("Jade-Setup-1.1.0.exe", &os(5));
-        report_leftover("Jade-Setup-1.1.0.exe", &os(5));
+        report_leftover(here, "Jade-Setup-1.1.0.exe", &os(5), true);
+        report_leftover(here, "Jade-Setup-1.1.0.exe", &os(5), true);
         assert_eq!(none(), [], "同じ物を何度も記録した");
         // 使用中で黙った物でも、後で別の訳（権限）で消せなくなれば記録する
-        report_leftover("Jade-Setup-1.0.0.exe", &os(5));
+        report_leftover(here, "Jade-Setup-1.0.0.exe", &os(5), true);
         assert_eq!(none().len(), 1);
+    }
+
+    /// 起動（`launch`）を決めた覚え。テストでは、プロセスの番号の代わりに起動を名指しして、起動し直しをまねる
+    fn memo_at(updates: &Path, launch: u32) -> Leftovers {
+        Leftovers {
+            path: updates.with_extension("leftover"),
+            launch,
+        }
+    }
+
+    /// 消せなかった物の覚え: 続けて 2 回の起動で同じ物を消せなかったときだけ、消せないままの物とする。
+    /// 同じ起動のうちの確かめ直しは数えない。消えた物・消せた後は忘れる
+    #[test]
+    fn 消せなかった物は_続けて2回の起動で消せないときだけ残り続けている物とする() {
+        let d = tempfile::TempDir::new().unwrap();
+        let updates = d.path().join("updates");
+        let names = |v: &[&str]| v.iter().map(|s| s.to_string()).collect::<Vec<_>>();
+        let (first, second, third) = (
+            memo_at(&updates, 1),
+            memo_at(&updates, 2),
+            memo_at(&updates, 3),
+        );
+        assert_eq!(
+            first.settle(&names(&["a.exe", "b.exe"])),
+            Vec::<String>::new()
+        );
+        // 同じ起動のうちの確かめ直し（手で押した「更新を確認」）
+        assert_eq!(
+            first.settle(&names(&["a.exe", "b.exe"])),
+            Vec::<String>::new()
+        );
+        // 次の起動: b.exe は消えた。a.exe は続けて消せない
+        assert_eq!(second.settle(&names(&["a.exe"])), names(&["a.exe"]));
+        // 次の起動の確かめ直しでも、前の起動からの物のまま（記録の重なりは report_leftover が 1 行にする）
+        assert_eq!(second.settle(&names(&["a.exe"])), names(&["a.exe"]));
+        // 消えた b.exe が、後の起動で別の物として出ても、初めてとみなす
+        assert_eq!(third.settle(&names(&["b.exe"])), Vec::<String>::new());
+        // 全部消せたら、覚えも消す
+        assert_eq!(third.settle(&[]), Vec::<String>::new());
+        assert!(!updates.with_extension("leftover").exists(), "覚えが残った");
+        assert_eq!(second.settle(&names(&["b.exe"])), Vec::<String>::new());
+    }
+
+    /// 覚えが壊れていても、その行を無いものとみなすだけ（知らせるのが 1 回の起動ぶん遅れる）。
+    /// 覚えを読めない・書けないときは、次の起動で見分けられないので、その場で消せないままの物とする（記録しすぎの方に倒す）
+    #[test]
+    fn 覚えが壊れていれば無いものとみなし_読めない書けないならその場で記録の方に倒す() {
+        let d = tempfile::TempDir::new().unwrap();
+        let updates = d.path().join("updates");
+        let names = vec!["a.exe".to_owned()];
+        std::fs::write(
+            updates.with_extension("leftover"),
+            "壊れた行\nx\ta.exe\n\t\n1\n",
+        )
+        .unwrap();
+        assert_eq!(memo_at(&updates, 1).settle(&names), Vec::<String>::new());
+        assert_eq!(
+            memo_at(&updates, 2).settle(&names),
+            names,
+            "書き直した覚えを読めない"
+        );
+        // 覚えの場所がフォルダー（読めない・書けない）
+        let blocked = d.path().join("blocked");
+        std::fs::create_dir_all(blocked.with_extension("leftover")).unwrap();
+        assert_eq!(memo_at(&blocked, 1).settle(&names), names);
+    }
+
+    /// 覚えが UTF-8 でない（多バイトの字の途中で切れた書きかけ）と、読めないとして先に返り、消すのも書き直すのも
+    /// しなかった。覚えがずっと残り、別の起動の初めてのアクセス拒否を毎回その場で記録した（R220 のレビュー。2026-12-10）。
+    /// 中身が壊れているだけなら、壊れた行と同じく無いものとみなして進める
+    #[test]
+    fn 覚えが_utf8_でなくても_壊れた行とみなして消すのと書き直しを進める() {
+        let d = tempfile::TempDir::new().unwrap();
+        let updates = d.path().join("updates");
+        let path = updates.with_extension("leftover");
+        let names = |v: &[&str]| v.iter().map(|s| s.to_string()).collect::<Vec<_>>();
+        let write_broken = || {
+            let mut bytes = b"1\ta.exe\n2\t".to_vec();
+            bytes.extend_from_slice(&"書".as_bytes()[..2]);
+            std::fs::write(&path, bytes).unwrap();
+        };
+        // 片付けが済めば、覚えを消す
+        write_broken();
+        assert_eq!(memo_at(&updates, 3).settle(&[]), Vec::<String>::new());
+        assert!(!path.exists(), "読めない覚えが、片付けの後も残った");
+        // 初めて消せない物は黙り、覚えを書き直す
+        write_broken();
+        assert_eq!(
+            memo_at(&updates, 3).settle(&names(&["b.exe"])),
+            Vec::<String>::new(),
+            "覚えの中身が壊れているだけで、初めての物をその場で記録の方に倒した"
+        );
+        assert_eq!(
+            memo_at(&updates, 4).settle(&names(&["b.exe"])),
+            names(&["b.exe"]),
+            "覚えを書き直していない"
+        );
+        // 壊れていない行（起動 1 の a.exe）は生きる
+        write_broken();
+        assert_eq!(
+            memo_at(&updates, 3).settle(&names(&["a.exe"])),
+            names(&["a.exe"])
+        );
+    }
+
+    /// 起動ごとに 1 行までの重なり止め（report_leftover の RECORDED）が、置き場所を問わず名前だけで見ていたので、
+    /// ほかの所（並んで走るほかのテスト）が同じ名前（更新の置き場所）を先に記録していると、記録しなかった。
+    /// テストの結果が回す順番で変わる（R220 のレビュー。2026-12-10）。重なり止めは置き場所ごとに分ける
+    #[cfg(windows)]
+    #[test]
+    fn 別の置き場所が同じ名前を先に記録していても_続けて2回の起動で消せなければ記録する() {
+        let d = tempfile::TempDir::new().unwrap();
+        let stuck = |name: &str| {
+            let dir = d.path().join(name);
+            std::fs::create_dir_all(&dir).unwrap();
+            let running = Running::start(&dir.join("stuck-installer.exe"));
+            let _ = clear_updates_with(&dir, &RETRY, &memo_at(&dir, 1));
+            let _ = clear_updates_with(&dir, &RETRY, &memo_at(&dir, 2));
+            (running, crate::errlog::take_recorded())
+        };
+        crate::errlog::take_recorded();
+        let (_first, _) = stuck("first");
+        let (_second, recorded) = stuck("second");
+        assert_eq!(
+            recorded.len(),
+            1,
+            "別の置き場所が同じ名前を記録した後で、記録しなかった: {recorded:?}"
+        );
+    }
+
+    /// 入れ替えに使ったインストーラーが、次の起動でもまだ動いている（消せない）なら、待っても直らない物として記録する。
+    /// 本当に権限が無い物と同じく、気づけるままにする
+    #[cfg(windows)]
+    #[test]
+    fn 続けて2回の起動で消せなければ_記録する() {
+        let d = tempfile::TempDir::new().unwrap();
+        let (share, updates) = (d.path().join("share"), d.path().join("updates"));
+        std::fs::create_dir_all(&share).unwrap();
+        std::fs::create_dir_all(&updates).unwrap();
+        let _running = Running::start(&updates.join("stuck-installer.exe"));
+        crate::errlog::take_recorded();
+        // 片付け（最新だったとき）
+        assert!(clear_updates_with(&updates, &RETRY, &memo_at(&updates, 1)).is_err());
+        assert!(clear_updates_with(&updates, &RETRY, &memo_at(&updates, 1)).is_err());
+        assert_eq!(crate::errlog::take_recorded(), [], "1 回目の起動で記録した");
+        assert!(clear_updates_with(&updates, &RETRY, &memo_at(&updates, 2)).is_err());
+        let recorded = crate::errlog::take_recorded();
+        assert_eq!(recorded.len(), 1, "{recorded:?}");
+        assert!(
+            recorded[0].1.contains("（更新の置き場所）") && recorded[0].1.contains("os error 5"),
+            "{recorded:?}"
+        );
+        // 写すとき（新しい版があったとき）に消す古い版も同じ（別の置き場所で見る）
+        let src = share.join("Jade-Setup-2.12.0.exe");
+        std::fs::write(&src, b"new version").unwrap();
+        let other = d.path().join("other");
+        std::fs::create_dir_all(&other).unwrap();
+        let _running2 = Running::start(&other.join("stuck-old.exe"));
+        copy_installer_with(&src, &other, &RETRY, &memo_at(&other, 1)).unwrap();
+        assert_eq!(crate::errlog::take_recorded(), [], "1 回目の起動で記録した");
+        copy_installer_with(&src, &other, &RETRY, &memo_at(&other, 2)).unwrap();
+        let recorded = crate::errlog::take_recorded();
+        assert_eq!(recorded.len(), 1, "{recorded:?}");
+        assert!(recorded[0].1.contains("stuck-old.exe"), "{recorded:?}");
     }
 
     #[test]

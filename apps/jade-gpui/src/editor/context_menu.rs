@@ -3,6 +3,7 @@
 //! 並び: 本文の #タグ の上ならタグの項目、リンクの上ならリンクの項目、文字を選んでいれば文字の装飾、
 //! コードブロックの中なら言語、段落の形式・挿入、切り取り・コピー・貼り付け。閲覧専用ではリンク・コピー・編集できるようにする
 
+use crate::i18n::tr;
 use jade_core::markdown::code_blocks;
 
 use super::format_bar::{self, BarAction, BarMenu};
@@ -136,17 +137,21 @@ fn link_entries(link: &Option<SpanKind>) -> Vec<Entry> {
     };
     let mut out = vec![item(
         Icon::Open,
-        "リンクを開く",
+        tr("リンクを開く"),
         Act::OpenSpan(kind.clone()),
     )];
     if let Some(path) = file_of(kind) {
         out.push(item(
             Icon::FolderOpen,
-            "ファイルのあるフォルダを開く",
+            tr("ファイルのあるフォルダを開く"),
             Act::Reveal(path),
         ));
     }
-    out.push(item(Icon::Copy, "リンク先をコピー", Act::CopyText(target)));
+    out.push(item(
+        Icon::Copy,
+        tr("リンク先をコピー"),
+        Act::CopyText(target),
+    ));
     out.push(Entry::Sep);
     out
 }
@@ -159,7 +164,7 @@ fn table_entries(s: &Spot) -> Vec<Entry> {
             vec![
                 item(
                     Icon::Table,
-                    "選択範囲を表に変換（タブ・カンマ区切り）",
+                    tr("選択範囲を表に変換（タブ・カンマ区切り）"),
                     Act::ToTable,
                 ),
                 Entry::Sep,
@@ -184,45 +189,45 @@ fn table_entries(s: &Spot) -> Vec<Entry> {
         plain(label, Act::Table(T::Align(a)))
     };
     let items = vec![
-        op("上に行を追加  Shift+Alt+↑", T::RowAbove),
-        op("下に行を追加  Shift+Alt+↓", T::RowBelow),
-        op("左に列を追加  Shift+Alt+←", T::ColLeft),
-        op("右に列を追加  Shift+Alt+→", T::ColRight),
+        op(tr("上に行を追加  Shift+Alt+↑"), T::RowAbove),
+        op(tr("下に行を追加  Shift+Alt+↓"), T::RowBelow),
+        op(tr("左に列を追加  Shift+Alt+←"), T::ColLeft),
+        op(tr("右に列を追加  Shift+Alt+→"), T::ColRight),
         Entry::Sep,
-        op("列を左へ移動", T::ColMoveLeft),
-        op("列を右へ移動", T::ColMoveRight),
+        op(tr("列を左へ移動"), T::ColMoveLeft),
+        op(tr("列を右へ移動"), T::ColMoveRight),
         sub(
             None,
-            "この列で並べ替え",
+            tr("この列で並べ替え"),
             vec![
-                op("昇順（小さい順・あ→ん）", T::SortAsc),
-                op("降順（大きい順・ん→あ）", T::SortDesc),
+                op(tr("昇順（小さい順・あ→ん）"), T::SortAsc),
+                op(tr("降順（大きい順・ん→あ）"), T::SortDesc),
             ],
         ),
         Entry::Sep,
-        danger("この行を削除", T::DeleteRow),
-        danger("この列を削除", T::DeleteCol),
+        danger(tr("この行を削除"), T::DeleteRow),
+        danger(tr("この列を削除"), T::DeleteCol),
         Entry::Sep,
         sub(
             None,
-            "列の寄せ方",
+            tr("列の寄せ方"),
             vec![
-                align_item("指定なし", Align::None),
-                align_item("左寄せ", Align::Left),
-                align_item("中央", Align::Center),
-                align_item("右寄せ", Align::Right),
+                align_item(tr("指定なし"), Align::None),
+                align_item(tr("左寄せ"), Align::Left),
+                align_item(tr("中央"), Align::Center),
+                align_item(tr("右寄せ"), Align::Right),
             ],
         ),
-        op("表を整える（列の幅をそろえる）  Shift+Alt+F", T::Format),
+        op(tr("表を整える（列の幅をそろえる）  Shift+Alt+F"), T::Format),
     ];
-    vec![sub(Some(Icon::Table), "表", items), Entry::Sep]
+    vec![sub(Some(Icon::Table), tr("表"), items), Entry::Sep]
 }
 
 /// 段落の形式・挿入の一覧（書式ツールバーと同じ中身）
 fn bar_entries(menu: BarMenu) -> Vec<Entry> {
     format_bar::menu_items(menu)
         .iter()
-        .map(|(ic, label, act)| item(*ic, *label, Act::Bar(*act)))
+        .map(|(ic, label, act)| item(*ic, tr(label), Act::Bar(*act)))
         .collect()
 }
 
@@ -231,13 +236,17 @@ fn entries(s: &Spot) -> Vec<Entry> {
     if s.locked || s.broken {
         // 閲覧専用: 書き換える項目は出さない（lockedMenuItems）。共有モード中は鍵を外せないので、外す項目も出さない
         if s.selected {
-            rest.push(item(Icon::Copy, "コピー", Act::Copy));
+            rest.push(item(Icon::Copy, tr("コピー"), Act::Copy));
         }
         if !s.broken && !s.sharing {
             if !rest.is_empty() {
                 rest.push(Entry::Sep);
             }
-            rest.push(item(Icon::LockOpen, "編集できるようにする", Act::Unlock));
+            rest.push(item(
+                Icon::LockOpen,
+                tr("編集できるようにする"),
+                Act::Unlock,
+            ));
         }
     } else {
         rest.extend(table_entries(s));
@@ -245,14 +254,14 @@ fn entries(s: &Spot) -> Vec<Entry> {
             rest.extend(format_bar::INLINE.iter().map(|(ic, label, key, act)| {
                 item(
                     *ic,
-                    format_bar::with_key(label, key, "　", ""),
+                    format_bar::with_key(tr(label), key, "　", ""),
                     Act::Bar(*act),
                 )
             }));
             rest.push(Entry::Sep);
         }
         if let Some(lang) = &s.code_lang {
-            let langs = std::iter::once(("なし", ""))
+            let langs = std::iter::once((tr("なし"), ""))
                 .chain(CODE_LANGS)
                 .map(|(name, l)| {
                     let label = if l == lang {
@@ -263,21 +272,29 @@ fn entries(s: &Spot) -> Vec<Entry> {
                     plain(label, Act::SetLang(l))
                 })
                 .collect();
-            let shown = if lang.is_empty() { "なし" } else { lang };
-            rest.push(sub(Some(Icon::Code), format!("言語（{shown}）"), langs));
+            let shown = if lang.is_empty() { tr("なし") } else { lang };
+            rest.push(sub(
+                Some(Icon::Code),
+                crate::i18n::tf!("言語（{shown}）", shown = shown),
+                langs,
+            ));
         }
         rest.push(sub(
             Some(Icon::Heading),
-            "段落の形式",
+            tr("段落の形式"),
             bar_entries(BarMenu::Block),
         ));
-        rest.push(sub(Some(Icon::Plus), "挿入", bar_entries(BarMenu::Insert)));
+        rest.push(sub(
+            Some(Icon::Plus),
+            tr("挿入"),
+            bar_entries(BarMenu::Insert),
+        ));
         rest.push(Entry::Sep);
         if s.selected {
-            rest.push(item(Icon::Cut, "切り取り", Act::Cut));
-            rest.push(item(Icon::Copy, "コピー", Act::Copy));
+            rest.push(item(Icon::Cut, tr("切り取り"), Act::Cut));
+            rest.push(item(Icon::Copy, tr("コピー"), Act::Copy));
         }
-        rest.push(item(Icon::Paste, "貼り付け", Act::Paste));
+        rest.push(item(Icon::Paste, tr("貼り付け"), Act::Paste));
     }
     // 本文の #タグ の上なら、タグの項目を先頭に（サイドバーなどの札の右クリックと同じ）
     let Some(tag) = &s.tag else {
@@ -285,13 +302,13 @@ fn entries(s: &Spot) -> Vec<Entry> {
     };
     let mut out = vec![item(
         Icon::Search,
-        format!("#{tag} で絞り込む"),
+        crate::i18n::tf!("#{tag} で絞り込む", tag = tag),
         Act::OpenSpan(SpanKind::Tag(tag.clone())),
     )];
     if !s.sharing {
         out.push(item(
             Icon::Edit,
-            "タグの名前を変える…",
+            tr("タグの名前を変える…"),
             Act::RenameTag(tag.clone()),
         ));
     }
@@ -469,9 +486,9 @@ impl Editor {
                 if path.exists() {
                     cx.reveal_path(&path);
                 } else {
-                    cx.emit(EditorEvent::Notice(format!(
-                        "見つかりません: {}",
-                        path.display()
+                    cx.emit(EditorEvent::Notice(crate::i18n::tf!(
+                        "見つかりません: {path}",
+                        path = path.display()
                     )));
                 }
             }

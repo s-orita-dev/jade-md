@@ -1,0 +1,14 @@
+日本語	英語
+{msg}\n\n未保存の編集が{dirty}件あります。外すと破棄されます。	{msg}\n\n{dirty} {dirty|note has|notes have} unsaved edits. Removing the folder discards them.
+{path} を使う	Use {path}
+「{name}」をサイドバーから外しますか？\n（フォルダとファイルは削除しません。「フォルダを開く」で、いつでも開き直せます）	Remove “{name}” from the sidebar?\nThe folder and its files aren’t deleted. You can open it again at any time with Open folder.
+キャンセル	Cancel
+サイドバーから外しました: {name}（フォルダとファイルはそのまま残ります）	Removed from the sidebar: {name} (the folder and its files are kept)
+サイドバーから外す	Remove from sidebar
+サイドバーに開くフォルダを選択	Choose a folder to open in the sidebar
+ドライブ直下は開けません。\nドライブ全体を読み込むと、メモ以外の .md まで一覧に出てしまうためです。\n代わりに「{path}」フォルダ（無ければ作成）を使いますか？	Can’t open the root of a drive.\nLoading a whole drive would list every .md file on it, not just your notes.\nUse the folder “{path}” instead? It’s created if it doesn’t exist.
+フォルダを作れませんでした: {e}	Couldn’t create the folder: {e}
+一覧から隠しました: {path}（親のフォルダの右クリックで再表示できます）	Hidden from the list: {path} (right-click the parent folder to show it again)
+並び順: {key}	Sort: {key}
+再表示しました: {path}	Shown again: {path}
+開くフォルダがありません。一覧の右クリック「フォルダを開く…」で、メモを置くフォルダを開いてください	No folders are open. Right-click the list and choose Open folder… to open a folder for your notes.

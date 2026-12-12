@@ -1,5 +1,7 @@
 //! メモのステータス（frontmatter の `status`）。Electron 版の `renderer/status.js` と同じ。
 
+use crate::i18n::n_;
+
 /// メモの状態。知らない値（`status: wip` など）は、ステータスなしとして扱う
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Status {
@@ -27,14 +29,20 @@ impl Status {
         }
     }
 
-    /// 画面に出す名前
-    pub fn label(self) -> &'static str {
+    /// 検索の語に使う日本語の名前（`status:進行中`。E2E の目印も使う）。言語で変わらないので、画面には出さない
+    ///   （画面は `display`。前の名前 `label` は、描く所が古い名前を呼ぶとコンパイルで止まるように消した。docs/i18n.md）
+    pub fn search_name(self) -> &'static str {
         match self {
-            Status::Active => "進行中",
-            Status::OnHold => "保留",
-            Status::Done => "完了",
-            Status::Dropped => "中止",
+            Status::Active => n_("進行中"),
+            Status::OnHold => n_("保留"),
+            Status::Done => n_("完了"),
+            Status::Dropped => n_("中止"),
         }
+    }
+
+    /// 画面に出す名前（今の言語）
+    pub fn display(self) -> &'static str {
+        crate::i18n::tr(self.search_name())
     }
 
     /// frontmatter の値から読む。大文字・小文字と、前後をそろって囲む引用符は問わない
@@ -51,7 +59,7 @@ impl Status {
 
     /// 検索の `status:` の語（小文字）に合うか。値（`active`）でも名前（`進行中`）でもよい
     pub fn matches_query(self, want: &str) -> bool {
-        self.key() == want || self.label() == want
+        self.key() == want || self.search_name() == want
     }
 }
 

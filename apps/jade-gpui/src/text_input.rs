@@ -116,6 +116,9 @@ pub struct TextInput {
     focus_handle: FocusHandle,
     content: SharedString,
     placeholder: SharedString,
+    /// 案内の文字を、描くたびに今の言語で引く鍵（n_ の日本語）。あれば placeholder より先に使う。
+    ///   作ったときに引くと、起動の途中で言語が決まる前の欄・設定で言語を替えた後も残る欄が、前の言語のままになる
+    placeholder_key: Option<&'static str>,
     selected_range: Range<usize>,
     selection_reversed: bool,
     /// IME の未確定文字の範囲（UTF-8 のバイト位置）
@@ -215,6 +218,7 @@ impl TextInput {
             focus_handle: cx.focus_handle(),
             content: SharedString::default(),
             placeholder: placeholder.into(),
+            placeholder_key: None,
             selected_range: 0..0,
             selection_reversed: false,
             marked_range: None,
@@ -265,6 +269,11 @@ impl TextInput {
     /// 枠・地・余白・文字の大きさを付けず、置く側の箱と文字の書式に従う
     pub fn set_bare(&mut self) {
         self.look = Look::Bare;
+    }
+
+    /// 案内の文字を、描くたびに今の言語で引く（`key` は n_ で印を付けた日本語。長く残る欄に使う）
+    pub fn set_placeholder_key(&mut self, key: &'static str) {
+        self.placeholder_key = Some(key);
     }
 
     /// 案内の文字を薄くする（`opacity` を補助の色に掛ける）
@@ -922,7 +931,12 @@ fn display_runs(input: &TextInput, window: &Window) -> (SharedString, Vec<TextRu
         {
             let mut muted: gpui::Hsla = muted.into();
             muted.a *= input.placeholder_opacity;
-            (input.placeholder.clone(), muted)
+            // 鍵から引いた文は 'static なので、SharedString にしても割り当てない
+            let text = match input.placeholder_key {
+                Some(key) => SharedString::new_static(crate::i18n::tr(key)),
+                None => input.placeholder.clone(),
+            };
+            (text, muted)
         }
     } else if input.masked {
         (SharedString::from("*".repeat(content.len())), style.color)

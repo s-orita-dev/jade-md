@@ -1,0 +1,74 @@
+日本語	英語
+\sのようなコードは、こう見えます。The quick brown fox jumps over the lazy dog. 0123456789	\slook like this. The quick brown fox jumps over the lazy dog. 0123456789
+## 見出し・**太字**	## Heading and **bold**
+#タグ	#tag
+{name}（既定）	{name} (default)
+{name}（自分用）	{name} (my copy)
+{shape}（{theme_name} で固定）	{shape} (fixed by {theme_name})
+{theme_name} の色（固定）	{theme_name} colors (fixed)
+{theme_name} は色が決まっているので、強調の色は選べません。Light・Dark に戻すと、選んでいた色（{color}）に戻ります	{theme_name} has fixed colors, so the accent color can’t be chosen. Switching back to Light or Dark restores your color ({color}).
+{theme_name} を選んでいる間は、{shape}の形で固定です。ほかのテーマに戻すと、選んでいた形（{chosen}）に戻ります	While {theme_name} is selected, the shape is fixed to {shape}. Switching to another theme restores your shape ({chosen}).
+{value}（見つかりません）	{value} (not found)
+「{name}」から色を変えています。「上書き保存」で、配色にも残せます	Colors changed from “{name}”. Choose Save to keep them in the color scheme.
+ありません（一覧のフォルダを右クリック →「このフォルダを隠す」）	None. To hide a folder, right-click it in the list and choose “Hide this folder”.
+このアプリについて	About Jade
+このテーマの色をすべて戻す	Reset all colors for this theme
+や\s	\sand\s
+やめる	Cancel
+アプリのデータの保存先	App data location
+キャンセル	Cancel
+テーマ	Theme
+テーマに合わせる	Match theme
+テーマの色	Theme colors
+ヘルプを開く	Open help
+リストの項目\s	List item\s
+リンクの文字・メモへのリンク	Link text and note links
+リンク・タグ・選んだ行とタブの塗り・ボタンなどの色です。Light・Dark で選べます	The color of links, tags, selected rows and tabs, buttons, and more. Available with Light and Dark.
+一覧のフォルダを右クリック →「このフォルダを隠す」で隠したフォルダです。親フォルダの右クリックからも再表示できます	Folders hidden with “Hide this folder” in the list’s right-click menu. You can also unhide them from the parent folder’s right-click menu.
+上書き保存	Save
+今すぐ再起動して新しい版にする	Restart now to update
+今のテーマ（{name}）の色です。テーマごとに設定できます	Colors for the current theme ({name}). Each theme has its own colors.
+使い方	Getting started
+使用中	In use
+保存	Save
+保存先	Location
+再表示	Unhide
+別名で保存…	Save as…
+削除	Delete
+取り消した文字	Strikethrough text
+名前	Name
+地色との差が小さく、読みにくい色です（{ratio}:1）	Low contrast with the background, hard to read ({ratio}:1).
+外観と本文のページの設定（テーマ・書式の色・フォント・文字サイズ・行間など）を、最初の状態に戻します。保存した配色と、ほかのページの設定はそのままです	Resets the Appearance and Editor settings (theme, syntax colors, fonts, font size, line height, and more). Saved color schemes and settings on other pages stay as they are.
+太字	Bold
+太字の文字	Bold text
+引用の文	Quoted text
+強調の色	Accent color
+形	Shape
+戻す	Reset
+操作方法とショートカットの一覧（F1）	How to use Jade and a list of keyboard shortcuts (F1).
+斜体の文字	Italic text
+日本語と同じフォント	Same as Japanese font
+明	Light
+明暗	Mode
+暗	Dark
+更新を確認	Check for updates
+書式の色	Syntax colors
+本文の見本です。	This is sample body text.
+標準の配色「{name}」から色を変えています。「別名で保存…」で、自分の配色として残せます	Colors changed from the built-in scheme “{name}”. Choose Save as… to keep them as your own scheme.
+版	Version
+画面の状態・未保存の下書きなど。メモ本体は、サイドバーに開いたフォルダに保存されます	Window state, unsaved drafts, and more. Notes themselves are saved in the folders open in the sidebar.
+番号	No.
+翡翠（既定）	Jade (default)
+表示を既定に戻す	Reset display settings
+見出しの文字	Heading text
+見本	Preview
+設定	Settings
+選ぶ	Select
+配色	Color scheme
+配色「{name}」を削除しますか？\n今のテーマの色はそのまま残ります	Delete the color scheme “{name}”?\nThe current theme colors stay as they are.
+配色の名前（例: 宵月）	Scheme name (for example, Evening moon)
+閉じる	Close
+開く	Open
+隠したフォルダ	Hidden folders
+（分かりません）	(Unknown)
+＋ 行を足す	+ Add line

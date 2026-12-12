@@ -92,9 +92,11 @@ pub fn reset_display() {
 
 fn reset_display_of(p: &mut PrefMap) {
     use crate::pref_items::{ITEMS, Page};
+    // 言語は外観のページに置くが、見た目ではないので戻さない（英語の人が押して日本語に変わると、戻し方が読めない）
     let page_keys = ITEMS
         .iter()
         .filter(|it| matches!(it.page, Page::Look | Page::Editor))
+        .filter(|it| it.key != crate::i18n::PREF_KEY)
         .map(|it| it.key);
     let keys: Vec<&str> = DISPLAY_KEYS.iter().copied().chain(page_keys).collect();
     p.retain(|k, _| !keys.contains(&k.as_str()));
@@ -775,6 +777,8 @@ mod tests {
             ("pageFit", Value::from(false)),
             ("autoSaveDelay", Value::from(3)),
             ("知らない項目", Value::from(1)),
+            // 言語は外観のページにあるが、見た目を戻しても読めない言語に変わらないよう残す
+            ("language", Value::from("en")),
         ] {
             p.insert(k.to_owned(), v);
         }
@@ -782,7 +786,7 @@ mod tests {
         reset_display_of(&mut p);
         let mut keys: Vec<_> = p.keys().cloned().collect();
         keys.sort();
-        assert_eq!(keys, ["autoSaveDelay", "知らない項目"]);
+        assert_eq!(keys, ["autoSaveDelay", "language", "知らない項目"]);
     }
 
     #[test]

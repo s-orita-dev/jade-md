@@ -6,6 +6,7 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 use super::*;
+use crate::i18n::tf;
 
 /// 書く 1 件
 pub(super) struct WriteJob {
@@ -38,7 +39,12 @@ fn write_one(j: &WriteJob, history: Option<&Path>) -> Result<f64, String> {
         None => j.base_ms,
         Some((raw, body)) => match jade_core::save::read_on_disk(&j.path) {
             Ok(d) if d.raw == *raw && d.body == *body => d.updated_ms,
-            _ => return Err(format!("{}（書き換えた後に変更されています）", label())),
+            _ => {
+                return Err(tf!(
+                    "{label}（書き換えた後に変更されています）",
+                    label = label()
+                ));
+            }
         },
     };
     let r = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
@@ -56,14 +62,18 @@ fn write_one(j: &WriteJob, history: Option<&Path>) -> Result<f64, String> {
     match r {
         Ok(Ok((saved, _kept))) => Ok(saved.updated_ms),
         // 書けなかった理由の書き方は Electron 版の tagrename.js 113 行と同じ（フォルダ/題（他のアプリで更新されています））
-        Ok(Err(jade_core::save::SaveError::Conflict)) => Err(format!(
-            "{}（他のアプリで更新されています）",
-            super::rename::memo_label(&j.file)
+        Ok(Err(jade_core::save::SaveError::Conflict)) => Err(tf!(
+            "{label}（他のアプリで更新されています）",
+            label = super::rename::memo_label(&j.file)
         )),
-        Ok(Err(e)) => Err(format!("{}（{e}）", super::rename::memo_label(&j.file))),
-        Err(_) => Err(format!(
-            "{}（書く途中で止まりました）",
-            super::rename::memo_label(&j.file)
+        Ok(Err(e)) => Err(tf!(
+            "{label}（{e}）",
+            label = super::rename::memo_label(&j.file),
+            e = e
+        )),
+        Err(_) => Err(tf!(
+            "{label}（書く途中で止まりました）",
+            label = super::rename::memo_label(&j.file)
         )),
     }
 }

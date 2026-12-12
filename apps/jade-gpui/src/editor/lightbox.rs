@@ -6,6 +6,7 @@
 //! ツリーから開いた画像のファイルのタブ（Electron 版の extensions/fileviewer の画像）も、同じ画面をタブの中に描く
 //!（`in_tab`。重ねて出さず、閉じない）
 
+use crate::i18n::{n_, tr};
 use std::cell::Cell;
 use std::sync::atomic::{AtomicBool, Ordering};
 
@@ -88,14 +89,16 @@ fn key_op(text: &str) -> Option<KeyOp> {
 /// Electron 版の動き（panzoom.js の onWheel）は、ホイールで縦スクロール・Ctrl+ホイールで拡大・縮小で、自分の説明の文と
 /// 食い違っている。動きは Electron 版と同じにしてあるので、文は動きのとおりに書く（合わせると説明が嘘になる）。
 /// 説明（alt）があるときだけ「説明　｜　」を付けるのは、Electron 版と同じ（`caption`）
-const HINT: &str = "ホイール: スクロール　Ctrl+ホイール: 拡大・縮小　ドラッグ: 移動　ダブルクリック: 全体 ⇔ 100%　Esc: 閉じる";
+const HINT: &str = n_(
+    "ホイール: スクロール　Ctrl+ホイール: 拡大・縮小　ドラッグ: 移動　ダブルクリック: 全体 ⇔ 100%　Esc: 閉じる",
+);
 
 /// 拡大表示の下の説明の文（`alt` は画像の説明）
 fn caption(alt: &str) -> String {
     if alt.is_empty() {
-        HINT.to_owned()
+        tr(HINT).to_owned()
     } else {
-        format!("{alt}　｜　{HINT}")
+        crate::i18n::tf!("{alt}　｜　{hint}", alt = alt, hint = tr(HINT))
     }
 }
 
@@ -343,7 +346,7 @@ impl Editor {
                 })),
             )
             .child(
-                button("lb-fit", "全体").on_click(cx.listener(|this, _, _, cx| {
+                button("lb-fit", tr("全体")).on_click(cx.listener(|this, _, _, cx| {
                     this.lightbox_text("0", cx);
                 })),
             )
@@ -524,7 +527,7 @@ impl Editor {
             .child(button("it-in", "＋").on_click(cx.listener(|this, _, _, cx| {
                 this.lightbox_text("+", cx);
             })))
-            .child(button("it-fit", "全体").on_click(cx.listener(|this, _, _, cx| {
+            .child(button("it-fit", tr("全体")).on_click(cx.listener(|this, _, _, cx| {
                 this.lightbox_text("0", cx);
             })))
             .child(button("it-actual", "100%").on_click(cx.listener(|this, _, _, cx| {
@@ -534,7 +537,7 @@ impl Editor {
                 div()
                     .text_xs()
                     .text_color(theme::muted())
-                    .child("ホイール: スクロール　Ctrl+ホイール: 拡大・縮小　ドラッグ: 移動　ダブルクリック: 全体 ⇔ 100%"),
+                    .child(tr("ホイール: スクロール　Ctrl+ホイール: 拡大・縮小　ドラッグ: 移動　ダブルクリック: 全体 ⇔ 100%")),
             );
         let menu = lb.menu.map(|pos| self.render_lightbox_menu(pos, crop, cx));
         div()
@@ -610,7 +613,7 @@ impl Editor {
             .shadow_md()
             .text_size(px(13.))
             .child(
-                item(0, "画像をコピー").on_click(cx.listener(move |this, _, _, cx| {
+                item(0, tr("画像をコピー")).on_click(cx.listener(move |this, _, _, cx| {
                     Self::close_lightbox_menu(this);
                     if let Some(p) = path.clone() {
                         this.copy_image(p, None, cx);
@@ -619,7 +622,7 @@ impl Editor {
                 })),
             )
             .when_some(crop, |d, crop| {
-                d.child(item(1, "見えている範囲をコピー").on_click(cx.listener(
+                d.child(item(1, tr("見えている範囲をコピー")).on_click(cx.listener(
                     move |this, _, _, cx| {
                         Self::close_lightbox_menu(this);
                         if let Some(p) = path2.clone() {
@@ -631,13 +634,13 @@ impl Editor {
             })
             .child(div().my_1().h(px(1.)).bg(theme::border()))
             .child(
-                item(2, "全体を表示").on_click(cx.listener(|this, _, _, cx| {
+                item(2, tr("全体を表示")).on_click(cx.listener(|this, _, _, cx| {
                     Self::close_lightbox_menu(this);
                     this.lightbox_text("0", cx);
                 })),
             )
             .child(
-                item(3, "元の大きさ（100%）").on_click(cx.listener(|this, _, _, cx| {
+                item(3, tr("元の大きさ（100%）")).on_click(cx.listener(|this, _, _, cx| {
                     Self::close_lightbox_menu(this);
                     this.lightbox_text("1", cx);
                 })),
@@ -655,15 +658,23 @@ impl Editor {
                 d.child(div().my_1().h(px(1.)).bg(theme::border()))
                     .child(file_item(
                         4,
-                        "既定のアプリで開く",
+                        tr("既定のアプリで開く"),
                         ImageFileAct::OpenExternal,
                     ))
-                    .child(file_item(5, "エクスプローラーで表示", ImageFileAct::Reveal))
+                    .child(file_item(
+                        5,
+                        tr("エクスプローラーで表示"),
+                        ImageFileAct::Reveal,
+                    ))
                     .when(boxed, |d| {
-                        d.child(file_item(6, "Box.com で表示", ImageFileAct::BoxOpen))
-                            .child(file_item(7, "Box のリンクをコピー", ImageFileAct::BoxCopy))
+                        d.child(file_item(6, tr("Box.com で表示"), ImageFileAct::BoxOpen))
+                            .child(file_item(
+                                7,
+                                tr("Box のリンクをコピー"),
+                                ImageFileAct::BoxCopy,
+                            ))
                     })
-                    .child(file_item(8, "パスのコピー", ImageFileAct::CopyPath))
+                    .child(file_item(8, tr("パスのコピー"), ImageFileAct::CopyPath))
             })
             .into_any_element()
     }

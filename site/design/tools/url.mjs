@@ -3,7 +3,8 @@
 //   now     … 前のページ site/index.html（同じサーバー）
 //   site    … 本番のページ（Astro の書き出し site/dist。先に node site/build.mjs）。dist を返す小さいサーバーを、この道具の中で開く。
 //            公開する物そのものを見るため。Astro は、絵や CSS の場所を「/」から書くので、serve.mjs の /built/ の下では読めない
-// still が true（既定）なら、動きを止めた形（?still）で開く。撮るたびに同じ絵になるように
+// still が true（既定）なら、動きを止めた形（?still）で開く。撮るたびに同じ絵になるように。
+// open が true なら、畳んだ節を全部開いた形（?open）で開く（本番のページ。2026-12-11 に、細かい説明を <details> で畳んだ）
 import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
@@ -46,8 +47,9 @@ async function serveDist() {
 }
 
 /** 名前（a・b・c・now・site）のページの URL */
-export async function pageUrl(name, { still = true } = {}) {
-  const q = still ? '?still' : '';
+export async function pageUrl(name, { still = true, open = false } = {}) {
+  const marks = [still && 'still', open && 'open'].filter(Boolean);
+  const q = marks.length ? '?' + marks.join('&') : '';
   if (name === 'site') return `${await serveDist()}/${q}`;
   if (name === 'now') return `${BASE}/index.html`;
   return `${BASE}/design/${name}.html${q}`;

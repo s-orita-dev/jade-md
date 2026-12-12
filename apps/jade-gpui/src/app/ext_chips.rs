@@ -4,6 +4,7 @@
 use std::collections::BTreeMap;
 
 use super::*;
+use crate::i18n::{n_, tf, tr};
 use crate::style::JadeStyled;
 use crate::text_input::TextInput;
 
@@ -73,7 +74,7 @@ impl JadeApp {
                                 .w_full()
                                 .text_size(style::fs_xs())
                                 .text_color(theme::muted())
-                                .child(CHIPS_TEXT),
+                                .child(tr(CHIPS_TEXT)),
                         )
                         .children(chips),
                 )
@@ -83,7 +84,7 @@ impl JadeApp {
 }
 
 /// 候補の前の説明（fileviewer/index.js 98 行の chipsText）
-pub(super) const CHIPS_TEXT: &str = "フォルダにあるもの（押すと足します）:";
+pub(super) const CHIPS_TEXT: &str = n_("フォルダにあるもの（押すと足します）:");
 
 /// 候補の数の上限（main/vault.js の CANDIDATES）
 const CANDIDATES: usize = 12;
@@ -102,7 +103,12 @@ pub(super) fn candidates(counts: &BTreeMap<String, usize>, current: &str) -> Vec
     all.into_iter()
         .take(CANDIDATES)
         .filter(|(ext, _)| !shown.contains(ext))
-        .map(|(ext, n)| (ext.clone(), format!("{ext}（{}）", with_commas(*n))))
+        .map(|(ext, n)| {
+            (
+                ext.clone(),
+                tf!("{ext}（{n}）", ext = ext, n = with_commas(*n)),
+            )
+        })
         .collect()
 }
 

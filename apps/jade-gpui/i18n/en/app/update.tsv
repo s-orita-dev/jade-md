@@ -1,0 +1,14 @@
+日本語	英語
+Jade の起動時に、上の「更新の確認先」を確かめます	Jade checks the “Update source” above when it starts.
+Jade を再起動して、新しい版にします。\n保存していない変更は、起動し直したときに戻ります。	Restart Jade to update to the new version.\nUnsaved changes come back after the restart.
+キャンセル	Cancel
+再起動する	Restart
+手元の置き場所（%APPDATA%\\jade-gpui）が分かりません	Can’t find the local data folder (%APPDATA%\\jade-gpui).
+新しい版に入れ替えられませんでした。\n{path} が見つかりません	Couldn’t install the new version.\n{path} wasn’t found.
+新しい版を用意できませんでした。\n{error}	Couldn’t prepare the new version.\n{error}
+新しい版（{current} → {latest}）があります。共有フォルダから入れ替えてください	A new version is available ({current} → {latest}). Install it from the shared folder.
+新しい版（{latest}）を用意しました。Jade を終了したときに入れ替わります	A new version ({latest}) is ready. It will be installed when you quit Jade.
+更新を確認しています…	Checking for updates…
+更新を確認できませんでした。\n{e}	Couldn’t check for updates.\n{e}
+最新の版です（{current}）	You’re up to date ({current}).
+設定 → 情報 の「更新の確認先」に、リリースを置いている共有フォルダを入れてください。	In Settings → About, set “Update source” to the shared folder that holds the releases.

@@ -1,0 +1,15 @@
+日本語	英語
+tag:{tag} で一覧を絞り込む	Filter the list by tag:{tag}
+tag:{tag} で一覧を絞り込む（{memos} メモ・{uses} か所）	Filter the list by tag:{tag} ({memos} {memos|note|notes}, {uses} {uses|use|uses})
+ありません	None
+このメモ	This note
+このメモへのリンクはありません	No links to this note
+すべてのタグ（数字はメモの数）	All tags (number of notes)
+アウトライン	Outline
+タグ	Tags
+バックリンク	Backlinks
+メモを開いてください	Open a note
+リンク	Link
+保存すると表示されます	Shown after you save
+本文に #タグ と書くと付きます	Type #tag in a note to add a tag
+見出しがありません	No headings

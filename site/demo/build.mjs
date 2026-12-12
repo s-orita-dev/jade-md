@@ -1,5 +1,6 @@
 // 動く画面（ホームページの demo/）のファイルの一覧と、書き出し。手元のサーバー（serve.mjs）と公開用のビルド（pages.mjs → build.mjs）が
-// demoEntries() を使い、別のビルド（Astro など）は buildDemo(出す場所) で書き出す。どちらも同じ一覧なので、手元で見た物と公開する物がずれない。
+// demoEntries() を使い、Astro のビルド（astro.config.mjs）も同じ一覧を、中身の印（demoStamp）の付いた /demo/<印>/ に書き出す。
+// どちらも同じ一覧なので、手元で見た物と公開する物がずれない。
 //   shim.js                   ← site/demo/shim.js（メイン側の代役）
 //   look.css・look.js・clear.svg・check.svg ← site/demo/（見た目を Rust 版に合わせる層）
 //   control.js                ← site/demo/（ページから動かす窓口 window.jadeDemo）
@@ -11,6 +12,7 @@
 //                                替えさせる行を足す（元のファイルは書き換えない）
 //   THIRD-PARTY-LICENSES.txt  ← app/vendor に入っている部品のライセンス
 // Electron 版の場所は JADE_ELECTRON_DIR で変えられる。Electron 版のフォルダーは読むだけ。
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -209,16 +211,16 @@ export function demoEntries() {
   return map;
 }
 
-// 動く画面を outDir に書き出す（outDir/app/index.html が画面。ホームページからは /demo/app/ に置く）。書いたファイルの数とバイト数を返す
-export function buildDemo(outDir) {
-  let bytes = 0;
-  const all = demoEntries();
-  for (const [rel, get] of all) {
-    const body = get();
-    const full = path.join(outDir, rel);
-    fs.mkdirSync(path.dirname(full), { recursive: true });
-    fs.writeFileSync(full, body);
-    bytes += Buffer.byteLength(body);
+// 動く画面の中身の印（16 進 10 字）。[場所, 中身] の並びを、場所の順に、場所・バイト数・中身でつないだ SHA-256 の頭。
+//   公開では、動く画面を dist/demo/<印>/ に置く。どのファイルの中身が変わっても、印が変わり、iframe が読む組が丸ごと別の URL になるので、
+//   見る人のブラウザーに残った古いファイルと、新しいページが食い違わない（2026-12-12、古い control.js が残り、新しいページが呼んだ halt が無かった）。
+//   確かめの道具（design/tools/demostamp.mjs）も、この関数で dist の中身から印を出し直し、置いた場所の名前と比べる
+export function demoStamp(files) {
+  const h = crypto.createHash('sha256');
+  for (const [rel, body] of [...files].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))) {
+    const buf = Buffer.from(body);
+    h.update(`${rel}\0${buf.length}\0`);
+    h.update(buf);
   }
-  return { files: all.size, bytes };
+  return h.digest('hex').slice(0, 10);
 }

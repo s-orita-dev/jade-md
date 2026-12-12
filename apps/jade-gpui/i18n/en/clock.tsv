@@ -1,0 +1,15 @@
+日本語	英語
+{days} 日前	{days} {days|day|days} ago
+{h} 時間前	{h} {h|hour|hours} ago
+{min} 分前	{min} {min|minute|minutes} ago
+{m}月{d}日	{m} {d}
+{y}年{m}月{d}日	{m} {d}, {y}
+たった今	Just now
+土曜日	Saturday
+日曜日	Sunday
+昨日	Yesterday
+月曜日	Monday
+木曜日	Thursday
+水曜日	Wednesday
+火曜日	Tuesday
+金曜日	Friday

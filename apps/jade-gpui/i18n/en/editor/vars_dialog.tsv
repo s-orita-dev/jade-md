@@ -1,0 +1,10 @@
+日本語	英語
+Enter: コピー　空欄の変数は {{名前}} のまま残ります	Enter: copy  Empty variables stay as {{Name}}
+{name} の値	Value of {name}
+{{変数}} を埋めずに、そのままコピー	Copy as is, without filling in {{variables}}
+やめる（Esc）	Cancel (Esc)
+コピーしました	Copied.
+コピーする文字	Text to copy
+コピー（Enter）	Copy (Enter)
+変数のままコピー	Copy with variables
+変数を入れてコピー	Fill in variables and copy

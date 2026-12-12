@@ -7,6 +7,7 @@
 //! - タグの札の右クリックで「#タグ で絞り込む」「タグの名前を変える…」（Electron 版の tagMenuItems）
 
 use super::*;
+use crate::i18n::{tf, tr};
 
 /// 「+ タグ」の入力欄
 pub(super) struct TagAdd {
@@ -37,7 +38,7 @@ impl JadeApp {
         };
         // 枠は外の箱が描く（style.css 501 行）。案内は Electron 版と同じ「タグ名」（幅 10em に収まるように）
         let input = cx.new(|cx| {
-            let mut i = TextInput::new("タグ名", cx);
+            let mut i = TextInput::new(tr("タグ名"), cx);
             i.set_bare();
             i
         });
@@ -197,8 +198,8 @@ impl JadeApp {
             // ステータスを使っていない Vault では「+ ステータス」を出さない（Electron 版と同じ）
             .when(status.is_some() || (uses_status && !locked), |d| {
                 let c = match status {
-                    Some(s) => chip(ChipKind::Status(s), s.label()),
-                    None => chip(ChipKind::Add, "+ ステータス"),
+                    Some(s) => chip(ChipKind::Status(s), s.display()),
+                    None => chip(ChipKind::Add, tr("+ ステータス")),
                 };
                 d.child(
                     c.id("status-chip")
@@ -289,7 +290,7 @@ impl JadeApp {
                     .child(t.input.clone()),
                 ),
                 None => d.child(
-                    chip(ChipKind::Add, "+ タグ")
+                    chip(ChipKind::Add, tr("+ タグ"))
                         .id("tag-add")
                         .cursor_pointer()
                         .hover(add_hover)
@@ -300,7 +301,7 @@ impl JadeApp {
             })
             .when(adding.is_some_and(|t| t.bad), |d| {
                 d.child(div().w_full().text_xs().text_color(theme::error()).child(
-                    "空白・記号（, . # | など）は使えません。数字だけ・色コードの形（fff など）もタグになりません",
+                    tr("空白・記号（, . # | など）は使えません。数字だけ・色コードの形（fff など）もタグになりません"),
                 ))
             })
     }
@@ -337,9 +338,9 @@ enum TagMenu {
 /// タグの札の右クリックの項目と文言（Electron 版 tagrename.js の tagMenuItems）。
 /// 共有モード中は「名前を変える」を出さない（確認の画面に共有範囲の外のメモ名が並び、範囲の外のメモも書き換えるため）
 fn tag_menu_items(tag: &str, sharing: bool) -> Vec<(TagMenu, String)> {
-    let mut items = vec![(TagMenu::Filter, format!("#{tag} で絞り込む"))];
+    let mut items = vec![(TagMenu::Filter, tf!("#{tag} で絞り込む", tag = tag))];
     if !sharing {
-        items.push((TagMenu::Rename, "タグの名前を変える…".to_owned()));
+        items.push((TagMenu::Rename, tr("タグの名前を変える…").to_owned()));
     }
     items
 }

@@ -2,6 +2,7 @@
 
 use super::*;
 use crate::doc_stats::{LastSave, SaveKind};
+use crate::i18n::{tf, tr};
 use crate::nav::Loc;
 
 /// 自動保存の予約の番号。編集欄ごとに持ち、入力のたびに増やす。予約した時の番号が最新のときだけ保存する
@@ -239,7 +240,7 @@ impl JadeApp {
             }
             Jump::Heading(h) => {
                 if !e.scroll_to_heading(&h, cx) {
-                    self.notify(format!("見出し「{h}」が見つかりませんでした"));
+                    self.notify(tf!("見出し「{h}」が見つかりませんでした", h = h));
                 }
             }
         });
@@ -513,16 +514,23 @@ impl JadeApp {
                 let now = chrono_like_now();
                 let auto = editor.read(cx).last_save_auto();
                 let how = if auto {
-                    "自動保存しました"
+                    tr("自動保存しました")
                 } else {
-                    "保存しました"
+                    tr("保存しました")
                 };
-                self.notify(format!("{how} {now}（{file}）"));
+                self.notify(tf!(
+                    "{how} {now}（{file}）",
+                    how = how,
+                    now = now,
+                    file = file
+                ));
                 set_last_save(&editor, saved_kind(auto), now, cx);
             }
             EditorEvent::Conflict => {
                 let auto = editor.read(cx).last_save_auto();
-                let msg = "他のアプリで更新されているため保存しませんでした。上書きするときは Ctrl+Shift+S";
+                let msg = tr(
+                    "他のアプリで更新されているため保存しませんでした。上書きするときは Ctrl+Shift+S",
+                );
                 // Electron 版は、手での保存なら確認の窓で止める。自動保存なら帯で知らせるだけ（右下に理由が残る）
                 if auto {
                     self.notify(msg.into());
@@ -531,7 +539,7 @@ impl JadeApp {
                 }
                 // 右下の「保存できませんでした」の吹き出しに出す理由。自動保存なら Electron 版の editor.js 336 行と同じ文
                 let reason = if auto {
-                    "他のアプリで更新されたため、自動保存していません"
+                    tr("他のアプリで更新されたため、自動保存していません")
                 } else {
                     msg
                 };
@@ -676,7 +684,7 @@ impl JadeApp {
         cx: &mut Context<Self>,
     ) -> Option<Entity<Editor>> {
         let Some(dir) = self.real_path(&folder) else {
-            self.notify(format!("フォルダの場所が分かりません: {folder}"));
+            self.notify(tf!("フォルダの場所が分かりません: {path}", path = folder));
             return None;
         };
         self.new_count += 1;
@@ -768,17 +776,17 @@ impl JadeApp {
             return;
         };
         let done = match status {
-            Some(s) => format!(
-                "「{}」のステータスを「{}」にしました",
-                memo.title,
-                s.label()
+            Some(s) => tf!(
+                "「{title}」のステータスを「{status}」にしました",
+                title = memo.title,
+                status = s.display()
             ),
-            None => format!("「{}」のステータスを外しました", memo.title),
+            None => tf!("「{title}」のステータスを外しました", title = memo.title),
         };
         let key = status.map(Status::key);
         let change: FmChange =
             std::sync::Arc::new(move |now| Ok(jade_core::frontmatter::with_status(now, key)));
-        self.write_frontmatter(idx, change, done, "ステータス", true, true, cx);
+        self.write_frontmatter(idx, change, done, tr("ステータス"), true, true, cx);
     }
 
     /// メモの frontmatter の tags に書いてあるタグ（`tags`・`tag`。本文の #タグ は含めない）
@@ -800,8 +808,8 @@ impl JadeApp {
         self.write_frontmatter(
             idx,
             change,
-            "タグを保存しました".into(),
-            "タグ",
+            tr("タグを保存しました").into(),
+            tr("タグ"),
             false,
             true,
             cx,
@@ -879,11 +887,13 @@ impl JadeApp {
     pub(super) fn meta_locked_reason(&self, idx: usize, cx: &App) -> Option<&'static str> {
         let memo = self.vault.as_ref()?.memos().get(idx)?;
         if memo.broken {
-            return Some("UTF-8 として読めない部分があるため変えられません");
+            return Some(tr("UTF-8 として読めない部分があるため変えられません"));
         }
         // 共有モード中は、本文を編集できる設定でもタイトル・タグは変えさせない（Electron 版 lock.js の isMetaLocked）
         if crate::share::is_sharing() {
-            return Some("共有モード中は変えられません（F5 で共有モードを終了します）");
+            return Some(tr(
+                "共有モード中は変えられません（F5 で共有モードを終了します）",
+            ));
         }
         // 閲覧専用のタブのメモは変えない（Electron 版と同じ）
         let locked = self.locked_files.contains(&memo.file)
@@ -891,7 +901,9 @@ impl JadeApp {
                 .editors
                 .get(&memo.file)
                 .is_some_and(|e| e.editor.read(cx).is_locked());
-        locked.then_some("閲覧専用のタブのメモは変えられません（Ctrl+Shift+E で解除）")
+        locked.then_some(tr(
+            "閲覧専用のタブのメモは変えられません（Ctrl+Shift+E で解除）",
+        ))
     }
 
     /// frontmatter を `change` で変えて、ファイルへ書くのを頼む。本文はファイルの本文のまま書く（Electron 版と同じく、本文の未保存の
@@ -1005,8 +1017,10 @@ impl JadeApp {
                     cx.spawn(async move |this, cx| {
                         if let Ok(Err(e)) = kept.await {
                             let _ = this.update(cx, |this, cx| {
-                                this.notify_error(format!(
-                                    "{what}を保存しましたが、前の版を履歴に残せませんでした: {e}"
+                                this.notify_error(tf!(
+                                    "{what}を保存しましたが、前の版を履歴に残せませんでした: {e}",
+                                    what = what,
+                                    e = e
                                 ));
                                 cx.notify();
                             });
@@ -1045,11 +1059,12 @@ impl JadeApp {
                     // 元に戻すの「その後に変えられている」など、書かずに断った
                     FmError::Refused(msg) => self.notify(msg),
                     // Electron 版はここで alert を出す（閉じるまで残す）。文は statusedit.js 38 行・tagfield.js 74 行と同じ
-                    FmError::Save(jade_core::save::SaveError::Conflict) => self.notify_error(format!(
-                        "このメモのファイルは、他のアプリで更新されています。読み直してから、{what}を変えてください。"
+                    FmError::Save(jade_core::save::SaveError::Conflict) => self.notify_error(tf!(
+                        "このメモのファイルは、他のアプリで更新されています。読み直してから、{what}を変えてください。",
+                        what = what
                     )),
                     // statusedit.js 40 行・tagfield.js 76 行と同じ
-                    FmError::Save(e) => self.notify_error(format!("{what}を保存できませんでした。\n{e}")),
+                    FmError::Save(e) => self.notify_error(tf!("{what}を保存できませんでした。\n{e}", what = what, e = e)),
                 }
             }
         }
@@ -1079,12 +1094,16 @@ impl JadeApp {
             return;
         }
         if let Some(e) = jade_core::save::memo_name_error(name) {
-            self.notify(format!("この名前ではメモを作れません: {name}（{e}）"));
+            self.notify(tf!(
+                "この名前ではメモを作れません: {name}（{e}）",
+                name = name,
+                e = e
+            ));
             cx.notify();
             return;
         }
         let Some(dir) = self.real_path(folder) else {
-            self.notify(format!("フォルダの場所が分かりません: {folder}"));
+            self.notify(tf!("フォルダの場所が分かりません: {path}", path = folder));
             cx.notify();
             return;
         };
@@ -1147,16 +1166,16 @@ impl JadeApp {
                 None
             }
             Href::Memo { path, heading } => return self.open_memo_href(&path, heading, cx),
-            Href::File(p) if !p.exists() => Some(format!("見つかりません: {}", p.display())),
+            Href::File(p) if !p.exists() => Some(tf!("見つかりません: {path}", path = p.display())),
             Href::File(p) if p.is_file() && crate::href::is_runnable(&p) => {
                 cx.reveal_path(&p);
-                Some("プログラムのファイルは開かず、入っているフォルダを開きました".into())
+                Some(tr("プログラムのファイルは開かず、入っているフォルダを開きました").into())
             }
             Href::File(p) => {
                 self.open_in_default_app(p, cx);
                 None
             }
-            Href::Unknown => Some(format!("開けないリンクです: {url}")),
+            Href::Unknown => Some(tf!("開けないリンクです: {url}", url = url)),
         };
         // 開けたときも、出ていたお知らせは閉じない（Electron 版の links.js の openHref と同じ）
         if let Some(t) = text {
@@ -1183,7 +1202,7 @@ impl JadeApp {
                 self.focus_doc = true;
             }
             None => {
-                self.notify(format!("リンク先のメモが見つかりません: {rel}"));
+                self.notify(tf!("リンク先のメモが見つかりません: {rel}", rel = rel));
                 cx.notify();
             }
         }
@@ -1290,12 +1309,12 @@ fn disk_is_fresher(
 
 /// メモのファイルを作れなかったときの知らせ（editor.js 162 行）
 fn create_failed_text(e: &str) -> String {
-    format!("メモを作成できませんでした。\n{e}")
+    tf!("メモを作成できませんでした。\n{e}", e = e)
 }
 
 /// リンク先のメモを作ったときの知らせ（wiki.js 37 行）
 fn created_text(name: &str) -> String {
-    format!("「{name}」を作成しました")
+    tf!("「{name}」を作成しました", name = name)
 }
 
 /// 手での保存が食い違った（開いた後に他のアプリで更新されていた）ときの確認の文とボタン。最後のボタンが取り消し
@@ -1303,8 +1322,10 @@ fn created_text(name: &str) -> String {
 /// 最後のボタンが取り消しで、危ない側（上書き）を既定にしないため `ask` には danger で渡す
 fn conflict_question() -> (&'static str, [&'static str; 2]) {
     (
-        "このメモのファイルは、開いた後に、他のアプリで更新されています。\n上書き保存すると、他のアプリでの変更は失われます。\n\n上書きしますか？（キャンセルすると保存をやめます。編集内容はそのまま残ります）",
-        ["上書きする", "キャンセル"],
+        tr(
+            "このメモのファイルは、開いた後に、他のアプリで更新されています。\n上書き保存すると、他のアプリでの変更は失われます。\n\n上書きしますか？（キャンセルすると保存をやめます。編集内容はそのまま残ります）",
+        ),
+        [tr("上書きする"), tr("キャンセル")],
     )
 }
 

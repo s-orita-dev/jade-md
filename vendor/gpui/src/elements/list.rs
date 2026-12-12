@@ -348,7 +348,11 @@ impl ListState {
             offset_in_item,
         }) = state.logical_scroll_top.as_mut()
         {
-            if old_range.contains(item_ix) {
+            // jade-rs: 一番上の項目が差し替えの頭なら（その行で Enter・打った字）、項目の中のずれを保つ。0 に戻すと、項目の
+            //   上の端が見える所の上に切れていた量だけ中身が下へ動き、一画面より高い項目ではカーソルが見える所の外に消えた
+            //   （R218）。CodeMirror 6 も、一番上の行の頭の位置を変更で写し、その行の上の端の位置を保つ（@codemirror/view
+            //   dist/index.js 6349〜6356 行の scrollAnchorAt・mapPos）。差し替えの途中の項目なら、頭の項目の頭へ
+            if old_range.contains(item_ix) && *item_ix != old_range.start {
                 *item_ix = old_range.start;
                 *offset_in_item = px(0.);
             } else if old_range.end <= *item_ix {
@@ -393,6 +397,20 @@ impl ListState {
         let state = &mut *self.0.borrow_mut();
         let mut cursor = state.items.cursor::<ListItemSummary>(());
         cursor.seek(&Count(current_offset.item_ix), Bias::Right);
+
+        // jade-rs: 一番上の項目をまだ測っていなければ（差し替えた直後。splice_focusable は項目の中のずれを保つ。R218）、
+        //   その項目の中に留まる分は、項目の中のずれだけを変える。測っていない項目は高さ 0 と数えるので、位置から項目を
+        //   引き直すと次の項目へずれ、一番上の空のリストの項目で Enter を押すと、カーソルの行が見える所の上に消えた
+        let new_in_item = current_offset.offset_in_item + distance;
+        if cursor.item().is_some_and(|item| item.size().is_none()) && new_in_item >= px(0.) {
+            state.logical_scroll_top = Some(ListOffset {
+                item_ix: current_offset.item_ix,
+                offset_in_item: new_in_item,
+            });
+            state.pending_reveal_bottom = None;
+            state.pending_reveal_center = None;
+            return;
+        }
 
         let start_pixel_offset = cursor.start().height + current_offset.offset_in_item;
         let new_pixel_offset = (start_pixel_offset + distance).max(px(0.));

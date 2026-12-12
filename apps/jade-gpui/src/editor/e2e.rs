@@ -141,7 +141,9 @@ impl Editor {
                     CompletionKind::Link => self.link_names.get(idx).map(|n| n.title.clone()),
                     CompletionKind::Heading => c.headings.get(idx).cloned(),
                     CompletionKind::Tag => self.tag_names.get(idx).map(|(t, _)| format!("#{t}")),
-                    CompletionKind::Slash => slash::COMMANDS.get(idx).map(|s| s.label.to_owned()),
+                    CompletionKind::Slash => slash::COMMANDS
+                        .get(idx)
+                        .map(|s| crate::i18n::tr(s.label).to_owned()),
                 })
                 .collect(),
         )
@@ -335,7 +337,11 @@ impl Editor {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> bool {
-        let name = |s: &str| s.split('\u{3000}').next().unwrap_or("").to_owned();
+        // 名前とキーの間は、日本語は全角の空白、英語は半角の空白 2 つ。英語の画面の E2E は英語の名前で指す
+        let name = |s: &str| {
+            let s = s.split('\u{3000}').next().unwrap_or("");
+            s.split("  ").next().unwrap_or("").to_owned()
+        };
         let found = format_bar::INLINE
             .iter()
             .map(|(_, l, _, a)| (*l, *a))
@@ -345,7 +351,7 @@ impl Editor {
                     .flat_map(format_bar::menu_items)
                     .map(|(_, l, a)| (*l, *a)),
             )
-            .find(|(l, _)| name(l) == label);
+            .find(|(l, _)| name(l) == label || name(crate::i18n::tr(l)) == label);
         match found {
             Some((_, action)) => {
                 self.run_bar(action, window, cx);
@@ -361,7 +367,11 @@ impl Editor {
         Some(
             table_ops::table_menu_items()
                 .iter()
-                .map(|i| i.map_or("-".to_owned(), |(label, _)| label.to_owned()))
+                .map(|i| {
+                    i.map_or("-".to_owned(), |(label, _)| {
+                        crate::i18n::tr(label).to_owned()
+                    })
+                })
                 .collect(),
         )
     }

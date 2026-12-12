@@ -10,6 +10,8 @@
 //   <名前>-375-sheet.png   幅 375 のページ全体（1500px ごとに横へ並べた物）
 //   <名前>-hover-<番号>.png マウスを載せた部品の周り（倍率 2）。<名前>-focus.png は Tab を 3 回押した後
 //   checks.json            はみ出し・押す所の高さ・書体・グラデーション・斜体・ぼかした影の一覧
+//   畳んだ節（<details>）のあるページは、全部開いた形（?open）でも、同じ物を <名前>-open-… に撮って確かめる（落ちる条件も同じ）。
+//   ホバーは、開いた形で撮る
 // 落ちる条件: 横のはみ出しがある、Inter を使っている、斜体がある、後から読む絵（loading="lazy"）を読んだ後にページの高さが変わる
 //   （絵の箱の大きさが、絵を読むまで決まっていない。読んだ後に、下の中身が動く。2026-12-08、A 案の図 2・図 3 で 874px 動いていた）、
 //   幅 480px 以下で字の欄が狭い（幅 180px 未満の欄に、16 字以上の文が 4 行以上に折れる。広い幅用の 2 列の決まりが、狭い幅に残ったときに出る。
@@ -33,8 +35,8 @@ const HOVERS = {
   a: ['.btn', '.top nav a:nth-child(2)', '.thumbs button:nth-of-type(3)', '.zip', '.dl th a', '.foot .links a'],
   b: ['.btn', '.head nav a:nth-child(2)', '.zip', '.files th a', '.foot a'],
   c: ['.btn', '.links a:nth-child(2)', '#legend-a li:nth-child(3) .row', '.try', '#fig-a .marks li[data-n="5"] b', '.keys li:nth-child(3)', '.files a'],
-  // 本番のページ（C 案の組み方。2026-12-08 に B 案の組み方から替えた）
-  site: ['.btn', '.links [data-slot="navigation-menu-item"]:nth-child(2) a', '#legend-a li:nth-child(3) .row', '.sel .try', '#fig-a .marks li[data-n="5"] b', '.files a', '.fine a', '.foot a'],
+  // 本番のページ（2026-12-11 に、体験版を主役にして、細かい説明を畳んだ形。ホバーは、節を全部開いた形で撮る）
+  site: ['.btn', '.ext a', '.try[data-op="find"]', '#look > summary', '.files a', '.fine a', '.foot a', '.meta a'],
 };
 
 const args = process.argv.slice(2);
@@ -172,17 +174,31 @@ const checks = {};
 let failed = 0;
 try {
   for (const name of list) {
-    const url = await pageUrl(name);
-    checks[name] = {};
+    // 畳んだ節（<details>）のあるページは、閉じた形と、全部開いた形（?open。<名前>-open-…）の両方を撮って確かめる。
+    // 閉じた形だけでは、節の中の物（はみ出し・薄い字・狭い欄・札の近さ）を見られない（2026-12-11、細かい説明を畳んだ時に足した）
+    const forms = [{ sfx: '', open: false }];
+    let hasDetails = false;
+    for (const form of forms) {
+    const url = await pageUrl(name, { open: form.open });
+    const key = name + form.sfx;
+    checks[key] = {};
     for (const [w, h, mobile] of [[1440, 900, false], [375, 812, true]]) {
       const page = await browser.page();
       await page.size(w, h, { dpr: mobile ? 2 : 1, mobile });
       await page.goto(url, { wait: 800 });
       await page.eval('document.fonts.ready.then(() => true)');
       await sleep(400);
-      await page.shot(path.join(out, `${name}-${w}.png`));
+      if (!form.open && !hasDetails && (await page.eval(`!!document.querySelector('details')`))) {
+        hasDetails = true;
+        forms.push({ sfx: '-open', open: true });
+      }
+      if (form.open) {
+        const shut = await page.eval(`[...document.querySelectorAll('details')].filter((d) => !d.open).length`);
+        if (shut) throw new Error(`${name} の ?open で、閉じたままの節が ${shut} 個ある`);
+      }
+      await page.shot(path.join(out, `${key}-${w}.png`));
       const c = await page.eval(CHECK);
-      checks[name][w] = c;
+      checks[key][w] = c;
       // ページ全体。後から読む画像（loading="lazy"）は、撮る前に全部読ませて、読み終わりを待つ
       await page.eval(`(async () => {
         for (const i of document.querySelectorAll('img[loading=lazy]')) i.loading = 'eager';
@@ -193,14 +209,14 @@ try {
       // 絵を読む前（c.height）と、全部読んだ後で、ページの高さを比べる
       c.heightAfterImages = await page.eval('document.documentElement.scrollHeight');
       if (SEG && !mobile) {
-        for (let y = 0, n = 1; y < c.height; y += 860, n++) await page.shot(path.join(out, `${name}-${w}-s${n}.png`), { clip: { x: 0, y, width: w, height: Math.min(900, c.height - y) } });
+        for (let y = 0, n = 1; y < c.height; y += 860, n++) await page.shot(path.join(out, `${key}-${w}-s${n}.png`), { clip: { x: 0, y, width: w, height: Math.min(900, c.height - y) } });
       }
-      const full = path.join(out, `${name}-${w}-full.png`);
+      const full = path.join(out, `${key}-${w}-full.png`);
       const scale = mobile ? 1 : 0.5;
       await page.size(w, h, { dpr: 1, mobile });
       await page.shot(full, { full: true, scale });
       await page.close();
-      await sheet(browser, full, w * scale, Math.ceil(c.height * scale), 1500, path.join(out, `${name}-${w}-sheet.png`));
+      await sheet(browser, full, w * scale, Math.ceil(c.height * scale), 1500, path.join(out, `${key}-${w}-sheet.png`));
       fs.rmSync(full);
       const bad = [];
       if (c.scrollWidth > c.width + 1) bad.push(`横にはみ出す（${c.scrollWidth} > ${c.width}）`);
@@ -213,13 +229,14 @@ try {
       if (c.chips.length) bad.push(`札が上下の行で近い（${c.chips.length} 組。初めの物: ${c.chips[0]}）`);
       if (c.navEdge) bad.push(`ナビの右端がそろわない（${c.navEdge}）`);
       if (bad.length) failed++;
-      console.log(`${bad.length ? 'NG  ' : 'ok  '} ${name} ${w}px  高さ ${c.height}  はみ出し ${c.over.length}  44px 未満 ${c.small.filter((s) => !s.endsWith('inline')).length}（文の中 ${c.small.filter((s) => s.endsWith('inline')).length}）  グラデーション ${c.gradients.length}  ぼかした影 ${c.blurs.length}  ${bad.join('・')}`);
+      console.log(`${bad.length ? 'NG  ' : 'ok  '} ${key} ${w}px  高さ ${c.height}  はみ出し ${c.over.length}  44px 未満 ${c.small.filter((s) => !s.endsWith('inline')).length}（文の中 ${c.small.filter((s) => s.endsWith('inline')).length}）  グラデーション ${c.gradients.length}  ぼかした影 ${c.blurs.length}  ${bad.join('・')}`);
+    }
     }
 
-    // マウスを載せた見た目と、Tab のフォーカスの線
+    // マウスを載せた見た目と、Tab のフォーカスの線。畳んだ節のあるページは、節の中の部品にも載せるので、全部開いた形で撮る
     const page = await browser.page();
     await page.size(1440, 900, { dpr: 2 });
-    await page.goto(url, { wait: 800 });
+    await page.goto(await pageUrl(name, { open: hasDetails }), { wait: 800 });
     await page.eval('document.fonts.ready.then(() => true)');
     let i = 0;
     for (const sel of HOVERS[name] || []) {

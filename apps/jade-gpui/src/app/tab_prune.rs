@@ -5,6 +5,7 @@
 //! （Electron 版の vault.js 112〜120 行。保存すると作り直す）。
 
 use super::*;
+use crate::i18n::{tf, tr};
 
 /// このタブを外すか。`file` はタブの仮想パス、`is_new` は保存していない新しいメモか、`dirty` は未保存の変更があるか、
 /// `memo_exists` は今の Vault にそのメモがあるか、`is_file` はツリーに出すメモ以外のファイル（画像など）のタブか
@@ -32,14 +33,14 @@ pub(super) fn reload_notices(tabs: &[ReloadedTab]) -> Vec<String> {
         .filter_map(|t| {
             if t.dirty && t.was_listed && !t.listed {
                 // 編集中の内容は捨てない。保存すると、ファイルを作り直す
-                Some(format!(
-                    "{}のファイルが、他のアプリで移動・削除されました。編集中の内容を保存すると作り直します",
-                    t.label
+                Some(tf!(
+                    "{label}のファイルが、他のアプリで移動・削除されました。編集中の内容を保存すると作り直します",
+                    label = t.label
                 ))
             } else if t.newly_outdated && !t.active {
-                Some(format!(
-                    "{}が他のアプリで更新されました（未保存の編集があるタブです）",
-                    t.label
+                Some(tf!(
+                    "{label}が他のアプリで更新されました（未保存の編集があるタブです）",
+                    label = t.label
                 ))
             } else {
                 None
@@ -68,15 +69,15 @@ impl JadeApp {
                 let e = o.editor.read(cx);
                 // Electron 版の memoLabel: 共有範囲の外のメモは題を出さない
                 let label = if crate::share::allows(&e.folder) {
-                    format!(
-                        "「{}」",
-                        super::rename::memo_label(file)
+                    tf!(
+                        "「{title}」",
+                        title = super::rename::memo_label(file)
                             .rsplit('/')
                             .next()
                             .unwrap_or("")
                     )
                 } else {
-                    "共有範囲外のメモ".to_owned()
+                    tr("共有範囲外のメモ").to_owned()
                 };
                 (
                     label,

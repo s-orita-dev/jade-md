@@ -265,6 +265,12 @@ pub fn any_failed() -> bool {
     lock(&SHARED.inner).book.any_failed()
 }
 
+/// E2E: 描き終えた（描けなかったものも含む）結果の数。図の「図を描いています…」の箱が、後から図になって伸びた回を、
+///   E2E が書き換えた後の見せ方と見分けるのに使う（tools/e2e/cases/enter-keeps-scroll.test.mjs。R219）
+pub fn e2e_results() -> u64 {
+    lock(&SHARED.inner).epoch
+}
+
 /// 画面の描画の頭で 1 回呼ぶ。以後の `lookup` を「いま見えているもの」として先に描く。
 /// 返す番号を `changed` に渡す（これ以後に結果が増えたら解決する。番号を取った後の完了も取りこぼさない）
 pub fn next_frame() -> u64 {

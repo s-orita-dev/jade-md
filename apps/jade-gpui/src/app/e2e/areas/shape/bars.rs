@@ -30,7 +30,7 @@ pub(super) fn state(
         let st = app
             .memo_idx(d)
             .and_then(|i| app.vault.as_ref()?.status_of(i))
-            .map(|s| s.label());
+            .map(|s| s.search_name());
         let e = d.editor.read(cx);
         let (chars, lines, selected) = e.doc_stats();
         let list = e.list_state();

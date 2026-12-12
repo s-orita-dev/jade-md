@@ -1,0 +1,11 @@
+日本語	英語
+UTF-8 で読めない	isn’t valid UTF-8
+{base}（下書き {n}）	{base} (draft {n})
+{mark}複数あったため、上書きせずに新しいメモとして復元しました（{n}件）。保存すると新しいファイルになります。{list}	{mark}, so they were restored as new notes instead of overwriting it ({n}). Saving creates new files. {list}
+元のファイルが UTF-8 で読めないため、未保存の編集内容を新しいメモとして復元しました（{n} 件。元のファイル: {files}）	The original file isn’t valid UTF-8, so unsaved edits were restored as new notes ({n}; original files: {files}).
+元のファイルが見つかったので、未保存の編集内容を元のメモに戻しました（{n}件）	The original files were found, so unsaved edits were returned to their notes ({n}).
+元のファイルが見つからない未保存の編集内容	Unsaved edits whose original file is missing
+元のファイルが見つからない未保存の編集内容を、新しいメモとして復元しました（{n}件）。保存すると新しいファイルになります。元のファイル: {files}	Unsaved edits whose original file is missing were restored as new notes ({n}). Saving creates new files. Original files: {files}
+前回の未保存の編集内容を復元しました（{restored}件。保存すると確定します）	Restored unsaved edits from last time ({restored}). Save to keep them.
+同じメモに戻る未保存の編集内容が	More than one set of unsaved edits belonged to the same note
+置くフォルダが無いため、{n} 件の下書きを次の起動まで残しました	Kept {n} {n|draft|drafts} until the next launch because there’s no folder to put them in.

@@ -82,6 +82,8 @@ if (-not $FormatOnly) { Invoke-Step '保存の列の外の書き込み' { & node
 if (-not $FormatOnly) { Invoke-Step '編集欄の入れ子の read' { & node (Join-Path $repo 'tools\reentry-lint.mjs') } }
 # 後のコマ（on_next_frame・after_layout・spawn）で、編集欄の選択か本文を変える書き方（待つ間に打った字が違う所に入る。種 20261330。1 秒より短い）
 if (-not $FormatOnly) { Invoke-Step '後のコマで選択を変える所' { & node (Join-Path $repo 'tools\deferred-selection-lint.mjs') } }
+# 画面の日本語の文が、訳した・訳さない・まだの 3 つのどれかに入っているか。英語の表の崩れも見る（docs/i18n.md。1 秒より短い）
+if (-not $FormatOnly) { Invoke-Step '訳の見落とし（i18n）' { & node (Join-Path $repo 'tools\i18n-check.mjs') } }
 if (-not $FormatOnly) {
     # 警告を 1 つでも出したら落とす。「-- -D warnings」は PowerShell の引数の受け渡しで「--」が消えるので、出力を数える。
     # 依存の crate についての「将来の Rust で通らなくなる」という知らせは、このリポジトリの警告ではないので数えない

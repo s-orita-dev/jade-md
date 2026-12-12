@@ -129,6 +129,9 @@ export class RsSide {
 }
 
 // ---------- Electron 版（CodeMirror 6） ----------
+// 印の付かないふつうの行（.cm-line だけ。カーソルの行の cm-activeLine は付いてもよい）を探す式。引用・コールアウト・
+//   見出しなどの行は、余白や左の線がふつうの行と違う
+const PLAIN_LINE = `[...document.querySelectorAll('.cm-line')].find((l) => [...l.classList].every((c) => c === 'cm-line' || c === 'cm-activeLine'))`;
 export class CmSide {
   static async launch({ width, height, contentWidth }) {
     const s = new CmSide();
@@ -145,10 +148,26 @@ export class CmSide {
     // Electron 版の未保存の印は、本文が保存した時の本文と違うか（renderer/editor.js 64 行 isKeyDirty）
     this.saved = text.replace(/\r\n?/g, '\n');
     await this.cm.load(text, this.w, this.h);
-    // 本文の欄の幅を jade-rs と同じにする（.e-page の幅の上限。style.css 446 行の padding の分を足す）
+    // 本文の欄の幅を jade-rs と同じにする（.e-page の幅の上限。style.css 446 行の padding の分を足す）。
+    //   jade-rs の行の枠（contentWidth）は余白を除いた字の箱なので、ふつうの行の左右の余白（左 6px・右 2px。
+    //   style.css 531 行の説明）も足す。引用・コールアウトの行は余白が違うので読まない（2026-12-12 のレビュー）
     const pad = Math.min(40, Math.max(16, this.w * 0.04));
-    await this.cm.eval(`document.querySelector('.e-page').style.maxWidth = '${this.contentWidth + 2 * pad}px'`);
+    const linePad = await this.cm.eval(
+      `(() => { const l = ${PLAIN_LINE}; if (!l) return null; const s = getComputedStyle(l); return parseFloat(s.paddingLeft) + parseFloat(s.paddingRight); })()`,
+    );
+    if (linePad === null) throw new Error('CodeMirror の本文に、印の付かないふつうの行が無く、行の余白を読めない（sides.mjs の CmSide.load）');
+    await this.cm.eval(`document.querySelector('.e-page').style.maxWidth = '${this.contentWidth + linePad + 2 * pad}px'`);
     await this.cm.frame();
+    // 両側の字の箱の幅がそろっているかを確かめる。そろっていないと、折り返す位置が両側で変わり、折り返した行の
+    //   ↑↓・Home・End が本物の差でないのに食い違う（2026-12-12。窓の幅が変わって 10 件出た）。
+    //   引用・コールアウトの行は余白と左の線が違うので、印の付かないふつうの行で測る（2026-12-12 のレビュー）
+    const inner = await this.cm.eval(
+      `(() => { const l = ${PLAIN_LINE}; if (!l) return null; const s = getComputedStyle(l); return l.getBoundingClientRect().width - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight); })()`,
+    );
+    if (inner === null) throw new Error('CodeMirror の本文に、印の付かないふつうの行が無く、字の箱の幅を確かめられない（sides.mjs の CmSide.load）');
+    if (Math.abs(inner - this.contentWidth) > 0.5) {
+      throw new Error(`CodeMirror の字の箱の幅 ${inner}px が、jade-rs の ${this.contentWidth}px と違う（sides.mjs の CmSide.load）`);
+    }
   }
   select(a, h) {
     return this.cm.select(a, h);

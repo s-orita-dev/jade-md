@@ -10,6 +10,7 @@ use std::rc::Rc;
 
 use super::*;
 use crate::color::{Format, Hsv, format_fields, from_hsv, parse_fields, to_hsv};
+use crate::i18n::tr;
 use gpui::{
     Bounds, MouseDownEvent, MouseMoveEvent, MouseUpEvent, linear_color_stop, linear_gradient,
 };
@@ -383,9 +384,9 @@ impl JadeApp {
                     .cursor_pointer()
                     .text_color(theme::muted())
                     .hover(|s| s.text_color(theme::text()))
-                    .tooltip(crate::tooltip::tip(
+                    .tooltip(crate::tooltip::tip(tr(
                         "値の形を切り替える（HEX・R G B・H S L）",
-                    ))
+                    )))
                     .child("⇕")
                     .on_click(cx.listener(|this, _, _, cx| this.next_color_format(cx))),
             )

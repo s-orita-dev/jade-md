@@ -124,7 +124,8 @@ export const POPUP_OPS = [
 function presetSchemes() {
   const src = readFileSync(join(REPO, 'apps', 'jade-gpui', 'src', 'themes_gen.rs'), 'utf8');
   const out = [];
-  for (const m of src.matchAll(/id: "(preset-[\w-]+)",\s*name: "([^"]+)",\s*theme: "([\w-]+)",\s*colors: &\[([\s\S]*?)\]/g)) {
+  //   日本語の名前は、訳の印 crate::i18n::n_(…) で包んである（docs/i18n.md）
+  for (const m of src.matchAll(/id: "(preset-[\w-]+)",\s*name: (?:crate::i18n::n_\()?"([^"]+)"\)?,\s*theme: "([\w-]+)",\s*colors: &\[([\s\S]*?)\]/g)) {
     const colors = Object.fromEntries([...m[4].matchAll(/\("(\w+)", 0x([0-9a-f]{6})[0-9a-f]{2}\)/g)].map((c) => [c[1], `#${c[2]}`]));
     out.push({ id: m[1], name: m[2], theme: DROPPED_THEMES[m[3]] ?? m[3], colors });
   }

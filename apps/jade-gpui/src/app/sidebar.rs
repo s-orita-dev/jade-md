@@ -1,6 +1,7 @@
 //! サイドバー（検索欄・一覧のツリー・検索結果・下のフルパス）の描画
 
 use super::*;
+use crate::i18n::{n_, tf, tr};
 
 // 検索結果の 1 件に出す、一致した行の数の上限（Electron 版の MAX_HITS）
 const MAX_HIT_LINES: usize = 3;
@@ -178,9 +179,9 @@ impl JadeApp {
             })
             .cursor(gpui::CursorStyle::ResizeColumn)
             // 吹き出しは Electron 版の index.html 83 行の #splitter の title と同じ
-            .tooltip(crate::tooltip::tip(
+            .tooltip(crate::tooltip::tip(tr(
                 "ドラッグで幅を変更（ダブルクリックで既定に戻す）",
-            ))
+            )))
             .when(resizing, |d| lit(d, ledger))
             .hover(move |s| lit(s, ledger))
             .on_mouse_down(
@@ -241,26 +242,26 @@ impl JadeApp {
                 },
                 (6., 4.),
             )
-            .tooltip(crate::tooltip::tip(format!(
-                "並び順: {}（クリックで切り替え）",
-                self.sort_key.label()
+            .tooltip(crate::tooltip::tip(tf!(
+                "並び順: {key}（クリックで切り替え）",
+                key = self.sort_key.label()
             )))
             .on_click(cx.listener(|this, _, _, cx| this.toggle_sort(cx)))
             .into_any_element(),
             // 新規メモ・新規フォルダ（index.html の #btn-new-memo・#btn-new-folder。list.js の startNewMemo・startNewFolder）:
             // 一覧の中に名前の欄を出す（app/folder_ops.rs）。フォルダを開くのは、一覧の何も無い所の右クリックとコマンドパレット
             side_icon_button("new-memo", Icon::FilePlus, (7., 5.))
-                .tooltip(crate::tooltip::tip(
+                .tooltip(crate::tooltip::tip(tr(
                     "新規メモ（選択中のフォルダに、名前を決めて作る）",
-                ))
+                )))
                 .on_click(
                     cx.listener(|this, _, window, cx| this.start_new_named(false, window, cx)),
                 )
                 .into_any_element(),
             side_icon_button("new-folder", Icon::FolderPlus, (7., 5.))
-                .tooltip(crate::tooltip::tip(
+                .tooltip(crate::tooltip::tip(tr(
                     "新規フォルダ（選択中のフォルダの中に作る）",
-                ))
+                )))
                 .on_click(cx.listener(|this, _, window, cx| this.start_new_named(true, window, cx)))
                 .into_any_element(),
         ]
@@ -439,7 +440,7 @@ impl JadeApp {
                             Icon::Settings,
                             theme::side_muted(),
                         )
-                        .tooltip(crate::tooltip::tip("設定 (Ctrl+,)"))
+                        .tooltip(crate::tooltip::tip(tr("設定 (Ctrl+,)")))
                         .on_click(cx.listener(|_, _, window, cx| {
                             window.dispatch_action(Box::new(super::OpenSettings), cx)
                         })),
@@ -465,7 +466,7 @@ impl JadeApp {
                             .id("search-field")
                             .flex_1()
                             .min_w_0()
-                            .tooltip(crate::tooltip::tip(SEARCH_TIP))
+                            .tooltip(crate::tooltip::tip(tr(SEARCH_TIP)))
                             .relative()
                             .child(self.search.clone())
                             // 条件にできない語があれば、枠を --danger にする（style.css 78 行の #search.invalid）。
@@ -601,7 +602,7 @@ impl JadeApp {
                 .child(list_el)
                 // id は E2E が一覧の名前の札（Electron 版の #list-label）を探すため（tools/e2e）
                 .child(
-                    on_line("一覧".into())
+                    on_line(tr("一覧").into())
                         .top(px(-8.))
                         .left(px(8.))
                         .id("list-label"),
@@ -643,7 +644,7 @@ impl JadeApp {
                                 .text_size(crate::style::fs_xs())
                                 .font_weight(FontWeight::BOLD)
                                 .text_color(theme::text_strong())
-                                .child("一覧"),
+                                .child(tr("一覧")),
                         )
                         .child(shape::cut_end(fill)),
                 )
@@ -661,7 +662,7 @@ impl JadeApp {
                 .border_dashed()
                 // 外枠より一段薄い --side-line-soft（style.css 90 行の #list の border-top）
                 .border_color(theme::side_line_soft())
-                .child(shape::band(shape::band_name("一覧"), None).id("list-label"))
+                .child(shape::band(shape::band_name(tr("一覧")), None).id("list-label"))
                 .child(list.child(list_el))
                 .into_any_element();
         }
@@ -692,7 +693,7 @@ impl JadeApp {
         }
         Some(match ids.iter().position(|&i| Some(i) == current) {
             Some(i) => format!("{} / {}", i + 1, ids.len()),
-            None => format!("{} 件", ids.len()),
+            None => tf!("{n} 件", n = ids.len()),
         })
     }
 
@@ -1104,9 +1105,9 @@ impl JadeApp {
                                     "{}{}",
                                     f.file,
                                     if opening {
-                                        "（開いています…）"
+                                        tr("（開いています…）")
                                     } else {
-                                        "（「開く」かダブルクリックで、既定のアプリで開きます）"
+                                        tr("（「開く」かダブルクリックで、既定のアプリで開きます）")
                                     }
                                 )))
                             })
@@ -1159,7 +1160,7 @@ impl JadeApp {
                                         .opacity(if picked { 1. } else { 0. })
                                         .group_hover("tree-file", |s| s.opacity(1.))
                                         .hover(|s| s.bg(theme::side_hover()))
-                                        .child("開く")
+                                        .child(tr("開く"))
                                         .on_click(cx.listener(move |this, _, _, cx| {
                                             cx.stop_propagation();
                                             this.open_external(idx, cx);
@@ -1421,9 +1422,9 @@ impl JadeApp {
                     .truncate()
                     .text_xs()
                     .text_color(theme::side_text())
-                    .tooltip(crate::tooltip::tip(
+                    .tooltip(crate::tooltip::tip(tr(
                         "ファイルの先頭（frontmatter）の tags に書かれたタグです",
-                    ))
+                    )))
                     .child(crate::ellipsis::ellipsis(text))
                     .on_click(cx.listener(move |this, _, _, cx| {
                         cx.stop_propagation();
@@ -1438,7 +1439,7 @@ impl JadeApp {
                         .truncate()
                         .text_xs()
                         .when_some(hit_text_color(current == Some(idx)), |d, c| d.text_color(c))
-                        .child(crate::ellipsis::ellipsis(format!("他 {more} 行"))),
+                        .child(crate::ellipsis::ellipsis(tf!("他 {more} 行", more = more))),
                 )
             })
             // 場所の行。選んだメモの中は、選択の字の色を受け継ぐ（選んでいない行の薄い色のままだと、選択の地の上で読めなかった。D47・D50）
@@ -1456,7 +1457,7 @@ impl JadeApp {
 /// 一覧に何も無いときの文（Electron 版の list.js 571 行の li.none）。検索・ステータス・タグで絞って 0 件のときに出す。
 /// 読み込む前（Vault が無い）は出さない。`rows` は一覧の行の数
 fn empty_list_text(has_vault: bool, rows: usize) -> Option<&'static str> {
-    (has_vault && rows == 0).then_some("該当するメモがありません")
+    (has_vault && rows == 0).then_some(tr("該当するメモがありません"))
 }
 
 /// ツリー（一覧の欄）の最小の高さ: 3 行分と、先頭のルートの行の上の余白 4px・一覧の上下の余白 8px・線 1px
@@ -1554,7 +1555,9 @@ fn hit_row(id: impl Into<gpui::ElementId>, selected: bool) -> gpui::Stateful<gpu
 }
 
 /// サイドバーの検索欄の吹き出し（Electron 版の index.html 46 行の title）
-const SEARCH_TIP: &str = "メモを検索（Ctrl+Shift+F）\nA B：すべて含む / A OR B：どちらか / -A：含まない / \"A B\"：語句そのまま / folder:名前：フォルダで絞る / status:active：ステータスで絞る / tag:名前（#名前）：タグで絞る / title:語：タイトルだけ / code:語：コードの中だけ / lang:sql：その言語のコードがある / /正規表現/：正規表現（/…/i で大文字・小文字を区別しない）";
+const SEARCH_TIP: &str = n_(
+    "メモを検索（Ctrl+Shift+F）\nA B：すべて含む / A OR B：どちらか / -A：含まない / \"A B\"：語句そのまま / folder:名前：フォルダで絞る / status:active：ステータスで絞る / tag:名前（#名前）：タグで絞る / title:語：タイトルだけ / code:語：コードの中だけ / lang:sql：その言語のコードがある / /正規表現/：正規表現（/…/i で大文字・小文字を区別しない）",
+);
 
 /// tag: で絞った検索の結果に出す、frontmatter の tags に書いたタグで一致した行（Electron 版の list.js 412〜416 行）。
 /// frontmatter のタグは本文に無いので、どこで付いたタグかが分かるように出す。一致が無ければ None
@@ -1575,7 +1578,7 @@ fn meta_tag_line(meta: &jade_core::Frontmatter, query: &jade_core::Query) -> Opt
         .filter(|t| wants.iter().any(|w| jade_core::tags::tag_matches(t, w)))
         .map(|t| format!("#{t}"))
         .collect();
-    (!tags.is_empty()).then(|| format!("frontmatter の tags: {}", tags.join(" ")))
+    (!tags.is_empty()).then(|| tf!("frontmatter の tags: {tags}", tags = tags.join(" ")))
 }
 
 /// 検索欄の下の案内（list.js 610 行の renderSearchError）: 出す 1 行（語ごとの文を「 / 」でつなぐ）と、
@@ -1594,7 +1597,7 @@ pub(super) fn search_error_text(
         .join(" / ");
     let tip = errors
         .iter()
-        .map(|e| format!("{}（{}）", e.text, e.detail))
+        .map(|e| tf!("{text}（{detail}）", text = e.text, detail = e.detail))
         .collect::<Vec<_>>()
         .join("\n");
     Some((line, tip))

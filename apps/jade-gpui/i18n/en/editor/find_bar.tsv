@@ -1,0 +1,18 @@
+日本語	英語
+0件	No results
+Enter:次 / Shift+Enter:前 / Esc:閉じる	Enter: next / Shift+Enter: previous / Esc: close
+Enter:置換 / Ctrl+Alt+Enter:すべて置換（正規表現では $1 でグループを参照）	Enter: replace / Ctrl+Alt+Enter: replace all (with regex, $1 refers to a group)
+{n} か所を置換しました	Replaced {n} {n|match|matches}.
+すべて置換	Replace all
+すべて置換 (Ctrl+Alt+Enter)	Replace all (Ctrl+Alt+Enter)
+前へ (Shift+Enter)	Previous (Shift+Enter)
+大文字・小文字を区別 (Alt+C)	Match case (Alt+C)
+式が不正	Invalid regex
+検索	Search
+次へ (Enter)	Next (Enter)
+正規表現 (Alt+R)	Regular expression (Alt+R)
+置換	Replace
+置換 (Enter)	Replace (Enter)
+置換の欄を開閉 (Ctrl+H)	Toggle replace (Ctrl+H)
+置換後の文字	Replace with
+閉じる (Esc)	Close (Esc)

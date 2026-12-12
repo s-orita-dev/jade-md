@@ -1,6 +1,7 @@
 //! 読み込み・監視・検索・一覧の選択
 
 use super::*;
+use crate::i18n::tf;
 
 /// 読み直しの後に、開いているタブの中身を開き直すファイル（None なら、開いているものをそのまま残す）。
 /// 保存前の新しいメモとヘルプは Vault に無いので開き直さない（Electron 版もヘルプは別のキーで持ち、読み直しで閉じない）
@@ -11,7 +12,7 @@ fn opened_root_notice(name: &str, folders: &[&str]) -> String {
         .iter()
         .filter(|f| **f == name || f.starts_with(&format!("{name}/")))
         .count();
-    format!("「{name}」を開きました（{n}件）")
+    tf!("「{name}」を開きました（{n}件）", name = name, n = n)
 }
 
 /// 開いたフォルダ（ルート）そのものを読めなかったときの知らせ。`roots` は（名前, 場所）
@@ -25,7 +26,11 @@ pub(super) fn root_load_failures(roots: &[(&str, &Path)], errors: &[ScanError]) 
                 .message
                 .strip_prefix("フォルダを読めませんでした: ")
                 .unwrap_or(&e.message);
-            Some(format!("「{name}」を読み込めませんでした: {why}"))
+            Some(tf!(
+                "「{name}」を読み込めませんでした: {why}",
+                name = name,
+                why = why
+            ))
         })
         .collect()
 }
@@ -158,7 +163,7 @@ impl JadeApp {
     /// 「再読み込み」を押した後に始まった読み直し（`id`）が終わったら、読み直したと知らせる
     fn notify_reloaded(&mut self, id: u64) {
         if let Some((_, name)) = self.reload_notice.take_if(|(wait, _)| id >= *wait) {
-            self.notify(format!("「{name}」を読み直しました"));
+            self.notify(tf!("「{name}」を読み直しました", name = name));
         }
     }
 
@@ -276,25 +281,31 @@ impl JadeApp {
         }
         self.dirs = loaded.dirs;
         self.files = Rc::new(loaded.files);
-        // 右クリックのメニューのメモ・ファイルが無くなっていれば閉じる（出したままだと、見えないメニューが残る）
-        if self
-            .memo_menu
-            .as_ref()
-            .is_some_and(|(_, m)| m.resolve(&vault).is_none())
-        {
-            self.memo_menu = None;
-        }
-        if self
-            .move_menu
-            .as_ref()
-            .is_some_and(|(_, m)| m.resolve(&vault).is_none())
-        {
-            self.move_menu = None;
-        }
-        if let Some((_, f)) = &self.file_menu
-            && !self.files.iter().any(|x| &x.file == f)
-        {
-            self.file_menu = None;
+        // 右クリックのメニューのメモ・ファイルが無くなっていれば閉じる（出したままだと、見えないメニューが残る）。
+        //   結果が古いかもしれないときは閉じない（stale。下のタブの片付けの keep・prune_gone_tabs と同じ）。消した直後に「元に戻す」で戻したメモを
+        //   右クリックすると、戻す前に読んだ古い結果が当たってメニューが閉じ、続く読み直しでメモが一覧に戻っても、メニューは
+        //   消えたままだった（stale-reload.test.mjs）。古い結果の間は、メニューは描かない（render_memo_menu などは、
+        //   メモが無ければ出さない）だけで、続く読み直しでメモがあれば出し直し、無ければここで閉じる
+        if !stale {
+            if self
+                .memo_menu
+                .as_ref()
+                .is_some_and(|(_, m)| m.resolve(&vault).is_none())
+            {
+                self.memo_menu = None;
+            }
+            if self
+                .move_menu
+                .as_ref()
+                .is_some_and(|(_, m)| m.resolve(&vault).is_none())
+            {
+                self.move_menu = None;
+            }
+            if let Some((_, f)) = &self.file_menu
+                && !self.files.iter().any(|x| &x.file == f)
+            {
+                self.file_menu = None;
+            }
         }
         self.load = Load::Ready;
         // 1 段目の後も、2 段目の読み直しが続いている（その間の読み直しの求めは、2 段目の後に回す）

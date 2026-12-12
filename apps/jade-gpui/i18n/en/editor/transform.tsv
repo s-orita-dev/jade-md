@@ -1,0 +1,3 @@
+日本語	英語
+JSON として読めませんでした。\n{e}	Couldn't parse as JSON.\n{e}
+行を選択するか、コードブロックの中にカーソルを置いてください。	Select lines or put the cursor in a code block.

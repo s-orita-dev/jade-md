@@ -3,6 +3,7 @@
 //! 何を探すかは入力の先頭の 1 文字で決まる（`>` コマンド・`@` このメモの見出し・`#` すべてのメモの見出し）
 
 use super::*;
+use crate::i18n::{n_, tf, tr};
 use crate::palette::{Pick, Sub};
 use crate::quick_open::Mode;
 use crate::style::JadeStyled;
@@ -16,7 +17,8 @@ const RECENT_COMMANDS: usize = 5;
 const SEAM: f32 = 1.;
 
 /// 何も打っていない Ctrl+P の欄の下に出す案内（palette.js の hint）
-const HINT: &str = "「>」コマンド (Ctrl+Shift+P)　「@」このメモの見出し　「#」すべてのメモの見出し";
+const HINT: &str =
+    n_("「>」コマンド (Ctrl+Shift+P)　「@」このメモの見出し　「#」すべてのメモの見出し");
 
 impl JadeApp {
     // ---------- Ctrl+P ----------
@@ -51,7 +53,7 @@ impl JadeApp {
         cx: &mut Context<Self>,
     ) {
         let input = cx.new(|cx| {
-            let mut input = TextInput::new("メモを検索　「>」コマンド", cx);
+            let mut input = TextInput::new(tr("メモを検索　「>」コマンド"), cx);
             input.set_bare();
             input.set_text(prefix.to_owned(), cx);
             input
@@ -387,7 +389,7 @@ impl JadeApp {
     pub(super) fn copy_real_path(&mut self, path: &Path, cx: &mut Context<Self>) {
         let text = path.display().to_string();
         cx.write_to_clipboard(gpui::ClipboardItem::new_string(text.clone()));
-        self.notify(format!("パスをコピーしました: {text}"));
+        self.notify(tf!("パスをコピーしました: {text}", text = text));
         cx.notify();
     }
 
@@ -406,7 +408,7 @@ impl JadeApp {
     pub(super) fn reveal_real(&mut self, path: &Path, cx: &mut Context<Self>) {
         if let Err(e) = crate::reveal::show_in_folder(path) {
             // Electron 版の vault.js 192 行（revealFile）と同じく、閉じるまで残す知らせ
-            self.notify_error(format!("エクスプローラーで表示できませんでした。\n{e}"));
+            self.notify_error(tf!("エクスプローラーで表示できませんでした。\n{e}", e = e));
             cx.notify();
         }
     }
@@ -417,13 +419,17 @@ impl JadeApp {
         self.notify(match path {
             // E2E のときは開かずに記録する（e2e_outside.rs）
             Some(p) if crate::e2e_outside::opened("open", &p.display().to_string()) => {
-                format!("エラーの記録を開きました: {}", p.display())
+                tf!("エラーの記録を開きました: {path}", path = p.display())
             }
             Some(p) => match std::process::Command::new("explorer").arg(&p).spawn() {
-                Ok(_) => format!("エラーの記録を開きました: {}", p.display()),
-                Err(e) => format!("エラーの記録を開けませんでした: {e}（{}）", p.display()),
+                Ok(_) => tf!("エラーの記録を開きました: {path}", path = p.display()),
+                Err(e) => tf!(
+                    "エラーの記録を開けませんでした: {e}（{path}）",
+                    e = e,
+                    path = p.display()
+                ),
             },
-            None => "エラーの記録はありません".into(),
+            None => tr("エラーの記録はありません").into(),
         });
         cx.notify();
     }
@@ -722,12 +728,14 @@ impl JadeApp {
             .children(self.palette_rows(quick, mode, query, block, cx))
             .when(quick.items.is_empty(), |d| {
                 d.child(note_row(
-                    mode.empty(self.doc.is_some(), query),
+                    tr(mode.empty(self.doc.is_some(), query)),
                     block,
                     false,
                 ))
             })
-            .when(mode == Mode::Memo, |d| d.child(note_row(HINT, block, true)));
+            .when(mode == Mode::Memo, |d| {
+                d.child(note_row(tr(HINT), block, true))
+            });
         let gap = if frame {
             tb::FRAME_CMD_LIST_GAP
         } else if block {
@@ -776,7 +784,7 @@ impl JadeApp {
                         ))
                         .when(frame, |d| {
                             d.child(line_label(
-                                format!("結果 · {} 件", quick.items.len()),
+                                tf!("結果 · {count} 件", count = quick.items.len()),
                                 theme::muted(),
                                 theme::panel(),
                             ))
@@ -798,7 +806,7 @@ impl JadeApp {
                 .when(frame, |d| {
                     d.child(
                         line_label(
-                            mode.title().to_owned(),
+                            tr(mode.title()).to_owned(),
                             theme::accent_text(),
                             theme::input_bg(),
                         )
@@ -864,7 +872,7 @@ impl JadeApp {
                         continue;
                     };
                     let title = if m.title.is_empty() {
-                        "(無題)".to_owned()
+                        tr("(無題)").to_owned()
                     } else {
                         m.title.clone()
                     };
@@ -875,7 +883,9 @@ impl JadeApp {
                 }
                 Mode::Command => {
                     let (glyph, label, key) = match crate::palette::pick(idx, &quick.subs) {
-                        Some(Pick::Command(c)) => (c.command.icon(), c.label.to_owned(), c.key),
+                        Some(Pick::Command(c)) => {
+                            (c.command.icon(), crate::i18n::tr(c.label).to_owned(), c.key)
+                        }
                         Some(Pick::Sub(s)) => (s.icon(), s.label(), ""),
                         None => continue,
                     };
@@ -883,7 +893,7 @@ impl JadeApp {
                         .child(mark(label))
                         // キーは右端へ寄せる（kbd の margin-left: auto。GPUI の auto の余白は左の絵を縮めたので、伸びる空きで寄せる）
                         .child(if pinned {
-                            detail("最近使った".into())
+                            detail(tr("最近使った").into())
                         } else {
                             div().flex_1()
                         })
@@ -1101,7 +1111,7 @@ fn kind_label(mode: Mode) -> impl IntoElement {
                 .font_weight(FontWeight(tb::BLOCK_TITLE_WEIGHT))
                 .text_size(style::fs_xs())
                 .text_color(color)
-                .child(mode.title()),
+                .child(tr(mode.title())),
         )
 }
 

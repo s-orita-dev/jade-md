@@ -12,6 +12,10 @@
 //! 道の付け替え: 列は、済んだ移動（前の道 → 後の道。消したら後の道は無し）を番号つきで覚える（record_move）。書き込みは、
 //! 頼んだ時に「画面が当て終えた移動の番号」（applied）を写し、書く時に、それより後の移動を当てて今の道を引く（resolve）。
 //! 画面の道（編集欄・一覧）は、移動を書き終えた知らせで付け替え、note_applied で番号を進める。
+//!
+//! 道の文字列を範囲の添字（`s[a..b]`）で切らない（clippy::string_slice を止める）。小文字にしてバイト数が変わる字で、
+//! 字の途中を指して落ちた（R221 の洗い出し）。`get` で切る
+#![deny(clippy::string_slice)]
 
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
@@ -127,19 +131,33 @@ pub fn resolve(path: &Path, since: u64) -> Option<PathBuf> {
 
 /// `base` の中（か同じ道）なら、残りの道（大文字・小文字は区別しない。Windows の道）
 fn strip_prefix_ci(path: &Path, base: &Path) -> Option<PathBuf> {
-    let (p, b) = (
-        path.to_string_lossy().to_lowercase(),
-        base.to_string_lossy().to_lowercase(),
-    );
-    let p = p.replace('/', "\\");
-    let b = b.trim_end_matches(['\\', '/']).replace('/', "\\");
-    if p == b {
-        return Some(PathBuf::new());
+    // 1 字ずつ小文字にする（両方を同じ規則で。str::to_lowercase は語末の Σ を ς にし、1 字ずつとは違う）
+    let lower = |s: &str| s.chars().flat_map(char::to_lowercase).collect::<String>();
+    let keep = path.to_string_lossy().replace('/', "\\");
+    let b = lower(base.to_string_lossy().trim_end_matches(['\\', '/'])).replace('/', "\\");
+    // 元の道の頭を 1 字ずつ小文字にして、b と同じになる所まで進み、残りを元の道から切る。
+    // 小文字にするとバイト数が変わる字（K・Ω は短く、İ は長くなる）があるので、小文字の道の長さで元の道を切らない
+    // （前は切っていて、字の途中を指して落ちる・1 バイト前から切って道を誤ることがあった。R221 の洗い出し）
+    let mut low = String::new();
+    let mut end = keep.len();
+    for (i, c) in keep.char_indices() {
+        if low.len() >= b.len() {
+            end = i;
+            break;
+        }
+        low.extend(c.to_lowercase());
+        if !b.starts_with(&low) {
+            return None;
+        }
     }
-    let rest = p.strip_prefix(&format!("{b}\\"))?;
+    if low != b {
+        return None;
+    }
     // 大文字・小文字は元の道のまま残す
-    let keep = path.to_string_lossy();
-    Some(PathBuf::from(&keep[keep.len() - rest.len()..]))
+    match keep.get(end..)? {
+        "" => Some(PathBuf::new()),
+        rest => rest.strip_prefix('\\').map(PathBuf::from),
+    }
 }
 
 /// 書き込みを頼む。`job` はこのスレッドで、頼んだ順に行う。結果は返す受け口に届く
@@ -278,6 +296,44 @@ mod tests {
             super::resolve(&base.join("箱").join("置き.md"), since),
             None
         );
+    }
+
+    /// 小文字にするとバイト数が変わる字（ケルビンの記号 K は 3 バイト→ k は 1 バイト、İ は 2 バイト→ i̇ は 3 バイト）が、
+    /// フォルダーより後ろにあっても、落ちず、残りの道を元の字のまま返す（R221 の洗い出し。前は小文字の長さで元の道を切って、
+    /// K では字の途中を指して落ち、İ では 1 バイト前から切って「\İ.md」を返した）
+    #[test]
+    fn 小文字でバイト数が変わる字が後ろにあっても_落ちず_残りの道を返す() {
+        use std::path::{Path, PathBuf};
+        let base = Path::new(r"C:\v\箱");
+        let bad: Vec<String> = [
+            "\u{212A}.md",
+            "\u{130}.md",
+            "a\u{212A}\\\u{130}b.md",
+            "\u{2126}",
+        ]
+        .iter()
+        .filter_map(|rest| {
+            let got = std::panic::catch_unwind(|| super::strip_prefix_ci(&base.join(rest), base));
+            (got.as_ref().ok() != Some(&Some(PathBuf::from(rest))))
+                .then(|| format!("{rest}: {got:?}"))
+        })
+        .collect();
+        assert!(bad.is_empty(), "{bad:#?}");
+        // 大文字・小文字が違う道も、同じ道として外す（今までどおり）
+        assert_eq!(
+            super::strip_prefix_ci(Path::new("c:\\V\\箱\\\u{212A}.md"), Path::new(r"C:\v\箱\")),
+            Some(PathBuf::from("\u{212A}.md"))
+        );
+        // フォルダーの字が K で、道が k でも、同じ道（前と同じく、両方を小文字にして比べる）
+        assert_eq!(
+            super::strip_prefix_ci(Path::new(r"C:\k\a.md"), Path::new("C:\\\u{212A}")),
+            Some(PathBuf::from("a.md"))
+        );
+        assert_eq!(
+            super::strip_prefix_ci(Path::new(r"C:\v\箱x\a.md"), base),
+            None
+        );
+        assert_eq!(super::strip_prefix_ci(base, base), Some(PathBuf::new()));
     }
 
     /// 動かしている途中（OS の呼び出しが戻る前）から、読み直しの結果を古いかもしれないとする。動かせなければ覚えない

@@ -27,7 +27,7 @@ fn build(query: &str, opts: FindOpts) -> Result<Regex, String> {
         .case_insensitive(!opts.case)
         .size_limit(1 << 20)
         .build()
-        .map_err(|e| format!("正規表現が正しくありません: {e}"))
+        .map_err(|e| crate::i18n::tf!("正規表現が正しくありません: {e}", e = e))
 }
 
 /// `text` の中の `query` の位置（大文字・小文字は区別しない。語はそのままの文字として探す）

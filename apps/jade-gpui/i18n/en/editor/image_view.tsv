@@ -1,0 +1,20 @@
+日本語	英語
+{mark}幅: {label}	{mark}Width: {label}
+ダブルクリック: 拡大　右クリック: メニュー　右下をドラッグ: 幅を変える	Double-click: enlarge  Right-click: menu  Drag the bottom-right corner: resize
+フォルダを開けませんでした: {e}	Couldn't open the folder: {e}
+中（400px）	Medium (400 px)
+元の大きさ	Original size
+大（640px）	Large (640 px)
+小（200px）	Small (200 px)
+拡大して表示	View larger
+画像が見つからないため、コピーできませんでした	Couldn't copy because the image wasn't found.
+画像が見つかりません	Image not found.
+画像が見つかりません: {name}	Image not found: {name}
+画像のあるフォルダを開く	Open containing folder
+画像をコピー	Copy image
+画像をコピーしました	Copied the image.
+画像をコピーできませんでした	Couldn't copy the image.
+画像を読めません: {name}	Can't read the image: {name}
+見えている範囲をコピーしました	Copied the visible area.
+記号を表示して編集	Show markup and edit
+（画像が見つかりません）	(Image not found)

@@ -10,6 +10,7 @@ use std::path::{Path, PathBuf};
 use super::*;
 use crate::export::{self, Kind};
 use crate::folder_export::{self, ExportFile};
+use crate::i18n::{n_, tf, tr};
 use crate::webview::{self, PdfLayout};
 
 /// 出力の仕事の途中経過を、画面の知らせ（`notice`）に出す
@@ -48,7 +49,7 @@ impl JadeApp {
             .filter(|m| m.folder == folder || m.folder.starts_with(&prefix))
             .collect();
         if memos.is_empty() {
-            self.notify("このフォルダにはメモがありません。".into());
+            self.notify(tr("このフォルダにはメモがありません。").into());
             cx.notify();
             return;
         }
@@ -82,7 +83,7 @@ impl JadeApp {
         // Electron 版の export.js 35〜36 行と同じ文とボタン
         let answer = self.ask(
             risky_question(&risky),
-            &["書き出す", "キャンセル"],
+            &[tr("書き出す"), tr("キャンセル")],
             false,
             window,
             cx,
@@ -101,7 +102,7 @@ impl JadeApp {
         cx.spawn(async move |this, cx| {
             let opts = crate::file_pick::Open {
                 folders: true,
-                ok_label: Some("書き出し先のフォルダを選択"),
+                ok_label: Some(tr("書き出し先のフォルダを選択")),
                 ..Default::default()
             };
             let Ok(Some(paths)) = crate::file_pick::pick_open(opts) else {
@@ -112,7 +113,7 @@ impl JadeApp {
             };
             let n = files.len();
             // 書き出す間は処理中の箱を出す（export.js 51 行の withBusy）
-            let _ = this.update(cx, |this, cx| this.begin_busy("書き出しています…", cx));
+            let _ = this.update(cx, |this, cx| this.begin_busy(tr("書き出しています…"), cx));
             let r = cx
                 .background_executor()
                 .spawn(async move { folder_export::export_folder(&dest, &name, &files) })
@@ -120,8 +121,8 @@ impl JadeApp {
             let _ = this.update(cx, |this, cx| {
                 this.end_busy(cx);
                 this.notify(match r {
-                    Ok(dir) => format!("{n}件を書き出しました: {}", dir.display()),
-                    Err(e) => format!("書き出せませんでした。\n{e}"),
+                    Ok(dir) => tf!("{n}件を書き出しました: {dir}", n = n, dir = dir.display()),
+                    Err(e) => tf!("書き出せませんでした。\n{e}", e = e),
                 });
                 cx.notify();
             });
@@ -172,7 +173,7 @@ impl JadeApp {
         let title = path
             .file_stem()
             .map(|s| s.to_string_lossy().into_owned())
-            .unwrap_or_else(|| "メモ".into());
+            .unwrap_or_else(|| tr("メモ").into());
         // メモの置いてあるフォルダを含むルートのうち、いちばん深いもの
         let root = self
             .roots
@@ -204,7 +205,7 @@ impl JadeApp {
         }
         let answer = self.ask(
             mask_question(&source.title),
-            &MASK_BUTTONS,
+            &MASK_BUTTONS.map(tr),
             false,
             window,
             cx,
@@ -279,7 +280,7 @@ impl JadeApp {
             let notice = match result {
                 Ok(done) => done,
                 Err(why) => {
-                    let msg = format!("書き出せませんでした。\n{why}");
+                    let msg = tf!("書き出せませんでした。\n{e}", e = why);
                     crate::errlog::record("error", &msg);
                     msg
                 }
@@ -319,9 +320,12 @@ impl JadeApp {
             let _ = this.update(cx, |this, cx| {
                 // 書けなかったときは、Electron 版（alert）と同じく閉じるまで残す
                 match written {
-                    Ok(()) => this.notify(format!("書き出しました: {}", to.display())),
-                    Err(e) => this
-                        .notify_error(format!("書き出せませんでした。\n{e}（{}）", to.display())),
+                    Ok(()) => this.notify(tf!("書き出しました: {path}", path = to.display())),
+                    Err(e) => this.notify_error(tf!(
+                        "書き出せませんでした。\n{e}（{path}）",
+                        e = e,
+                        path = to.display()
+                    )),
                 }
                 cx.notify();
             });
@@ -369,7 +373,7 @@ async fn run_export(
     let results = match reply.await {
         Ok(Ok(results)) => results,
         Ok(Err(why)) => vec![Err(why); count],
-        Err(_) => vec![Err("描画の仕事が途中で終わりました".to_owned()); count],
+        Err(_) => vec![Err(tr("描画の仕事が途中で終わりました").to_owned()); count],
     };
     // 描けなかった図・式があっても出力は止めず、できたものだけで作る（数だけ知らせる）
     let failed = results.iter().filter(|r| r.is_err()).count();
@@ -378,7 +382,7 @@ async fn run_export(
         .spawn(async move { plan.finish(&results) })
         .await;
     let tail = if failed > 0 {
-        format!("（図・式 {failed} 件は描けませんでした）")
+        tf!("（図・式 {failed} 件は描けませんでした）", failed = failed)
     } else {
         String::new()
     };
@@ -389,8 +393,12 @@ async fn run_export(
             cx.background_executor()
                 .spawn(async move { std::fs::write(&path, html) })
                 .await
-                .map_err(|e| format!("{e}（{shown}）"))?;
-            Ok(format!("HTML を書き出しました: {shown}{tail}"))
+                .map_err(|e| tf!("{e}（{path}）", e = e, path = shown))?;
+            Ok(tf!(
+                "HTML を書き出しました: {shown}{tail}",
+                shown = shown,
+                tail = tail
+            ))
         }
         (Kind::Pdf, Some(to)) => {
             let shown = to.display().to_string();
@@ -399,8 +407,12 @@ async fn run_export(
                 .map_err(|e| e.to_string())?;
             reply
                 .await
-                .map_err(|_| "PDF の仕事が途中で終わりました".to_owned())??;
-            Ok(format!("PDF を書き出しました: {shown}{tail}"))
+                .map_err(|_| tr("PDF の仕事が途中で終わりました").to_owned())??;
+            Ok(tf!(
+                "PDF を書き出しました: {shown}{tail}",
+                shown = shown,
+                tail = tail
+            ))
         }
         (Kind::Print, _) => {
             // 文書ができたら、印刷の画面を出す前に箱を閉じる（BusySpan::Build。exporthtml.js 266〜267 行）
@@ -410,10 +422,10 @@ async fn run_export(
                 .map_err(|e| e.to_string())?;
             reply
                 .await
-                .map_err(|_| "印刷の仕事が途中で終わりました".to_owned())??;
-            Ok(format!("印刷の画面を出しました{tail}"))
+                .map_err(|_| tr("印刷の仕事が途中で終わりました").to_owned())??;
+            Ok(tf!("印刷の画面を出しました{tail}", tail = tail))
         }
-        _ => Err("保存先がありません".into()),
+        _ => Err(tr("保存先がありません").into()),
     }
 }
 
@@ -429,36 +441,37 @@ enum BusySpan {
 /// 処理中の箱の文と、出す間（Electron 版の exporthtml.js 266〜271 行の withBusy）
 fn busy_of(kind: Kind) -> (&'static str, BusySpan) {
     match kind {
-        Kind::Print => ("印刷の準備をしています…", BusySpan::Build),
-        Kind::Html | Kind::Pdf => ("書き出しています…", BusySpan::Write),
+        Kind::Print => (tr("印刷の準備をしています…"), BusySpan::Build),
+        Kind::Html | Kind::Pdf => (tr("書き出しています…"), BusySpan::Write),
     }
 }
 
 /// 伏せるかを聞く確認のボタン（Electron 版と同じ）
-const MASK_BUTTONS: [&str; 3] = ["伏せて出力", "伏せずに出力", "キャンセル"];
+const MASK_BUTTONS: [&str; 3] = [n_("伏せて出力"), n_("伏せずに出力"), n_("キャンセル")];
 
 /// フォルダの書き出しの前に、認証情報らしき内容のあるメモを並べて確かめる文（5 件まで並べ、残りは件数）
 fn risky_question(names: &[&str]) -> String {
-    let mut list: Vec<String> = names.iter().take(5).map(|n| format!("・{n}")).collect();
+    let mut list: Vec<String> = names.iter().take(5).map(|n| tf!("・{n}", n = n)).collect();
     if names.len() > 5 {
-        list.push(format!("…他{}件", names.len() - 5));
+        list.push(tf!("…他{n}件", n = names.len() - 5));
     }
-    format!(
-        "パスワード等の認証情報が含まれている可能性があるメモが{}件あります。\n{}\n\n共有する場合は内容を確認してください。書き出しますか？",
-        names.len(),
-        list.join("\n")
+    tf!(
+        "パスワード等の認証情報が含まれている可能性があるメモが{n}件あります。\n{list}\n\n共有する場合は内容を確認してください。書き出しますか？",
+        n = names.len(),
+        list = list.join("\n")
     )
 }
 
 /// メモを開いていないのに出力しようとしたときの知らせ（exporthtml.js 241 行）
 fn no_memo_text() -> &'static str {
-    "メモを開いてから実行してください。"
+    tr("メモを開いてから実行してください。")
 }
 
 /// 伏せるかを聞く確認の文（Electron 版 exporthtml.js 247 行と同じ）
 fn mask_question(title: &str) -> String {
-    format!(
-        "「{title}」にはパスワード等の値が含まれています。\n出力するファイルでは、値を ●●●● に伏せますか？"
+    tf!(
+        "「{title}」にはパスワード等の値が含まれています。\n出力するファイルでは、値を ●●●● に伏せますか？",
+        title = title
     )
 }
 
@@ -496,8 +509,8 @@ async fn confirm_fixed_path(
     let answer = this
         .update_in(cx, |this, window, cx| {
             this.ask(
-                format!("{name} は既にあります。上書きしますか？"),
-                &["上書きする", "キャンセル"],
+                tf!("{name} は既にあります。上書きしますか？", name = name),
+                &[tr("上書きする"), tr("キャンセル")],
                 true,
                 window,
                 cx,

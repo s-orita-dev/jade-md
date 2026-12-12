@@ -1,0 +1,7 @@
+日本語	英語
+#{tag} で絞り込む	Filter by #{tag}
++ ステータス	+ Status
++ タグ	+ Tag
+タグの名前を変える…	Rename tag…
+タグ名	Tag name
+空白・記号（, . # | など）は使えません。数字だけ・色コードの形（fff など）もタグになりません	Spaces and symbols (such as , . # |) aren’t allowed. Numbers alone and color codes (such as fff) aren’t tags.

@@ -9,6 +9,7 @@
 //! - 新しいメモは、テンプレートから作ったときの frontmatter と名前も覚えて戻す（本文だけ戻すと、保存したときに無くなるため）
 
 use super::*;
+use crate::i18n::{Lang, n_, tf, tr, tr_in};
 use crate::ui_state::Draft;
 
 /// 元のファイルが見つからず、新しいメモとして戻した下書き
@@ -36,25 +37,35 @@ fn relinkable<'a>(
 
 /// 下書きを元のメモに戻したときの知らせ（drafts.js 149 行）
 fn relinked_text(n: usize) -> String {
-    format!("元のファイルが見つかったので、未保存の編集内容を元のメモに戻しました（{n}件）")
+    tf!(
+        "元のファイルが見つかったので、未保存の編集内容を元のメモに戻しました（{n}件）",
+        n = n
+    )
 }
 
 /// 「元のファイルが見つからない」の知らせ（drafts.js 83〜84 行）
 fn orphan_text(files: &[String]) -> String {
-    format!(
-        "元のファイルが見つからない未保存の編集内容を、新しいメモとして復元しました（{}件）。保存すると新しいファイルになります。元のファイル: {}",
-        files.len(),
-        files.join("、")
+    tf!(
+        "元のファイルが見つからない未保存の編集内容を、新しいメモとして復元しました（{n}件）。保存すると新しいファイルになります。元のファイル: {files}",
+        n = files.len(),
+        files = files.join(crate::i18n::list_sep())
     )
 }
 
 /// 「元のファイルが見つからない」の知らせの文か（元のメモにすべて戻せたら閉じるのに使う）
 fn is_orphan_text(text: &str) -> bool {
-    text.contains("元のファイルが見つからない未保存の編集内容")
+    // 知らせが出ている間に言語を替えると、知らせは前の言語の文のまま残るので、どちらの言語の文でも見る
+    //   （起動の途中で下書きを結び付けたときだけ呼ぶ。描くたびには呼ばない）
+    let has = |ja: &'static str| {
+        [Lang::Ja, Lang::En]
+            .into_iter()
+            .any(|l| text.contains(tr_in(l, ja)))
+    };
+    has(n_("元のファイルが見つからない未保存の編集内容"))
         // UTF-8 で読めない下書きの知らせを一緒に出しているときは、まだ知らせることが残っているので閉じない
-        && !text.contains("UTF-8 で読めない")
+        && !has(n_("UTF-8 で読めない"))
         // 同じメモに戻る 2 件目以降の下書きの知らせも同じ
-        && !text.contains(DUPLICATE_MARK)
+        && !has(DUPLICATE_MARK)
 }
 
 /// 元のファイル（仮想パス）からメモの題（ファイル名から .md を除いたもの）。
@@ -113,19 +124,20 @@ fn duplicate_title(title: Option<&str>, file: &str, n: usize) -> String {
     let base = title
         .map(str::to_owned)
         .unwrap_or_else(|| title_of_file(file));
-    format!("{base}（下書き {n}）")
+    tf!("{base}（下書き {n}）", base = base, n = n)
 }
 
 /// 2 件目以降の下書きの知らせの印（「元のファイルが見つからない」の知らせと一緒に閉じないため。is_orphan_text）
-const DUPLICATE_MARK: &str = "同じメモに戻る未保存の編集内容が";
+const DUPLICATE_MARK: &str = n_("同じメモに戻る未保存の編集内容が");
 
 /// 2 件目以降の下書きを新しいメモで戻したときの知らせ（元のファイル, 新しいメモの題）
 fn duplicate_text(items: &[(String, String)]) -> String {
     let list: Vec<String> = items.iter().map(|(f, t)| format!("{f} → {t}")).collect();
-    format!(
-        "{DUPLICATE_MARK}複数あったため、上書きせずに新しいメモとして復元しました（{}件）。保存すると新しいファイルになります。{}",
-        items.len(),
-        list.join("、")
+    tf!(
+        "{mark}複数あったため、上書きせずに新しいメモとして復元しました（{n}件）。保存すると新しいファイルになります。{list}",
+        mark = tr(DUPLICATE_MARK),
+        n = items.len(),
+        list = list.join(crate::i18n::list_sep())
     )
 }
 
@@ -346,36 +358,37 @@ impl JadeApp {
         let carried = self.pending_drafts.take();
         let mut notes = Vec::new();
         if restored > 0 {
-            notes.push(format!(
-                "前回の未保存の編集内容を復元しました（{restored}件。保存すると確定します）"
+            notes.push(tf!(
+                "前回の未保存の編集内容を復元しました（{restored}件。保存すると確定します）",
+                restored = restored
             ));
         }
         if !orphans.is_empty() {
             notes.push(orphan_text(&orphans));
         }
         if !unreadable.is_empty() {
-            notes.push(format!(
-                "元のファイルが UTF-8 で読めないため、未保存の編集内容を新しいメモとして復元しました（{} 件。元のファイル: {}）",
-                unreadable.len(),
-                unreadable.join("、")
+            notes.push(tf!(
+                "元のファイルが UTF-8 で読めないため、未保存の編集内容を新しいメモとして復元しました（{n} 件。元のファイル: {files}）",
+                n = unreadable.len(),
+                files = unreadable.join(crate::i18n::list_sep())
             ));
         }
         if !duplicates.is_empty() {
             notes.push(duplicate_text(&duplicates));
         }
         if let Some(c) = carried {
-            notes.push(format!(
-                "置くフォルダが無いため、{} 件の下書きを次の起動まで残しました",
-                c.len()
+            notes.push(tf!(
+                "置くフォルダが無いため、{n} 件の下書きを次の起動まで残しました",
+                n = c.len()
             ));
             self.carried_drafts = c;
         }
         // 元のファイルが無いことは見落とすと困るので、Electron 版と同じく閉じるまで残す。
         //   同じメモに戻る 2 件目以降を新しいメモにしたことも、見落とすと元のメモと別に残ったことに気づけないので、閉じるまで残す
         if !orphans.is_empty() || !unreadable.is_empty() || !duplicates.is_empty() {
-            self.notify_error(notes.join("　"));
+            self.notify_error(notes.join(crate::i18n::sentence_sep()));
         } else if !notes.is_empty() {
-            self.notify(notes.join("　"));
+            self.notify(notes.join(crate::i18n::sentence_sep()));
         }
         self.save_ui(cx);
     }
@@ -582,6 +595,24 @@ mod tests {
         assert!(!is_orphan_text(&format!(
             "{text}　元のファイルが UTF-8 で読めないため、…"
         )));
+    }
+
+    /// 知らせが出ている間に言語を替えても、元のメモにすべて戻せたら閉じる（前の言語で作った知らせの文でも見分ける）。
+    /// 言語は大域の値でテストの間で替えられないので、今の言語（日本語）のまま、英語で作った知らせの文を渡す
+    #[test]
+    fn orphan_notice_made_in_other_language_can_be_closed() {
+        use crate::i18n::{Lang, tr_in};
+        let en = |ja| tr_in(Lang::En, ja);
+        let text = format!(
+            "{} were restored as new notes (1). Original files: vault/a.md",
+            en("元のファイルが見つからない未保存の編集内容")
+        );
+        assert!(is_orphan_text(&text));
+        assert!(!is_orphan_text(&format!(
+            "{text} The original file {}",
+            en("UTF-8 で読めない")
+        )));
+        assert!(!is_orphan_text(&format!("{text} {}", en(DUPLICATE_MARK))));
     }
 
     /// 既存のメモの題だけを打ち替えて終了しても、次の起動で戻せるよう、下書きに題を覚える

@@ -1,6 +1,7 @@
 //! タブと分割表示
 
 use super::*;
+use crate::i18n::{tf, tr};
 use crate::shape::{self, TabLook};
 use crate::style::JadeStyled;
 use crate::tooltip::tip;
@@ -24,9 +25,9 @@ fn pane_move(split: bool, active_left: bool, left: bool, sharing: bool) -> PaneM
     }
     // 共有モード中は、もう一方のペインを隠しているので移らない（共有範囲の外のメモが出ていることがあるため）
     if sharing {
-        return PaneMove::Refuse(
+        return PaneMove::Refuse(tr(
             "共有モード中は、ほかのペインに移れません（F5 で共有モードを終了します）",
-        );
+        ));
     }
     PaneMove::Move
 }
@@ -188,11 +189,12 @@ impl JadeApp {
         let name = self.tab_name(editor, cx);
         // Electron 版の nav.js 337 行と同じ文とボタン（保存して閉じるは無い）
         Some(self.ask(
-            format!(
+            tf!(
                 "「{name}」の変更は保存されていません。
-破棄してタブを閉じますか？"
+破棄してタブを閉じますか？",
+                name = name
             ),
-            &["破棄して閉じる", "キャンセル"],
+            &[tr("破棄して閉じる"), tr("キャンセル")],
             true,
             window,
             cx,
@@ -320,9 +322,9 @@ impl JadeApp {
         }
         self.tabs.pin(&editor);
         self.notify(if locked {
-            "このタブを閲覧専用にしました（Ctrl+Shift+E で戻す）".into()
+            tr("このタブを閲覧専用にしました（Ctrl+Shift+E で戻す）").into()
         } else {
-            "このタブを編集できるようにしました".into()
+            tr("このタブを編集できるようにしました").into()
         });
         cx.notify();
     }
@@ -502,9 +504,9 @@ impl JadeApp {
                     tab_close_button(t.pinned, dirty, on_fill)
                         .id((if left { "tab-close-l" } else { "tab-close-r" }, i))
                         .tooltip(tip(if t.pinned {
-                            "ピン留めを外す"
+                            tr("ピン留めを外す")
                         } else {
-                            "閉じる"
+                            tr("閉じる")
                         }))
                         .on_click(cx.listener(move |this, _, window, cx| {
                             cx.stop_propagation();
@@ -562,7 +564,7 @@ impl JadeApp {
                 // タブが無いときは、＋の箱の左の端を、最初のタブが始まる所にそろえる（ブロック・帳面のボタンは左に 4px の外の余白を
                 //   持つので消す。2026-12-02 のユーザーの決め「＋は普通ここ」）
                 .when(items.is_empty(), |d| d.ml(px(0.)))
-                .tooltip(tip("新規メモ (Ctrl+N)"))
+                .tooltip(tip(tr("新規メモ (Ctrl+N)")))
                 .on_click(
                     cx.listener(|_, _, window, cx| window.dispatch_action(Box::new(NewMemo), cx)),
                 )
@@ -588,13 +590,13 @@ impl JadeApp {
         // 分割を閉じる（分割しているときだけ。タブはもう一方のペインへ移る）
         let close_pane = (split && !fold).then(|| {
             topbar_button(id("tab-close-pane"), Icon::ClosePane, look)
-                .tooltip(tip("分割を閉じる（タブはもう一方のペインへ移ります）"))
+                .tooltip(tip(tr("分割を閉じる（タブはもう一方のペインへ移ります）")))
                 .on_click(cx.listener(|this, _, _, cx| this.close_split(cx)))
         });
         // たたんだ「…」: 押すと、新規メモ・閲覧専用・分割を閉じる のメニュー（menus.rs の more_entries）
         let more = fold.then(|| {
             topbar_button_el(id("tab-more"), more_dots(), look, false)
-                .tooltip(tip("その他の操作"))
+                .tooltip(tip(tr("その他の操作")))
                 .on_click(cx.listener(|this, ev: &gpui::ClickEvent, _, cx| {
                     this.pane_menu = Some(ev.position());
                     this.pane_more = true;
@@ -1270,24 +1272,24 @@ impl JadeApp {
                         .flex_1()
                         .min_w(px(0.))
                         .truncate()
-                        .child(crate::ellipsis::ellipsis(
+                        .child(crate::ellipsis::ellipsis(tr(
                             "他のアプリで更新されました。表示中は未保存の編集内容です",
-                        )),
+                        ))),
                 )
-                .child(button("od-diff", "差分を見る").on_click(cx.listener(
+                .child(button("od-diff", tr("差分を見る")).on_click(cx.listener(
                     move |this, _, window, cx| this.open_outdated_diff(diff.clone(), window, cx),
                 )))
-                .child(button("od-reload", "読み直す").on_click(cx.listener(
+                .child(button("od-reload", tr("読み直す")).on_click(cx.listener(
                     move |this, _, window, cx| {
                         this.confirm_reload_outdated(reload.clone(), window, cx)
                     },
                 )))
                 .child(
-                    button("od-dismiss", "このまま編集")
+                    button("od-dismiss", tr("このまま編集"))
                         // index.html 148 行の title
-                        .tooltip(tip(
+                        .tooltip(tip(tr(
                             "帯を閉じて編集を続けます（保存時に、上書きするか確認します）",
-                        ))
+                        )))
                         .on_click(cx.listener(move |_, _, _, cx| {
                             dismiss.update(cx, |e, cx| e.dismiss_outdated(cx))
                         })),
@@ -1357,7 +1359,9 @@ impl JadeApp {
             .ml(px(-3.))
             .w(px(6.))
             .cursor(gpui::CursorStyle::ResizeColumn)
-            .tooltip(tip("ドラッグで幅を変更（ダブルクリックで半分ずつに戻す）"))
+            .tooltip(tip(tr(
+                "ドラッグで幅を変更（ダブルクリックで半分ずつに戻す）",
+            )))
             .child(
                 div()
                     .absolute()
@@ -1646,9 +1650,9 @@ fn zoom_badge(zoom: (f32, f32), cx: &mut Context<JadeApp>) -> Option<Div> {
                 .id("zoom-badge")
                 .cursor_pointer()
                 .text_color(theme::link())
-                .tooltip(crate::tooltip::tip(
+                .tooltip(crate::tooltip::tip(tr(
                     "本文の倍率（クリックで 100% に戻す。Ctrl+0 でも）",
-                ))
+                )))
                 .child(format!("{pct}%"))
                 .on_click(cx.listener(|this, _, _, cx| this.set_zoom(this.default_zoom(), cx))),
         )
@@ -1778,7 +1782,7 @@ fn render_status_bar(
 ) -> AnyElement {
     use crate::doc_stats::Tone;
     let look = shape::current().tab;
-    let (text, tone) = status.unwrap_or_else(|| ("保存済み".into(), Tone::Saved));
+    let (text, tone) = status.unwrap_or_else(|| (tr("保存済み").into(), Tone::Saved));
     let save = div()
         .relative()
         .flex_shrink()
@@ -1799,7 +1803,11 @@ fn render_status_bar(
                 .inset_0()
                 .when_some(status_tip, |d, t| d.tooltip(tip(t))),
         );
-    let mode_text = if locked { "閲覧専用" } else { "編集" };
+    let mode_text = if locked {
+        tr("閲覧専用")
+    } else {
+        tr("編集")
+    };
     let h = style::fs_calc(shape::STATUS_BAR_H);
     // 窓枠: 項目ごとに、枠の下の線を切る地（上の半分が本文の地、下の半分がバーの色）を敷く
     let on_line = |d: Div| {
@@ -1970,7 +1978,7 @@ fn block_pairs(status: Option<Status>, list: &gpui::ListState) -> BarPairs {
             Status::OnHold => (shape::warn_fill(), theme::on_accent()),
             Status::Done | Status::Dropped => (shape::blk(), theme::muted()),
         };
-        let label = fit.status_name.then(|| s.label().to_owned());
+        let label = fit.status_name.then(|| s.display().to_owned());
         pair(shape::bar_square(bg, fg, status_icon(s)), label)
     });
     let (_, max, top) = crate::scrollbar::list_metrics(list);
@@ -2021,9 +2029,11 @@ const PANES_PX: f32 = 4.;
 /// タブに出す名前（Electron 版 nav.js 193〜202 行の tabTitle）。`typed` は題の欄の文字、`untitled` は保存前のメモの通し番号
 pub(super) fn tab_title(file: &str, typed: &str, untitled: usize) -> String {
     match (file.rsplit('/').next(), typed.trim()) {
-        // 保存したメモはファイルの名前、画像はファイル名（拡張子付き）、ヘルプは「ヘルプ」
+        // ヘルプの file は鍵（editor::HELP_KEY）なので、名前は訳を引く（英語の画面で「ヘルプ」のままにしない）
+        _ if super::help::is_help(file) => crate::i18n::tr(crate::editor::HELP_KEY).to_owned(),
+        // 保存したメモはファイルの名前、画像はファイル名（拡張子付き）
         (Some(n), _) if !n.is_empty() => n.trim_end_matches(".md").to_owned(),
-        (_, "") => format!("無題 {untitled}"),
+        (_, "") => tf!("無題 {untitled}", untitled = untitled),
         (_, t) => t.to_owned(),
     }
 }
@@ -2065,7 +2075,7 @@ fn tab_hints(tabs: &[Option<(&str, &str)>]) -> Vec<Option<String>> {
         let max_depth = segs.iter().map(Vec::len).max().unwrap_or(0).max(1);
         let suffix = |s: &[&str], k: usize| {
             if s.is_empty() {
-                "(フォルダなし)".to_owned()
+                tr("(フォルダなし)").to_owned()
             } else {
                 s[s.len().saturating_sub(k)..].join("/")
             }
@@ -2097,13 +2107,16 @@ fn end_drop_mark(over_bar: bool, over_strip: bool, tabs: usize) -> Option<usize>
 /// タブの説明（nav.js の tabHtml の title と同じ文言）: 場所と名前、続けて未保存・閲覧専用・仮開きの印
 fn tab_tip(file: &str, dirty: bool, locked: bool, preview: bool) -> String {
     let mut s = match file.strip_suffix(".md").unwrap_or(file) {
-        "" => "新しいメモ".to_owned(),
+        "" => tr("新しいメモ").to_owned(),
         name => name.to_owned(),
     };
     for (on, mark) in [
-        (dirty, "（未保存）"),
-        (locked, "（閲覧専用）"),
-        (preview, "（仮開き: クリック・編集で開いたままにします）"),
+        (dirty, tr("（未保存）")),
+        (locked, tr("（閲覧専用）")),
+        (
+            preview,
+            tr("（仮開き: クリック・編集で開いたままにします）"),
+        ),
     ] {
         if on {
             s.push_str(mark);
@@ -2754,11 +2767,11 @@ fn lock_button(help: bool, broken: bool, locked: bool) -> Option<(&'static str, 
         return None;
     }
     Some(if broken {
-        ("文字コードが読めないため、編集できません", false)
+        (tr("文字コードが読めないため、編集できません"), false)
     } else if locked {
-        ("編集できるようにする（Ctrl+Shift+E）", true)
+        (tr("編集できるようにする（Ctrl+Shift+E）"), true)
     } else {
-        ("閲覧専用にする（Ctrl+Shift+E）", true)
+        (tr("閲覧専用にする（Ctrl+Shift+E）"), true)
     })
 }
 
@@ -2773,7 +2786,7 @@ fn can_toggle_lock(image: bool, help: bool, broken: bool) -> bool {
 /// 鍵のボタンは押せない形にしている（lock.js 40 行の btn.disabled）ので、ボタンからは来ない
 fn lock_refusal(image: bool, help: bool, broken: bool, sharing: bool) -> Option<&'static str> {
     (broken && !image && !help && !sharing).then_some(
-        "このファイルは UTF-8 として読めないため、編集できません。\nUTF-8 で保存し直してから開いてください。",
+        tr("このファイルは UTF-8 として読めないため、編集できません。\nUTF-8 で保存し直してから開いてください。"),
     )
 }
 

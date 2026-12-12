@@ -1,0 +1,21 @@
+日本語	英語
+「{name}」の履歴	Version history of “{name}”
+この版に戻す	Restore this version
+まだ履歴がありません。保存で内容が変わると、変わる前の内容がここに残ります	No history yet. When a save changes the note, the previous content is kept here.
+キャンセル	Cancel
+ファイルの最新の内容	Latest content in the file
+今の内容（編集中）	Current content (editing)
+他のアプリでの更新との差分	Changes made by another app
+保存で内容が変わるたびに、変わる前の内容を残します（1メモ50件まで）　赤: 版にだけある行 / 緑: 今の内容にだけある行	Each time a save changes the note, the previous content is kept (up to 50 versions per note). Red: lines only in the version / Green: lines only in the current content
+履歴を読み込めませんでした。\n{e}	Couldn’t load the version history.\n{e}
+破棄して読み直す	Discard and reload
+編集内容を破棄して、ファイルの最新の内容を読み直しますか？	Discard your edits and reload the latest content from the file?
+編集内容（未保存）	Your edits (unsaved)
+読み直す（編集内容を破棄）	Reload (discard edits)
+赤: 編集内容にだけある行 / 緑: ファイルにだけある行	Red: lines only in your edits / Green: lines only in the file
+選んだ版	Selected version
+閉じる	Close
+閲覧専用のタブには戻せません	Can’t restore into a read-only tab.
+閲覧専用のタブには戻せません（Ctrl+Shift+E で解除）	Can’t restore into a read-only tab. Press Ctrl+Shift+E to make it editable.
+閲覧専用のタブには戻せません（鍵ボタンか Ctrl+Shift+E で解除してください）	Can’t restore into a read-only tab. Use the lock button or press Ctrl+Shift+E to make it editable.
+（今の内容と同じです）	(Same as the current content)

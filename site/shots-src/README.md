@@ -70,3 +70,18 @@ powershell -NoProfile -File site\shots-src\take.ps1 -Names hero,vars
 - `phone` と `phone-steps` は、サイドバーを 340px にする（`sidebarWidth`）。本文の欄が、窓の 351〜747px に来て、スマホの幅の切り抜き（396px）がちょうど入る。
 - `vars` は、変数の値を `user=backup`・`db=app` にしておく（`varValues`）。`host` は、メモに書いてある既定値（`db01.example.com`）のまま。
 - `vars` の 2 つ目の手順（`steps-vars.2.txt`）は、コピーのボタンを位置で押す（`cclick 1171 449`。拡大率 1.25 の画像の px）。`take.ps1` は、押す前に、1 つ目の手順の最後の画像の大きさが、`ui-vars.json` の窓の大きさと合うかを確かめる。
+
+## コマンドプロンプトと Jade の節の絵（`cmd/`）
+
+最初の節の下の「コマンドプロンプトと Jade」の節（`site/src/components/CmdPair.tsx`）の右の窓の絵 4 枚（`cmd-0`〜`cmd-3`）は、別の台本 `cmd/take.ps1` で撮ります。左のコマンドプロンプトの `echo` が 1 行足すたびに、Jade がファイルを読み直して（`help.md` の「外部での変更」。0.4 秒ごと）見た目で出す所を、本当に Jade に読み直させて撮るためです。
+
+```powershell
+powershell -NoProfile -File site\shots-src\cmd\take.ps1
+```
+
+- 一時の Vault に `cmd/作業メモ.md` の 1 行目だけを置いて起動し、メモを開いて、本文の終わり（空の最後の行）にカーソルを置いて `cmd-0` を撮る。続けて、`drive.ps1` が写した Vault のコピーのファイルに 2 行目から 1 行ずつ足し（`echo >>` と同じく UTF-8・CRLF）、読み直しを待って `cmd-1`〜`cmd-3` を撮る。
+- 窓は 760×480（Rust 版の窓の最小）。左のペイン（`showSidebar: false`）と情報パネル（`showPanel: false`）を閉じる（`cmd/ui.json`）。
+- カーソルは、空の最後の行に置く。カーソルのある行は Markdown の記号が出るので、書いた行の外に置かないと、見出しが `## ` ごと写る。
+- 行は `cmd/作業メモ.md` から取る。ページも、ビルドの時に同じファイルを読む（`site/src/data/cmd.ts`）ので、左の字と右の絵がずれない。
+- 期待される結果: 「`cmd-<番号>.png ← <撮った元の画像>`」が 4 行出て、`site\public\shots\cmd-0.png`〜`cmd-3.png`（950×600）が置き換わる。
+- 2026-12-12 に撮った時は、この作業ツリーに `target\release\jade-gpui.exe` が無かったので、本体の作業ツリーで 2026-12-11 19:08 に作った exe を一時の場所に写し、`-ExePath` で渡した。

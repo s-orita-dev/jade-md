@@ -2,6 +2,9 @@
 //! 1 項目 1 行で書くと、設定画面の欄（ページ・見出しの下に並ぶ）がそろう。新しい項目は、ここに足すだけでよい。
 //! 項目名（key）と既定値は Electron 版と同じ（prefs.rs が ui-state.json の prefs に、そのまま持つ）。
 //! 今の jade-gpui で効く項目だけを並べる（ほかの項目は、その機能を作るときに足す）
+//! 画面に出す文は n_("…") で書き、描く所（app/settings.rs）で tr で引く（docs/i18n.md）
+
+use crate::i18n::n_;
 
 /// 設定画面のページ（左の一覧の順）
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -27,12 +30,12 @@ impl Page {
     /// 左の一覧に出す名前（Electron 版と同じ）
     pub fn label(self) -> &'static str {
         match self {
-            Page::Look => "外観",
-            Page::Editor => "本文",
-            Page::Memo => "メモとタブ",
-            Page::List => "一覧",
-            Page::Window => "ウィンドウ",
-            Page::Info => "情報",
+            Page::Look => n_("外観"),
+            Page::Editor => n_("本文"),
+            Page::Memo => n_("メモとタブ"),
+            Page::List => n_("一覧"),
+            Page::Window => n_("ウィンドウ"),
+            Page::Info => n_("情報"),
         }
     }
 }
@@ -145,120 +148,151 @@ pub const GLASS: Item = hinted(
     item(
         "windowGlass",
         Page::Look,
-        "テーマ",
-        "すりガラス",
-        toggle("ウィンドウをすりガラスにする"),
+        n_("テーマ"),
+        n_("すりガラス"),
+        toggle(n_("ウィンドウをすりガラスにする")),
     ),
-    "後ろのデスクトップが透けて見えます。PC によってはすりガラスが描かれず、色が薄く見えるので、そのときはオフにしてください",
+    n_(
+        "後ろのデスクトップが透けて見えます。PC によってはすりガラスが描かれず、色が薄く見えるので、そのときはオフにしてください",
+    ),
 );
+
+/// 言語の欄の説明。「システムに合わせる」の今の動き（i18n.rs の FOLLOW_OS）と食い違わないように、2 つを持つ
+const LANGUAGE_HINT: &str = if crate::i18n::FOLLOW_OS {
+    n_("システムに合わせる: Windows の表示言語が日本語なら日本語、ほかは英語で表示します")
+} else {
+    n_(
+        "システムに合わせる: 今は日本語で表示します。英語への訳が済んだら、Windows の表示言語に合わせます",
+    )
+};
 
 /// 設定画面の項目（ページ・見出しの順に並べる）
 pub const ITEMS: &[Item] = &[
+    // （jade-rs）画面の言語（docs/i18n.md。Electron 版に無い）。英語の人が日本語の画面でも見つけられるよう、項目名は
+    //   「言語 / Language」と両方で書き、値の「日本語」「English」は、その言語自身の名前で書く（訳さない）
+    //   説明の文は LANGUAGE_HINT
+    hinted(
+        item(
+            crate::i18n::PREF_KEY,
+            Page::Look,
+            n_("言語"),
+            n_("言語 / Language"),
+            Kind::Select {
+                options: &[
+                    ("system", n_("システムに合わせる")),
+                    ("ja", "日本語"),
+                    ("en", "English"),
+                ],
+                def: "system",
+            },
+        ),
+        LANGUAGE_HINT,
+    ),
     // 外観（テーマは settings.rs が先に描く）
     item(
         "uiFont",
         Page::Look,
-        "画面",
-        "フォント（日本語）",
+        n_("画面"),
+        n_("フォント（日本語）"),
         Kind::Font { latin: false },
     ),
     item(
         "uiFontLatin",
         Page::Look,
-        "画面",
-        "フォント（英字）",
+        n_("画面"),
+        n_("フォント（英字）"),
         Kind::Font { latin: true },
     ),
     item(
         "uiSize",
         Page::Look,
-        "画面",
-        "文字サイズ",
+        n_("画面"),
+        n_("文字サイズ"),
         number(12.0, 17.0, 1.0, "px", 14.0),
     ),
     hinted(
         item(
             "motion",
             Page::Look,
-            "画面",
-            "動き",
+            n_("画面"),
+            n_("動き"),
             Kind::Toggle {
-                text: "画面の出し入れに動きを付ける",
+                text: n_("画面の出し入れに動きを付ける"),
                 def: true,
             },
         ),
-        "メニュー・ダイアログ・サイドバーを出し入れするとき",
+        n_("メニュー・ダイアログ・サイドバーを出し入れするとき"),
     )
     .with_tip(
-        "Windows の設定で「アニメーション効果」をオフにしているときは、ここがオンでも動きません",
+        n_("Windows の設定で「アニメーション効果」をオフにしているときは、ここがオンでも動きません"),
     ),
     // 本文（Electron 版の pane-editor）
     item(
         "docFont",
         Page::Editor,
-        "文字",
-        "フォント（日本語）",
+        n_("文字"),
+        n_("フォント（日本語）"),
         Kind::Font { latin: false },
     ),
     item(
         "docFontLatin",
         Page::Editor,
-        "文字",
-        "フォント（英字）",
+        n_("文字"),
+        n_("フォント（英字）"),
         Kind::Font { latin: true },
     ),
     item(
         "docSize",
         Page::Editor,
-        "文字",
-        "文字サイズ",
+        n_("文字"),
+        n_("文字サイズ"),
         number(12.0, 22.0, 1.0, "px", 16.0),
     ),
     item(
         "titleSize",
         Page::Editor,
-        "文字",
-        "タイトルの文字サイズ",
+        n_("文字"),
+        n_("タイトルの文字サイズ"),
         number(18.0, 40.0, 1.0, "px", 28.0),
     ),
     item(
         "lineHeight",
         Page::Editor,
-        "レイアウト",
-        "行間",
-        number(1.2, 2.6, 0.05, "倍", 1.8),
+        n_("レイアウト"),
+        n_("行間"),
+        number(1.2, 2.6, 0.05, n_("倍"), 1.8),
     ),
     item(
         "pageWidth",
         Page::Editor,
-        "レイアウト",
-        "本文の幅",
+        n_("レイアウト"),
+        n_("本文の幅"),
         number(600.0, 1600.0, 20.0, "px", 900.0),
     ),
     hinted(
         item(
             "pageFit",
             Page::Editor,
-            "レイアウト",
+            n_("レイアウト"),
             // Electron 版は「折り返し」（index.html 236 行）。オフで変わるのは折り返す位置だけでなく、本文を置く幅なので、
             //   名前を「本文の領域」にした（docs/PARITY.md の設定画面）
-            "本文の領域",
+            n_("本文の領域"),
             Kind::Toggle {
-                text: "編集欄の幅いっぱいに使う",
+                text: n_("編集欄の幅いっぱいに使う"),
                 def: true,
             },
         ),
-        "オフにすると、本文を上の「本文の幅」までに抑えて、左に寄せて置きます",
+        n_("オフにすると、本文を上の「本文の幅」までに抑えて、左に寄せて置きます"),
     ),
     // GPUI 版だけの設定（2026-12-03 のユーザーの決め）。Electron 版はいつも折り返す（mdeditor.js 144 行の
     //   EditorView.lineWrapping）。オフの手本は、CodeMirror 6 から lineWrapping を外した動き（editor/render/hscroll.rs）
     item(
         "lineWrap",
         Page::Editor,
-        "レイアウト",
-        "折り返し",
+        n_("レイアウト"),
+        n_("折り返し"),
         Kind::Toggle {
-            text: "長い行を枠の中で折り返す",
+            text: n_("長い行を枠の中で折り返す"),
             def: true,
         },
     ),
@@ -266,187 +300,187 @@ pub const ITEMS: &[Item] = &[
     item(
         "lineNumbers",
         Page::Editor,
-        "表示",
-        "行番号",
-        toggle("行番号を表示する"),
+        n_("表示"),
+        n_("行番号"),
+        toggle(n_("行番号を表示する")),
     ),
     item(
         "alwaysShowMarks",
         Page::Editor,
-        "表示",
-        "Markdown の記号",
+        n_("表示"),
+        n_("Markdown の記号"),
         // index.html 239 行と同じ文
-        toggle("記号を常に表示する"),
+        toggle(n_("記号を常に表示する")),
     ),
     item(
         "activeLine",
         Page::Editor,
-        "表示",
-        "カーソルの行",
-        toggle("カーソルのある行を強調する"),
+        n_("表示"),
+        n_("カーソルの行"),
+        toggle(n_("カーソルのある行を強調する")),
     ),
     item(
         "statusBar",
         Page::Editor,
-        "表示",
-        "状態の帯",
-        toggle("保存の状態・文字数を、下の帯に表示する"),
+        n_("表示"),
+        n_("状態の帯"),
+        toggle(n_("保存の状態・文字数を、下の帯に表示する")),
     ),
     item(
         "formatBar",
         Page::Editor,
-        "表示",
-        "書式ツールバー",
-        toggle("本文の上に書式ツールバーを表示する"),
+        n_("表示"),
+        n_("書式ツールバー"),
+        toggle(n_("本文の上に書式ツールバーを表示する")),
     ),
     tipped(
         item(
             "linkPreview",
             Page::Editor,
-            "表示",
-            "リンクのプレビュー",
+            n_("表示"),
+            n_("リンクのプレビュー"),
             Kind::Select {
                 options: &[
-                    ("hover", "マウスを乗せると出す"),
-                    ("ctrl", "Ctrl を押しながら乗せると出す"),
-                    ("off", "出さない"),
+                    ("hover", n_("マウスを乗せると出す")),
+                    ("ctrl", n_("Ctrl を押しながら乗せると出す")),
+                    ("off", n_("出さない")),
                 ],
                 def: "hover",
             },
         ),
-        "[[メモ]] のリンクにマウスを乗せると、リンク先のメモの中身を小さな窓に出します（[[メモ#見出し]] はその節だけ）。\n「マウスを乗せると出す」でも、Ctrl を押しながら乗せるとすぐ出ます。\n記号を見せているリンク（カーソルの行など）は、どちらでも Ctrl を押したときだけ出します",
+        n_("[[メモ]] のリンクにマウスを乗せると、リンク先のメモの中身を小さな窓に出します（[[メモ#見出し]] はその節だけ）。\n「マウスを乗せると出す」でも、Ctrl を押しながら乗せるとすぐ出ます。\n記号を見せているリンク（カーソルの行など）は、どちらでも Ctrl を押したときだけ出します"),
     ),
     // メモとタブ
     item(
         "newMemoFolder",
         Page::Memo,
-        "新規メモ",
-        "保存先",
+        n_("新規メモ"),
+        n_("保存先"),
         Kind::Folder {
-            none: "選択中のフォルダ",
+            none: n_("選択中のフォルダ"),
         },
     ),
     tipped(
         item(
             "newMemoTitle",
             Page::Memo,
-            "新規メモ",
-            "初期タイトル",
+            n_("新規メモ"),
+            n_("初期タイトル"),
             Kind::Select {
                 options: &[
-                    ("", "空欄"),
-                    ("date", "今日の日付（2026-01-15）"),
-                    ("datetime", "今日の日付と時刻（2026-01-15 0930）"),
+                    ("", n_("空欄")),
+                    ("date", n_("今日の日付（2026-01-15）")),
+                    ("datetime", n_("今日の日付と時刻（2026-01-15 0930）")),
                 ],
                 def: "",
             },
         ),
-        "新しいメモのタイトル欄に、最初から入れておく文字です。\n空欄のまま保存すると、本文の 1 行目がタイトル（ファイル名）になります",
+        n_("新しいメモのタイトル欄に、最初から入れておく文字です。\n空欄のまま保存すると、本文の 1 行目がタイトル（ファイル名）になります"),
     ),
     tipped(
         item(
             "templateFolder",
             Page::Memo,
-            "新規メモ",
-            "テンプレートフォルダ",
+            n_("新規メモ"),
+            n_("テンプレートフォルダ"),
             Kind::Folder {
-                none: "使わない"
+                none: n_("使わない")
             },
         ),
-        "選んだフォルダのメモが、右クリックの「テンプレートから新規メモ」に並びます。\n中の %date%・%time%・%title% は、作るときに日付・時刻・タイトルに置き換わります",
+        n_("選んだフォルダのメモが、右クリックの「テンプレートから新規メモ」に並びます。\n中の %date%・%time%・%title% は、作るときに日付・時刻・タイトルに置き換わります"),
     ),
     item(
         "previewTabs",
         Page::Memo,
-        "タブと保存",
-        "仮開き",
+        n_("タブと保存"),
+        n_("仮開き"),
         Kind::Toggle {
-            text: "一覧でクリックしたファイルを仮開きする",
+            text: n_("一覧でクリックしたファイルを仮開きする"),
             def: true,
         },
     ),
     item(
         "autoSave",
         Page::Memo,
-        "タブと保存",
-        "自動保存",
-        toggle("入力が止まったら自動で保存する"),
+        n_("タブと保存"),
+        n_("自動保存"),
+        toggle(n_("入力が止まったら自動で保存する")),
     )
     .with_tip(
-        "新規メモ・タイトルを変えたメモ・他のアプリで更新されたメモは、確認が要るので Ctrl+S で保存します",
+        n_("新規メモ・タイトルを変えたメモ・他のアプリで更新されたメモは、確認が要るので Ctrl+S で保存します"),
     ),
     tipped(
         item(
             "autoSaveDelay",
             Page::Memo,
-            "タブと保存",
-            "自動保存の間隔",
+            n_("タブと保存"),
+            n_("自動保存の間隔"),
             Kind::Number {
                 min: 0.5,
                 max: 10.0,
                 step: 0.5,
-                unit: "秒",
+                unit: n_("秒"),
                 def: 1.5,
                 slider: false,
             },
         ),
-        "入力が止まってから保存するまでの時間です",
+        n_("入力が止まってから保存するまでの時間です"),
     ),
     // 一覧
     rescan(hinted(
         item(
             "ignore",
             Page::List,
-            "ツリー",
-            "除外するもの",
+            n_("ツリー"),
+            n_("除外するもの"),
             Kind::Lines {
                 def: "node_modules",
             },
         ),
-        "1 行に 1 つ。* が使えます（閉じると読み直します）",
+        n_("1 行に 1 つ。* が使えます（閉じると読み直します）"),
     )),
     rescan(hinted(
         item(
             "treeExts",
             Page::List,
-            "ツリー",
-            "ツリーに出す拡張子",
+            n_("ツリー"),
+            n_("ツリーに出す拡張子"),
             Kind::Line {
                 placeholder: "svg png pdf",
             },
         ),
-        "メモ以外のファイルもツリーに出します。空白・カンマで区切ります（閉じると読み直します）",
+        n_("メモ以外のファイルもツリーに出します。空白・カンマで区切ります（閉じると読み直します）"),
     )),
     item(
         "sidePath",
         Page::List,
-        "ツリー",
-        "フルパス",
-        toggle("フルパスをサイドバーの下に表示する"),
+        n_("ツリー"),
+        n_("フルパス"),
+        toggle(n_("フルパスをサイドバーの下に表示する")),
     )
     .with_tip(
-        "一覧の項目にマウスを乗せると、そのメモ・フォルダの実際の場所を、サイドバーのいちばん下に小さく出します",
+        n_("一覧の項目にマウスを乗せると、そのメモ・フォルダの実際の場所を、サイドバーのいちばん下に小さく出します"),
     ),
     // ウィンドウ
     tipped(
         item(
             "startup",
             Page::Window,
-            "起動",
-            "最初に開くもの",
+            n_("起動"),
+            n_("最初に開くもの"),
             Kind::Select {
-                options: &[("restore", "前回のタブ"), ("welcome", "ようこそ画面")],
+                options: &[("restore", n_("前回のタブ")), ("welcome", n_("ようこそ画面"))],
                 def: "restore",
             },
         ),
-        "ようこそ画面にしても、未保存の下書きはタブに戻します（次の起動から効きます）",
+        n_("ようこそ画面にしても、未保存の下書きはタブに戻します（次の起動から効きます）"),
     ),
     tipped(
         item(
             "hotkey",
             Page::Window,
-            "常駐",
-            "呼び出しのキー",
+            n_("常駐"),
+            n_("呼び出しのキー"),
             Kind::Select {
                 options: &[
                     ("CommandOrControl+Shift+Space", "Ctrl+Shift+Space"),
@@ -454,69 +488,69 @@ pub const ITEMS: &[Item] = &[
                     ("CommandOrControl+Shift+J", "Ctrl+Shift+J"),
                     ("CommandOrControl+Alt+J", "Ctrl+Alt+J"),
                     ("CommandOrControl+Alt+M", "Ctrl+Alt+M"),
-                    ("", "使わない"),
+                    ("", n_("使わない")),
                 ],
                 def: crate::prefs::DEFAULT_HOTKEY,
             },
         ),
-        "他のアプリを使っているときでも、このキーで Jade を前に出します（もう一度押すと隠れます）。\n他のアプリが同じキーを使っていると登録できないので、そのときは別のキーを選んでください",
+        n_("他のアプリを使っているときでも、このキーで Jade を前に出します（もう一度押すと隠れます）。\n他のアプリが同じキーを使っていると登録できないので、そのときは別のキーを選んでください"),
     ),
     tipped(
         item(
             "captureHotkey",
             Page::Window,
-            "常駐",
-            "書き留め窓のキー",
+            n_("常駐"),
+            n_("書き留め窓のキー"),
             Kind::Select {
                 options: &[
                     ("CommandOrControl+Shift+N", "Ctrl+Shift+N"),
                     ("CommandOrControl+Alt+N", "Ctrl+Alt+N"),
-                    ("", "使わない"),
+                    ("", n_("使わない")),
                 ],
                 def: crate::prefs::DEFAULT_CAPTURE_HOTKEY,
             },
         ),
-        "他のアプリの上に小さな窓を出して書き留めます（Ctrl+Enter で Vault の一番上のフォルダに新しいメモとして保存。もう一度押すと隠れます）。トレイのメニューの「書き留める」でも出せます",
+        n_("他のアプリの上に小さな窓を出して書き留めます（Ctrl+Enter で Vault の一番上のフォルダに新しいメモとして保存。もう一度押すと隠れます）。トレイのメニューの「書き留める」でも出せます"),
     ),
     tipped(
         item(
             "closeAction",
             Page::Window,
-            "常駐",
-            "× を押したとき",
+            n_("常駐"),
+            n_("× を押したとき"),
             Kind::Select {
-                options: &[("tray", "トレイに隠す（常駐する）"), ("quit", "終了する")],
+                options: &[("tray", n_("トレイに隠す（常駐する）")), ("quit", n_("終了する"))],
                 def: "tray",
             },
         ),
-        "トレイに隠すと、呼び出しのキーやトレイのアイコンですぐ開き直せます（終了するときは、トレイのアイコンを右クリック →「終了」）。\n「終了する」にすると、× で終了し、常駐しません",
+        n_("トレイに隠すと、呼び出しのキーやトレイのアイコンですぐ開き直せます（終了するときは、トレイのアイコンを右クリック →「終了」）。\n「終了する」にすると、× で終了し、常駐しません"),
     ),
     // 共有モード（app/share.rs）を始めたときに読む。共有中は設定画面を開けないので、変えたら次の共有モードから効く
     tipped(
         item(
             "shareEdit",
             Page::Window,
-            "共有モード",
-            "共有中の編集",
+            n_("共有モード"),
+            n_("共有中の編集"),
             Kind::Select {
-                options: &[("lock", "閲覧専用にする"), ("body", "本文だけ編集できる")],
+                options: &[("lock", n_("閲覧専用にする")), ("body", n_("本文だけ編集できる"))],
                 def: "lock",
             },
         ),
-        "「本文だけ編集できる」にすると、共有中も本文を書き換えられます（会議中の議事録・その場の修正向け）。\nタイトル・タグは変えられず、パスワードなどの伏せ字はカーソルを置いても外れません。\n閲覧専用にしてあったタブは、閲覧専用のままです",
+        n_("「本文だけ編集できる」にすると、共有中も本文を書き換えられます（会議中の議事録・その場の修正向け）。\nタイトル・タグは変えられず、パスワードなどの伏せ字はカーソルを置いても外れません。\n閲覧専用にしてあったタブは、閲覧専用のままです"),
     ),
     // 情報（版の表示は settings.rs が項目の後に描く）
     tipped(
         item(
             "updateDir",
             Page::Info,
-            "更新",
-            "更新の確認先",
+            n_("更新"),
+            n_("更新の確認先"),
             Kind::Line {
                 placeholder: r"\\server\share\Jade",
             },
         ),
-        "リリースを置いている共有フォルダです。起動したときに、新しい版があれば知らせます。\n空なら確認しません",
+        n_("リリースを置いている共有フォルダです。起動したときに、新しい版があれば知らせます。\n空なら確認しません"),
     ),
 ];
 
@@ -567,28 +601,28 @@ use FontBase::{Gothic as G, Mincho as M, Mono as O};
 /// フォントの選択肢（見出し, 選択肢）。Electron 版の FONT_GROUPS と同じ並び
 pub const FONT_GROUPS: &[(&str, &[FontChoice])] = &[
     (
-        "基本",
+        n_("基本"),
         &[
-            f("gothic", "ゴシック体", &[], G),
-            f("mincho", "明朝体", &[], M),
-            f("mono", "等幅", &[], O),
+            f("gothic", n_("ゴシック体"), &[], G),
+            f("mincho", n_("明朝体"), &[], M),
+            f("mono", n_("等幅"), &[], O),
         ],
     ),
     (
-        "ゴシック",
+        n_("ゴシック"),
         &[
-            f("yu-gothic-ui", "游ゴシック UI", &["Yu Gothic UI"], G),
-            f("yu-gothic", "游ゴシック", &["Yu Gothic"], G),
-            f("meiryo", "メイリオ", &["Meiryo"], G),
+            f("yu-gothic-ui", n_("游ゴシック UI"), &["Yu Gothic UI"], G),
+            f("yu-gothic", n_("游ゴシック"), &["Yu Gothic"], G),
+            f("meiryo", n_("メイリオ"), &["Meiryo"], G),
             f("meiryo-ui", "Meiryo UI", &["Meiryo UI"], G),
-            f("ms-pgothic", "ＭＳ Ｐゴシック", &["MS PGothic"], G),
+            f("ms-pgothic", n_("ＭＳ Ｐゴシック"), &["MS PGothic"], G),
             f("noto-sans", "Noto Sans JP", &["Noto Sans JP"], G),
-            f("biz-pgothic", "BIZ UDPゴシック", &["BIZ UDPGothic"], G),
-            f("biz-gothic", "BIZ UDゴシック", &["BIZ UDGothic"], G),
+            f("biz-pgothic", n_("BIZ UDPゴシック"), &["BIZ UDPGothic"], G),
+            f("biz-gothic", n_("BIZ UDゴシック"), &["BIZ UDGothic"], G),
             f("mplus-1p", "M PLUS 1p", &["M PLUS 1p"], G),
             f(
                 "source-han-sans",
-                "源ノ角ゴシック",
+                n_("源ノ角ゴシック"),
                 &["Source Han Sans JP", "Source Han Sans", "Noto Sans CJK JP"],
                 G,
             ),
@@ -601,20 +635,20 @@ pub const FONT_GROUPS: &[(&str, &[FontChoice])] = &[
         ],
     ),
     (
-        "明朝",
+        n_("明朝"),
         &[
-            f("yu-mincho", "游明朝", &["Yu Mincho"], M),
-            f("ms-pmincho", "ＭＳ Ｐ明朝", &["MS PMincho"], M),
+            f("yu-mincho", n_("游明朝"), &["Yu Mincho"], M),
+            f("ms-pmincho", n_("ＭＳ Ｐ明朝"), &["MS PMincho"], M),
             f("noto-serif", "Noto Serif JP", &["Noto Serif JP"], M),
             f(
                 "biz-mincho",
-                "BIZ UDP明朝",
+                n_("BIZ UDP明朝"),
                 &["BIZ UDPMincho", "BIZ UDPMincho Medium"],
                 M,
             ),
             f(
                 "source-han-serif",
-                "源ノ明朝",
+                n_("源ノ明朝"),
                 &[
                     "Source Han Serif JP",
                     "Source Han Serif",
@@ -626,7 +660,7 @@ pub const FONT_GROUPS: &[(&str, &[FontChoice])] = &[
         ],
     ),
     (
-        "欧文（日本語はゴシック体）",
+        n_("欧文（日本語はゴシック体）"),
         &[
             f("segoe-ui", "Segoe UI", &["Segoe UI"], G),
             f("arial", "Arial", &["Arial"], G),
@@ -639,7 +673,7 @@ pub const FONT_GROUPS: &[(&str, &[FontChoice])] = &[
         ],
     ),
     (
-        "等幅（日本語を含まないものは BIZ UDゴシック）",
+        n_("等幅（日本語を含まないものは BIZ UDゴシック）"),
         &[
             f("cascadia-code", "Cascadia Code", &["Cascadia Code"], O),
             f("cascadia", "Cascadia Mono", &["Cascadia Mono"], O),
@@ -652,7 +686,7 @@ pub const FONT_GROUPS: &[(&str, &[FontChoice])] = &[
             f("plemol", "PlemolJP", &["PlemolJP"], O),
             f("udev", "UDEV Gothic", &["UDEV Gothic"], O),
             f("firge", "Firge", &["Firge"], O),
-            f("ms-gothic", "ＭＳ ゴシック", &["MS Gothic"], O),
+            f("ms-gothic", n_("ＭＳ ゴシック"), &["MS Gothic"], O),
         ],
     ),
 ];

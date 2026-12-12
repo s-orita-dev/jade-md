@@ -1,0 +1,200 @@
+# インストーラーと zip を、公開のソースから GitHub Actions で作り、SignPath Foundation で署名する。
+#   手で動かす（workflow_dispatch）だけ。push や PR では走らせない。
+#   流れ: ビルド → stage（Jade.exe とライセンスのファイル 2 つ）→ 署名（Jade.exe）→ 包む（インストーラーと zip）→ 署名（インストーラー）→ 下書きのリリース
+#   SignPath の段は、リポジトリの変数 SIGNPATH_ORGANIZATION_ID が入っているときだけ走る。入っていなければ、署名せずに作る
+#   （SignPath の承認が下りる前でも、CI でのビルドと包みを確かめられる）。
+#   必要な設定は docs/distribution.md の「CI で作って署名する」。
+name: release
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: '下書きのリリースを作るタグ（例: v2.12.0）。空なら、artifact に上げるだけでリリースは作らない'
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+
+env:
+  # 署名するか。変数が空なら署名せずに作る
+  SIGNING: ${{ vars.SIGNPATH_ORGANIZATION_ID != '' }}
+
+jobs:
+  build:
+    runs-on: windows-latest
+    permissions:
+      contents: write # 下書きのリリースを作るため（このジョブだけ）
+    defaults:
+      run:
+        # ステップの中の文は pwsh（PowerShell 7）で動かす。ランナーが書くスクリプトのファイルに BOM が無いと、
+        # Windows PowerShell 5.1 は日本語を ANSI として読み違える。pwsh は BOM の無い UTF-8 を読める。
+        # dist.ps1 は、手元と同じ Windows PowerShell 5.1 で動かす（powershell -File。確かめているのはそちら）
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # 書き込みのできるトークンを .git/config に残さない。この後の npm ci（第三者のインストールのスクリプト）と
+          # cargo build（依存の build.rs）から読めないように。下書きのリリースは、そのステップの GH_TOKEN だけで作る
+          persist-credentials: false
+
+      - name: Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-msvc
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: tools/dist/package-lock.json
+
+      - name: electron-builder（tools/dist）
+        working-directory: tools/dist
+        run: npm ci
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: 版を読む
+        id: ver
+        run: |
+          $m = [regex]::Match([IO.File]::ReadAllText('apps/jade-gpui/Cargo.toml'), '(?m)^version = "([^"]*)"')
+          if (-not $m.Success) { throw 'Cargo.toml の版が読めません' }
+          $ver = $m.Groups[1].Value
+          # 下書きのリリースのタグと、作る版が食い違わないように（v<版> の形だけを受ける）
+          if ($env:TAG -and $env:TAG -ne "v$ver") { throw "タグ（$env:TAG）が Cargo.toml の版（v$ver）と違います" }
+          [IO.File]::AppendAllText($env:GITHUB_OUTPUT, "version=$ver`n")
+        env:
+          TAG: ${{ inputs.tag }}
+
+      # GITHUB_OUTPUT には、BOM の無い UTF-8 で書く（Windows PowerShell 5.1 の >> は UTF-16 で書き、読めなくなる）
+      # ビルドして stage を作る（包まない）。stage のパスは最後の行
+      - name: ビルドと stage
+        id: stage
+        run: |
+          $out = Join-Path $env:RUNNER_TEMP 'jade-out'
+          $lines = @(powershell -NoProfile -File tools\dist\dist.ps1 -StageOnly -OutDir $out)
+          if ($LASTEXITCODE -ne 0) { $lines | Out-Host; throw "dist.ps1 -StageOnly が失敗しました（$LASTEXITCODE）" }
+          $lines | Out-Host
+          [IO.File]::AppendAllText($env:GITHUB_OUTPUT, "out=$out`n")
+          [IO.File]::AppendAllText($env:GITHUB_OUTPUT, "stage=$($lines[-1])`n")
+
+      # --- 1 回目の署名: Jade.exe ---
+      - name: stage を上げる（署名に渡す）
+        if: env.SIGNING == 'true'
+        id: upload-stage
+        uses: actions/upload-artifact@v4
+        with:
+          name: stage-unsigned
+          path: ${{ steps.stage.outputs.stage }}
+
+      - name: 署名（Jade.exe）
+        if: env.SIGNING == 'true'
+        uses: signpath/github-action-submit-signing-request@v3
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: jade
+          signing-policy-slug: ${{ vars.SIGNPATH_POLICY_SLUG || 'release-signing' }}
+          artifact-configuration-slug: exe
+          github-artifact-id: ${{ steps.upload-stage.outputs.artifact-id }}
+          wait-for-completion: true
+          output-artifact-directory: ${{ runner.temp }}/stage-signed
+
+      # --- 包む（署名したときは署名済みの stage、しないときは作った stage のまま）---
+      - name: インストーラーと zip を作る
+        id: pack
+        run: |
+          $stage = if ($env:SIGNING -eq 'true') { Join-Path $env:RUNNER_TEMP 'stage-signed' } else { '${{ steps.stage.outputs.stage }}' }
+          $dist = Join-Path $env:RUNNER_TEMP 'jade-dist'
+          $lines = @(powershell -NoProfile -File tools\dist\dist.ps1 -FromStage $stage -OutDir $dist)
+          if ($LASTEXITCODE -ne 0) { $lines | Out-Host; throw "dist.ps1 -FromStage が失敗しました（$LASTEXITCODE）" }
+          $lines | Out-Host
+          [IO.File]::AppendAllText($env:GITHUB_OUTPUT, "dist=$dist`n")
+
+      # --- 2 回目の署名: インストーラー（zip の中の Jade.exe は署名済み。zip は署名しない）---
+      - name: 署名に渡す物（インストーラー）
+        if: env.SIGNING == 'true'
+        run: |
+          $sign = Join-Path $env:RUNNER_TEMP 'installer-unsigned'
+          New-Item -ItemType Directory -Force $sign | Out-Null
+          Copy-Item (Join-Path '${{ steps.pack.outputs.dist }}' 'Jade-Setup-*.exe') $sign
+
+      - name: インストーラーを上げる（署名に渡す）
+        if: env.SIGNING == 'true'
+        id: upload-installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: installer-unsigned
+          path: ${{ runner.temp }}/installer-unsigned
+
+      - name: 署名（インストーラー）
+        if: env.SIGNING == 'true'
+        uses: signpath/github-action-submit-signing-request@v3
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: jade
+          signing-policy-slug: ${{ vars.SIGNPATH_POLICY_SLUG || 'release-signing' }}
+          artifact-configuration-slug: installer
+          github-artifact-id: ${{ steps.upload-installer.outputs.artifact-id }}
+          wait-for-completion: true
+          output-artifact-directory: ${{ runner.temp }}/installer-signed
+
+      # --- 配る物をそろえる ---
+      - name: 配る物をそろえる
+        id: files
+        run: |
+          $dist = '${{ steps.pack.outputs.dist }}'
+          $ver = '${{ steps.ver.outputs.version }}'
+          $release = Join-Path $env:RUNNER_TEMP 'release'
+          New-Item -ItemType Directory -Force $release | Out-Null
+          $zip = Join-Path $dist "Jade-$ver-win.zip"
+          $setup = Join-Path $dist "Jade-Setup-$ver.exe"
+          if ($env:SIGNING -eq 'true') {
+            $setup = Join-Path $env:RUNNER_TEMP "installer-signed\Jade-Setup-$ver.exe"
+            if (-not (Test-Path $setup)) { throw "署名済みのインストーラーがありません: $setup" }
+          }
+          foreach ($f in $zip, $setup) { if (-not (Test-Path $f)) { throw "$f がありません" }; Copy-Item $f $release }
+          # 署名したか（Windows の署名の状態）を、できた物から確かめる
+          $sig = (Get-AuthenticodeSignature (Join-Path $release (Split-Path $setup -Leaf))).Status
+          Write-Output "インストーラーの署名の状態: $sig"
+          if ($env:SIGNING -eq 'true' -and $sig -ne 'Valid') { throw "署名したはずのインストーラーの署名が Valid ではありません（$sig）" }
+          $hashes = Get-ChildItem $release | ForEach-Object { '{0}  {1}' -f (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant(), $_.Name }
+          $hashes | Out-Host
+          # SignPath の条件: 配るページにも「Code signing policy」の語と、方針へのリンクを置く
+          $note = if ($env:SIGNING -eq 'true') { "署名しています。Free code signing provided by [SignPath.io](https://about.signpath.io/), certificate by [SignPath Foundation](https://signpath.org/). 方針は [Code signing policy](https://github.com/${{ github.repository }}/blob/main/CODE_SIGNING_POLICY.md) にあります。" } else { 'どちらも署名していません。初めて実行するとき、Windows が「Windows によって PC が保護されました」と出すことがあります。' }
+          $body = @(
+            "Windows 11 用の Markdown メモアプリ Jade の $ver です。", '',
+            '## 変わったこと', '', '- （書く）', '',
+            '## 入れ方', '',
+            "- ``Jade-Setup-$ver.exe``: インストーラーです。前の版から入れ替わり、設定とメモはそのまま残ります。",
+            "- ``Jade-$ver-win.zip``: 展開して、中の ``Jade.exe`` を起動します。", '',
+            $note, '',
+            'Mermaid の図・数式・PDF への出力・印刷は、WebView2 ランタイムを使います。Windows 11 には入っています。', '',
+            '## 入っている物', '',
+            '- `Jade.exe`',
+            '- `LICENSE.txt`: Jade のライセンス（MIT）',
+            '- `THIRD-PARTY-LICENSES.txt`: `Jade.exe` に入っている第三者のソフトウェアの一覧と、それぞれのライセンス', '',
+            '## SHA-256', '', '```') + $hashes + @('```', '')
+          [IO.File]::WriteAllText((Join-Path $env:RUNNER_TEMP 'release-notes.md'), ($body -join "`n"), (New-Object Text.UTF8Encoding $false))
+          [IO.File]::AppendAllText($env:GITHUB_OUTPUT, "release=$release`n")
+
+      - name: インストーラーと zip を上げる
+        uses: actions/upload-artifact@v4
+        with:
+          name: Jade-${{ steps.ver.outputs.version }}
+          path: ${{ steps.files.outputs.release }}
+          if-no-files-found: error
+
+      # tag が入っているときだけ、下書きのリリースに付ける（公開は人が見てから）
+      - name: 下書きのリリース
+        if: inputs.tag != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          $files = @(Get-ChildItem '${{ steps.files.outputs.release }}' | ForEach-Object { $_.FullName })
+          & gh release create $env:TAG --draft --title "Jade ${{ steps.ver.outputs.version }}" --notes-file (Join-Path $env:RUNNER_TEMP 'release-notes.md') --target $env:GITHUB_SHA @files
+          if ($LASTEXITCODE -ne 0) { throw 'gh release create が失敗しました' }

@@ -175,7 +175,12 @@ describe('右クリックのメニューからの削除で、画面が固まら�
       await app.click('notice:元に戻す');
       await app.waitFor(() => app.exists('a/消す.md'), { message: '元に戻すと、ファイルが戻る' });
       assert.equal(app.file('a/消す.md'), '# 消す\n消すメモ #消す\n');
-      await app.waitFor((s) => s.rows.includes('memo:vault/a/消す.md'), { message: '一覧に戻る' });
+      // 戻したメモは、戻した後に読んだ一覧が当たると開く（undo.rs の pending_open）。一覧の行を待つのでは足りない: 消した後の
+      //   読み直しがまだ当たっていなければ、行は一度も消えておらず、すぐ通る。その後に、戻す前に読んだ古い結果が当たると、
+      //   行が一度消え、右クリックが空を押す。下の 2 回目の削除の「一覧から消える」も、ごみ箱へ移す前に古い結果で通り、
+      //   作り直したファイルを、遅れて動いた 2 回目の削除がごみ箱へ移した（どちらも PC が混んでいるときに落ちた。2026-12-12）。
+      //   開くのは、戻した後に読んだ結果が当たったときだけで、読み直しは 1 つずつなので、その後に戻す前の古い結果は来ない
+      await app.waitFor((s) => s.doc?.file === 'vault/a/消す.md' && s.rows.includes('memo:vault/a/消す.md'), { message: '戻したメモが開き、一覧に戻る' });
       // もう一度消してから、同じ名前のファイルを作る（外のアプリで作ったのと同じ）。後から消えない
       await app.rightClick('row:memo:vault/a/消す.md');
       await app.click('menu:メモを削除');

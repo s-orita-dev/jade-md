@@ -1,5 +1,6 @@
 //! 編集欄の描画（行ごとの文字・表・画像・カーソル）
 
+use crate::i18n::{n_, tr};
 use gpui::{Div, ExternalPaths, rgba};
 
 use crate::callout::CalloutKind;
@@ -15,7 +16,7 @@ pub(super) mod table_scroll;
 mod table_view;
 
 /// 空のメモの本文の案内（入力補完があることに気づけるように。Electron 版の mdeditor.js 146 行と同じ文）
-const BODY_PLACEHOLDER: &str = "本文　（ / で書式、 [[ でメモへのリンク、 # でタグ）";
+const BODY_PLACEHOLDER: &str = n_("本文　（ / で書式、 [[ でメモへのリンク、 # でタグ）");
 
 impl Render for Editor {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
@@ -116,6 +117,7 @@ impl Editor {
         self.observe_widest();
         layouts.borrow_mut().clear();
         self.layouts_version.set(self.buffer.version());
+        self.edited.set(None);
         // すべてのカーソルの選択の範囲と、行ごとのカーソルの位置
         let (all, _) = self.cursors().sorted();
         let selections: Rc<Vec<Range<usize>>> = Rc::new(
@@ -782,7 +784,7 @@ impl Editor {
                                     .left(px(style::LINE_PAD_L))
                                     .text_size(px(14. * zoom))
                                     .text_color(theme::muted())
-                                    .child(BODY_PLACEHOLDER),
+                                    .child(tr(BODY_PLACEHOLDER)),
                             )
                             .into_any_element()
                     } else {
@@ -1565,6 +1567,7 @@ fn render_line(ix: usize, line: &DocLine, mut ctx: LineCtx) -> gpui::AnyElement 
             layout: layout.clone(),
             conceal: conceal.clone(),
             pieces: (!cuts.is_empty()).then(|| (segs.clone(), seg_src.clone())),
+            kind: line.kind.clone(),
         },
     ));
     let styled: gpui::AnyElement = if cuts.is_empty() {
@@ -1718,9 +1721,9 @@ fn render_line(ix: usize, line: &DocLine, mut ctx: LineCtx) -> gpui::AnyElement 
                 .id("title-echo")
                 .absolute()
                 .inset_0()
-                .tooltip(crate::tooltip::tip(
+                .tooltip(crate::tooltip::tip(tr(
                     "タイトルと同じ見出しです（ファイルにはそのまま残ります）",
-                )),
+                ))),
         )
     })
     // 帳面の見出しの魚尾と点の帯（ledger.rs）
@@ -1816,7 +1819,7 @@ fn render_line(ix: usize, line: &DocLine, mut ctx: LineCtx) -> gpui::AnyElement 
                     && let Some(value) = this.secret_at(offset)
                 {
                     cx.write_to_clipboard(ClipboardItem::new_string(value));
-                    cx.emit(EditorEvent::Notice("値をコピーしました".into()));
+                    cx.emit(EditorEvent::Notice(tr("値をコピーしました").into()));
                     return;
                 }
                 // リンク・タグを開く: 記号を隠して描いた行はクリックで、記号を見せている行は Ctrl+クリックで。本文に書いた URL は、
@@ -1954,7 +1957,7 @@ fn render_line(ix: usize, line: &DocLine, mut ctx: LineCtx) -> gpui::AnyElement 
             .bg(theme::code_bg())
             .rounded(crate::shape::radius())
             .cursor_pointer()
-            .tooltip(crate::tooltip::tip("クリックで開く"))
+            .tooltip(crate::tooltip::tip(tr("クリックで開く")))
             .on_mouse_down(MouseButton::Left, move |_, _, cx| {
                 // 行のクリック（カーソルを置く）にはしない
                 cx.stop_propagation();
@@ -1986,9 +1989,9 @@ fn render_line(ix: usize, line: &DocLine, mut ctx: LineCtx) -> gpui::AnyElement 
                 .id(("fold-toggle", ix))
                 // fold.js 87・107 行の title
                 .tooltip(crate::tooltip::tip(if folded {
-                    "開く"
+                    tr("開く")
                 } else {
-                    "折りたたむ"
+                    tr("折りたたむ")
                 }))
                 .flex()
                 .items_center()
@@ -2941,9 +2944,9 @@ impl Cuts {
 ///   文は Electron 版の util.js 70 行（makeCopyButton）と同じ
 fn code_copy_tip(vars: bool) -> &'static str {
     if vars {
-        "コピー（変数の値を入力）"
+        tr("コピー（変数の値を入力）")
     } else {
-        "コピー"
+        tr("コピー")
     }
 }
 

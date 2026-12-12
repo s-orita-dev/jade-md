@@ -5,6 +5,7 @@
 
 use super::*;
 use crate::ai_guide;
+use crate::i18n::{tf, tr};
 
 impl JadeApp {
     /// コマンドパレットから: 開いているメモのルート（無ければ最初のルート）に置く
@@ -16,7 +17,7 @@ impl JadeApp {
             .map(|m| m.folder.split('/').next().unwrap_or_default().to_owned());
         let Some(root) = from_doc.or_else(|| self.roots.first().map(|r| r.name.clone())) else {
             // Electron 版の vault.js 200 行と同じ文
-            self.notify("メモを置くフォルダを開いてから、もう一度試してください。".into());
+            self.notify(tr("メモを置くフォルダを開いてから、もう一度試してください。").into());
             cx.notify();
             return;
         };
@@ -38,11 +39,12 @@ impl JadeApp {
                 // 既にある AGENTS.md を置き換えてよいか確かめる
                 // Electron 版の vault.js 204・205 行と同じ文とボタン
                 let answer = self.ask(
-                    format!(
+                    tf!(
                         "「{root}」には AGENTS.md が既にあります。
-Jade の書式ガイドで置き換えますか？（今の内容は失われます）"
+Jade の書式ガイドで置き換えますか？（今の内容は失われます）",
+                        root = root
                     ),
-                    &["置き換える", "キャンセル"],
+                    &[tr("置き換える"), tr("キャンセル")],
                     true,
                     window,
                     cx,
@@ -69,16 +71,18 @@ Jade の書式ガイドで置き換えますか？（今の内容は失われま
         self.notify(match r {
             Ok(p) => {
                 let claude = if p.claude {
-                    "・CLAUDE.md"
+                    tr("・CLAUDE.md")
                 } else {
-                    "（CLAUDE.md は既にあるので、そのままにしました。Claude に読ませるには「@AGENTS.md」の 1 行を書き足してください）"
+                    tr("（CLAUDE.md は既にあるので、そのままにしました。Claude に読ませるには「@AGENTS.md」の 1 行を書き足してください）")
                 };
-                format!(
-                    "「{root}」に AGENTS.md{claude}を置きました。Claude・Codex にこのフォルダで作業させると、Jade の書式でメモを書きます"
+                tf!(
+                    "「{root}」に AGENTS.md{claude}を置きました。Claude・Codex にこのフォルダで作業させると、Jade の書式でメモを書きます",
+                    root = root,
+                    claude = claude
                 )
             }
             // vault.js 211 行と同じ文
-            Err(e) => format!("書式ガイドを置けませんでした。\n{e}"),
+            Err(e) => tf!("書式ガイドを置けませんでした。\n{e}", e = e),
         });
         cx.notify();
     }

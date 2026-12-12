@@ -1,6 +1,7 @@
 //! ようこそ画面とホーム画面の描画
 
 use super::*;
+use crate::i18n::{tf, tr};
 use crate::icons;
 
 impl JadeApp {
@@ -44,7 +45,7 @@ impl JadeApp {
                         .text_size(style::fs_ui() + px(6.))
                         .font_weight(style::weight_title())
                         .text_color(theme::text())
-                        .child("Jade へようこそ"),
+                        .child(tr("Jade へようこそ")),
                 )
                 .child(
                     div()
@@ -52,8 +53,8 @@ impl JadeApp {
                         .text_center()
                         .text_size(style::fs_sm() + px(0.5))
                         .line_height((style::fs_sm() + px(0.5)) * 1.8)
-                        .child("メモは、選んだフォルダの中に、普通の Markdown ファイル（.md）として保存されます。")
-                        .child("まず、メモを置くフォルダを開いてください（メモ専用の空のフォルダを作って選ぶのがおすすめです）。"),
+                        .child(tr("メモは、選んだフォルダの中に、普通の Markdown ファイル（.md）として保存されます。"))
+                        .child(tr("まず、メモを置くフォルダを開いてください（メモ専用の空のフォルダを作って選ぶのがおすすめです）。")),
                 )
                 .child(
                     div()
@@ -61,12 +62,12 @@ impl JadeApp {
                         .gap(px(10.))
                         .justify_center()
                         .child(
-                            button("welcome-open-root", "フォルダを開く", true).on_click(
+                            button("welcome-open-root", tr("フォルダを開く"), true).on_click(
                                 cx.listener(|this, _, window, cx| this.pick_root(window, cx)),
                             ),
                         )
                         .child(
-                            button("welcome-help", "使い方を見る", false).on_click(
+                            button("welcome-help", tr("使い方を見る"), false).on_click(
                                 cx.listener(|this, _, window, cx| this.open_help(window, cx)),
                             ),
                         ),
@@ -114,7 +115,7 @@ impl JadeApp {
                 .child(
                     div()
                         .text_size(style::fs_ui())
-                        .child("メモを開いていません"),
+                        .child(tr("メモを開いていません")),
                 )
                 .child(
                     div()
@@ -124,15 +125,15 @@ impl JadeApp {
                         .flex_col()
                         .gap(px(6.))
                         .child(on(
-                            row("start-new", "新規メモ", "Ctrl+N"),
+                            row("start-new", tr("新規メモ"), "Ctrl+N"),
                             |this, window, cx| this.new_memo(&NewMemo, window, cx),
                         ))
                         .child(on(
-                            row("start-find", "メモを探して開く", "Ctrl+P"),
+                            row("start-find", tr("メモを探して開く"), "Ctrl+P"),
                             |_, window, cx| window.dispatch_action(Box::new(OpenQuick), cx),
                         ))
                         .child(on(
-                            row("start-help", "ヘルプ", "F1"),
+                            row("start-help", tr("ヘルプ"), "F1"),
                             |this, window, cx| this.open_help(window, cx),
                         )),
                 ),
@@ -169,12 +170,12 @@ impl JadeApp {
         let (recent_title, recent) = if opened.is_empty() {
             let mut all: Vec<usize> = (0..vault.len()).filter(visible).collect();
             all.sort_by(by_updated);
-            ("最近更新したメモ", all)
+            (tr("最近更新したメモ"), all)
         } else {
-            ("最近開いたメモ", opened)
+            (tr("最近開いたメモ"), opened)
         };
         let sections = [
-            ("home-active", "進行中", active, 8),
+            ("home-active", tr("進行中"), active, 8),
             ("home-recent", recent_title, recent, 10),
         ];
 
@@ -295,7 +296,8 @@ impl JadeApp {
             }
             let total = memos.len();
             let shown = total.min(max);
-            let count = (total > shown).then(|| format!("{shown} / {total} 件"));
+            let count =
+                (total > shown).then(|| tf!("{shown} / {total} 件", shown = shown, total = total));
             page = page.child(
                 home_section_head(title, count)
                     .when(!first, |d| d.mt(px(28.)))
@@ -337,14 +339,14 @@ impl JadeApp {
                 .flex_wrap()
                 .gap_x(px(20.))
                 .gap_y(px(4.))
-                .child(action("home-new", "新規メモ", "Ctrl+N").on_click(
+                .child(action("home-new", tr("新規メモ"), "Ctrl+N").on_click(
                     cx.listener(|this, _, window, cx| this.new_memo(&NewMemo, window, cx)),
                 ))
-                .child(action("home-find", "メモを探す", "Ctrl+P").on_click(
+                .child(action("home-find", tr("メモを探す"), "Ctrl+P").on_click(
                     cx.listener(|_, _, window, cx| window.dispatch_action(Box::new(OpenQuick), cx)),
                 ))
                 .child(
-                    action("home-help", "ヘルプ", "F1")
+                    action("home-help", tr("ヘルプ"), "F1")
                         .on_click(cx.listener(|this, _, window, cx| this.open_help(window, cx))),
                 ),
         );

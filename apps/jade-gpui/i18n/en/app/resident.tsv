@@ -1,0 +1,3 @@
+日本語	英語
+トレイに常駐できません（× で終了します）: {error}	Can’t stay in the system tray (× quits Jade): {error}
+共有モード中は書き留め窓を開けません（F5 で共有モードを終了します）	Can’t open the quick capture window in presentation mode. Press F5 to exit presentation mode.

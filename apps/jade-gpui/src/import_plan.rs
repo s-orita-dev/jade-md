@@ -11,6 +11,8 @@ use std::time::UNIX_EPOCH;
 
 use regex::Regex;
 
+use crate::i18n::tf;
+
 /// 一度に取り込むファイルの数の上限
 pub const MAX_FILES: usize = 2000;
 /// 1 ファイルの大きさの上限（5MB）
@@ -68,7 +70,7 @@ pub fn read_paths(paths: &[PathBuf]) -> (Vec<ImportFile>, Vec<String>) {
     fn walk(dir: &Path, folder: &str, out: &mut Vec<(PathBuf, String)>, errors: &mut Vec<String>) {
         let entries = match std::fs::read_dir(dir) {
             Ok(e) => e,
-            Err(e) => return errors.push(format!("{}（{e}）", dir.display())),
+            Err(e) => return errors.push(tf!("{label}（{e}）", label = dir.display(), e = e)),
         };
         let mut entries: Vec<_> = entries.flatten().collect();
         entries.sort_by_key(|e| e.file_name());
@@ -113,7 +115,7 @@ pub fn read_paths(paths: &[PathBuf]) -> (Vec<ImportFile>, Vec<String>) {
         let meta = match std::fs::metadata(&path) {
             Ok(m) => m,
             Err(e) => {
-                errors.push(format!("{name}（{e}）"));
+                errors.push(tf!("{label}（{e}）", label = name, e = e));
                 continue;
             }
         };
@@ -124,7 +126,7 @@ pub fn read_paths(paths: &[PathBuf]) -> (Vec<ImportFile>, Vec<String>) {
         let bytes = match std::fs::read(&path) {
             Ok(b) => b,
             Err(e) => {
-                errors.push(format!("{name}（{e}）"));
+                errors.push(tf!("{label}（{e}）", label = name, e = e));
                 continue;
             }
         };

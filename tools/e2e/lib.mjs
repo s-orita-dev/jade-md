@@ -371,7 +371,8 @@ export class App {
       // 起動の経過（main.rs の trace_startup）は、起動に失敗したときに添える。
       //   窓の倍率は、モニターによらず E2E_SCALE（ケース・回しが JADE_E2E_SCALE で変えられる）。前は主のモニターの倍率で描き、
       //   モニターを外して 125% から 100% になると、同じビルドの E2E が落ちた（2026-12-02。vendor の e2e_scale_override）
-      env: { ...process.env, ...this.env, JADE_E2E_SCALE: scale, APPDATA: this.appData, LOCALAPPDATA: this.appData, JADE_E2E: '1', JADE_STARTUP_TRACE: join(this.appData, 'startup-trace.log') },
+      //   画面の言語は、ケースが env の JADE_OS_LANG か prefs の language で選ばない限り日本語（Windows の表示言語によらない。docs/i18n.md）
+      env: { ...process.env, JADE_OS_LANG: 'ja', ...this.env, JADE_E2E_SCALE: scale, APPDATA: this.appData, LOCALAPPDATA: this.appData, JADE_E2E: '1', JADE_STARTUP_TRACE: join(this.appData, 'startup-trace.log') },
       stdio: ['pipe', 'pipe', 'pipe'],
       windowsHide: true,
     });

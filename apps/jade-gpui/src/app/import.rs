@@ -8,6 +8,7 @@
 use std::path::PathBuf;
 
 use super::*;
+use crate::i18n::{tf, tr};
 use crate::import_plan::{self, Action, Existing, Kind, PlanItem};
 
 pub(super) struct ImportBox {
@@ -35,7 +36,10 @@ impl JadeApp {
                 Ok(None) => return,
                 Err(e) => {
                     let _ = this.update(cx, |this, cx| {
-                        this.notify_error(format!("ファイルを選ぶ画面を開けませんでした。\n{e}"));
+                        this.notify_error(tf!(
+                            "ファイルを選ぶ画面を開けませんでした。\n{e}",
+                            e = e
+                        ));
                         cx.notify();
                     });
                     return;
@@ -59,13 +63,13 @@ impl JadeApp {
         let Some(target) = target.or_else(|| self.roots.first().map(|r| r.name.clone())) else {
             // Electron 版の importer.js 51 行と同じ文。Electron 版は alert なので、閉じるまで残す
             self.notify_error(
-                "取り込み先のフォルダがありません。先に「フォルダを開く」で、メモを置くフォルダを開いてください。",
+                tr("取り込み先のフォルダがありません。先に「フォルダを開く」で、メモを置くフォルダを開いてください。"),
             );
             cx.notify();
             return;
         };
         // 読み込む間は処理中の箱を出す（importer.js 52 行の withBusy）
-        self.begin_busy("ファイルを読み込んでいます…", cx);
+        self.begin_busy(tr("ファイルを読み込んでいます…"), cx);
         cx.notify();
         cx.spawn(async move |this, cx| {
             let (files, errors) = cx
@@ -114,7 +118,7 @@ impl JadeApp {
         if items.is_empty() {
             // Electron 版の importer.js 55 行と同じ文（読めなかったファイルは 1 行に 1 つ）
             let mut msg =
-                "取り込めるメモがありませんでした。\n（.md / .txt が対象です）".to_owned();
+                tr("取り込めるメモがありませんでした。\n（.md / .txt が対象です）").to_owned();
             if !errors.is_empty() {
                 msg.push_str(&format!("\n\n{}", errors.join("\n")));
             }
@@ -150,8 +154,9 @@ impl JadeApp {
                 (Action::Skip, _) => continue,
                 (Action::Overwrite, Some(e)) => {
                     let Some(m) = vault.find(&e.file).map(|i| &vault.memos()[i]) else {
-                        jobs.push(ImportJob::Fail(format!(
-                            "{label}（手元のメモが無くなりました）"
+                        jobs.push(ImportJob::Fail(tf!(
+                            "{label}（手元のメモが無くなりました）",
+                            label = label
                         )));
                         continue;
                     };
@@ -161,8 +166,9 @@ impl JadeApp {
                         .get(&m.file)
                         .is_some_and(|o| o.editor.read(cx).is_dirty())
                     {
-                        jobs.push(ImportJob::Fail(format!(
-                            "{label}（未保存の変更があります）"
+                        jobs.push(ImportJob::Fail(tf!(
+                            "{label}（未保存の変更があります）",
+                            label = label
                         )));
                         continue;
                     }
@@ -173,15 +179,19 @@ impl JadeApp {
                             base_ms: m.updated_ms,
                         },
                         None => {
-                            jobs.push(ImportJob::Fail(format!("{label}（場所が分かりません）")));
+                            jobs.push(ImportJob::Fail(tf!(
+                                "{label}（場所が分かりません）",
+                                label = label
+                            )));
                             continue;
                         }
                     }
                 }
                 _ => {
                     let Some(dir) = self.real_path(&it.folder) else {
-                        jobs.push(ImportJob::Fail(format!(
-                            "{label}（フォルダの場所が分かりません）"
+                        jobs.push(ImportJob::Fail(tf!(
+                            "{label}（フォルダの場所が分かりません）",
+                            label = label
                         )));
                         continue;
                     };
@@ -211,7 +221,7 @@ impl JadeApp {
         // 書き終えるまでウィンドウを閉じない
         let history = jade_core::history::default_root();
         self.begin_writes();
-        self.begin_busy("取り込んでいます…", cx);
+        self.begin_busy(tr("取り込んでいます…"), cx);
         let jobs = std::sync::Arc::new(jobs);
         cx.spawn(async move |this, cx| {
             let mut r = super::import_apply::ApplyResult::default();
@@ -228,7 +238,8 @@ impl JadeApp {
                         .update(cx, |this, cx| this.file_is_dirty(file, cx))
                         .unwrap_or(true);
                     if dirty {
-                        r.failed.push(format!("{label}（未保存の変更があります）"));
+                        r.failed
+                            .push(tf!("{label}（未保存の変更があります）", label = label));
                         continue;
                     }
                 }
@@ -253,9 +264,10 @@ impl JadeApp {
                 // 箱は、取り込んだ中身を読み直し終えるまで出したまま（下の start_loading）
                 let (before, was) = (this.load_seq, this.reloading);
                 // 取り込めた数はお知らせで、取り込めなかったものは確認の窓で（importer.js 132・133 行の toast と alert。同じ文）
-                this.notify(format!(
-                    "取り込みました（追加 {}件 / 上書き {}件）",
-                    r.added, r.overwritten
+                this.notify(tf!(
+                    "取り込みました（追加 {added}件 / 上書き {overwritten}件）",
+                    added = r.added,
+                    overwritten = r.overwritten
                 ));
                 this.pending_report = super::import_apply::failed_report(&r.failed);
                 this.start_loading(cx);
@@ -272,14 +284,14 @@ impl JadeApp {
     pub(super) fn render_import(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
         let b = self.import.as_ref()?;
         let count = |k: Kind| b.items.iter().filter(|i| i.kind == k).count();
-        let mut summary = format!(
-            "新規 {}件 / 差分あり {}件 / 同一 {}件",
-            count(Kind::New),
-            count(Kind::Diff),
-            count(Kind::Same)
+        let mut summary = tf!(
+            "新規 {new}件 / 差分あり {diff}件 / 同一 {same}件",
+            new = count(Kind::New),
+            diff = count(Kind::Diff),
+            same = count(Kind::Same)
         );
         if !b.errors.is_empty() {
-            summary.push_str(&format!(" / 読めなかったファイル {}件", b.errors.len()));
+            summary.push_str(&tf!(" / 読めなかったファイル {n}件", n = b.errors.len()));
         }
         let n = b.items.iter().filter(|i| i.action != Action::Skip).count();
         let (sel_bg, hover_bg) = row_colors();
@@ -421,10 +433,10 @@ impl JadeApp {
                         let v = self.vault.as_ref()?;
                         v.memos().get(v.find(&e.file)?)
                     })
-                    .map_or("手元（なし）".to_owned(), |m| {
-                        format!("手元：{}", path_of(&m.folder, &m.title))
+                    .map_or(tr("手元（なし）").to_owned(), |m| {
+                        tf!("手元：{path}", path = path_of(&m.folder, &m.title))
                     });
-                let incoming = format!("取込：{}", path_of(&it.folder, &it.file.title));
+                let incoming = tf!("取込：{path}", path = path_of(&it.folder, &it.file.title));
                 (
                     super::history::diff_head(local, incoming),
                     super::history::diff_pane("imp-diff", rows).max_h(px(200.)),
@@ -449,7 +461,7 @@ impl JadeApp {
             .child(
                 div()
                     .font_weight(FontWeight::BOLD)
-                    .child("ファイルを取り込む"),
+                    .child(tr("ファイルを取り込む")),
             )
             // .imp-top（style.css 938・939 行）: 件数と「同一のメモも表示」を 1 行に、すき間 16px・--fs-sm
             .child(
@@ -468,7 +480,7 @@ impl JadeApp {
                             .text_color(theme::muted())
                             .cursor_pointer()
                             .child(super::settings::checkbox(b.show_same))
-                            .child("同一のメモも表示")
+                            .child(tr("同一のメモも表示"))
                             .on_click(cx.listener(|this, _, _, cx| {
                                 if let Some(b) = &mut this.import {
                                     b.show_same = !b.show_same;
@@ -488,7 +500,7 @@ impl JadeApp {
                         .border_color(theme::error())
                         .bg(theme::danger_bg())
                         .text_size(style::fs_xs())
-                        .child(format!("読めなかったファイル: {}", b.errors.join("、"))),
+                        .child(tf!("読めなかったファイル: {files}", files = b.errors.join(crate::i18n::list_sep()))),
                 )
             })
             .child(crate::scrollbar::scroll_y(
@@ -508,7 +520,7 @@ impl JadeApp {
                                 .p(px(12.))
                                 .text_size(style::fs_sm())
                                 .text_color(theme::muted())
-                                .child("取り込むものはありません"),
+                                .child(tr("取り込むものはありません")),
                         )
                     })
                     .children(rows),
@@ -533,10 +545,10 @@ impl JadeApp {
                             .flex_1()
                             .text_size(style::fs_xs())
                             .text_color(theme::muted())
-                            .child("行をクリックすると本文の差分を表示します（赤: 手元にあって消える行 / 緑: 取込で増える行）"),
+                            .child(tr("行をクリックすると本文の差分を表示します（赤: 手元にあって消える行 / 緑: 取込で増える行）")),
                     )
                     .child(
-                        super::settings::button("imp-cancel", "やめる").on_click(cx.listener(
+                        super::settings::button("imp-cancel", tr("やめる")).on_click(cx.listener(
                             |this, _, _, cx| {
                                 this.import = None;
                                 cx.notify();
@@ -544,7 +556,7 @@ impl JadeApp {
                         )),
                     )
                     .child(
-                        super::settings::primary_button("imp-apply", format!("取り込む（{n}件）"), false)
+                        super::settings::primary_button("imp-apply", tf!("取り込む（{n}件）", n = n), false)
                             .when(n == 0, |d| d.opacity(0.5).cursor_default())
                             .on_click(
                             cx.listener(move |this, _, _, cx| {

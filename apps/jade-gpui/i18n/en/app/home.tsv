@@ -1,0 +1,15 @@
+日本語	英語
+Jade へようこそ	Welcome to Jade
+{shown} / {total} 件	{shown} of {total}
+まず、メモを置くフォルダを開いてください（メモ専用の空のフォルダを作って選ぶのがおすすめです）。	To get started, open a folder for your notes. An empty folder just for notes works best.
+フォルダを開く	Open folder
+ヘルプ	Help
+メモは、選んだフォルダの中に、普通の Markdown ファイル（.md）として保存されます。	Notes are saved as plain Markdown files (.md) in the folder you choose.
+メモを探して開く	Find and open a note
+メモを探す	Find a note
+メモを開いていません	No note is open
+使い方を見る	Read the guide
+新規メモ	New note
+最近更新したメモ	Recently updated
+最近開いたメモ	Recently opened
+進行中	Active

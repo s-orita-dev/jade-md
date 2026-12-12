@@ -10,6 +10,9 @@
 //                            動かす前に、フォーカスが動く画面の外にあれば、初めの画面と同じく本文に置く（下の startFocus）
 //   jadeDemo.reset()         初めの画面に戻す。ページを読み直す（メモと状態はメモリの中だけなので、サンプルに戻る）。テーマは住所の
 //                            ?theme= で引き継ぐ。呼んだ側は、枠（iframe）の load の後、新しい画面の jadeDemo.ready を待つ
+//   jadeDemo.play(名前)      自動の再生（ホームページの FigureGuide.tsx）の 1 場面。run と同じ操作か、本文に字を打つ場面（type）を、
+//                            フォーカスを取らずに行う（下の quietly）。見る人がもう触った（埋め込まれて、holdFocus が解けた）後は reject
+//   jadeDemo.halt()          play の途中の、字を打つ場面を止める（外のページで再生を止めた時）
 // 埋め込まれた時（iframe）は、見る人が触るまで、自分からフォーカスを取らない（下の holdFocus。読み直しの後も同じ）。
 // 場面は、Rust 版の確かめ（site/demo/check/rust-scenes.mjs）と同じ手で作る。突き合わせの道具（check/look-check.mjs）もこの窓口で動かす。
 //   埋め込んだ時の振る舞いは check/embed-check.mjs が確かめる
@@ -102,10 +105,69 @@
   }
   const isOpen = (id) => !!$(`#${id}[open]`);
 
+  // 埋め込まれて、見る人がまだ触っていないか（holdFocus の間）
+  const idle = () => 'demoIdle' in root.dataset;
+
+  // 自動の再生の場面を、外のページのフォーカスを取らずに行う。触る前の focus() は holdFocus が止めるが、showModal は
+  //   focus() を通らずに、窓の中の部品（autofocus か初めの部品。無ければ窓そのもの）へフォーカスを置く。置かれると、外のページの
+  //   フォーカスが iframe へ移り、focusin で wake も起きる（2026-12-12、設定と変数付きコピーの窓で、外のフォーカスが iframe へ移った）。
+  //   開く間だけ窓を inert にすると、置く先が無くなって、どこにもフォーカスを置かない（窓は開く）
+  async function quietly(fn) {
+    const real = HTMLDialogElement.prototype.showModal;
+    HTMLDialogElement.prototype.showModal = function () {
+      const was = this.inert;
+      this.inert = true;
+      try {
+        real.call(this);
+      } finally {
+        this.inert = was;
+      }
+    };
+    try {
+      await fn();
+    } finally {
+      HTMLDialogElement.prototype.showModal = real;
+    }
+  }
+
+  // 本文の CodeMirror の EditorView
+  async function editorView() {
+    const editor = $('.pane.active .cm-content')?.closest('.cm-editor');
+    if (!editor) throw new Error('jadeDemo: 本文の欄が無い');
+    const { EditorView } = await import(at('vendor/codemirror.js'));
+    const view = EditorView.findFromDOM(editor);
+    if (!view) throw new Error('jadeDemo: 本文の EditorView が無い');
+    return view;
+  }
+
+  // 字を打つ場面: 初めのメモのチェックリストの後ろに、見出しとチェックリストの行を 1 字ずつ打つ。打つのは CodeMirror の変更
+  //   （キーを送らないので、フォーカスは要らない）。見出しの行は、改行して次の行へ移ると、記号（## ）が消えて見出しの見た目になる。
+  //   halt() か、見る人が触った（wake）ら、そこで止める
+  const TYPE_AFTER = '中身を確かめる';
+  const TYPE_TEXT = '\n\n## 戻せるかの確かめ\n\n- [ ] 月に 1 回、**検証の環境**に戻す';
+  let halted = 0;
+  async function typeScene() {
+    const view = await editorView();
+    const at0 = view.state.doc.toString().indexOf(TYPE_AFTER);
+    if (at0 < 0) throw new Error(`jadeDemo: 本文に「${TYPE_AFTER}」が無い`);
+    const h = halted;
+    let pos = at0 + TYPE_AFTER.length;
+    view.dispatch({ selection: { anchor: pos } });
+    await sleep(500);
+    for (const ch of TYPE_TEXT) {
+      if (h !== halted || (window.top !== window && !idle())) return;
+      view.dispatch({ changes: { from: pos, insert: ch }, selection: { anchor: pos + ch.length }, userEvent: 'input.type' });
+      pos += ch.length;
+      // 改行の後は少し長く待つ（見出しの行が見た目に替わる所を見せる）
+      await sleep(ch === '\n' ? 420 : 85);
+    }
+  }
+
   const OPS = {
     // 本文にカーソルを入れる: 見出し「手順」の「手」の右半分を押す（Rust 版の手は「## 手順」の「手」の後ろにカーソルを置く）。
-    //   カーソルのある行だけ、元の Markdown の字（## ）に戻る
-    async cursor() {
+    //   カーソルのある行だけ、元の Markdown の字（## ）に戻る。quiet（自動の再生）の時は、フォーカスを取らないので、本文の欄にフォーカスが
+    //   入るのは待たない（カーソルは、holdFocus の間の印 data-demo-idle で描く）
+    async cursor(quiet = false) {
       const line = [...document.querySelectorAll('.pane.active .cm-line.cm-h2')].find((l) => l.textContent.includes('手順'));
       if (!line) throw new Error('jadeDemo: 見出し「手順」の行が無い');
       const walker = document.createTreeWalker(line, NodeFilter.SHOW_TEXT);
@@ -122,7 +184,7 @@
       //   待たない: 画面の窓が前に無いと（document.hasFocus() が false。ホームページで枠の外を押した後など）、本文にフォーカスがあっても
       //   付かない（2026-12-08、アプリの画面の中のブラウザーで落ちた。check/look-check.mjs の --unfocused で確かめる）
       await until(
-        () => document.activeElement === $('.pane.active .cm-content') && [...document.querySelectorAll('.pane.active .cm-line.cm-h2')].some((l) => l.textContent.startsWith('## 手順')),
+        () => (quiet || document.activeElement === $('.pane.active .cm-content')) && [...document.querySelectorAll('.pane.active .cm-line.cm-h2')].some((l) => l.textContent.startsWith('## 手順')),
         '本文にカーソルが入らない',
       );
     },
@@ -218,6 +280,17 @@
     },
     reset() {
       location.reload();
+    },
+    async play(name) {
+      if (name !== 'type' && !Object.hasOwn(OPS, name)) throw new Error(`jadeDemo: 知らない場面「${name}」（type・${Object.keys(OPS).join('・')}）`);
+      await ready;
+      // 見る人が触った後は、自動では動かさない（外のページも止めているはずだが、ここでも断る）
+      if (window.top !== window && !idle()) throw new Error('jadeDemo: 見る人が触ったので、自動の再生はしない');
+      await quietly(name === 'type' ? typeScene : () => OPS[name](true));
+      await settle();
+    },
+    halt() {
+      halted++;
     },
   };
 })();

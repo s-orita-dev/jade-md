@@ -3,6 +3,7 @@
 //! Electron 版（renderer/edittools.js）と同じく、選択があれば選択した行全体を、
 //! 無ければカーソルのあるコードブロックの中身を変換する。
 
+use crate::i18n::n_;
 use std::collections::HashSet;
 use std::ops::Range;
 
@@ -20,7 +21,7 @@ pub enum TextOp {
 }
 
 /// 変換する範囲が無いときの知らせ（Electron 版と同じ文）
-pub const NO_TARGET: &str = "行を選択するか、コードブロックの中にカーソルを置いてください。";
+pub const NO_TARGET: &str = n_("行を選択するか、コードブロックの中にカーソルを置いてください。");
 
 /// 変換する範囲。`sel` は選択の範囲（空ならカーソルの位置だけ）
 pub fn target_range(text: &str, sel: Range<usize>) -> Option<Range<usize>> {
@@ -80,7 +81,8 @@ pub fn apply(op: TextOp, text: &str) -> Result<String, String> {
 }
 
 fn parse_json(text: &str) -> Result<serde_json::Value, String> {
-    serde_json::from_str(text).map_err(|e| format!("JSON として読めませんでした。\n{e}"))
+    serde_json::from_str(text)
+        .map_err(|e| crate::i18n::tf!("JSON として読めませんでした。\n{e}", e = e))
 }
 
 #[cfg(test)]

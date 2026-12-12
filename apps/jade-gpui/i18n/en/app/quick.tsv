@@ -1,0 +1,11 @@
+日本語	英語
+(無題)	(untitled)
+「>」コマンド (Ctrl+Shift+P)　「@」このメモの見出し　「#」すべてのメモの見出し	“>” Commands (Ctrl+Shift+P)   “@” Headings in this note   “#” Headings in all notes
+エクスプローラーで表示できませんでした。\n{e}	Couldn’t show it in File Explorer.\n{e}
+エラーの記録はありません	No error log.
+エラーの記録を開きました: {path}	Opened the error log: {path}
+エラーの記録を開けませんでした: {e}（{path}）	Couldn’t open the error log: {e} ({path})
+パスをコピーしました: {text}	Copied path: {text}
+メモを検索　「>」コマンド	Search notes   “>” for commands
+最近使った	Recently used
+結果 · {count} 件	Results · {count}

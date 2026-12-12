@@ -1,2 +1,7 @@
 /target
 *.node
+
+/tools/dist/node_modules
+
+# wrangler（Cloudflare の道具）が置く控え。アカウントの情報が入るので、入れない
+/.wrangler/

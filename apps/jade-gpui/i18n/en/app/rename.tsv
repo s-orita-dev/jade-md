@@ -1,0 +1,39 @@
+日本語	英語
+\n…他{n}件	\n…and {n} more
+#{from} に戻しました	Changed back to #{from}.
+#{from} を #{to} に変えました（{memos} 件のメモ・{places} か所）	Renamed #{from} to #{to} in {memos} {memos|note|notes} ({places} {places|place|places}).
+{err}。\nタイトルを変えてから保存してください。	{err}\nChange the title, then save.
+{label}（{e}）	{label} ({e})
+{l}（未保存の編集があります）	{l} (has unsaved changes)
+{n} か所	{n} {n|place|places}
+「{title}」には、保存していない変更があります。\n削除すると、その変更は失われます（保存済みの内容は「元に戻す」で戻せます）。	“{title}” has unsaved changes.\nIf you delete it, those changes will be lost. Saved content can be restored with Undo.
+「{title}」を削除しました（ごみ箱へ移しました）	Deleted “{title}” (moved to the Recycle Bin).
+そのままにする	Leave as is
+まだ読み込み中です	Still loading.
+キャンセル	Cancel
+タグの名前を変えています…	Renaming tag…
+タグの名前を変える	Rename tag
+ファイルの場所が分かりません	Can’t find the file.
+ファイルの場所が分かりません: {file}	Can’t find the file: {file}
+メモが見つかりません	Note not found.
+リンクを書き換えました（{n}件のメモ）	Updated links in {n} {n|note|notes}.
+リンクを書き換える	Update links
+他 {n} 件	{n} more
+他の{memos}件のメモに「{old}」へのリンクが{total}か所あります。\n新しい名前「{new}」に書き換えますか？	{memos} other {memos|note has|notes have} {total} {total|link|links} to “{old}”.\nUpdate them to the new name “{new}”?
+保存していない変更があります。保存してから名前を変えてください	There are unsaved changes. Save the note before renaming it.
+共有モード中は、タグの名前を変えられません	Tags can’t be renamed in presentation mode.
+削除する	Delete
+削除できませんでした。\n{e}	Couldn’t delete.\n{e}
+同じフォルダに同じタイトルのメモがあります	A note with this title already exists in this folder.
+同じ名前のメモがあります	A note with this name already exists.
+名前を変えました: {new_file}	Renamed to {new_file}
+名前を変えられませんでした: {e}	Couldn’t rename: {e}
+名前を変える	Rename
+名前を変更: {file}	Rename: {file}
+変える前の内容は、メモごとの履歴にも残ります	The previous content is kept in each note’s version history.
+子のタグ（#{from}/…）も変える	Also rename child tags (#{from}/…)
+新しい名前（Enter で決定・Esc でやめる）	New name (Enter to confirm, Esc to cancel)
+書き換えられなかったメモが{n}件あります。	{n} {n|note|notes} couldn’t be updated.
+書き換えられなかったメモがあります。\n{list}	Some notes couldn’t be updated.\n{list}
+未保存の編集があるため変えません	Skipped because of unsaved changes
+（未保存の編集があります）	\s(has unsaved changes)

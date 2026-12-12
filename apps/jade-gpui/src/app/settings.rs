@@ -4,6 +4,7 @@
 //! - 外観のテーマ・書式の色の配色・一覧の隠したフォルダ・情報のページは、項目の一覧とは別に描く
 
 use super::*;
+use crate::i18n::{tf, tr};
 use crate::pref_items::{self, Item, Kind, Page};
 use crate::shapes_gen::{DEFAULT_SHAPE, SHAPES, STANDARD_SHAPES};
 use crate::style::JadeStyled;
@@ -580,11 +581,11 @@ impl JadeApp {
                 PRESET_SCHEMES
                     .iter()
                     .find(|s| s.id == id)
-                    .map(|s| format!("{}（自分用）", s.name))
+                    .map(|s| tf!("{name}（自分用）", name = tr(s.name)))
             })
             .unwrap_or_default();
         let input = cx.new(|cx| {
-            let mut i = TextInput::new("配色の名前（例: 宵月）", cx);
+            let mut i = TextInput::new(tr("配色の名前（例: 宵月）"), cx);
             i.set_tab_stop();
             // 字は --fs-sm・等幅（mdcolors.js 120 行の class="pref-line"。等幅は置く側の name_row で付ける）
             i.set_small_text();
@@ -625,7 +626,12 @@ impl JadeApp {
             return;
         };
         let name = input.read(cx).text().to_owned();
-        let presets: Vec<&str> = PRESET_SCHEMES.iter().map(|s| s.name).collect();
+        // 重なりは、画面に出ている名前（今の言語）と日本語の名前の両方で見る（英語の画面で「Evening moon」が 2 つ並ばず、
+        //   言語を替えても同じ名前が並ばないように。tools/e2e/cases/i18n-en.test.mjs）
+        let presets: Vec<&str> = PRESET_SCHEMES
+            .iter()
+            .flat_map(|s| [s.name, tr(s.name)])
+            .collect();
         match crate::prefs::save_scheme(&crate::prefs::theme_key(), &name, &presets) {
             Ok(()) => {
                 self.save_ui(cx);
@@ -658,12 +664,12 @@ impl JadeApp {
         }
         // Electron 版の prefs.js 402・403 行と同じ文とボタン
         let answer = self.ask(
-            format!(
-                "配色「{}」を削除しますか？
+            tf!(
+                "配色「{name}」を削除しますか？
 今のテーマの色はそのまま残ります",
-                cur.name
+                name = cur.name
             ),
-            &["削除", "キャンセル"],
+            &[tr("削除"), tr("キャンセル")],
             true,
             window,
             cx,
@@ -689,6 +695,8 @@ impl JadeApp {
 
     /// 設定を画面に反映する（編集欄の表示・自動保存）
     pub(super) fn apply_prefs(&mut self, cx: &mut Context<Self>) {
+        // 画面の言語。文は描くたびに引くので、替われば次の描画から全部の画面がその言語になる（再起動は要らない）
+        crate::i18n::apply_pref();
         // 記号を常に見せる設定で、記号の色の薄さが変わるので、テーマの色も決め直す
         activate_theme();
         crate::editor::preview::set_show_marks(crate::prefs::always_show_marks());
@@ -793,7 +801,7 @@ impl JadeApp {
                             }),
                     )
                 })
-                .child(p.label())
+                .child(tr(p.label()))
                 .on_click(cx.listener(move |this, _, _, cx| {
                     if let Some(b) = &mut this.settings {
                         b.page = p;
@@ -833,10 +841,10 @@ impl JadeApp {
                 div()
                     .flex()
                     .flex_col()
-                    .child(section_head("使い方", true))
+                    .child(section_head(tr("使い方"), true))
                     .child(pref_row(
                         "",
-                        tab_btn(button("set-help", "ヘルプを開く"), b, "set-help", cx)
+                        tab_btn(button("set-help", tr("ヘルプを開く")), b, "set-help", cx)
                             .gap(px(6.))
                             // 絵はボタンの字の左（index.html 267 行。button は字を先に置くので、並びを逆にする。D30）
                             .flex_row_reverse()
@@ -847,7 +855,7 @@ impl JadeApp {
                                 this.open_help(window, cx);
                             }))
                             .into_any_element(),
-                        "操作方法とショートカットの一覧（F1）",
+                        tr("操作方法とショートカットの一覧（F1）"),
                         false,
                     ))
                     .into_any_element(),
@@ -860,7 +868,7 @@ impl JadeApp {
         for (i, it) in pref_items::items_of(b.page).enumerate() {
             if it.group != group {
                 group = it.group;
-                body = body.child(section_head(group, first));
+                body = body.child(section_head(tr(group), first));
                 first = false;
             }
             body = body.child(self.render_pref_row(it, b, i % 2 == 1, cx));
@@ -869,7 +877,7 @@ impl JadeApp {
             // 外観の最後（Electron 版の index.html 224 行）
             Page::Look => body.child(pref_row(
                 "",
-                tab_btn(button("set-reset", "表示を既定に戻す"), b, "set-reset", cx)
+                tab_btn(button("set-reset", tr("表示を既定に戻す")), b, "set-reset", cx)
                     .on_click(cx.listener(|this, _, _, cx| {
                         crate::prefs::reset_display();
                         // 数の欄の文字も既定の値にする
@@ -884,7 +892,7 @@ impl JadeApp {
                         cx.notify();
                     }))
                     .into_any_element(),
-                "外観と本文のページの設定（テーマ・書式の色・フォント・文字サイズ・行間など）を、最初の状態に戻します。保存した配色と、ほかのページの設定はそのままです",
+                tr("外観と本文のページの設定（テーマ・書式の色・フォント・文字サイズ・行間など）を、最初の状態に戻します。保存した配色と、ほかのページの設定はそのままです"),
                 false,
             )),
             Page::List => body.child(self.render_hidden_rows(b, cx)),
@@ -910,21 +918,21 @@ impl JadeApp {
                 .items_center()
                 .bg(theme::panel())
                 .text_size(crate::style::fs_xs())
-                .child("設定"),
+                .child(tr("設定")),
             crate::shape::Head::Cut => div().flex().child(cut_tag(
-                "設定",
+                tr("設定"),
                 theme::mix(theme::text(), theme::panel(), 26.0),
                 crate::style::fs_ui() + px(3.),
                 1.7,
                 crate::style::weight_title(),
             )),
             // 帳面は、上の端の幅いっぱいの黒い帯（ledger.rs）。余白（上 14px・左右 20px）を打ち消して端まで伸ばす
-            _ if crate::ledger::on() => crate::ledger::dialog_title("設定", 14., 20.),
+            _ if crate::ledger::on() => crate::ledger::dialog_title(tr("設定"), 14., 20.),
             _ => div()
                 .text_size(crate::style::fs_ui() + px(3.))
                 .mb(px(2.))
                 .font_weight(FontWeight::BOLD)
-                .child("設定"),
+                .child(tr("設定")),
         };
         // E2E テストのときだけ、題の枠を覚える（tools/e2e/cases/textstyle.test.mjs）。窓枠の題は absolute なので、そのまま子に置く
         let title = match super::e2e::target(|| "set-title".into()) {
@@ -1080,7 +1088,7 @@ impl JadeApp {
                     .px_4()
                     .when_some(rule, |d, c| d.border_t_1().border_color(c))
                     .child(
-                        tab_btn(button("set-close", "閉じる"), b, "set-close", cx).on_click(
+                        tab_btn(button("set-close", tr("閉じる")), b, "set-close", cx).on_click(
                             cx.listener(|this, _, window, cx| {
                                 this.close_settings(&CloseSettings, window, cx)
                             }),
@@ -1134,7 +1142,7 @@ impl JadeApp {
                     .cursor_pointer()
                     .text_size(crate::style::fs_sm())
                     .child(checkbox(on))
-                    .child(text)
+                    .child(tr(text))
                     .on_click(cx.listener(move |this, _, _, cx| {
                         this.set_pref(key, Some(Value::Bool(!on)), cx)
                     }))
@@ -1144,7 +1152,7 @@ impl JadeApp {
                 let v = crate::prefs::str_of(key).unwrap_or_else(|| def.to_owned());
                 let choices: Vec<(String, String)> = options
                     .iter()
-                    .map(|(v, l)| ((*v).to_owned(), (*l).to_owned()))
+                    .map(|(v, l)| ((*v).to_owned(), tr(l).to_owned()))
                     .collect();
                 self.render_select(key, &v, choices, SELECT_MAX_W, set_choice, b, cx)
             }
@@ -1152,7 +1160,7 @@ impl JadeApp {
                 let v = crate::prefs::str_of(key).unwrap_or_default();
                 let mut dirs = self.dirs.clone();
                 dirs.sort_by(|a, b| crate::tree::name_cmp(a, b));
-                let choices = std::iter::once((String::new(), none.to_owned()))
+                let choices = std::iter::once((String::new(), tr(none).to_owned()))
                     .chain(dirs.into_iter().map(|d| (d.clone(), d)))
                     .collect();
                 self.render_select(key, &v, choices, SELECT_MAX_W, set_choice, b, cx)
@@ -1187,7 +1195,7 @@ impl JadeApp {
                             .ml(px(-6.))
                             .text_size(crate::style::fs_xs())
                             .text_color(theme::muted())
-                            .child(unit),
+                            .child(tr(unit)),
                     )
                     .into_any_element()
             }
@@ -1242,7 +1250,7 @@ impl JadeApp {
                         div()
                             .text_size(crate::style::fs_xs())
                             .text_color(theme::muted())
-                            .child(unit),
+                            .child(tr(unit)),
                     )
                     .into_any_element()
             }
@@ -1252,9 +1260,9 @@ impl JadeApp {
                     .filter(|v| crate::pref_items::font_choice(v).is_some())
                     .unwrap_or_default();
                 let none = if latin {
-                    "日本語と同じフォント"
+                    tr("日本語と同じフォント")
                 } else {
-                    "テーマに合わせる"
+                    tr("テーマに合わせる")
                 };
                 let mut choices = vec![(String::new(), none.to_owned())];
                 for (group, list) in crate::pref_items::FONT_GROUPS {
@@ -1270,11 +1278,11 @@ impl JadeApp {
                     if usable.is_empty() {
                         continue;
                     }
-                    choices.push((format!("{GROUP_HEAD}{group}"), (*group).to_owned()));
+                    choices.push((format!("{GROUP_HEAD}{group}"), tr(group).to_owned()));
                     choices.extend(
                         usable
                             .iter()
-                            .map(|c| (c.key.to_owned(), c.label.to_owned())),
+                            .map(|c| (c.key.to_owned(), tr(c.label).to_owned())),
                     );
                 }
                 self.render_select(key, &v, choices, SELECT_MAX_W, set_choice, b, cx)
@@ -1359,7 +1367,7 @@ impl JadeApp {
                             .cursor_pointer()
                             .text_xs()
                             .text_color(theme::accent_text())
-                            .child("＋ 行を足す")
+                            .child(tr("＋ 行を足す"))
                             .on_click(cx.listener(move |this, _, window, cx| {
                                 this.add_settings_line(key, window, cx)
                             })),
@@ -1367,7 +1375,7 @@ impl JadeApp {
                     .into_any_element()
             }
         };
-        let row = pref_row_tip(it.label, it.tip, field, it.hint, even);
+        let row = pref_row_tip(tr(it.label), tr(it.tip), field, tr(it.hint), even);
         // E2E テストのときだけ、項目の行を設定の名前で覚える（tools/e2e/cases/settings.test.mjs）
         let row = match super::e2e::target(|| format!("item:{key}")) {
             Some(t) => div().relative().child(row).child(t).into_any_element(),
@@ -1525,14 +1533,17 @@ impl JadeApp {
     /// 本文の見本（Electron 版の index.html 249〜252 行・style.css 1129〜1133 行の .pref-preview）。
     /// 本文のページの下端に付き、本文の字体・文字サイズ・行間・書式の色をそのまま映す
     fn render_doc_preview(&self) -> AnyElement {
-        const BEFORE: &str = "本文の見本です。";
-        const BOLD: &str = "太字";
-        const MID: &str = "や ";
+        // 言語で文が替わるので、太字とコードの範囲は、引いた文の長さで決める
+        let before = tr("本文の見本です。");
+        let bold_text = tr("太字");
+        let mid = tr("や ");
         const CODE: &str = "SELECT id FROM users;";
-        const AFTER: &str = " のようなコードは、こう見えます。The quick brown fox jumps over the lazy dog. 0123456789";
-        let text: SharedString = format!("{BEFORE}{BOLD}{MID}{CODE}{AFTER}").into();
-        let bold = BEFORE.len()..BEFORE.len() + BOLD.len();
-        let code_start = bold.end + MID.len();
+        let after = tr(
+            " のようなコードは、こう見えます。The quick brown fox jumps over the lazy dog. 0123456789",
+        );
+        let text: SharedString = format!("{before}{bold_text}{mid}{CODE}{after}").into();
+        let bold = before.len()..before.len() + bold_text.len();
+        let code_start = bold.end + mid.len();
         let code = code_start..code_start + CODE.len();
         let size = crate::style::fs_doc();
         // 字体は本文の設定のまま。太字は字の太さと書式の色、コードは書式の色（本文の行と同じく、字体は替えない。
@@ -1613,7 +1624,7 @@ impl JadeApp {
                     .font_ui()
                     .text_size(crate::style::fs_xs())
                     .text_color(theme::muted())
-                    .child("見本"),
+                    .child(tr("見本")),
             )
             .child(
                 theme::doc_font(div())
@@ -1867,12 +1878,12 @@ impl JadeApp {
                 .when(!first && !block, |d| d.border_l_1().border_color(soft))
         };
         const COLS: [Option<f32>; 5] = [Some(88.), None, Some(56.), Some(96.), Some(104.)];
-        const HEADS: [&str; 5] = ["番号", "名前", "明暗", "見本", ""];
+        let heads: [&str; 5] = [tr("番号"), tr("名前"), tr("明暗"), tr("見本"), ""];
         let header = div()
             .flex()
             // E2E テストのときだけ、見出しの文字で覚える
             .when_some(
-                super::e2e::target(|| format!("theme-head:{}", HEADS.join("|"))),
+                super::e2e::target(|| format!("theme-head:{}", heads.join("|"))),
                 |d, t| d.relative().child(t),
             )
             .text_size(crate::style::fs_xs())
@@ -1891,7 +1902,7 @@ impl JadeApp {
                 }
             })
             .children(
-                HEADS
+                heads
                     .into_iter()
                     .zip(COLS)
                     .enumerate()
@@ -1949,11 +1960,11 @@ impl JadeApp {
                     } else {
                         theme::here()
                     }))
-                    .child("使用中")
+                    .child(tr("使用中"))
             } else {
                 // 見た目だけのボタン（押したときは行が選ぶ）
                 div().child(
-                    button(("set-theme-pick", i), "選ぶ")
+                    button(("set-theme-pick", i), tr("選ぶ"))
                         .h(px(24.))
                         .py_0()
                         .text_size(crate::style::fs_xs()),
@@ -1979,7 +1990,11 @@ impl JadeApp {
             let cells: [gpui::Div; 5] = [
                 no,
                 div().truncate().child(crate::ellipsis::ellipsis(t.name)),
-                div().child(if is_light(t.swatch[1]) { "明" } else { "暗" }),
+                div().child(if is_light(t.swatch[1]) {
+                    tr("明")
+                } else {
+                    tr("暗")
+                }),
                 sws,
                 act,
             ];
@@ -1989,9 +2004,13 @@ impl JadeApp {
                     "theme:{key}:TH-{:02}|{}|{}|{}|{}",
                     i + 1,
                     t.name,
-                    if is_light(t.swatch[1]) { "明" } else { "暗" },
+                    if is_light(t.swatch[1]) {
+                        tr("明")
+                    } else {
+                        tr("暗")
+                    },
                     t.swatch.len(),
-                    if on { "使用中" } else { "選ぶ" }
+                    if on { tr("使用中") } else { tr("選ぶ") }
                 )
             });
             div()
@@ -2046,11 +2065,11 @@ impl JadeApp {
         let known =
             PRESET_SCHEMES.iter().any(|s| s.id == chosen) || saved.iter().any(|s| s.id == chosen);
         let schemes: Vec<(String, String)> =
-            std::iter::once((String::new(), "テーマの色".to_owned()))
+            std::iter::once((String::new(), tr("テーマの色").to_owned()))
                 .chain(
                     PRESET_SCHEMES
                         .iter()
-                        .map(|s| (s.id.to_owned(), s.name.to_owned())),
+                        .map(|s| (s.id.to_owned(), tr(s.name).to_owned())),
                 )
                 .chain(saved.into_iter().map(|s| (s.id, s.name)))
                 .collect();
@@ -2067,21 +2086,21 @@ impl JadeApp {
         div()
             .flex()
             .flex_col()
-            .child(section_head("テーマ", true))
+            .child(section_head(tr("テーマ"), true))
             .child(table)
             .child(shape_row)
             .child(accent_row)
             .child(glass_row)
-            .child(section_head("書式の色", false))
+            .child(section_head(tr("書式の色"), false))
             // 書式の色はテーマごとに覚える、という案内（Electron 版の mdcolors.js 132 行。style.css 1015 行）
             .child(
                 div()
                     .my(px(8.))
                     .text_size(crate::style::fs_xs())
                     .text_color(theme::muted())
-                    .child(format!(
-                        "今のテーマ（{}）の色です。テーマごとに設定できます",
-                        theme::current().name
+                    .child(tf!(
+                        "今のテーマ（{name}）の色です。テーマごとに設定できます",
+                        name = theme::current().name
                     )),
             )
             .child(self.render_scheme_rows(scheme, b, cx))
@@ -2124,33 +2143,45 @@ impl JadeApp {
                     b,
                     cx,
                     "md-scheme-overwrite",
-                    "上書き保存",
+                    tr("上書き保存"),
                     modified && own.is_some(),
                 )
                 .px(px(8.))
                 .on_click(cx.listener(|this, _, w, cx| this.scheme_action(false, w, cx))),
             )
             .child(
-                act_tab(b, cx, "md-scheme-new", "別名で保存…", !colors.is_empty())
-                    .px(px(8.))
-                    .on_click(cx.listener(|this, _, w, cx| this.open_scheme_name(w, cx))),
+                act_tab(
+                    b,
+                    cx,
+                    "md-scheme-new",
+                    tr("別名で保存…"),
+                    !colors.is_empty(),
+                )
+                .px(px(8.))
+                .on_click(cx.listener(|this, _, w, cx| this.open_scheme_name(w, cx))),
             )
             .child(
-                right_column(act_tab(b, cx, "md-scheme-delete", "削除", own.is_some()))
-                    .on_click(cx.listener(|this, _, w, cx| this.scheme_action(true, w, cx))),
+                right_column(act_tab(
+                    b,
+                    cx,
+                    "md-scheme-delete",
+                    tr("削除"),
+                    own.is_some(),
+                ))
+                .on_click(cx.listener(|this, _, w, cx| this.scheme_action(true, w, cx))),
             )
             .into_any_element();
         let state = match (&b.scheme_note, modified, &own, preset) {
             (Some(note), ..) => note.clone(),
             (None, true, Some(s), _) => {
-                format!(
-                    "「{}」から色を変えています。「上書き保存」で、配色にも残せます",
-                    s.name
+                tf!(
+                    "「{name}」から色を変えています。「上書き保存」で、配色にも残せます",
+                    name = s.name
                 )
             }
-            (None, true, None, Some(p)) => format!(
-                "標準の配色「{}」から色を変えています。「別名で保存…」で、自分の配色として残せます",
-                p.name
+            (None, true, None, Some(p)) => tf!(
+                "標準の配色「{name}」から色を変えています。「別名で保存…」で、自分の配色として残せます",
+                name = tr(p.name)
             ),
             _ => String::new(),
         };
@@ -2185,13 +2216,18 @@ impl JadeApp {
                         .children(b.tabs.marks("input:md-scheme-name")),
                 )
                 .child(
-                    tab_btn(button("md-scheme-save", "保存"), b, "md-scheme-save", cx)
-                        .px(px(8.))
-                        .on_click(cx.listener(|this, _, w, cx| this.save_scheme_named(w, cx))),
+                    tab_btn(
+                        button("md-scheme-save", tr("保存")),
+                        b,
+                        "md-scheme-save",
+                        cx,
+                    )
+                    .px(px(8.))
+                    .on_click(cx.listener(|this, _, w, cx| this.save_scheme_named(w, cx))),
                 )
                 .child(
                     right_column(tab_btn(
-                        button("md-scheme-cancel", "やめる"),
+                        button("md-scheme-cancel", tr("やめる")),
                         b,
                         "md-scheme-cancel",
                         cx,
@@ -2199,7 +2235,7 @@ impl JadeApp {
                     .on_click(cx.listener(|this, _, w, cx| this.close_scheme_name(w, cx))),
                 )
                 .into_any_element();
-            pref_row_wide("名前", field, true)
+            pref_row_wide(tr("名前"), field, true)
         });
         let field = div()
             .flex_1()
@@ -2219,7 +2255,7 @@ impl JadeApp {
         div()
             .flex()
             .flex_col()
-            .child(pref_row_wide("配色", field, false))
+            .child(pref_row_wide(tr("配色"), field, false))
             .children(name_row)
             .into_any_element()
     }
@@ -2275,7 +2311,7 @@ impl JadeApp {
                             b,
                             cx,
                             &format!("md-color-reset-{i}"),
-                            "戻す",
+                            tr("戻す"),
                             picked,
                         ))
                         .on_click(cx.listener(move |this, _, _, cx| this.reset_md_color(key, cx))),
@@ -2290,7 +2326,10 @@ impl JadeApp {
                     .gap(px(2.))
                     .child(field)
                     .when(picked && ratio < MIN_CONTRAST, |d| {
-                        let text = format!("地色との差が小さく、読みにくい色です（{ratio:.1}:1）");
+                        let text = tf!(
+                            "地色との差が小さく、読みにくい色です（{ratio}:1）",
+                            ratio = format!("{ratio:.1}")
+                        );
                         // E2E テストのときだけ、注意の文で覚える
                         let e2e = super::e2e::target(|| format!("md-warn:{key}:{text}"));
                         d.child(
@@ -2305,7 +2344,7 @@ impl JadeApp {
                     )
                     .into_any_element();
                 // 説明の列は作らない（style.css の .md-color-row）。「戻す」を配色の「削除」と同じ右端の列にそろえる
-                pref_row_wide(label, field, i % 2 == 1)
+                pref_row_wide(tr(label), field, i % 2 == 1)
             })
             .collect();
         rows.push(pref_row(
@@ -2314,7 +2353,7 @@ impl JadeApp {
                 b,
                 cx,
                 "md-reset-all",
-                "このテーマの色をすべて戻す",
+                tr("このテーマの色をすべて戻す"),
                 !chosen.is_empty(),
             )
             .on_click(cx.listener(|this, _, _, cx| this.use_scheme("", cx)))
@@ -2347,7 +2386,11 @@ impl JadeApp {
                     .min_w(px(0.))
                     .max_w(px(300.))
                     .child({
-                        let label = format!("{}（{theme_name} で固定）", fixed.name);
+                        let label = tf!(
+                            "{shape}（{theme_name} で固定）",
+                            shape = tr(fixed.name),
+                            theme_name = theme_name
+                        );
                         select_face("shape", label.clone(), false)
                             .opacity(DISABLED_OPACITY)
                             // E2E テストのときだけ、押せない選択欄を「設定の名前:出ている名前」で覚える
@@ -2357,19 +2400,20 @@ impl JadeApp {
                             )
                     })
                     .into_any_element(),
-                format!(
-                    "{theme_name} を選んでいる間は、{}の形で固定です。ほかのテーマに戻すと、選んでいた形（{}）に戻ります",
-                    fixed.name,
-                    def_of(chosen).map_or(chosen, |s| s.name)
+                tf!(
+                    "{theme_name} を選んでいる間は、{shape}の形で固定です。ほかのテーマに戻すと、選んでいた形（{chosen}）に戻ります",
+                    theme_name = theme_name,
+                    shape = tr(fixed.name),
+                    chosen = tr(def_of(chosen).map_or(chosen, |s| s.name))
                 ),
             ),
             None => {
                 let choices = STANDARD_SHAPES
                     .iter()
                     .map(|&k| {
-                        let name = def_of(k).map_or(k, |s| s.name);
+                        let name = tr(def_of(k).map_or(k, |s| s.name));
                         let label = if k == DEFAULT_SHAPE {
-                            format!("{name}（既定）")
+                            tf!("{name}（既定）", name = name)
                         } else {
                             name.to_owned()
                         };
@@ -2387,11 +2431,11 @@ impl JadeApp {
                         b,
                         cx,
                     ),
-                    def_of(chosen).map_or("", |s| s.desc).to_owned(),
+                    tr(def_of(chosen).map_or("", |s| s.desc)).to_owned(),
                 )
             }
         };
-        pref_row("形", field, &hint, false)
+        pref_row(tr("形"), field, &hint, false)
     }
 
     /// （jade-rs）強調の色の行（Electron 版に無い。2026-12-01 のユーザーの決め）。Light・Dark は、翡翠（既定）と
@@ -2410,7 +2454,10 @@ impl JadeApp {
             crate::themes_gen::ACCENTS
                 .iter()
                 .find(|(key, _)| *key == k)
-                .map_or_else(|| "翡翠（既定）".to_owned(), |(_, name)| (*name).to_owned())
+                .map_or_else(
+                    || tr("翡翠（既定）").to_owned(),
+                    |(_, name)| (*name).to_owned(),
+                )
         };
         let theme_name = THEMES
             .iter()
@@ -2431,12 +2478,12 @@ impl JadeApp {
                     b,
                     cx,
                 ),
-                "リンク・タグ・選んだ行とタブの塗り・ボタンなどの色です。Light・Dark で選べます"
+                tr("リンク・タグ・選んだ行とタブの塗り・ボタンなどの色です。Light・Dark で選べます")
                     .to_owned(),
             )
         } else {
             // 選択肢が 1 つで押せない選択欄（形の行の固定と同じ。prefs.js 470〜472 行の sel.disabled）
-            let label = format!("{theme_name} の色（固定）");
+            let label = tf!("{theme_name} の色（固定）", theme_name = theme_name);
             (
                 div()
                     .flex_1()
@@ -2451,13 +2498,14 @@ impl JadeApp {
                             ),
                     )
                     .into_any_element(),
-                format!(
-                    "{theme_name} は色が決まっているので、強調の色は選べません。Light・Dark に戻すと、選んでいた色（{}）に戻ります",
-                    label_of(&chosen)
+                tf!(
+                    "{theme_name} は色が決まっているので、強調の色は選べません。Light・Dark に戻すと、選んでいた色（{color}）に戻ります",
+                    theme_name = theme_name,
+                    color = label_of(&chosen)
                 ),
             )
         };
-        pref_row("強調の色", field, &hint, false)
+        pref_row(tr("強調の色"), field, &hint, false)
     }
 
     /// 一覧: 隠したフォルダ（再表示できる。Electron 版の設定画面と同じ）
@@ -2473,7 +2521,7 @@ impl JadeApp {
                 .child(div().flex_1().min_w(px(0.)).child(h.clone()))
                 .child(
                     tab_btn(
-                        button(("set-unhide", i), "再表示"),
+                        button(("set-unhide", i), tr("再表示")),
                         b,
                         &format!("set-unhide-{i}"),
                         cx,
@@ -2486,19 +2534,21 @@ impl JadeApp {
                 .text_size(crate::style::fs_xs())
                 .text_color(theme::muted())
                 // Electron 版の prefs.js 484 行と同じ文
-                .child("ありません（一覧のフォルダを右クリック →「このフォルダを隠す」）")
+                .child(tr(
+                    "ありません（一覧のフォルダを右クリック →「このフォルダを隠す」）",
+                ))
         });
         div()
             .flex()
             .flex_col()
-            .child(section_head("隠したフォルダ", false))
+            .child(section_head(tr("隠したフォルダ"), false))
             // 見出しの下の説明（index.html 259 行の p.hint。D28）
             .child(
                 div()
                     .mt(px(8.))
                     .text_size(crate::style::fs_xs())
                     .text_color(theme::muted())
-                    .child("一覧のフォルダを右クリック →「このフォルダを隠す」で隠したフォルダです。親フォルダの右クリックからも再表示できます"),
+                    .child(tr("一覧のフォルダを右クリック →「このフォルダを隠す」で隠したフォルダです。親フォルダの右クリックからも再表示できます")),
             )
             .child(
                 div()
@@ -2519,7 +2569,7 @@ impl JadeApp {
             .and_then(|p| p.parent())
             .map(Path::to_path_buf);
         let open = data.clone().map(|dir| {
-            tab_btn(button("set-open-data", "開く"), b, "set-open-data", cx)
+            tab_btn(button("set-open-data", tr("開く")), b, "set-open-data", cx)
                 .on_click(cx.listener(move |_, _, _, cx| cx.open_with_system(&dir)))
         });
         // 更新の状態と、確かめ直し・入れ替えのボタン（Electron 版の index.html 271〜276 行。項目の「更新の確認先」のすぐ下）
@@ -2533,7 +2583,7 @@ impl JadeApp {
             tab_btn(
                 primary_button(
                     "settings-update-install",
-                    "今すぐ再起動して新しい版にする",
+                    tr("今すぐ再起動して新しい版にする"),
                     false,
                 ),
                 b,
@@ -2552,7 +2602,7 @@ impl JadeApp {
             .gap_2()
             .child(
                 tab_btn(
-                    button("settings-update-check", "更新を確認"),
+                    button("settings-update-check", tr("更新を確認")),
                     b,
                     "settings-update-check",
                     cx,
@@ -2574,26 +2624,26 @@ impl JadeApp {
                     .child(status),
             )
             .child(pref_row("", update_buttons.into_any_element(), "", false))
-            .child(section_head("このアプリについて", false))
+            .child(section_head(tr("このアプリについて"), false))
             .child(pref_row(
-                "版",
+                tr("版"),
                 div()
                     .child(format!("Jade {}", env!("CARGO_PKG_VERSION")))
                     .into_any_element(),
                 "",
                 false,
             ))
-            .child(section_head("アプリのデータの保存先", false))
+            .child(section_head(tr("アプリのデータの保存先"), false))
             // 説明は見出しの下の文、その下にパス（index.html 278・279 行の p.hint と .set-info。D30）
             .child(
                 div()
                     .mt(px(8.))
                     .text_size(crate::style::fs_xs())
                     .text_color(theme::muted())
-                    .child("画面の状態・未保存の下書きなど。メモ本体は、サイドバーに開いたフォルダに保存されます"),
+                    .child(tr("画面の状態・未保存の下書きなど。メモ本体は、サイドバーに開いたフォルダに保存されます")),
             )
             .child(pref_row(
-                "保存先",
+                tr("保存先"),
                 div()
                     .flex()
                     .items_center()
@@ -2609,7 +2659,7 @@ impl JadeApp {
                             .text_color(theme::text())
                             .child(
                                 crate::ellipsis::ellipsis(
-                                    data.map_or_else(|| "（分かりません）".into(), |d| d.display().to_string()),
+                                    data.map_or_else(|| tr("（分かりません）").into(), |d| d.display().to_string()),
                                 )
                                 .lines(3),
                             ),
@@ -2961,23 +3011,29 @@ fn pref_row_in(
                 .when_some(super::e2e::target(|| format!("label:{label}")), |d, t| {
                     d.relative().child(t)
                 })
-                .child(div().flex_1().min_w(px(0.)).child(label.to_owned()).when(
-                    !tip.is_empty(),
-                    |d| {
-                        let tip = tip.to_owned();
-                        d.flex().items_center().child(
-                            div()
-                                .id(gpui::ElementId::Name(format!("tip-{label}").into()))
-                                .ml(px(5.))
-                                .flex()
-                                .text_color(theme::muted())
-                                .opacity(0.7)
-                                .hover(|s| s.opacity(1.).text_color(theme::accent_text()))
-                                .tooltip(crate::tooltip::tip(tip))
-                                .child(icon(Icon::Info, 13.)),
-                        )
-                    },
-                )),
+                // 項目名は欄の幅（150px）で折り返す。ⓘ の付く行は横に並べるので、名前の側を縮められるようにしないと、
+                //   長い名前（英語の「When closing the window」など）が ⓘ を右の欄へ押し出した（tools/e2e/cases/i18n-en.test.mjs）
+                .child(
+                    div()
+                        .flex_1()
+                        .min_w(px(0.))
+                        .child(div().min_w(px(0.)).child(label.to_owned()))
+                        .when(!tip.is_empty(), |d| {
+                            let tip = tip.to_owned();
+                            d.flex().items_center().child(
+                                div()
+                                    .id(gpui::ElementId::Name(format!("tip-{label}").into()))
+                                    .flex_none()
+                                    .ml(px(5.))
+                                    .flex()
+                                    .text_color(theme::muted())
+                                    .opacity(0.7)
+                                    .hover(|s| s.opacity(1.).text_color(theme::accent_text()))
+                                    .tooltip(crate::tooltip::tip(tip))
+                                    .child(icon(Icon::Info, 13.)),
+                            )
+                        }),
+                ),
         )
         .child(
             div()
@@ -3078,25 +3134,25 @@ fn md_sample(key: &str, color: gpui::Rgba) -> gpui::Div {
         // 記号（## と **）だけを選んだ色にし、ほかは本文の色（mdcolors.js 10 行の sample の .tok-mark・style.css 1117 行の
         //   .md-color-sample の color: var(--text)）
         "mark" => {
-            const TEXT: &str = "## 見出し・**太字**";
+            let text = tr("## 見出し・**太字**");
             let mark = gpui::HighlightStyle {
                 color: Some(color.into()),
                 ..Default::default()
             };
             let mut marks: Vec<_> = ["## ", "**"]
                 .into_iter()
-                .flat_map(|m| TEXT.match_indices(m))
+                .flat_map(|m| text.match_indices(m))
                 .map(|(i, m)| (i..i + m.len(), mark))
                 .collect();
             // 飾りは前から順に渡す（StyledText の決まり）
             marks.sort_by_key(|(r, _)| r.start);
             d.text_color(theme::text())
-                .child(gpui::StyledText::new(TEXT).with_highlights(marks))
+                .child(gpui::StyledText::new(text).with_highlights(marks))
         }
-        "heading" => d.font_weight(FontWeight::BOLD).child("見出しの文字"),
-        "strong" => d.font_weight(FontWeight::BOLD).child("太字の文字"),
-        "em" => d.italic().child("斜体の文字"),
-        "strike" => d.line_through().child("取り消した文字"),
+        "heading" => d.font_weight(FontWeight::BOLD).child(tr("見出しの文字")),
+        "strong" => d.font_weight(FontWeight::BOLD).child(tr("太字の文字")),
+        "em" => d.italic().child(tr("斜体の文字")),
+        "strike" => d.line_through().child(tr("取り消した文字")),
         // 本文のインラインコードと同じ地・等幅・.88em（style.css 595 行の .cm-inline-code。地は半透明の --code-inline-veil で、ブロックの縞の行の上でも見える。D26）
         "code" => d.flex().child(
             div()
@@ -3108,13 +3164,13 @@ fn md_sample(key: &str, color: gpui::Rgba) -> gpui::Div {
                 .bg(theme::code_veil())
                 .child("SELECT id"),
         ),
-        "link" => d.underline().child("リンクの文字・メモへのリンク"),
+        "link" => d.underline().child(tr("リンクの文字・メモへのリンク")),
         "quote" => theme::doc_font(div())
             .text_size(px(14.))
             .pl(px(8.))
             .border_l(px(3.))
             .border_color(color)
-            .child("引用の文"),
+            .child(tr("引用の文")),
         // 色を付けるのは箇条書きの記号とタグの札だけで、項目の字は本文の色（mdcolors.js 18 行の sample。
         //   記号は style.css 659 行の .cm-list-bullet、札は 316 行の .cm-tag の地と角丸。D26）
         _ => d
@@ -3122,14 +3178,14 @@ fn md_sample(key: &str, color: gpui::Rgba) -> gpui::Div {
             .items_center()
             .text_color(theme::text())
             .child(div().text_color(color).child("•"))
-            .child("リストの項目 ")
+            .child(tr("リストの項目 "))
             .child(
                 div()
                     .px(px(14. * 0.45))
                     .rounded(crate::shape::radius_chip())
                     .bg(theme::tint(theme::accent(), 12.))
                     .text_color(color)
-                    .child("#タグ"),
+                    .child(tr("#タグ")),
             ),
     }
 }
@@ -3467,7 +3523,10 @@ mod tests {
 /// 選んでいた値が選択肢に無い（フォルダを消したなど）ときも、そのまま見せる（Electron 版 prefs.js 224〜225 行と同じ）
 fn with_missing_value(mut choices: Vec<(String, String)>, value: &str) -> Vec<(String, String)> {
     if !choices.iter().any(|(v, _)| v == value) {
-        choices.push((value.to_owned(), format!("{value}（見つかりません）")));
+        choices.push((
+            value.to_owned(),
+            tf!("{value}（見つかりません）", value = value),
+        ));
     }
     choices
 }

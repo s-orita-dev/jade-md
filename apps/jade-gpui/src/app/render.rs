@@ -1,6 +1,7 @@
 //! 本文の欄（メモの題とプロパティ・エディタ）とお知らせの描画
 
 use super::*;
+use crate::i18n::{tf, tr};
 
 impl JadeApp {
     pub(super) fn render_main(&self, doc: Option<&OpenDoc>, cx: &mut Context<Self>) -> AnyElement {
@@ -19,9 +20,9 @@ impl JadeApp {
             (Load::Loading, _, _) => {
                 let n = self.load_progress.load(Ordering::Relaxed);
                 let text = if n == 0 {
-                    "読み込み中…".to_owned()
+                    tr("読み込み中…").to_owned()
                 } else {
-                    format!("読み込み中…（{n} 件）")
+                    tf!("読み込み中…（{n} 件）", n = n)
                 };
                 return centered(text, theme::muted());
             }
@@ -34,7 +35,12 @@ impl JadeApp {
                 return self.render_start(cx);
             }
             (Load::Ready, Some(v), None) => return self.render_home(&v.clone(), cx),
-            _ => return centered("左の一覧からメモを選んでください".into(), theme::muted()),
+            _ => {
+                return centered(
+                    tr("左の一覧からメモを選んでください").into(),
+                    theme::muted(),
+                );
+            }
         };
         let Some(memo) = self.memo_of(doc) else {
             // 画像のファイルのタブ: ペインの全体を画像の画面にする。題とパスは出さない
@@ -52,8 +58,8 @@ impl JadeApp {
             if help::is_help(&doc.editor.read(cx).file) {
                 return render_file_doc(
                     doc,
-                    "ヘルプ".into(),
-                    "閲覧専用です。F1 でいつでも開けます".into(),
+                    tr("ヘルプ").into(),
+                    tr("閲覧専用です。F1 でいつでも開けます").into(),
                     cx,
                 );
             }
@@ -79,15 +85,15 @@ impl JadeApp {
             .border_color(theme::mix(danger, theme::border(), 40.))
             .child(div().text_color(danger).child(icon(Icon::Info, 16.)))
             .child(div().flex_1().min_w(px(0.)).child(
-                "このファイルは UTF-8 として読めない部分があります（Shift_JIS などで保存されています）。文字化けしたまま上書きしないよう、閲覧専用で開いています",
+                tr("このファイルは UTF-8 として読めない部分があります（Shift_JIS などで保存されています）。文字化けしたまま上書きしないよう、閲覧専用で開いています"),
             ))
             .child(
-                super::settings::button("bk-reveal", "エクスプローラーで表示")
+                super::settings::button("bk-reveal", tr("エクスプローラーで表示"))
                     .py(px(3.))
                     .px(px(10.))
                     .text_size(crate::style::fs_sm())
                     .tooltip(crate::tooltip::tip(
-                        "エクスプローラーでファイルを選んだ状態にします。UTF-8 で保存し直すと編集できます",
+                        tr("エクスプローラーでファイルを選んだ状態にします。UTF-8 で保存し直すと編集できます"),
                     ))
                     .on_click(cx.listener(move |this, _, _, cx| this.reveal(memo, cx))),
             )
@@ -266,7 +272,7 @@ impl JadeApp {
             .when(self.undo_visible_for(&text), |t| {
                 let text = text.clone();
                 t.child(toast_action(
-                    "元に戻す",
+                    tr("元に戻す"),
                     cx.listener(move |this, _, _, cx| this.run_undo_for(&text, cx)),
                 ))
             })
@@ -285,7 +291,7 @@ impl JadeApp {
             .when(Self::is_error_log_notice(&text), |t| {
                 let text = text.clone();
                 t.child(toast_action(
-                    "ログを開く",
+                    tr("ログを開く"),
                     cx.listener(move |this, _, _, cx| {
                         this.dismiss_notice(&text);
                         this.open_error_log(cx)
@@ -325,7 +331,7 @@ impl JadeApp {
     fn problems(&self) -> Option<String> {
         let mut lines = Vec::new();
         if !self.scan_errors.is_empty() {
-            lines.push(format!("読めなかったもの {} 件", self.scan_errors.len()));
+            lines.push(tf!("読めなかったもの {n} 件", n = self.scan_errors.len()));
         }
         if let Some(w) = &self.watcher {
             lines.extend(w.errors().map(str::to_owned));
@@ -480,7 +486,7 @@ pub(super) fn title_editable(broken: bool, locked: bool, sharing: bool) -> bool 
 fn title_tip(child: impl IntoElement) -> gpui::Stateful<gpui::Div> {
     div()
         .id("title-field")
-        .tooltip(crate::tooltip::tip("タイトル（ファイル名になります）"))
+        .tooltip(crate::tooltip::tip(tr("タイトル（ファイル名になります）")))
         .child(child)
 }
 

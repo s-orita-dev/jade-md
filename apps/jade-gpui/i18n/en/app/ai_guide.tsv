@@ -1,0 +1,9 @@
+日本語	英語
+「{root}」に AGENTS.md{claude}を置きました。Claude・Codex にこのフォルダで作業させると、Jade の書式でメモを書きます	Placed AGENTS.md{claude} in “{root}”. When Claude or Codex works in this folder, it writes notes in Jade’s format.
+「{root}」には AGENTS.md が既にあります。\nJade の書式ガイドで置き換えますか？（今の内容は失われます）	“{root}” already has an AGENTS.md.\nReplace it with Jade’s format guide? Its current content will be lost.
+キャンセル	Cancel
+メモを置くフォルダを開いてから、もう一度試してください。	Open a folder for your notes, then try again.
+・CLAUDE.md	\sand CLAUDE.md
+書式ガイドを置けませんでした。\n{e}	Couldn’t place the format guide.\n{e}
+置き換える	Replace
+（CLAUDE.md は既にあるので、そのままにしました。Claude に読ませるには「@AGENTS.md」の 1 行を書き足してください）	\s(CLAUDE.md already exists, so it was left as is. To have Claude read the guide, add the line “@AGENTS.md” to it)

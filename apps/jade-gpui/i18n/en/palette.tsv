@@ -1,0 +1,95 @@
+日本語	英語
+#{tag}（{memos} メモ）	#{tag} ({memos} {memos|note|notes})
+>タグの名前:\s	>Tag name:\s
+>テンプレート:\s	>Template:\s
+>テーマ:\s	>Theme:\s
+AI 向けの書式ガイドをフォルダに置く（AGENTS.md）	Add format guide for AI to folder (AGENTS.md)
+JSON を 1 行にまとめる	Minify JSON
+JSON を整形	Format JSON
+Markdown の記号をカーソルの所だけ表示する	Show Markdown syntax only at the cursor
+Markdown の記号を常に表示する	Always show Markdown syntax
+このタブをもう一方のペインへ移動	Move tab to other pane
+このメモの Box のリンクをコピー	Copy Box link to note
+このメモのステータス: 中止	Set note status: Dropped
+このメモのステータス: 保留	Set note status: On hold
+このメモのステータス: 完了	Set note status: Done
+このメモのステータス: 進行中	Set note status: Active
+このメモのステータスを外す	Clear note status
+このメモのパスをコピー	Copy note path
+このメモの名前を変更	Rename note
+このメモの履歴（以前の版に戻す）	Version history (restore an earlier version)
+このメモを Box.com で表示	Show note on Box.com
+このメモをお気に入りから外す	Remove note from favorites
+このメモをお気に入りに追加	Add note to favorites
+このメモを出力（.md）	Export note (.md)
+このメモを出力（HTML・伏せ字にする）	Export note (HTML, masked)
+このメモを出力（HTML・画像も埋め込み）	Export note (HTML, embed images)
+このメモを出力（PDF・伏せ字にする）	Export note (PDF, masked)
+このメモを出力（PDF）	Export note (PDF)
+このメモを削除	Delete note
+このメモを印刷	Print note
+このメモを印刷（伏せ字にする）	Print note (masked)
+すべてのメモを検索（サイドバー）	Search all notes (sidebar)
+もう一方のペインへ移る	Focus other pane
+エクスプローラーで表示	Show in File Explorer
+エラーの記録を開く	Open error log
+カーソルのある行の強調をやめる	Stop highlighting the cursor line
+カーソルのある行を強調する	Highlight the cursor line
+サイドバーの開閉	Toggle sidebar
+タグの名前:\s	Tag name:\s
+タグの名前を変える…	Rename tag…
+タブを閉じる	Close tab
+テンプレート:\s	Template:\s
+テンプレートから新規メモ…	New note from template…
+テーマ:\s	Theme:\s
+テーマを切り替える（ライト / ダーク）	Toggle theme (light / dark)
+テーマを選ぶ…	Choose theme…
+ファイルを取り込む	Import files
+フォルダを開く（サイドバーに追加）	Open folder (add to sidebar)
+ヘルプを開く	Open help
+保存	Save
+倍率を戻す	Reset zoom
+共有モードを終了	Exit presentation mode
+共有モードを開始（ウェブ会議の画面共有向け）	Start presentation mode (for screen sharing in meetings)
+分割を閉じる	Close split
+形を「{name}」にする	Change shape to {name}
+情報パネル（アウトライン・バックリンク・タグ）の開閉	Toggle info panel (outline, backlinks, tags)
+戻る（前に見ていた場所へ）	Go back (to where you were)
+拡大	Zoom in
+文書内を検索	Find in note
+文書内を置換	Replace in note
+新しい版（{version}）に入れ替えて再起動	Restart to update to version {version}
+新規フォルダ	New folder
+新規メモ（名前を決めて作成）	New note (name it now)
+新規メモ（名前・保存先は保存時に決める）	New note (choose name and location when saving)
+更新を確認（共有フォルダ）	Check for updates (shared folder)
+次の同じ文字を選択に追加	Add next occurrence to selection
+状態の帯を表示する（保存の状態・文字数を下の帯に）	Show status bar (save status and character count at the bottom)
+状態の帯を隠す（文字数などは右下に重ねて出す）	Hide status bar (show character count in the corner)
+画面を右に分割	Split right
+縮小	Zoom out
+行を並べ替え（昇順）	Sort lines (ascending)
+行を並べ替え（降順）	Sort lines (descending)
+表: この列で並べ替え（昇順）	Table: Sort by this column (ascending)
+表: この列で並べ替え（降順）	Table: Sort by this column (descending)
+表: この列を削除	Table: Delete column
+表: この行を削除	Table: Delete row
+表: 上に行を追加	Table: Insert row above
+表: 下に行を追加	Table: Insert row below
+表: 列の寄せ方を指定なしに	Table: Clear column alignment
+表: 列を中央寄せに	Table: Align column center
+表: 列を右へ移動	Table: Move column right
+表: 列を右寄せに	Table: Align column right
+表: 列を左へ移動	Table: Move column left
+表: 列を左寄せに	Table: Align column left
+表: 右に列を追加	Table: Insert column right
+表: 左に列を追加	Table: Insert column left
+表: 表を整える（列の幅をそろえる）	Table: Format table (align column widths)
+見出しへ移動（このメモ）	Go to heading (this note)
+見出しへ移動（すべてのメモ）	Go to heading (all notes)
+設定を開く	Open settings
+進む	Go forward
+選択範囲を表に変換（タブ・カンマ区切り）	Convert selection to table (tab or comma separated)
+重複した行を削除	Remove duplicate lines
+閲覧専用にする	Make read-only
+閲覧専用を解除（編集できるようにする）	Turn off read-only (make editable)

@@ -1,6 +1,7 @@
 //! 「このメモの履歴」の画面
 
 use super::*;
+use crate::i18n::{tf, tr};
 use crate::style::JadeStyled;
 use gpui::{Bounds, ContentMask, Div, PathBuilder, Rgba, Stateful, canvas, point};
 
@@ -49,7 +50,7 @@ impl HistoryBox {
         // 選んだ版が今の中身と同じなら、そう書く（history.js 45 行）
         if !self.outdated && self.rows.iter().all(|r| r.same) {
             self.rows = vec![PaneRow {
-                left: Some("（今の内容と同じです）".into()),
+                left: Some(tr("（今の内容と同じです）").into()),
                 right: Some(" ".into()),
                 same: true,
             }];
@@ -154,8 +155,8 @@ impl JadeApp {
     ) {
         // Electron 版の outdated.js 27 行と同じ文とボタン
         let answer = self.ask(
-            "編集内容を破棄して、ファイルの最新の内容を読み直しますか？",
-            &["破棄して読み直す", "キャンセル"],
+            tr("編集内容を破棄して、ファイルの最新の内容を読み直しますか？"),
+            &[tr("破棄して読み直す"), tr("キャンセル")],
             true,
             window,
             cx,
@@ -189,7 +190,7 @@ impl JadeApp {
             return;
         };
         if h.editor.read(cx).is_locked() {
-            self.notify("閲覧専用のタブには戻せません（Ctrl+Shift+E で解除）".into());
+            self.notify(tr("閲覧専用のタブには戻せません（Ctrl+Shift+E で解除）").into());
             self.history = Some(h);
             cx.notify();
             return;
@@ -260,12 +261,12 @@ impl JadeApp {
         });
         let locked = !h.outdated && h.editor.read(cx).is_locked();
         let (head_left, head_right) = if h.outdated {
-            ("編集内容（未保存）", "ファイルの最新の内容")
+            (tr("編集内容（未保存）"), tr("ファイルの最新の内容"))
         } else {
-            ("選んだ版", "今の内容（編集中）")
+            (tr("選んだ版"), tr("今の内容（編集中）"))
         };
         let title = if h.outdated {
-            "他のアプリでの更新との差分".to_owned()
+            tr("他のアプリでの更新との差分").to_owned()
         } else {
             // 題は「「メモの題」の履歴」（history.js 80 行）
             let path = h.editor.read(cx).real_path();
@@ -273,7 +274,7 @@ impl JadeApp {
                 .file_stem()
                 .map(|t| t.to_string_lossy())
                 .unwrap_or_default();
-            format!("「{name}」の履歴")
+            tf!("「{name}」の履歴", name = name)
         };
         let block = crate::shape::current().head == crate::shape::Head::Cut;
         // .hist-layout（style.css 923 行）: 一覧の列 220px と差分の間を 12px あける
@@ -313,7 +314,7 @@ impl JadeApp {
                                 .py(px(5.))
                                 .text_size(style::fs_xs())
                                 .text_color(theme::muted())
-                                .child("まだ履歴がありません。保存で内容が変わると、変わる前の内容がここに残ります"),
+                                .child(tr("まだ履歴がありません。保存で内容が変わると、変わる前の内容がここに残ります")),
                         )
                     }),
                 crate::scrollbar::Base::Main,
@@ -351,9 +352,9 @@ impl JadeApp {
                     .text_size(style::fs_xs())
                     .text_color(theme::muted())
                     .child(if h.outdated {
-                        "赤: 編集内容にだけある行 / 緑: ファイルにだけある行"
+                        tr("赤: 編集内容にだけある行 / 緑: ファイルにだけある行")
                     } else {
-                        "保存で内容が変わるたびに、変わる前の内容を残します（1メモ50件まで）　赤: 版にだけある行 / 緑: 今の内容にだけある行"
+                        tr("保存で内容が変わるたびに、変わる前の内容を残します（1メモ50件まで）　赤: 版にだけある行 / 緑: 今の内容にだけある行")
                     }),
             )
             // 閲覧専用で戻せない理由（#hist-locked。style.css 933 行: --warn の色・--fs-sm・折り返さない）
@@ -364,11 +365,11 @@ impl JadeApp {
                         .whitespace_nowrap()
                         .text_size(style::fs_sm())
                         .text_color(theme::warn())
-                        .child("閲覧専用のタブには戻せません（鍵ボタンか Ctrl+Shift+E で解除してください）"),
+                        .child(tr("閲覧専用のタブには戻せません（鍵ボタンか Ctrl+Shift+E で解除してください）")),
                 )
             })
             .child(
-                super::settings::button("hist-close", "閉じる")
+                super::settings::button("hist-close", tr("閉じる"))
                     // フォーカスの印（開いた直後は閉じる。Tab で移る。dialog_box.rs の focus_ring）
                     .when(h.foot == 0, |d| d.relative().child(super::dialog_box::focus_ring()))
                     .on_click(cx.listener(|this, _, _, cx| {
@@ -382,9 +383,9 @@ impl JadeApp {
                 super::settings::primary_button(
                     "hist-restore",
                     if h.outdated {
-                        "読み直す（編集内容を破棄）"
+                        tr("読み直す（編集内容を破棄）")
                     } else {
-                        "この版に戻す"
+                        tr("この版に戻す")
                     },
                     false,
                 )
@@ -592,12 +593,12 @@ fn diff_fill(min_h: Pixels) -> Div {
 
 /// 「この版に戻す」の吹き出し。閲覧専用のタブで押せないときだけ出す（history.js 53 行の hist-restore の title）
 fn restore_tip(locked: bool) -> Option<&'static str> {
-    locked.then_some("閲覧専用のタブには戻せません")
+    locked.then_some(tr("閲覧専用のタブには戻せません"))
 }
 
 /// 履歴の版を読めなかったときの知らせ（history.js 40 行）
 fn history_failed_text(e: &str) -> String {
-    format!("履歴を読み込めませんでした。\n{e}")
+    tf!("履歴を読み込めませんでした。\n{e}", e = e)
 }
 
 #[cfg(test)]

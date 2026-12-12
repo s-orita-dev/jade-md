@@ -7,11 +7,21 @@ import { fileURLToPath } from 'node:url';
 import tailwindcss from '@tailwindcss/vite';
 import { defineConfig } from 'astro/config';
 import react from '@astrojs/react';
-// 動く画面（/demo/）の一覧と書き出し。作るのは別の会話（demo-rust-look）で、このファイルからは呼ぶだけ（site/demo/ には書かない）
-import { buildDemo, demoEntries } from './demo/build.mjs';
+// 動く画面（/demo/）の一覧と、中身の印。作るのは別の会話（demo-rust-look）で、このファイルからは呼ぶだけ（site/demo/ には書かない）
+import { demoEntries, demoStamp } from './demo/build.mjs';
 
 const SITE = 'https://jade-md.app';
 const here = path.dirname(fileURLToPath(import.meta.url));
+
+// 動く画面の中身（場所 → 中身）と、置く場所。中身は設定を読んだ時に 1 度だけ読み、その中身から印を出し、その中身を書き出す
+// （印を出した後に元のファイルが替わっても、印と書き出す中身がずれない）。
+// 置く場所 /demo/<印>/ は、ページ（FigureGuide.tsx の iframe）へ import.meta.env.PUBLIC_DEMO_BASE で渡す。
+// 印を URL の道に入れるのは、体験版が ES モジュールの import の連なり（相対の場所）で読み合うため。問い合わせの印（?v=）は import の先に
+// 伝わらない。道に入れれば、iframe が読む物が丸ごと新しい URL になり、ブラウザーに残った古いファイルと食い違わない（2026-12-12、
+// 古い control.js が残り、新しいページの呼んだ jadeDemo.halt が無かった。_headers の Cache-Control は、ゾーンの Browser Cache TTL に
+// 上書きされることがあるので、それに頼らない）。dev では、中身はリクエストのたびに読み直す（印はサーバーを起こした時のまま）
+const demoFiles = new Map([...demoEntries()].map(([rel, get]) => [rel, get()]));
+const DEMO_BASE = `/demo/${demoStamp(demoFiles)}/`;
 
 // src/ の外から配るファイル（配る場所 → 中身）。アイコンは、アプリやリポジトリにある物を、そのまま写す（public/ に二重に置かない）。
 // 書き出すときは dist に書き、dev では同じ物を返す（手元で見た物と、公開する物をずらさない）
@@ -46,12 +56,12 @@ function extraFiles() {
     name: 'jade-extra-files',
     hooks: {
       'astro:server:setup': ({ server }) => {
-        // 動く画面: /demo/<場所> を、書き出す物と同じ一覧（demoEntries）から返す。一覧は、サーバーを起こした時に 1 度だけ作る
+        // 動く画面: /demo/<印>/<場所> を、書き出す物と同じ一覧（demoEntries）から返す。一覧は、サーバーを起こした時に 1 度だけ作る
         const demo = demoEntries();
         server.middlewares.use((req, res, next) => {
           const p = decodeURIComponent((req.url || '').split('?')[0]);
           if (!p.startsWith('/demo/')) return next();
-          const get = demo.get(p.slice('/demo/'.length));
+          const get = p.startsWith(DEMO_BASE) ? demo.get(p.slice(DEMO_BASE.length)) : undefined;
           if (!get) {
             res.statusCode = 404;
             res.end('not found');
@@ -71,8 +81,15 @@ function extraFiles() {
       },
       'astro:build:done': ({ dir, logger }) => {
         for (const [name, get] of Object.entries(EXTRA)) fs.writeFileSync(new URL(name, dir), get());
-        const { files, bytes } = buildDemo(fileURLToPath(new URL('demo/', dir)));
-        logger.info(`動く画面（demo/）を書き出しました: ${files} ファイル、${(bytes / 1024 / 1024).toFixed(1)} MB`);
+        const root = fileURLToPath(new URL(DEMO_BASE.slice(1), dir));
+        let bytes = 0;
+        for (const [rel, body] of demoFiles) {
+          const full = path.join(root, rel);
+          fs.mkdirSync(path.dirname(full), { recursive: true });
+          fs.writeFileSync(full, body);
+          bytes += Buffer.byteLength(body);
+        }
+        logger.info(`動く画面（${DEMO_BASE}）を書き出しました: ${demoFiles.size} ファイル、${(bytes / 1024 / 1024).toFixed(1)} MB`);
       },
     },
   };
@@ -89,6 +106,7 @@ export default defineConfig({
   server: { port: 4321, host: '127.0.0.1' },
   vite: {
     plugins: [tailwindcss()],
+    define: { 'import.meta.env.PUBLIC_DEMO_BASE': JSON.stringify(DEMO_BASE) },
   },
   integrations: [react(), extraFiles()],
 });

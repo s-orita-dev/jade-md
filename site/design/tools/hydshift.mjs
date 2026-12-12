@@ -46,10 +46,10 @@ const hints = `[...document.querySelectorAll('[data-slot="scroll-area-hint"]')].
   return { shown, room: Math.round(parseFloat(getComputedStyle(root).marginBottom)), need: shown ? Math.ceil(r.bottom - root.getBoundingClientRect().bottom) : 0 };
 })`;
 // 組み立てるはずなのに、まだ組み立てていない部品の名前と、ページの中の順番（組み立てると、Astro が ssr の印を外す）。
-// 見えない部品（狭い・広い画面の片方で隠した物）と、幅の条件に合わない client:media の部品は、組み立てないので数えない
+// 見えない部品（狭い・広い画面の片方で隠した物）と、幅の条件に合わない client:media の部品は、組み立てないので数えない。閉じた節（<details>）の中の部品は、見えないので組み立てない（checkVisibility。2026-12-11）
 const unbuilt = `[...document.querySelectorAll('astro-island')].map((isl, i) => [isl, i]).filter(([isl]) => {
   if (!isl.hasAttribute('ssr')) return false;
-  if (![...isl.querySelectorAll('*')].some((e) => e.getBoundingClientRect().height > 0)) return false;
+  if (![...isl.querySelectorAll('*')].some((e) => e.getBoundingClientRect().height > 0 && e.checkVisibility())) return false;
   if (isl.getAttribute('client') !== 'media') return true;
   return matchMedia(JSON.parse(isl.getAttribute('opts')).value).matches;
 }).map(([isl, i]) => JSON.parse(isl.getAttribute('opts')).name + '#' + i)`;
@@ -91,7 +91,11 @@ let bad = 0;
 const b = await launch();
 try {
   for (const name of names) {
-    const url = await pageUrl(name);
+    // 畳んだ節（<details>）のあるページは、閉じた形と、全部開いた形（?open）の両方で比べる（節の中の横に送る絵は、開かないと組み立てない。
+    // 2026-12-11、細かい説明を畳んだ時）。?open で節を開くのは、ページに書いた script なので、部品の JS を止めた形でも開く
+    for (const open of [false, true]) {
+    const url = await pageUrl(name, { open });
+    const label = name + (open ? '（開く）' : '');
     for (const W of widths) {
       // 組み立てる前
       const p0 = await b.page();
@@ -106,7 +110,7 @@ try {
       // JS を止められていなければ、比べる元が違う。結果を出さずに止める
       const early = await p0.eval(`document.querySelectorAll('astro-island:not([ssr])').length`);
       await p0.close();
-      if (early) throw new Error(`${name} ${W}px: 部品の JS を止めたのに、${early} 個が組み立てられた（/_astro/ の外に JS がある）。比べる元が違うので止める`);
+      if (early) throw new Error(`${label} ${W}px: 部品の JS を止めたのに、${early} 個が組み立てられた（/_astro/ の外に JS がある）。比べる元が違うので止める`);
 
       // 組み立てた後
       const p = await b.page();
@@ -121,7 +125,7 @@ try {
       for (let i = 0; i < n; i++) {
         const shown = await p.eval(`(() => {
           const isl = document.querySelectorAll('astro-island[client="visible"]')[${i}];
-          const box = [...isl.querySelectorAll('*')].find((e) => e.getBoundingClientRect().height > 0);
+          const box = [...isl.querySelectorAll('*')].find((e) => e.getBoundingClientRect().height > 0 && e.checkVisibility());
           if (box) box.scrollIntoView({ block: 'center', behavior: 'instant' });
           return !!box;
         })()`);
@@ -130,7 +134,7 @@ try {
           await sleep(100);
         }
       }
-      // 上に戻す（図 1 のように、画面に貼り付く物（position: sticky）は、送った量で位置が変わる）
+      // 上に戻す（画面に貼り付く物（position: sticky）は、送った量で位置が変わる。2026-12-11 に、体験版の sticky は外した）
       await p.eval(`scrollTo({ top: 0, behavior: 'instant' })`);
       // 開いた時に組み立てる部品（client:load・client:media）も含めて、組み立て終わるまで待つ（5 秒まで）
       let left = await p.eval(unbuilt);
@@ -163,11 +167,12 @@ try {
       }).filter(Boolean);
       const ng = moved.length || left.length || hintDiff.length || roomBad.length || thumbBad.length;
       if (ng) bad++;
-      console.log(`${ng ? 'NG' : 'ok'} ${name} ${W}px  画面に入ると組み立てる部品 ${n} 個  送れる案内 ${hintsAfter.filter((h) => h.shown).length} 個` +
+      console.log(`${ng ? 'NG' : 'ok'} ${label} ${W}px  画面に入ると組み立てる部品 ${n} 個  送れる案内 ${hintsAfter.filter((h) => h.shown).length} 個` +
         (left.length ? `  組み立て終わらない: ${left.join('、')}` : '') + (moved.length ? '  動いた: ' + moved.join('、') : '') +
         [...hintDiff, ...roomBad, ...thumbBad].map((s) => '  ' + s).join(''));
       // 落ちた時は、ページの出したエラーも出す（何で組み立てられなかったかの手がかり）
       if (ng) for (const e of errors) console.log('    ページのエラー: ' + e.split('\n').slice(0, 3).join(' / '));
+    }
     }
   }
 } finally { await b.close(); }

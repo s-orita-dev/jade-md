@@ -6,6 +6,7 @@
 //! 画面の配置の記憶（サイドバーの開閉など）は書き換えない。共有モードかどうかも覚えない（再起動すると、ふつうの画面に戻る）
 
 use super::*;
+use crate::i18n::{tf, tr};
 
 /// 上に出る画面の欄（`JadeApp` の `Option` の欄）。共有を始めるときに、ここに挙げた欄を `None` にして閉じる。
 ///   ほかのメモ名・フォルダ名を含むことがあり、共有中に開いたままだと、画面共有に映り、そのまま操作できるため
@@ -133,7 +134,7 @@ impl JadeApp {
             }
         });
         let Some(scope) = scope else {
-            self.notify("メモか画像を開いてから、共有モードを始めてください".into());
+            self.notify(tr("メモか画像を開いてから、共有モードを始めてください").into());
             cx.notify();
             return;
         };
@@ -164,10 +165,11 @@ impl JadeApp {
             self.start_loading(cx);
         }
         self.focus_doc = true;
-        self.notify(format!(
-            "共有モードを始めました（F5 で終了）。表示するメモは「{scope}」の中だけです{}",
-            if edit_body {
-                "。本文は編集できます"
+        self.notify(tf!(
+            "共有モードを始めました（F5 で終了）。表示するメモは「{scope}」の中だけです{edit}",
+            scope = scope,
+            edit = if edit_body {
+                tr("。本文は編集できます")
             } else {
                 ""
             }
@@ -186,7 +188,7 @@ impl JadeApp {
         // 共有中の読み直しでは、もう一方のペインを開き直していない（メモの番号が古いかもしれない）
         self.refresh_other_pane(cx);
         self.focus_doc = true;
-        self.notify("共有モードを終了しました".into());
+        self.notify(tr("共有モードを終了しました").into());
         cx.notify();
     }
 
@@ -207,7 +209,8 @@ impl JadeApp {
         }
         self.notify(
             // Electron 版の nav.js 96 行と同じ文
-            "共有範囲外のメモは、共有モード中は開けません（F5 で共有モードを終了します）".into(),
+            tr("共有範囲外のメモは、共有モード中は開けません（F5 で共有モードを終了します）")
+                .into(),
         );
         true
     }

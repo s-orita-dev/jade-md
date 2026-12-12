@@ -739,7 +739,8 @@ impl JadeApp {
         settings::warm_installed_fonts(cx);
         // Electron 版と同じく「検索」だけ。書き方はヘルプ（F1）にある
         let search = cx.new(|cx| {
-            let mut input = TextInput::new("検索", cx);
+            let mut input = TextInput::new("", cx);
+            input.set_placeholder_key(crate::i18n::n_("検索"));
             input.set_side();
             // 字があるとき右端に消すボタン（index.html 46 行の input type="search"）
             input.set_clearable();
@@ -750,9 +751,10 @@ impl JadeApp {
             InputEvent::Submitted => this.open_cursor(cx),
         });
         let (roots, load) = match roots {
-            Ok((roots, _)) if roots.is_empty() => {
-                (Vec::new(), Load::Failed(roots_edit::NO_ROOTS.into()))
-            }
+            Ok((roots, _)) if roots.is_empty() => (
+                Vec::new(),
+                Load::Failed(crate::i18n::tr(roots_edit::NO_ROOTS).into()),
+            ),
             Ok((roots, _)) => (roots, Load::Loading),
             Err(e) => (Vec::new(), Load::Failed(e)),
         };
@@ -766,6 +768,8 @@ impl JadeApp {
         crate::vars::set_remembered(ui.var_values.clone());
         // 設定（初めての起動なら、Electron 版の設定を写して始める）
         crate::prefs::init(ui.prefs.clone());
+        // 画面の言語（設定と Windows の表示言語。docs/i18n.md）
+        crate::i18n::apply_pref();
         // ライブプレビュー（記号を隠す）は、「記号を常に表示する」にしていれば使わない
         crate::editor::preview::set_show_marks(crate::prefs::always_show_marks());
         // 行番号・カーソルのある行の強調・書式ツールバー
@@ -1313,7 +1317,7 @@ fn seal_look(s: Status, on_dark: bool) -> (&'static str, gpui::Rgba, gpui::Rgba,
     match s {
         // 進: 緑の塗りに白字。黒地では、緑の縁が沈むので白い枠で囲む
         Status::Active => (
-            "進",
+            crate::i18n::tr("進"),
             theme::accent(),
             if on_dark {
                 gpui::rgba(WHITE)
@@ -1324,14 +1328,14 @@ fn seal_look(s: Status, on_dark: bool) -> (&'static str, gpui::Rgba, gpui::Rgba,
         ),
         // 留: 黄の塗りに黒字
         Status::OnHold => (
-            "留",
+            crate::i18n::tr("留"),
             gpui::rgba(AMBER),
             gpui::rgba(BLACK),
             gpui::rgba(BLACK),
         ),
         // 済: 朱の枠と朱の字。黒地では白い地に押す
         Status::Done => (
-            "済",
+            crate::i18n::tr("済"),
             if on_dark {
                 gpui::rgba(WHITE)
             } else {
@@ -1341,9 +1345,14 @@ fn seal_look(s: Status, on_dark: bool) -> (&'static str, gpui::Rgba, gpui::Rgba,
             gpui::rgba(SHU),
         ),
         // 止: 灰の枠と字。黒地では明るい灰にして、地は塗らない
-        Status::Dropped if on_dark => ("止", clear, gpui::rgba(0xc4c4c4ff), gpui::rgba(0xc4c4c4ff)),
+        Status::Dropped if on_dark => (
+            crate::i18n::tr("止"),
+            clear,
+            gpui::rgba(0xc4c4c4ff),
+            gpui::rgba(0xc4c4c4ff),
+        ),
         Status::Dropped => (
-            "止",
+            crate::i18n::tr("止"),
             theme::bg(),
             gpui::rgba(0x858585ff),
             gpui::rgba(0x6b6b6bff),

@@ -8,6 +8,8 @@
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 use std::sync::{LazyLock, Mutex, mpsc};
+
+use crate::i18n::{tf, tr};
 use std::time::Duration;
 
 /// 確かめが走っているルート（返ってくるまで、同じルートの確かめを新しく起こさない）
@@ -22,7 +24,7 @@ pub(super) fn probe(dir: &Path, timeout: Duration) -> Result<(), String> {
         // 確かめのスレッドが落ちて鍵が毒になっていても、中身はそのまま使える（集合を足し引きするだけ）
         let mut running = IN_FLIGHT.lock().unwrap_or_else(|e| e.into_inner());
         if !running.insert(dir.to_owned()) {
-            return Err("応答がありません（前の確かめがまだ終わっていません）".to_owned());
+            return Err(tr("応答がありません（前の確かめがまだ終わっていません）").to_owned());
         }
     }
     let (tx, rx) = mpsc::channel();
@@ -38,9 +40,9 @@ pub(super) fn probe(dir: &Path, timeout: Duration) -> Result<(), String> {
     });
     match rx.recv_timeout(timeout) {
         Ok(Ok(meta)) if meta.is_dir() => Ok(()),
-        Ok(Ok(_)) => Err("フォルダではありません".to_owned()),
+        Ok(Ok(_)) => Err(tr("フォルダではありません").to_owned()),
         Ok(Err(e)) => Err(e.to_string()),
-        Err(_) => Err(format!("{} 秒待っても応答がありません", timeout.as_secs())),
+        Err(_) => Err(tf!("{n} 秒待っても応答がありません", n = timeout.as_secs())),
     }
 }
 

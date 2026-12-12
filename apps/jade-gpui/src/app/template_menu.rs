@@ -1,8 +1,10 @@
 //! テンプレートから新しいメモを作る（Electron 版の templates.js の newFromTemplate・templateMenu）。
 //! フォルダ・メモの右クリック →「テンプレートから新規メモ…」で、テンプレートフォルダのメモを選ぶ。
-//! テンプレートフォルダは、今は Electron 版の設定（templateFolder）を読む（jade-gpui の設定画面は M3）
+//! テンプレートフォルダは、設定の「メモとタブ」の「テンプレートフォルダ」（templateFolder。pref_items.rs）で選ぶ。
+//! 選んでいないときは、一覧の代わりに、設定で選ぶ案内を出す（Electron 版は、この項目を押すと設定のメモの頁を開く。templates.js 48 行）
 
 use super::*;
+use crate::i18n::{tf, tr};
 use crate::templates::{self, Vars};
 
 impl JadeApp {
@@ -59,9 +61,9 @@ impl JadeApp {
             backlinks: Vec::new(),
             links: Vec::new(),
         });
-        self.notify(format!(
-            "テンプレート「{}」から新しいメモを作りました（保存すると確定します）",
-            tm.title
+        self.notify(tf!(
+            "テンプレート「{title}」から新しいメモを作りました（保存すると確定します）",
+            title = tm.title
         ));
         cx.notify();
     }
@@ -91,16 +93,19 @@ impl JadeApp {
                     .pt_1()
                     .text_xs()
                     .text_color(theme::muted())
-                    .child(format!("テンプレートから新規メモ（{folder} に作る）")),
+                    .child(tf!(
+                        "テンプレートから新規メモ（{folder} に作る）",
+                        folder = folder
+                    )),
             );
         let memos = self.template_memos();
         let empty_note = match (crate::prefs::template_folder(), memos.is_empty()) {
-            (None, _) => Some(
-                "テンプレートフォルダが設定されていません（Electron 版の設定 → メモとタブ で選んでください）",
-            ),
-            (Some(_), true) => {
-                Some("テンプレートがありません。テンプレートフォルダにメモを置いてください")
-            }
+            (None, _) => Some(tr(
+                "テンプレートフォルダが設定されていません（設定 → メモとタブ で選んでください）",
+            )),
+            (Some(_), true) => Some(tr(
+                "テンプレートがありません。テンプレートフォルダにメモを置いてください",
+            )),
             _ => None,
         };
         if let Some(n) = empty_note {

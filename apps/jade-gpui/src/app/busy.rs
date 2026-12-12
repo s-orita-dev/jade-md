@@ -7,6 +7,7 @@ use std::time::Duration;
 use gpui::{Animation, AnimationExt, relative};
 
 use super::*;
+use crate::i18n::tf;
 
 /// 出すまでの間（util.js の withBusy の setTimeout 150ms）
 const SHOW_DELAY: Duration = Duration::from_millis(150);
@@ -63,7 +64,7 @@ pub(super) fn busy_fill(done: usize, total: usize) -> Option<f32> {
 /// 右下の件数（#busy-count）。件数が分からない間は空
 pub(super) fn busy_count(done: usize, total: usize) -> String {
     if total > 0 {
-        format!("{done} / {total} 件")
+        tf!("{done} / {total} 件", done = done, total = total)
     } else {
         String::new()
     }

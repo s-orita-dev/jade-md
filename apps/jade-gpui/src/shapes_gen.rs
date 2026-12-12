@@ -55,8 +55,10 @@ pub struct ShapeDef {
 pub const SHAPES: [ShapeDef; 3] = [
     ShapeDef {
         key: "frame",
-        name: "窓枠",
-        desc: "欄と浮いて出る物を、1px の枠の線の上に名前を乗せた箱にします。操作している枠だけ、線が強調色になります",
+        name: crate::i18n::n_("窓枠"),
+        desc: crate::i18n::n_(
+            "欄と浮いて出る物を、1px の枠の線の上に名前を乗せた箱にします。操作している枠だけ、線が強調色になります",
+        ),
         radius: 4.0,
         radius_lg: 4.0,
         radius_chip: 4.0,
@@ -70,8 +72,10 @@ pub const SHAPES: [ShapeDef; 3] = [
     },
     ShapeDef {
         key: "block",
-        name: "ブロック",
-        desc: "線を引かず、塗った面と、端を斜めに切った札で区切ります。選択中は強調色で塗ります",
+        name: crate::i18n::n_("ブロック"),
+        desc: crate::i18n::n_(
+            "線を引かず、塗った面と、端を斜めに切った札で区切ります。選択中は強調色で塗ります",
+        ),
         radius: 0.0,
         radius_lg: 0.0,
         radius_chip: 0.0,
@@ -85,8 +89,8 @@ pub const SHAPES: [ShapeDef; 3] = [
     },
     ShapeDef {
         key: "ledger",
-        name: "帳面",
-        desc: "Ledger は帳面の形で固定です",
+        name: crate::i18n::n_("帳面"),
+        desc: crate::i18n::n_("Ledger は帳面の形で固定です"),
         radius: 0.0,
         radius_lg: 0.0,
         radius_chip: 0.0,

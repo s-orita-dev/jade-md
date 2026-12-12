@@ -1,0 +1,23 @@
+日本語	英語
+\s/ 読めなかったファイル {n}件	\s/ {n} unreadable {n|file|files}
+{label}（フォルダの場所が分かりません）	{label} (can’t find the folder)
+{label}（場所が分かりません）	{label} (can’t find the location)
+{label}（手元のメモが無くなりました）	{label} (the existing note is gone)
+{label}（未保存の変更があります）	{label} (has unsaved changes)
+やめる	Cancel
+ファイルを取り込む	Import files
+ファイルを読み込んでいます…	Reading files…
+ファイルを選ぶ画面を開けませんでした。\n{e}	Couldn’t open the file picker.\n{e}
+取り込みました（追加 {added}件 / 上書き {overwritten}件）	Imported: {added} added, {overwritten} overwritten.
+取り込み先のフォルダがありません。先に「フォルダを開く」で、メモを置くフォルダを開いてください。	There’s no folder to import into. First use Open folder to open a folder for your notes.
+取り込むものはありません	Nothing to import
+取り込む（{n}件）	Import ({n})
+取り込めるメモがありませんでした。\n（.md / .txt が対象です）	No notes to import.\nOnly .md and .txt files can be imported.
+取り込んでいます…	Importing…
+取込：{path}	Incoming: {path}
+同一のメモも表示	Show identical notes
+手元（なし）	Existing: none
+手元：{path}	Existing: {path}
+新規 {new}件 / 差分あり {diff}件 / 同一 {same}件	{new} new / {diff} changed / {same} identical
+行をクリックすると本文の差分を表示します（赤: 手元にあって消える行 / 緑: 取込で増える行）	Click a row to see the changes. Red: lines removed from the existing note / Green: lines added by the import
+読めなかったファイル: {files}	Unreadable files: {files}

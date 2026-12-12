@@ -5,7 +5,7 @@
 import assert from 'node:assert/strict';
 import { rmSync } from 'node:fs';
 import { join } from 'node:path';
-import { describe, it, before, after, App, X, EXTERNAL_TIMEOUT } from '../lib.mjs';
+import { describe, it, before, after, App, X, EXTERNAL_TIMEOUT, withApp } from '../lib.mjs';
 
 describe('読み直しの結果が古いとき', () => {
   let app;
@@ -95,4 +95,34 @@ describe('読み直しの結果が古いとき', () => {
     const files = ['あ.md', '後ろ.md', '作ったメモ.md'];
     assert.deepEqual(files.filter((f) => app.exists(f)), X(files, []), '別のメモが消えた');
   });
+});
+// 古い結果に、右クリックで出したメニューのメモが無いとき（消した直後に「元に戻す」で戻したメモ）。
+//   古い結果では、無いことを理由にした片付け（タブを閉じるなど）を後に回すのに、右クリックのメニューだけは閉じていた。
+//   続く読み直しでメモは一覧に戻るのに、メニューは消えたまま（PC が混んでいるときの delete-stall の落ち。2026-12-12）。
+//   監視を止め（JADE_E2E_NO_WATCH）、読み直しはフォルダの「再読み込み」で決まった時に始め、結果を当てるのを 3 秒遅らせる
+describe('（jade-rs）古い結果に、右クリックしたメモが無いとき', () => {
+  const opts = { files: { 'a/消す.md': '# 消す\n', 'a/残す.md': '# 残す\n' }, env: { JADE_E2E_NO_WATCH: '1', JADE_E2E_SLOW_APPLY_MS: '3000' } };
+
+  it('（jade-rs）消した直後に元に戻したメモの右クリックのメニューは、古い結果が当たっても閉じない', () =>
+    withApp(opts, async (app) => {
+      await app.waitFor((s) => s.memos.length === 2, { message: 'メモが読めません' });
+      await app.rightClick('row:memo:vault/a/消す.md');
+      await app.click('menu:メモを削除');
+      await app.waitFor((s) => s.targets['notice:元に戻す'], { message: '削除のお知らせが出ません' });
+      // 消した後に読み直しを始める（フォルダを読むと、消す.md は無い）。結果を当てる前に、元に戻して、右クリックする
+      await app.rightClick('row:dir:vault');
+      await app.click('menu:再読み込み');
+      const stale = (await app.waitFor((s) => s.watch.reloading, { message: '読み直しが始まりません' })).watch.load_seq;
+      await app.click('notice:元に戻す');
+      await app.waitFor(() => app.exists('a/消す.md'), { message: '元に戻りません' });
+      await app.rightClick('row:memo:vault/a/消す.md');
+      await app.target('menu:メモを削除');
+      // 古い結果が当たる。前提: その結果に消す.md が無い（無ければ、このケースは何も確かめていない）
+      const mid = await app.waitFor((s) => s.watch.load_done >= stale, { timeout: 10000, message: '古い結果が当たりません' });
+      assert.ok(!mid.rows.includes('memo:vault/a/消す.md'), '古い結果に消す.md がある（元に戻すのが、読み直しがフォルダを読むより先だった）');
+      // 続く読み直し（元に戻した後に読む）が当たると、メモは一覧に戻り、メニューも出ている
+      const s = await app.waitFor((s) => s.watch.load_done > stale && !s.watch.reloading, { timeout: 10000, message: '続く読み直しが終わりません' });
+      assert.ok(s.rows.includes('memo:vault/a/消す.md'), '元に戻したメモが一覧に戻らない');
+      assert.equal(!!s.targets['menu:メモを削除'], X(true, false), '古い結果が当たったときに、右クリックのメニューが閉じた');
+    }));
 });

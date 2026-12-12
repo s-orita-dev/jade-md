@@ -39,6 +39,7 @@ mod highlight;
 mod history_move;
 mod history_view;
 mod href;
+mod i18n;
 mod icons;
 mod icons_gen;
 mod image;

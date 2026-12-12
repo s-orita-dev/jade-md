@@ -1,0 +1,37 @@
+日本語	英語
+AI 向けの書式ガイドを置く（AGENTS.md）	Add format guide for AI (AGENTS.md)
+Box のリンクをコピー	Copy Box link
+Box.com で表示	Show on Box.com
+{what}\n保存していない変更のあるメモ {n} 件（{titles}）の変更は失われます。\n（ごみ箱へ移します。保存済みの内容はごみ箱から戻せます）	{what}\nUnsaved changes in {n} {n|note|notes} ({titles}) will be lost.\nThe folder will be moved to the Recycle Bin. Saved content can be restored from there.
+{what}\n（ごみ箱へ移します）	{what}\nIt will be moved to the Recycle Bin.
+ここにファイルを取込	Import files here
+ここに新しいフォルダ	New folder here
+このフォルダを出力	Export this folder
+このフォルダを隠す	Hide this folder
+ごみ箱へ移しました: {path}	Moved to the Recycle Bin: {path}
+エクスプローラーで開く	Open in File Explorer
+キャンセル	Cancel
+サイドバーから外す	Remove from sidebar
+パスのコピー	Copy path
+パスをコピーしました: {text}	Copied path: {text}
+ファイルを取込	Import files
+ファイル名	File name
+フォルダ「{base}」と、中のメモ{memos}件を削除しますか？	Delete the folder “{base}” and the {memos} {memos|note|notes} in it?
+フォルダ「{base}」を削除しますか？	Delete the folder “{base}”?
+フォルダの場所が分かりません: {path}	Can’t find the folder: {path}
+フォルダを作成できませんでした。\n{e}	Couldn’t create the folder.\n{e}
+フォルダを削除	Delete folder
+フォルダを削除できませんでした。\n{e}	Couldn’t delete the folder.\n{e}
+フォルダを名前変更できませんでした。\n{e}	Couldn’t rename the folder.\n{e}
+フォルダを開く	Open folder
+フォルダを開く…	Open folder…
+フォルダを開けませんでした。\n{e}	Couldn’t open the folder.\n{e}
+フォルダ名	Folder name
+メモを置くフォルダがまだありません。\nフォルダを選んで、サイドバーに開きますか？	There’s no folder for your notes yet.\nChoose a folder and open it in the sidebar?
+再読み込み	Reload
+削除する	Delete
+同じ名前のフォルダがあります	A folder with this name already exists.
+名前を変更	Rename
+新しいフォルダ（{root}）	New folder in {root}
+新規メモを追加	New note
+隠したフォルダを再表示（{n}）	Show hidden folders ({n})

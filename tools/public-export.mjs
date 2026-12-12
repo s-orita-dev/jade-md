@@ -58,6 +58,8 @@ const ALLOWED_EMAIL = [
     /^noreply@anthropic\.com$/i,
     // テストの見本（apps/jade-gpui/src/href.rs の mailto の例）
     /^a@b\.jp$/i,
+    // tools/dist/package-lock.json に入る、npm の glob 7 の廃止の知らせ（第三者の作者の連絡先。こちらで書いた物ではない）
+    /^i@izs\.me$/i,
 ];
 // @ の後ろの最後の区切りは英字だけ（色の書き方 ffffff@0.55 を拾わないため）。@ は、URL の中の書き方（%40）も見る
 const EMAIL = /([A-Za-z0-9._%+-]+?)(?:@|%40)((?:[A-Za-z0-9-]+\.)+[A-Za-z]{2,})/g;

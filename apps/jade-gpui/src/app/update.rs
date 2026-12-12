@@ -9,6 +9,7 @@ use gpui::{Context, Window};
 
 use super::JadeApp;
 use super::notice::NoticeButton;
+use crate::i18n::{tf, tr};
 use crate::self_update::{self, PreparedUpdate};
 use crate::update_check::{self, Checked};
 
@@ -33,15 +34,20 @@ enum Outcome {
 pub(super) fn update_status_text(ready: Option<&str>, manual: Option<(&str, &str)>) -> String {
     match (ready, manual) {
         (Some(latest), _) => {
-            format!("新しい版（{latest}）を用意しました。Jade を終了したときに入れ替わります")
+            tf!(
+                "新しい版（{latest}）を用意しました。Jade を終了したときに入れ替わります",
+                latest = latest
+            )
         }
         (None, Some((current, latest))) => {
-            format!(
-                "新しい版（{current} → {latest}）があります。共有フォルダから入れ替えてください"
+            tf!(
+                "新しい版（{current} → {latest}）があります。共有フォルダから入れ替えてください",
+                current = current,
+                latest = latest
             )
         }
         // 確認先の欄は、この文のすぐ上にある
-        (None, None) => "Jade の起動時に、上の「更新の確認先」を確かめます".into(),
+        (None, None) => tr("Jade の起動時に、上の「更新の確認先」を確かめます").into(),
     }
 }
 
@@ -52,7 +58,7 @@ fn prepare_failed_notice(current: &str, latest: &str, error: &str, quiet: bool) 
         update_check::notice_text(current, latest)
     } else {
         // Electron 版の updates.js 39 行と同じ文
-        format!("新しい版を用意できませんでした。\n{error}")
+        tf!("新しい版を用意できませんでした。\n{error}", error = error)
     }
 }
 
@@ -66,7 +72,7 @@ fn check_and_prepare(
 ) -> Result<Outcome, String> {
     let Checked::Newer { latest, file } = update_check::check(&dir, current)? else {
         // 入れ替え済みの版のインストーラーが残っていれば消す（消せなくても動作には関係なく、次の起動で消えるので、
-        // エラーの記録には書かない。self_update::clear_updates）
+        // エラーの記録には書かない。続けて 2 回の起動で消せない物だけ書く。self_update::clear_updates）
         if let Some(updates) = &updates {
             self_update::clear_updates(updates);
         }
@@ -79,7 +85,7 @@ fn check_and_prepare(
         return Ok(Outcome::Manual { latest });
     }
     let prepared = updates
-        .ok_or_else(|| "手元の置き場所（%APPDATA%\\jade-gpui）が分かりません".to_owned())
+        .ok_or_else(|| tr("手元の置き場所（%APPDATA%\\jade-gpui）が分かりません").to_owned())
         .and_then(|updates| self_update::copy_installer(&installer, &updates));
     Ok(match prepared {
         Ok(installer) => Outcome::Ready(PreparedUpdate {
@@ -153,7 +159,7 @@ impl JadeApp {
         let Some(dir) = crate::prefs::update_dir() else {
             if !quiet {
                 self.notify(
-                    "設定 → 情報 の「更新の確認先」に、リリースを置いている共有フォルダを入れてください。"
+                    tr("設定 → 情報 の「更新の確認先」に、リリースを置いている共有フォルダを入れてください。")
                         .into(),
                 );
                 cx.notify();
@@ -164,7 +170,7 @@ impl JadeApp {
             Request::Start => {}
             Request::Merged { announce } => {
                 if announce {
-                    self.notify("更新を確認しています…".into());
+                    self.notify(tr("更新を確認しています…").into());
                     cx.notify();
                 }
                 return;
@@ -205,10 +211,10 @@ impl JadeApp {
             Ok(Outcome::UpToDate) => {
                 self.set_update_ready(None);
                 if !quiet {
-                    self.notify(format!("最新の版です（{current}）"));
+                    self.notify(tf!("最新の版です（{current}）", current = current));
                 }
             }
-            Err(e) if !quiet => self.notify(format!("更新を確認できませんでした。\n{e}")),
+            Err(e) if !quiet => self.notify(tf!("更新を確認できませんでした。\n{e}", e = e)),
             Err(_) => {}
             Ok(Outcome::Manual { latest }) => {
                 self.set_update_ready(None);
@@ -216,9 +222,9 @@ impl JadeApp {
             }
             Ok(Outcome::Ready(ready)) => {
                 self.notify_button(
-                    format!(
-                        "新しい版（{}）を用意しました。Jade を終了したときに入れ替わります",
-                        ready.version
+                    tf!(
+                        "新しい版（{latest}）を用意しました。Jade を終了したときに入れ替わります",
+                        latest = ready.version
                     ),
                     NoticeButton::RestartForUpdate,
                 );
@@ -240,8 +246,8 @@ impl JadeApp {
             return;
         }
         let answer = self.ask(
-            "Jade を再起動して、新しい版にします。\n保存していない変更は、起動し直したときに戻ります。",
-            &["再起動する", "キャンセル"],
+            tr("Jade を再起動して、新しい版にします。\n保存していない変更は、起動し直したときに戻ります。"),
+            &[tr("再起動する"), tr("キャンセル")],
             false,
             window,
             cx,
@@ -265,9 +271,9 @@ impl JadeApp {
         // 終わってから起こせないと、Jade が終わったまま起き直さない。手元のインストーラーが消えていれば終わらずに知らせる
         // （Electron 版の renderer/updates.js 57 行と同じ文）
         if !installer.is_file() {
-            self.notify(format!(
-                "新しい版に入れ替えられませんでした。\n{} が見つかりません",
-                installer.display()
+            self.notify(tf!(
+                "新しい版に入れ替えられませんでした。\n{path} が見つかりません",
+                path = installer.display()
             ));
             cx.notify();
             return;

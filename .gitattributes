@@ -1,2 +1,5 @@
 # フックは sh が読むので、改行を LF に固定する（CRLF だと 1 行目が読めず、コミットが止まる）
 .githooks/* text eol=lf
+# 英語の表と訳の一覧（tools/i18n-check.mjs）は LF に固定する（build.rs が include_str! で埋め込み、行で読む）
+*/*/i18n/en/** text eol=lf
+tools/i18n/*.tsv text eol=lf

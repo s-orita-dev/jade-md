@@ -1,0 +1,6 @@
+日本語	英語
+。本文は編集できます	. You can edit note text
+メモか画像を開いてから、共有モードを始めてください	Open a note or an image, then start presentation mode.
+共有モードを始めました（F5 で終了）。表示するメモは「{scope}」の中だけです{edit}	Presentation mode started (press F5 to exit). Only notes in “{scope}” are shown{edit}.
+共有モードを終了しました	Presentation mode ended.
+共有範囲外のメモは、共有モード中は開けません（F5 で共有モードを終了します）	Can’t open notes outside the presentation scope in presentation mode. Press F5 to exit presentation mode.

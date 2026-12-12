@@ -427,6 +427,8 @@ function readMdColors(text) {
 // ---------- Rust の書き出し（rustfmt を通した後と同じ形） ----------
 
 const q = (s) => '"' + String(s).replace(/\\/g, '\\\\').replace(/"/g, '\\"') + '"';
+// 画面に出す名前・説明。日本語なら訳を引く印（n_。docs/i18n.md）を付ける。描く所が tr で英語を引く
+const tq = (s) => (/[\u3040-\u30ff\u3400-\u9fff]/.test(String(s)) ? `crate::i18n::n_(${q(s)})` : q(s));
 
 // 帳面の枠のあるボタンのずらした影（themes.css の規則の box-shadow: 2px 2px 0 #c4c4c4）を [x, y, 色] にする
 function readLedgerRaised(blocks) {
@@ -602,7 +604,7 @@ function emit(themes, glassThemes, md, fonts, raised, table, seal, accents) {
   o.push('');
   o.push('/// 書式の色の項目（キーと画面に出す名前。mdColors の項目の並び）');
   o.push(`pub const MD_KEYS: [(&str, &str); ${md.keys.length}] = [`);
-  for (const [k, label] of md.keys) line(1, `(${q(k)}, ${q(label)}),`);
+  for (const [k, label] of md.keys) line(1, `(${q(k)}, ${tq(label)}),`);
   o.push('];');
   o.push('');
   o.push('/// 標準の配色');
@@ -610,7 +612,7 @@ function emit(themes, glassThemes, md, fonts, raised, table, seal, accents) {
   for (const s of md.schemes) {
     line(1, 'Scheme {');
     line(2, `id: ${q(s.id)},`);
-    line(2, `name: ${q(s.name)},`);
+    line(2, `name: ${tq(s.name)},`);
     line(2, `theme: ${q(s.theme)},`);
     line(2, 'colors: &[');
     for (const [k, v] of s.colors) line(3, `(${q(k)}, ${hex(v)}),`);
@@ -627,7 +629,7 @@ function emitThemes(o, line, name, doc, themes) {
   for (const t of themes) {
     line(1, 'Theme {');
     line(2, `key: ${q(t.key)},`);
-    line(2, `name: ${q(t.name)},`);
+    line(2, `name: ${tq(t.name)},`);
     line(2, `dark: ${t.dark},`);
     line(2, `side_dark: ${t.sideDark},`);
     line(2, `weight_title: ${t.weightTitle},`);
@@ -726,8 +728,8 @@ function emitShapes(sh, metrics) {
   for (const d of sh.defs) {
     line(1, 'ShapeDef {');
     line(2, `key: ${q(d.key)},`);
-    line(2, `name: ${q(d.name)},`);
-    line(2, `desc: ${q(d.desc)},`);
+    line(2, `name: ${tq(d.name)},`);
+    line(2, `desc: ${tq(d.desc)},`);
     line(2, `radius: ${f32(d.radius)},`);
     line(2, `radius_lg: ${f32(d.radiusLg)},`);
     line(2, `radius_chip: ${f32(d.radiusChip)},`);

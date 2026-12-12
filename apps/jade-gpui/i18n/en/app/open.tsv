@@ -1,0 +1,29 @@
+日本語	英語
+UTF-8 として読めない部分があるため変えられません	Can’t change this note because part of it isn’t valid UTF-8.
+{how} {now}（{file}）	{how} {now} ({file})
+{what}を保存しましたが、前の版を履歴に残せませんでした: {e}	{what} saved, but the previous version couldn’t be kept in version history: {e}
+{what}を保存できませんでした。\n{e}	{what} couldn’t be saved.\n{e}
+「{name}」を作成しました	Created “{name}”.
+「{title}」のステータスを「{status}」にしました	Set the status of “{title}” to {status}.
+「{title}」のステータスを外しました	Cleared the status of “{title}”.
+このメモのファイルは、他のアプリで更新されています。読み直してから、{what}を変えてください。	{what}: This note’s file was changed by another app. Reload it, then try again.
+このメモのファイルは、開いた後に、他のアプリで更新されています。\n上書き保存すると、他のアプリでの変更は失われます。\n\n上書きしますか？（キャンセルすると保存をやめます。編集内容はそのまま残ります）	This note’s file was changed by another app after you opened it.\nIf you overwrite it, the changes made in the other app will be lost.\n\nOverwrite it? If you cancel, nothing is saved and your edits stay as they are.
+この名前ではメモを作れません: {name}（{e}）	Can’t create a note with this name: {name} ({e})
+キャンセル	Cancel
+ステータス	Status
+タグ	Tags
+タグを保存しました	Tags saved.
+フォルダの場所が分かりません: {path}	Can’t find the folder: {path}
+プログラムのファイルは開かず、入っているフォルダを開きました	Opened the containing folder instead of running the program file.
+メモを作成できませんでした。\n{e}	Couldn’t create the note.\n{e}
+リンク先のメモが見つかりません: {rel}	Can’t find the linked note: {rel}
+上書きする	Overwrite
+他のアプリで更新されたため、自動保存していません	Not auto saved because another app changed the file.
+他のアプリで更新されているため保存しませんでした。上書きするときは Ctrl+Shift+S	Not saved because another app changed the file. To overwrite it, press Ctrl+Shift+S.
+保存しました	Saved
+共有モード中は変えられません（F5 で共有モードを終了します）	Can’t change this in presentation mode. Press F5 to exit presentation mode.
+自動保存しました	Auto saved
+見つかりません: {path}	Not found: {path}
+見出し「{h}」が見つかりませんでした	Couldn’t find the heading “{h}”.
+開けないリンクです: {url}	Can’t open this link: {url}
+閲覧専用のタブのメモは変えられません（Ctrl+Shift+E で解除）	Can’t change a note in a read-only tab. Press Ctrl+Shift+E to make it editable.

@@ -1,0 +1,4 @@
+日本語	英語
+「{name}」を読み直しました	Reloaded “{name}”.
+「{name}」を読み込めませんでした: {why}	Couldn’t load “{name}”: {why}
+「{name}」を開きました（{n}件）	Opened “{name}” ({n} {n|note|notes}).

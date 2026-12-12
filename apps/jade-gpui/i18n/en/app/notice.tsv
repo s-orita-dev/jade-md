@@ -1,0 +1,9 @@
+日本語	英語
+{head}（{count}件）。不具合の手がかりになるので、困っていることがあれば、ログを開発者に送ってください。	{head} ({count}). The log helps track down bugs, so if something isn’t working, send it to the developer.
+このタブは閲覧専用です（ペイン右上の鍵ボタンか Ctrl+Shift+E で編集できるようにします）	This tab is read-only. Use the lock button at the top right of the pane or press Ctrl+Shift+E to make it editable.
+このタブは閲覧専用です（共有モード中は解除できません。F5 で共有モードを終了します）	This tab is read-only and can’t be unlocked in presentation mode. Press F5 to exit presentation mode.
+今すぐ再起動	Restart now
+共有モードを終了	Exit presentation mode
+共有モード中は編集できません（F5 で共有モードを終了します）	Can’t edit in presentation mode. Press F5 to exit presentation mode.
+前回までの起動で、予期しないエラーが記録されました	Unexpected errors were recorded in previous sessions
+編集できるようにする	Make editable

@@ -1,0 +1,30 @@
+日本語	英語
+HTML を書き出しました: {shown}{tail}	Exported HTML: {shown}{tail}
+PDF の仕事が途中で終わりました	The PDF job stopped before it finished.
+PDF を書き出しました: {shown}{tail}	Exported PDF: {shown}{tail}
+{e}（{path}）	{e} ({path})
+{name} は既にあります。上書きしますか？	{name} already exists. Overwrite it?
+{n}件を書き出しました: {dir}	Exported {n} {n|note|notes}: {dir}
+…他{n}件	…and {n} more
+「{title}」にはパスワード等の値が含まれています。\n出力するファイルでは、値を ●●●● に伏せますか？	“{title}” contains values such as passwords.\nMask them as ●●●● in the exported file?
+このフォルダにはメモがありません。	This folder has no notes.
+キャンセル	Cancel
+パスワード等の認証情報が含まれている可能性があるメモが{n}件あります。\n{list}\n\n共有する場合は内容を確認してください。書き出しますか？	{n} {n|note|notes} may contain credentials such as passwords.\n{list}\n\nCheck the content before you share it. Export anyway?
+メモ	Note
+メモを開いてから実行してください。	Open a note first.
+・{n}	• {n}
+上書きする	Overwrite
+伏せずに出力	Export without masking
+伏せて出力	Export masked
+保存先がありません	No location to save to.
+印刷の仕事が途中で終わりました	The print job stopped before it finished.
+印刷の準備をしています…	Preparing to print…
+印刷の画面を出しました{tail}	Opened the print dialog{tail}
+描画の仕事が途中で終わりました	The rendering job stopped before it finished.
+書き出しています…	Exporting…
+書き出しました: {path}	Exported: {path}
+書き出し先のフォルダを選択	Choose export folder
+書き出す	Export
+書き出せませんでした。\n{e}	Couldn’t export.\n{e}
+書き出せませんでした。\n{e}（{path}）	Couldn’t export.\n{e} ({path})
+（図・式 {failed} 件は描けませんでした）	\s({failed} {failed|diagram or equation|diagrams or equations} couldn’t be rendered)

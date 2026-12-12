@@ -1,0 +1,5 @@
+日本語	英語
+{label} の画像 {name}（{e}）	Image {name} in {label} ({e})
+{label}（{e}）	{label} ({e})
+{label}（取り込む途中で止まりました）	{label} (stopped while importing)
+取り込めなかったメモが{n}件あります。\n{list}	{n} {n|note|notes} couldn’t be imported.\n{list}

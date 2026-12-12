@@ -45,6 +45,7 @@ pub mod transform;
 mod vars_dialog;
 pub mod visual;
 
+use crate::i18n::tr;
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::ops::Range;
@@ -637,6 +638,17 @@ struct Completion {
 /// ヘルプのタブの名前。編集欄の `file` にもこの名前を使う（ファイルではないので、一覧・保存の対象にならない）
 pub const HELP_KEY: &str = "ヘルプ";
 
+/// 描いた後の確かめが、描いていないカーソルの行を欄の中へ送った記録（input.rs の reveal_undrawn。R219）
+#[derive(Clone, Copy, Debug)]
+struct UndrawnReveal {
+    /// 送ったときの（本文の版, カーソル）。違えば、ほかの操作が先に来たので使わない
+    key: (u64, usize),
+    /// 送った回数
+    tries: u8,
+    /// 行が欄の下にあった（上にあったなら false）
+    below: bool,
+}
+
 pub struct Editor {
     focus_handle: FocusHandle,
     /// 本文の画像を読み込んで持つ入れ物（編集欄が消えると、画像も捨てる。render.rs の Render）
@@ -735,6 +747,12 @@ pub struct Editor {
     widest_zoom: std::cell::Cell<f32>,
     /// 今の行の配置（layouts）を描いた本文の版（違えば、行の番号がずれているかもしれないので、幅を測らない）
     layouts_version: std::cell::Cell<u64>,
+    /// 前の描画の後に書き換えた行（今の行の番号の [始め, 終わり)）と、それが 1 回だけの「1 行を 2 行に分けた」書き換え（Enter）か。
+    /// 描くたびに忘れる。まだ描いていない新しい行にカーソルが行ったとき、どう見せるかを決める（input.rs の reveal_caret_from。R219）
+    edited: std::cell::Cell<Option<(usize, usize, bool)>>,
+    /// 描いた後の確かめで、カーソルの行を描いていなかったので、その行を欄の中へ送った記録（R219）。次の確かめで、カーソルを
+    /// 送った向きの側の余白の際に合わせ、送った回数の上限を見る
+    undrawn: std::cell::Cell<Option<UndrawnReveal>>,
     /// 本文の横のスクロールバーのつまみをドラッグしている間の（押した窓の x, そのときのずらす量）
     body_bar_drag: Option<(f32, f32)>,
     /// 本文の入れ物の左の端の窓の座標（本文の横のスクロールバーを、行を切る箱の下に置くのに使う。描くたびに書く）
@@ -894,7 +912,9 @@ impl Editor {
                 .unwrap_or_default()
         };
         let title_input = cx.new(|cx| {
-            let mut i = TextInput::new("無題", cx);
+            // 空のときの字は鍵で持ち、描くときに引く（設定で言語を替えたときも追う）
+            let mut i = TextInput::new("", cx);
+            i.set_placeholder_key(crate::i18n::n_("無題"));
             i.set_bare();
             // 「無題」は補助の色を .6 に薄くする（style.css 511 行の .e-title::placeholder）
             i.set_placeholder_opacity(0.6);
@@ -964,6 +984,8 @@ impl Editor {
             widest: Default::default(),
             widest_zoom: Default::default(),
             layouts_version: std::cell::Cell::new(u64::MAX),
+            edited: Default::default(),
+            undrawn: Default::default(),
             body_bar_drag: None,
             body_root_left: Rc::default(),
             drag_scroll: None,
@@ -1254,7 +1276,7 @@ impl Editor {
         }
         let text = self.buffer.text();
         let range = transform::target_range(text, self.selection.range())
-            .ok_or_else(|| transform::NO_TARGET.to_owned())?;
+            .ok_or_else(|| tr(transform::NO_TARGET).to_owned())?;
         let out = transform::apply(op, &text[range.clone()])?;
         if out != text[range.clone()] {
             let after = Selection {
@@ -1897,6 +1919,8 @@ struct LineLayout {
     conceal: Option<Rc<preview::Concealed>>,
     /// 文の途中の画像で分けた行の塊。分けていなければ None
     pieces: Option<LinePieces>,
+    /// 描いたときの行の種類（書き換えた後、まだ描いていない間に、行の見た目が変わったかを見る。input.rs の split_caret_span）
+    kind: doc::LineKind,
 }
 
 /// 文の途中の画像で分けた行の、塊ごとの（配置, 表示の始まり）と、塊ごとの本文の始まり

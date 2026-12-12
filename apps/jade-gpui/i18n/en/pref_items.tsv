@@ -1,0 +1,121 @@
+日本語	英語
+1 行に 1 つ。* が使えます（閉じると読み直します）	One per line. Use * as a wildcard. Reloads when you close settings.
+BIZ UDPゴシック	BIZ UDPGothic
+BIZ UDP明朝	BIZ UDPMincho
+BIZ UDゴシック	BIZ UDGothic
+Ctrl を押しながら乗せると出す	Show while holding Ctrl
+Markdown の記号	Markdown syntax
+Windows の設定で「アニメーション効果」をオフにしているときは、ここがオンでも動きません	Has no effect while “Animation effects” is turned off in Windows settings.
+[[メモ]] のリンクにマウスを乗せると、リンク先のメモの中身を小さな窓に出します（[[メモ#見出し]] はその節だけ）。\n「マウスを乗せると出す」でも、Ctrl を押しながら乗せるとすぐ出ます。\n記号を見せているリンク（カーソルの行など）は、どちらでも Ctrl を押したときだけ出します	Hover over a [[note]] link to see the linked note in a small window. [[note#heading]] shows only that section.\nWith “Show on hover”, holding Ctrl shows it right away.\nLinks that show their syntax, such as on the cursor line, show it only while you hold Ctrl.
+× を押したとき	When closing the window
+「本文だけ編集できる」にすると、共有中も本文を書き換えられます（会議中の議事録・その場の修正向け）。\nタイトル・タグは変えられず、パスワードなどの伏せ字はカーソルを置いても外れません。\n閲覧専用にしてあったタブは、閲覧専用のままです	With “Allow editing the body”, you can edit the note body while presenting, for meeting notes or quick fixes.\nTitles and tags can’t be changed, and masked text such as passwords stays masked under the cursor.\nTabs that were read-only stay read-only.
+すりガラス	Frosted glass
+ようこそ画面	Welcome page
+ようこそ画面にしても、未保存の下書きはタブに戻します（次の起動から効きます）	Unsaved drafts still reopen in tabs. Takes effect the next time Jade starts.
+ウィンドウ	Window
+ウィンドウをすりガラスにする	Make the window frosted glass
+オフにすると、本文を上の「本文の幅」までに抑えて、左に寄せて置きます	When off, the body is limited to the “Body width” above and aligned to the left.
+カーソルのある行を強調する	Highlight the cursor line
+カーソルの行	Cursor line
+ゴシック	Sans-serif
+ゴシック体	Sans-serif
+システムに合わせる	Match system
+システムに合わせる: Windows の表示言語が日本語なら日本語、ほかは英語で表示します	Match system: Japanese if the Windows display language is Japanese, English otherwise.
+システムに合わせる: 今は日本語で表示します。英語への訳が済んだら、Windows の表示言語に合わせます	Match system: Japanese for now. Once the English translation is complete, Jade will follow the Windows display language.
+タイトルの文字サイズ	Title font size
+タブと保存	Tabs and saving
+ツリー	Tree
+ツリーに出す拡張子	File types in tree
+テンプレートフォルダ	Template folder
+テーマ	Theme
+トレイに隠すと、呼び出しのキーやトレイのアイコンですぐ開き直せます（終了するときは、トレイのアイコンを右クリック →「終了」）。\n「終了する」にすると、× で終了し、常駐しません	When hidden in the tray, reopen Jade quickly with the shortcut or the tray icon. To quit, right-click the tray icon and choose Quit.\nWith “Quit”, closing the window quits Jade instead of keeping it in the background.
+トレイに隠す（常駐する）	Hide in tray (keep running)
+フォント（日本語）	Font (Japanese)
+フォント（英字）	Font (Latin)
+フルパス	Full path
+フルパスをサイドバーの下に表示する	Show the full path at the bottom of the sidebar
+マウスを乗せると出す	Show on hover
+メイリオ	Meiryo
+メニュー・ダイアログ・サイドバーを出し入れするとき	When menus, dialogs, and the sidebar open and close.
+メモとタブ	Notes & tabs
+メモ以外のファイルもツリーに出します。空白・カンマで区切ります（閉じると読み直します）	Also show files other than notes in the tree. Separate with spaces or commas. Reloads when you close settings.
+リリースを置いている共有フォルダです。起動したときに、新しい版があれば知らせます。\n空なら確認しません	The shared folder that holds releases. Jade checks it at startup and tells you about a new version.\nLeave empty to skip the check.
+リンクのプレビュー	Link preview
+レイアウト	Layout
+一覧	List
+一覧でクリックしたファイルを仮開きする	Open files clicked in the list as preview tabs
+一覧の項目にマウスを乗せると、そのメモ・フォルダの実際の場所を、サイドバーのいちばん下に小さく出します	Hover over an item in the list to show where the note or folder is stored, in small text at the bottom of the sidebar.
+今日の日付と時刻（2026-01-15 0930）	Today’s date and time (2026-01-15 0930)
+今日の日付（2026-01-15）	Today’s date (2026-01-15)
+他のアプリの上に小さな窓を出して書き留めます（Ctrl+Enter で Vault の一番上のフォルダに新しいメモとして保存。もう一度押すと隠れます）。トレイのメニューの「書き留める」でも出せます	Opens a small window over other apps for jotting things down. Ctrl+Enter saves it as a new note in the top folder of the vault. Press the shortcut again to hide it. You can also open it from the tray menu.
+他のアプリを使っているときでも、このキーで Jade を前に出します（もう一度押すと隠れます）。\n他のアプリが同じキーを使っていると登録できないので、そのときは別のキーを選んでください	Brings Jade to the front even while you use other apps. Press it again to hide Jade.\nIf another app already uses these keys, Jade can’t register them. Choose different keys.
+仮開き	Preview tabs
+使わない	None
+保存の状態・文字数を、下の帯に表示する	Show save status and character count in a bar at the bottom
+保存先	Location
+倍	×
+入力が止まったら自動で保存する	Save automatically when you stop typing
+入力が止まってから保存するまでの時間です	How long to wait after you stop typing before saving.
+共有モード	Presentation mode
+共有中の編集	Editing while presenting
+出さない	Don’t show
+初期タイトル	Default title
+前回のタブ	Tabs from last time
+動き	Motion
+呼び出しのキー	Show Jade shortcut
+基本	Basic
+外観	Appearance
+常駐	Background
+後ろのデスクトップが透けて見えます。PC によってはすりガラスが描かれず、色が薄く見えるので、そのときはオフにしてください	Lets the desktop show through. On some PCs the glass isn’t drawn and colors look faded. If so, turn this off.
+情報	About
+折り返し	Word wrap
+文字	Text
+文字サイズ	Font size
+新しいメモのタイトル欄に、最初から入れておく文字です。\n空欄のまま保存すると、本文の 1 行目がタイトル（ファイル名）になります	Text placed in the title field of a new note.\nIf you save with an empty title, the first line of the body becomes the title (file name).
+新規メモ	New note
+新規メモ・タイトルを変えたメモ・他のアプリで更新されたメモは、確認が要るので Ctrl+S で保存します	New notes, renamed notes, and notes changed by another app need confirmation, so save them with Ctrl+S.
+明朝	Serif
+明朝体	Serif
+更新	Updates
+更新の確認先	Update source
+書き留め窓のキー	Quick capture shortcut
+書式ツールバー	Formatting toolbar
+最初に開くもの	On startup, open
+本文	Editor
+本文だけ編集できる	Allow editing the body
+本文の上に書式ツールバーを表示する	Show the formatting toolbar above the body
+本文の幅	Body width
+本文の領域	Body area
+欧文（日本語はゴシック体）	Latin (Japanese in sans-serif)
+游ゴシック	Yu Gothic
+游ゴシック UI	Yu Gothic UI
+游明朝	Yu Mincho
+源ノ明朝	Source Han Serif
+源ノ角ゴシック	Source Han Sans
+状態の帯	Status bar
+画面	Interface
+画面の出し入れに動きを付ける	Animate panels as they open and close
+秒	seconds
+空欄	Empty
+等幅	Monospace
+等幅（日本語を含まないものは BIZ UDゴシック）	Monospace (BIZ UDGothic for Japanese)
+終了する	Quit
+編集欄の幅いっぱいに使う	Use the full width of the editor
+自動保存	Auto save
+自動保存の間隔	Auto save delay
+行番号	Line numbers
+行番号を表示する	Show line numbers
+行間	Line height
+表示	Display
+言語	Language
+言語 / Language	Language
+記号を常に表示する	Always show syntax
+起動	Startup
+選んだフォルダのメモが、右クリックの「テンプレートから新規メモ」に並びます。\n中の %date%・%time%・%title% は、作るときに日付・時刻・タイトルに置き換わります	Notes in this folder are listed under “New note from template” in the right-click menu.\n%date%, %time%, and %title% in them become the date, time, and title when the note is created.
+選択中のフォルダ	Selected folder
+長い行を枠の中で折り返す	Wrap long lines to fit the editor
+閲覧専用にする	Make read-only
+除外するもの	Excluded items
+ＭＳ ゴシック	MS Gothic
+ＭＳ Ｐゴシック	MS PGothic
+ＭＳ Ｐ明朝	MS PMincho

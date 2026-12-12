@@ -1,5 +1,53 @@
 //! 今のローカル時刻。標準ライブラリに求める仕組みが無いので、Windows の API で求める
 
+use std::fmt;
+
+use crate::i18n::{n_, tf, tr};
+
+/// 曜日の名前（日曜日から）。英語は表で Sunday など
+const WEEKDAYS: [&str; 7] = [
+    n_("日曜日"),
+    n_("月曜日"),
+    n_("火曜日"),
+    n_("水曜日"),
+    n_("木曜日"),
+    n_("金曜日"),
+    n_("土曜日"),
+];
+
+/// 日付の文（`{m}月{d}日`）の月。日本語は数、英語は月の名前（`long` は December、でなければ Dec）。
+/// 値として渡すので、日本語は今までの format! と同じく、文字列を別に作らない（一覧の行を描くたびに組むため）
+struct Month {
+    m: u16,
+    long: bool,
+}
+
+impl fmt::Display for Month {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        const NAMES: [&str; 12] = [
+            "January",
+            "February",
+            "March",
+            "April",
+            "May",
+            "June",
+            "July",
+            "August",
+            "September",
+            "October",
+            "November",
+            "December",
+        ];
+        match NAMES.get(usize::from(self.m).wrapping_sub(1)) {
+            Some(name) if !jade_core::i18n::is_ja() => {
+                // 短い形は頭の 3 字（May は 3 字のまま）
+                f.write_str(if self.long { name } else { &name[..3] })
+            }
+            _ => write!(f, "{}", self.m),
+        }
+    }
+}
+
 /// ローカル時刻（必要な所だけ）
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct LocalTime {
@@ -20,14 +68,12 @@ impl LocalTime {
     pub fn home_title(&self) -> (String, String) {
         let days = days_from_civil(self.year.into(), self.month.into(), self.day.into());
         // 1970-01-01 は木曜日
-        let wd = "日月火水木金土"
-            .chars()
-            .nth((days + 4).rem_euclid(7) as usize)
-            .unwrap_or('日');
-        (
-            format!("{}月{}日", self.month, self.day),
-            format!("{wd}曜日"),
-        )
+        let wd = WEEKDAYS[(days + 4).rem_euclid(7) as usize];
+        let m = Month {
+            m: self.month,
+            long: true,
+        };
+        (tf!("{m}月{d}日", m = m, d = self.day), tr(wd).to_owned())
     }
 
     /// `14:32` の形
@@ -174,29 +220,33 @@ pub fn rel_time(ms: f64, now_ms: f64, offset_min: i64) -> String {
     }
     let min = ((now_ms - ms) / 60000.).floor() as i64;
     if min < 1 {
-        return "たった今".into();
+        return tr("たった今").into();
     }
     if min < 60 {
-        return format!("{min} 分前");
+        return tf!("{min} 分前", min = min);
     }
     if min < 60 * 24 {
-        return format!("{} 時間前", min / 60);
+        return tf!("{h} 時間前", h = min / 60);
     }
     // 暦の日の差（夜中をまたいだら「昨日」）
     let day = |t: f64| ((t / 60000.).floor() as i64 + offset_min).div_euclid(1440);
     let days = day(now_ms) - day(ms);
     if days <= 1 {
-        return "昨日".into();
+        return tr("昨日").into();
     }
     if days < 7 {
-        return format!("{days} 日前");
+        return tf!("{days} 日前", days = days);
     }
     let (y, m, d) = civil_from_days(day(ms));
     let (now_y, _, _) = civil_from_days(day(now_ms));
+    let m = Month {
+        m: u16::try_from(m).unwrap_or(0),
+        long: false,
+    };
     if y == now_y {
-        format!("{m}月{d}日")
+        tf!("{m}月{d}日", m = m, d = d)
     } else {
-        format!("{y}年{m}月{d}日")
+        tf!("{y}年{m}月{d}日", y = y, m = m, d = d)
     }
 }
 

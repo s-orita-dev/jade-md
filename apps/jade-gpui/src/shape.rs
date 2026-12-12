@@ -551,7 +551,11 @@ pub fn toast_shape(d: gpui::Stateful<Div>, error: bool) -> gpui::Stateful<Div> {
                 .line_height(px(16.))
                 .bg(theme::toast_bg())
                 .text_color(theme::mix(hue, theme::toast_text(), 60.))
-                .child(if error { "エラー" } else { "お知らせ" }),
+                .child(if error {
+                    crate::i18n::tr("エラー")
+                } else {
+                    crate::i18n::tr("お知らせ")
+                }),
         );
     }
     if is_block() {
@@ -605,7 +609,7 @@ pub fn complete_box(d: Div) -> Div {
                 .line_height(px(16.))
                 .bg(theme::panel())
                 .text_color(theme::accent_text())
-                .child("入力候補"),
+                .child(crate::i18n::tr("入力候補")),
         );
     }
     if is_block() {

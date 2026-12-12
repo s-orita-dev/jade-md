@@ -4,6 +4,8 @@
 
 use jade_core::Status;
 
+use crate::i18n::{n_, tf, tr};
+
 use crate::editor::table_edit::{Align, TableOp};
 use crate::editor::transform::TextOp;
 use crate::export::Kind;
@@ -320,7 +322,7 @@ pub const COMMANDS: &[Entry] = &[
     toggle(
         "share",
         s(
-            "共有モードを開始（ウェブ会議の画面共有向け）",
+            n_("共有モードを開始（ウェブ会議の画面共有向け）"),
             "F5",
             "share kyouyuu present",
             Command::ToggleShare,
@@ -330,7 +332,7 @@ pub const COMMANDS: &[Entry] = &[
     toggle(
         "share",
         s(
-            "共有モードを終了",
+            n_("共有モードを終了"),
             "F5",
             "share kyouyuu present",
             Command::ToggleShare,
@@ -338,38 +340,44 @@ pub const COMMANDS: &[Entry] = &[
         ),
     ),
     e(
-        "新規メモ（名前・保存先は保存時に決める）",
+        n_("新規メモ（名前・保存先は保存時に決める）"),
         "Ctrl+N",
         "new memo shinki",
         Command::NewMemo,
         When::Always,
     ),
     e(
-        "新規メモ（名前を決めて作成）",
+        n_("新規メモ（名前を決めて作成）"),
         "",
         "new memo name shinki namae",
         Command::NewNamedMemo,
         When::Always,
     ),
     e(
-        "テンプレートから新規メモ…",
+        n_("テンプレートから新規メモ…"),
         "",
         "template tenpureeto new shinki",
         Command::PickTemplate,
         When::Always,
     ),
     e(
-        "新規フォルダ",
+        n_("新規フォルダ"),
         "",
         "new folder shinki foruda",
         Command::NewFolder,
         When::Always,
     ),
-    e("保存", "Ctrl+S", "save hozon", Command::Save, When::Editing),
+    e(
+        n_("保存"),
+        "Ctrl+S",
+        "save hozon",
+        Command::Save,
+        When::Editing,
+    ),
     toggle(
         "lock",
         e(
-            "閲覧専用にする",
+            n_("閲覧専用にする"),
             "Ctrl+Shift+E",
             "lock readonly etsuran",
             Command::ToggleLock,
@@ -379,7 +387,7 @@ pub const COMMANDS: &[Entry] = &[
     toggle(
         "lock",
         e(
-            "閲覧専用を解除（編集できるようにする）",
+            n_("閲覧専用を解除（編集できるようにする）"),
             "Ctrl+Shift+E",
             "lock readonly etsuran",
             Command::ToggleLock,
@@ -387,259 +395,259 @@ pub const COMMANDS: &[Entry] = &[
         ),
     ),
     e(
-        "このメモを削除",
+        n_("このメモを削除"),
         "",
         "delete trash sakujo",
         Command::DeleteMemo,
         When::Memo,
     ),
     e(
-        "このメモの名前を変更",
+        n_("このメモの名前を変更"),
         "",
         "rename namae",
         Command::RenameMemo,
         When::Memo,
     ),
     e(
-        "このメモをお気に入りに追加",
+        n_("このメモをお気に入りに追加"),
         "",
         "favorite okiniiri star",
         Command::ToggleFavorite,
         When::NotFavorite,
     ),
     e(
-        "このメモをお気に入りから外す",
+        n_("このメモをお気に入りから外す"),
         "",
         "favorite okiniiri star",
         Command::ToggleFavorite,
         When::Favorite,
     ),
     e(
-        "このメモのステータス: 進行中",
+        n_("このメモのステータス: 進行中"),
         "",
         "status active shinkou",
         Command::SetStatus(Some(Status::Active)),
         When::StatusNot(Status::Active),
     ),
     e(
-        "このメモのステータス: 保留",
+        n_("このメモのステータス: 保留"),
         "",
         "status hold horyuu",
         Command::SetStatus(Some(Status::OnHold)),
         When::StatusNot(Status::OnHold),
     ),
     e(
-        "このメモのステータス: 完了",
+        n_("このメモのステータス: 完了"),
         "",
         "status done kanryou",
         Command::SetStatus(Some(Status::Done)),
         When::StatusNot(Status::Done),
     ),
     e(
-        "このメモのステータス: 中止",
+        n_("このメモのステータス: 中止"),
         "",
         "status dropped chuushi",
         Command::SetStatus(Some(Status::Dropped)),
         When::StatusNot(Status::Dropped),
     ),
     e(
-        "このメモのステータスを外す",
+        n_("このメモのステータスを外す"),
         "",
         "status none",
         Command::SetStatus(None),
         When::HasStatus,
     ),
     s(
-        "文書内を検索",
+        n_("文書内を検索"),
         "Ctrl+F",
         "find search kensaku",
         Command::Find,
         When::Editing,
     ),
     e(
-        "文書内を置換",
+        n_("文書内を置換"),
         "Ctrl+H",
         "replace chikan",
         Command::Replace,
         When::Editing,
     ),
     e(
-        "すべてのメモを検索（サイドバー）",
+        n_("すべてのメモを検索（サイドバー）"),
         "Ctrl+Shift+F",
         "search all kensaku",
         Command::SearchAll,
         When::Always,
     ),
     e(
-        "このメモの履歴（以前の版に戻す）",
+        n_("このメモの履歴（以前の版に戻す）"),
         "",
         "history rireki diff",
         Command::History,
         When::Memo,
     ),
     e(
-        "このメモのパスをコピー",
+        n_("このメモのパスをコピー"),
         "",
         "copy path pasu",
         Command::CopyPath,
         When::Memo,
     ),
     e(
-        "エクスプローラーで表示",
+        n_("エクスプローラーで表示"),
         "",
         "reveal explorer folder",
         Command::Reveal,
         When::Memo,
     ),
     s(
-        "このメモを Box.com で表示",
+        n_("このメモを Box.com で表示"),
         "",
         "box web browser",
         Command::OpenInBox,
         When::BoxMemo,
     ),
     s(
-        "このメモの Box のリンクをコピー",
+        n_("このメモの Box のリンクをコピー"),
         "",
         "box link url copy",
         Command::CopyBoxUrl,
         When::BoxMemo,
     ),
     s(
-        "このメモを出力（.md）",
+        n_("このメモを出力（.md）"),
         "",
         "export markdown md shutsuryoku",
         Command::ExportMd,
         When::Memo,
     ),
     s(
-        "このメモを出力（HTML・画像も埋め込み）",
+        n_("このメモを出力（HTML・画像も埋め込み）"),
         "",
         "export html shutsuryoku",
         Command::Export(Kind::Html, false),
         When::Editing,
     ),
     s(
-        "このメモを出力（HTML・伏せ字にする）",
+        n_("このメモを出力（HTML・伏せ字にする）"),
         "",
         "export html secret shutsuryoku",
         Command::Export(Kind::Html, true),
         When::Editing,
     ),
     s(
-        "このメモを出力（PDF）",
+        n_("このメモを出力（PDF）"),
         "",
         "export pdf shutsuryoku",
         Command::Export(Kind::Pdf, false),
         When::Editing,
     ),
     s(
-        "このメモを出力（PDF・伏せ字にする）",
+        n_("このメモを出力（PDF・伏せ字にする）"),
         "",
         "export pdf secret shutsuryoku",
         Command::Export(Kind::Pdf, true),
         When::Editing,
     ),
     s(
-        "このメモを印刷",
+        n_("このメモを印刷"),
         "",
         "print insatsu printer",
         Command::Export(Kind::Print, false),
         When::Editing,
     ),
     s(
-        "このメモを印刷（伏せ字にする）",
+        n_("このメモを印刷（伏せ字にする）"),
         "",
         "print secret insatsu printer",
         Command::Export(Kind::Print, true),
         When::Editing,
     ),
     e(
-        "ファイルを取り込む",
+        n_("ファイルを取り込む"),
         "",
         "import torikomi file md txt",
         Command::Import,
         When::Always,
     ),
     e(
-        "フォルダを開く（サイドバーに追加）",
+        n_("フォルダを開く（サイドバーに追加）"),
         "",
         "open folder root hiraku",
         Command::OpenFolder,
         When::Always,
     ),
     e(
-        "AI 向けの書式ガイドをフォルダに置く（AGENTS.md）",
+        n_("AI 向けの書式ガイドをフォルダに置く（AGENTS.md）"),
         "",
         "ai agents claude guide shoshiki",
         Command::PlaceAiGuide,
         When::HasRoots,
     ),
     e(
-        "タブを閉じる",
+        n_("タブを閉じる"),
         "Ctrl+W",
         "close tab",
         Command::CloseTab,
         When::Editing,
     ),
     e(
-        "画面を右に分割",
+        n_("画面を右に分割"),
         "Ctrl+\\",
         "split pane bunkatsu",
         Command::SplitRight,
         When::NotSplit,
     ),
     e(
-        "このタブをもう一方のペインへ移動",
+        n_("このタブをもう一方のペインへ移動"),
         "",
         "move tab pane idou",
         Command::MoveTabToOther,
         When::SplitEditing,
     ),
     e(
-        "もう一方のペインへ移る",
+        n_("もう一方のペインへ移る"),
         "Ctrl+Alt+← / →",
         "pane focus",
         Command::OtherPane,
         When::Split,
     ),
     e(
-        "分割を閉じる",
+        n_("分割を閉じる"),
         "",
         "split close unsplit",
         Command::CloseSplit,
         When::Split,
     ),
     e(
-        "情報パネル（アウトライン・バックリンク・タグ）の開閉",
+        n_("情報パネル（アウトライン・バックリンク・タグ）の開閉"),
         "Ctrl+Shift+O",
         "panel info outline",
         Command::TogglePanel,
         When::Always,
     ),
     e(
-        "サイドバーの開閉",
+        n_("サイドバーの開閉"),
         "Ctrl+Shift+B",
         "sidebar",
         Command::ToggleSidebar,
         When::Always,
     ),
     s(
-        "拡大",
+        n_("拡大"),
         "Ctrl+;",
         "zoom in kakudai",
         Command::ZoomIn,
         When::Always,
     ),
     s(
-        "縮小",
+        n_("縮小"),
         "Ctrl+-",
         "zoom out shukushou",
         Command::ZoomOut,
         When::Always,
     ),
     s(
-        "倍率を戻す",
+        n_("倍率を戻す"),
         "Ctrl+0",
         "zoom reset",
         Command::ZoomReset,
@@ -649,7 +657,7 @@ pub const COMMANDS: &[Entry] = &[
     toggle(
         "marks",
         e(
-            "Markdown の記号をカーソルの所だけ表示する",
+            n_("Markdown の記号をカーソルの所だけ表示する"),
             "",
             "markdown marks kigou",
             Command::SetMarks(false),
@@ -659,7 +667,7 @@ pub const COMMANDS: &[Entry] = &[
     toggle(
         "marks",
         e(
-            "Markdown の記号を常に表示する",
+            n_("Markdown の記号を常に表示する"),
             "",
             "markdown marks kigou",
             Command::SetMarks(true),
@@ -669,7 +677,7 @@ pub const COMMANDS: &[Entry] = &[
     toggle(
         "active-line",
         e(
-            "カーソルのある行の強調をやめる",
+            n_("カーソルのある行の強調をやめる"),
             "",
             "active line kyouchou",
             Command::SetActiveLine(false),
@@ -679,7 +687,7 @@ pub const COMMANDS: &[Entry] = &[
     toggle(
         "active-line",
         e(
-            "カーソルのある行を強調する",
+            n_("カーソルのある行を強調する"),
             "",
             "active line kyouchou",
             Command::SetActiveLine(true),
@@ -689,7 +697,7 @@ pub const COMMANDS: &[Entry] = &[
     toggle(
         "status-bar",
         e(
-            "状態の帯を隠す（文字数などは右下に重ねて出す）",
+            n_("状態の帯を隠す（文字数などは右下に重ねて出す）"),
             "",
             "status bar obi",
             Command::SetStatusBar(false),
@@ -699,7 +707,7 @@ pub const COMMANDS: &[Entry] = &[
     toggle(
         "status-bar",
         e(
-            "状態の帯を表示する（保存の状態・文字数を下の帯に）",
+            n_("状態の帯を表示する（保存の状態・文字数を下の帯に）"),
             "",
             "status bar obi",
             Command::SetStatusBar(true),
@@ -707,140 +715,140 @@ pub const COMMANDS: &[Entry] = &[
         ),
     ),
     s(
-        "テーマを選ぶ…",
+        n_("テーマを選ぶ…"),
         "",
         "theme teema color",
         Command::PickTheme,
         When::Always,
     ),
     s(
-        "テーマを切り替える（ライト / ダーク）",
+        n_("テーマを切り替える（ライト / ダーク）"),
         "",
         "theme dark light teema",
         Command::ToggleTheme,
         When::Always,
     ),
     e(
-        "タグの名前を変える…",
+        n_("タグの名前を変える…"),
         "",
         "tag rename tagu namae",
         Command::PickTagToRename,
         When::Always,
     ),
     s(
-        "戻る（前に見ていた場所へ）",
+        n_("戻る（前に見ていた場所へ）"),
         "Alt+←",
         "back modoru",
         Command::NavBack,
         When::Always,
     ),
     s(
-        "進む",
+        n_("進む"),
         "Alt+→",
         "forward susumu",
         Command::NavForward,
         When::Always,
     ),
     s(
-        "見出しへ移動（このメモ）",
+        n_("見出しへ移動（このメモ）"),
         "Ctrl+P → @",
         "heading outline midashi",
         Command::GotoHeading(false),
         When::Editing,
     ),
     s(
-        "見出しへ移動（すべてのメモ）",
+        n_("見出しへ移動（すべてのメモ）"),
         "Ctrl+P → #",
         "heading midashi",
         Command::GotoHeading(true),
         When::Always,
     ),
     e(
-        "次の同じ文字を選択に追加",
+        n_("次の同じ文字を選択に追加"),
         "Ctrl+D",
         "select next occurrence",
         Command::SelectNextOccurrence,
         When::Editing,
     ),
     text(
-        "行を並べ替え（昇順）",
+        n_("行を並べ替え（昇順）"),
         "sort lines narabekae",
         TextOp::SortAsc,
     ),
     text(
-        "行を並べ替え（降順）",
+        n_("行を並べ替え（降順）"),
         "sort lines desc narabekae",
         TextOp::SortDesc,
     ),
     text(
-        "重複した行を削除",
+        n_("重複した行を削除"),
         "dedup unique duplicate lines chouhuku",
         TextOp::Dedup,
     ),
     text(
-        "JSON を整形",
+        n_("JSON を整形"),
         "json format pretty seikei",
         TextOp::JsonPretty,
     ),
     text(
-        "JSON を 1 行にまとめる",
+        n_("JSON を 1 行にまとめる"),
         "json minify compact",
         TextOp::JsonCompact,
     ),
     e(
-        "選択範囲を表に変換（タブ・カンマ区切り）",
+        n_("選択範囲を表に変換（タブ・カンマ区切り）"),
         "",
         "table csv tsv hyou henkan",
         Command::SelectionToTable,
         When::Editing,
     ),
     // 表の操作（Electron 版と同じ名前・キー）
-    table("表: 右に列を追加", "Shift+Alt+→", TableOp::ColRight),
-    table("表: 左に列を追加", "Shift+Alt+←", TableOp::ColLeft),
-    table("表: 下に行を追加", "Shift+Alt+↓", TableOp::RowBelow),
-    table("表: 上に行を追加", "Shift+Alt+↑", TableOp::RowAbove),
-    table("表: 列を左へ移動", "", TableOp::ColMoveLeft),
-    table("表: 列を右へ移動", "", TableOp::ColMoveRight),
-    table("表: この列で並べ替え（昇順）", "", TableOp::SortAsc),
-    table("表: この列で並べ替え（降順）", "", TableOp::SortDesc),
-    table("表: この行を削除", "", TableOp::DeleteRow),
-    table("表: この列を削除", "", TableOp::DeleteCol),
+    table(n_("表: 右に列を追加"), "Shift+Alt+→", TableOp::ColRight),
+    table(n_("表: 左に列を追加"), "Shift+Alt+←", TableOp::ColLeft),
+    table(n_("表: 下に行を追加"), "Shift+Alt+↓", TableOp::RowBelow),
+    table(n_("表: 上に行を追加"), "Shift+Alt+↑", TableOp::RowAbove),
+    table(n_("表: 列を左へ移動"), "", TableOp::ColMoveLeft),
+    table(n_("表: 列を右へ移動"), "", TableOp::ColMoveRight),
+    table(n_("表: この列で並べ替え（昇順）"), "", TableOp::SortAsc),
+    table(n_("表: この列で並べ替え（降順）"), "", TableOp::SortDesc),
+    table(n_("表: この行を削除"), "", TableOp::DeleteRow),
+    table(n_("表: この列を削除"), "", TableOp::DeleteCol),
     table(
-        "表: 列の寄せ方を指定なしに",
+        n_("表: 列の寄せ方を指定なしに"),
         "",
         TableOp::Align(Align::None),
     ),
-    table("表: 列を左寄せに", "", TableOp::Align(Align::Left)),
-    table("表: 列を中央寄せに", "", TableOp::Align(Align::Center)),
-    table("表: 列を右寄せに", "", TableOp::Align(Align::Right)),
+    table(n_("表: 列を左寄せに"), "", TableOp::Align(Align::Left)),
+    table(n_("表: 列を中央寄せに"), "", TableOp::Align(Align::Center)),
+    table(n_("表: 列を右寄せに"), "", TableOp::Align(Align::Right)),
     table(
-        "表: 表を整える（列の幅をそろえる）",
+        n_("表: 表を整える（列の幅をそろえる）"),
         "Shift+Alt+F",
         TableOp::Format,
     ),
     e(
-        "設定を開く",
+        n_("設定を開く"),
         "Ctrl+,",
         "settings preferences settei",
         Command::Settings,
         When::Always,
     ),
     s(
-        "ヘルプを開く",
+        n_("ヘルプを開く"),
         "F1",
         "help manual tsukaikata herupu",
         Command::Help,
         When::Always,
     ),
     e(
-        "更新を確認（共有フォルダ）",
+        n_("更新を確認（共有フォルダ）"),
         "",
         "update koushin version",
         Command::CheckUpdate,
         When::Always,
     ),
     e(
-        "エラーの記録を開く",
+        n_("エラーの記録を開く"),
         "",
         "error log",
         Command::OpenErrorLog,
@@ -849,19 +857,19 @@ pub const COMMANDS: &[Entry] = &[
 ];
 
 /// 「テンプレートから新規メモ…」で入力欄に入れておく語（テンプレートごとの候補の名前の頭）
-pub const TEMPLATE_PREFIX: &str = "テンプレート: ";
+pub const TEMPLATE_PREFIX: &str = n_("テンプレート: ");
 /// 「テーマを選ぶ…」で入力欄に入れておく語（テーマごとの候補の名前の頭）
-pub const THEME_PREFIX: &str = "テーマ: ";
+pub const THEME_PREFIX: &str = n_("テーマ: ");
 /// 「タグの名前を変える…」で入力欄に入れておく語（タグごとの候補の名前の頭）
-pub const TAG_PREFIX: &str = "タグの名前: ";
+pub const TAG_PREFIX: &str = n_("タグの名前: ");
 
 /// 段を選ぶコマンド（テンプレート・テーマ・タグの名前）で、パレットの入力欄に入れる文字（None なら段を選ぶコマンドではない）。
 /// 入れた文字から「>」を除いた語が、段ごとの候補（Sub）の名前の頭になる
 pub fn pick_text(command: Command) -> Option<&'static str> {
     match command {
-        Command::PickTemplate => Some(">テンプレート: "),
-        Command::PickTheme => Some(">テーマ: "),
-        Command::PickTagToRename => Some(">タグの名前: "),
+        Command::PickTemplate => Some(tr(">テンプレート: ")),
+        Command::PickTheme => Some(tr(">テーマ: ")),
+        Command::PickTagToRename => Some(tr(">タグの名前: ")),
         _ => None,
     }
 }
@@ -891,11 +899,18 @@ pub enum Sub {
 impl Sub {
     pub fn label(&self) -> String {
         match self {
-            Self::Template { title, .. } => format!("{TEMPLATE_PREFIX}{title}"),
-            Self::Theme { name, .. } => format!("{THEME_PREFIX}{name}"),
-            Self::Shape { name, .. } => format!("形を「{name}」にする"),
-            Self::RenameTag { tag, memos } => format!("{TAG_PREFIX}#{tag}（{memos} メモ）"),
-            Self::InstallUpdate { version } => format!("新しい版（{version}）に入れ替えて再起動"),
+            // 頭の語は pick_text で入力欄に入れる語と同じ（英語でも「>」を除いてそろう。単体テストが確かめる）
+            Self::Template { title, .. } => format!("{}{title}", tr(TEMPLATE_PREFIX)),
+            Self::Theme { name, .. } => format!("{}{name}", tr(THEME_PREFIX)),
+            Self::Shape { name, .. } => tf!("形を「{name}」にする", name = tr(name)),
+            Self::RenameTag { tag, memos } => format!(
+                "{}{}",
+                tr(TAG_PREFIX),
+                tf!("#{tag}（{memos} メモ）", tag = tag, memos = memos)
+            ),
+            Self::InstallUpdate { version } => {
+                tf!("新しい版（{version}）に入れ替えて再起動", version = version)
+            }
         }
     }
 
@@ -950,6 +965,7 @@ pub fn matches(query: &str, c: &Ctx, subs: &[Sub]) -> Vec<usize> {
     let words: Vec<String> = query.split_whitespace().map(str::to_lowercase).collect();
     let mut prefix = Vec::new();
     let mut rest = Vec::new();
+    // 名前は今の言語の名前で探す（画面に出ている語で絞り込む）
     let mut consider = |i: usize, label: &str, keys: &str| {
         let hay = format!("{label} {keys}").to_lowercase();
         if !words.iter().all(|w| hay.contains(w.as_str())) {
@@ -963,7 +979,7 @@ pub fn matches(query: &str, c: &Ctx, subs: &[Sub]) -> Vec<usize> {
     };
     for (i, entry) in COMMANDS.iter().enumerate() {
         if entry.shown(c) {
-            consider(i, entry.label, entry.keys);
+            consider(i, tr(entry.label), entry.keys);
         }
         // 同じコマンドの 2 つ目（名前が入れ替わるもの）の後ろには続けない
         if COMMANDS[i + 1..].iter().any(|n| n.command == entry.command) {
@@ -1269,5 +1285,41 @@ mod tests {
         let at = |label: &str| l.iter().position(|x| *x == label).unwrap();
         assert_eq!(l[0], "テンプレートから新規メモ…");
         assert!(at("タブを閉じる") < at("このメモのパスをコピー"));
+    }
+
+    /// 英語でも、段を選ぶコマンドが入力欄に入れる語（pick_text）から「>」を除くと、段ごとの候補の名前の頭と同じ
+    /// （違うと、テーマ・テンプレート・タグの候補が絞り込みで消える）
+    #[test]
+    fn 英語でも段の頭の語がそろう() {
+        use crate::i18n::{Lang, tr_in};
+        for (cmd, prefix) in [
+            (Command::PickTemplate, TEMPLATE_PREFIX),
+            (Command::PickTheme, THEME_PREFIX),
+            (Command::PickTagToRename, TAG_PREFIX),
+        ] {
+            let ja = pick_text(cmd).unwrap();
+            for lang in [Lang::Ja, Lang::En] {
+                let typed = tr_in(lang, ja);
+                assert_eq!(
+                    typed.strip_prefix('>'),
+                    Some(tr_in(lang, prefix)),
+                    "{lang:?} {ja}"
+                );
+            }
+            assert!(tr_in(Lang::En, prefix).is_ascii(), "{prefix}");
+        }
+    }
+
+    /// 英語の名前は、全部のコマンドで表にある（表に無いと、英語の画面に日本語が残る）
+    #[test]
+    fn 英語の名前が全部のコマンドにある() {
+        use crate::i18n::{Lang, tr_in};
+        for e in COMMANDS {
+            let en = tr_in(Lang::En, e.label);
+            let japanese = en
+                .chars()
+                .any(|c| matches!(c, '\u{3040}'..='\u{30ff}' | '\u{3400}'..='\u{9fff}'));
+            assert!(!japanese, "{} → {en}", e.label);
+        }
     }
 }

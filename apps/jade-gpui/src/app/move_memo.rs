@@ -5,6 +5,7 @@
 //! - 保存していない変更があるメモは、保存してから移す（Electron 版は保存と同時に移す）
 
 use super::*;
+use crate::i18n::{tf, tr};
 
 impl JadeApp {
     /// 移動先のフォルダ（仮想パス, 深さ）。今いるフォルダ・隠したフォルダは除く。ルートを先に、ツリーと同じ順に並べる
@@ -76,33 +77,36 @@ impl JadeApp {
         folder: &str,
         cx: &mut Context<Self>,
     ) -> Result<(), String> {
-        let vault = self.vault.clone().ok_or("まだ読み込み中です")?;
-        let m = vault.memos().get(idx).ok_or("メモが見つかりません")?;
+        let vault = self.vault.clone().ok_or(tr("まだ読み込み中です"))?;
+        let m = vault.memos().get(idx).ok_or(tr("メモが見つかりません"))?;
         if self
             .editors
             .get(&m.file)
             .is_some_and(|e| e.editor.read(cx).is_dirty())
         {
-            return Err("保存していない変更があります。保存してから移してください".into());
+            return Err(tr("保存していない変更があります。保存してから移してください").into());
         }
         if self.meta_locked_reason(idx, cx).is_some() {
-            return Err("閲覧専用のタブのメモは移せません（Ctrl+Shift+E で解除）".into());
+            return Err(tr("閲覧専用のタブのメモは移せません（Ctrl+Shift+E で解除）").into());
         }
         let old_path = self
             .real_path(&m.file)
-            .ok_or("ファイルの場所が分かりません")?;
-        let dir = self
-            .real_path(folder)
-            .ok_or_else(|| format!("移動先のフォルダの場所が分かりません: {folder}"))?;
+            .ok_or(tr("ファイルの場所が分かりません"))?;
+        let dir = self.real_path(folder).ok_or_else(|| {
+            tf!(
+                "移動先のフォルダの場所が分かりません: {folder}",
+                folder = folder
+            )
+        })?;
         let name = old_path
             .file_name()
-            .ok_or("ファイルの名前が分かりません")?
+            .ok_or(tr("ファイルの名前が分かりません"))?
             .to_owned();
         let new_path = dir.join(&name);
         // 移動先に同じ名前があるかは、列の中で移す直前に確かめる（画面のスレッドでディスクを見ると、列がディスクを使っている間に待つ）
-        let taken = format!(
-            "移動先のフォルダに「{}」があるため、移動できません。",
-            m.title
+        let taken = tf!(
+            "移動先のフォルダに「{title}」があるため、移動できません。",
+            title = m.title
         );
         // 移すのは保存の列で（R162 の 3）。先に頼んだ保存を古い道に書いてから移し、後に頼んだ書き込みは新しい道に書く
         //   （save_queue::resolve）。書く時に、移す元と移動先のフォルダにも、頼んだ後に済んだ移動を当てる。移動先のフォルダが
@@ -116,7 +120,7 @@ impl JadeApp {
         );
         let moved = crate::save_queue::write(move || {
             // 失敗の文は Electron 版の editor.js 293〜297 行と同じ
-            let fail = |e: String| format!("移動できませんでした。\n{e}");
+            let fail = |e: String| tf!("移動できませんでした。\n{e}", e = e);
             let (Some(old), Some(new), Some(dir)) = (
                 crate::save_queue::resolve(&job_old, since),
                 crate::save_queue::resolve(&job_new, since),
@@ -160,8 +164,10 @@ impl JadeApp {
                         crate::save_queue::note_applied(seq);
                         this.start_loading(cx);
                         this.notify(match image_note {
-                            Some(e) => format!("移しました: {new_file}（{e}）"),
-                            None => format!("移しました: {new_file}"),
+                            Some(e) => {
+                                tf!("移しました: {new_file}（{e}）", new_file = new_file, e = e)
+                            }
+                            None => tf!("移しました: {new_file}", new_file = new_file),
                         });
                     }
                     Err(e) => this.notify(e),
@@ -202,7 +208,7 @@ impl JadeApp {
                     .pt_1()
                     .text_xs()
                     .text_color(theme::muted())
-                    .child("移動先のフォルダ"),
+                    .child(tr("移動先のフォルダ")),
             );
         if targets.is_empty() {
             list = list.child(
@@ -210,7 +216,7 @@ impl JadeApp {
                     .px_3()
                     .py_1()
                     .text_color(theme::muted())
-                    .child("（移動先がありません）"),
+                    .child(tr("（移動先がありません）")),
             );
         }
         for (i, (path, depth)) in targets.into_iter().enumerate() {

@@ -1,0 +1,14 @@
+日本語	英語
+まだ読み込み中です	Still loading.
+ファイルの名前が分かりません	Couldn’t determine the file name.
+ファイルの場所が分かりません	Can’t find the file.
+メモが見つかりません	Note not found.
+保存していない変更があります。保存してから移してください	This note has unsaved changes. Save it, then move it.
+移しました: {new_file}	Moved: {new_file}
+移しました: {new_file}（{e}）	Moved: {new_file} ({e})
+移動できませんでした。\n{e}	Couldn’t move the note.\n{e}
+移動先のフォルダ	Destination folder
+移動先のフォルダに「{title}」があるため、移動できません。	Can’t move the note because “{title}” already exists in the destination folder.
+移動先のフォルダの場所が分かりません: {folder}	Can’t find the destination folder: {folder}
+閲覧専用のタブのメモは移せません（Ctrl+Shift+E で解除）	Can’t move a note in a read-only tab. Press Ctrl+Shift+E to make it editable.
+（移動先がありません）	(No destinations)

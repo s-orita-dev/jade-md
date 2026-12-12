@@ -23,7 +23,7 @@
 - `Jade-Setup-<版>.exe`: インストーラーです。実行すると、スタートメニューとデスクトップに Jade が入ります。
 - `Jade-<版>-win.zip`: 展開して、中の `Jade.exe` を起動します。
 
-どちらも署名していません。初めて実行するとき、Windows が「Windows によって PC が保護されました」と出すことがあります。
+どちらも署名していません。初めて実行するとき、Windows が「Windows によって PC が保護されました」と出すことがあります。署名の準備と方針は [Code signing policy](CODE_SIGNING_POLICY.md) にあります。
 
 ## 使い方
 

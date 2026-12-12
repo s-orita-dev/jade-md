@@ -6,6 +6,7 @@
 use super::lists::LineFormat;
 use super::slash::SlashAction;
 use super::*;
+use crate::i18n::{n_, tr};
 use crate::icons::{self, Icon};
 use crate::inline::Inline;
 use crate::style::JadeStyled;
@@ -34,13 +35,28 @@ use SlashAction as A;
 
 /// 文字の装飾のボタン（アイコン, 名前, キー, すること）。format.js の COMMANDS の inline と同じ並び
 pub(super) const INLINE: &[(Icon, &str, &str, BarAction)] = &[
-    (Icon::Bold, "太字", "Ctrl+B", S(A::Wrap("**"))),
-    (Icon::Italic, "斜体", "Ctrl+I", S(A::Wrap("*"))),
-    (Icon::BoldItalic, "太字＋斜体", "", S(A::Wrap("***"))),
-    (Icon::Strike, "取り消し線", "Ctrl+Shift+X", S(A::Wrap("~~"))),
-    (Icon::Code, "インラインコード", "Ctrl+E", S(A::Wrap("`"))),
-    (Icon::Link, "リンク", "Ctrl+K", S(A::Link)),
-    (Icon::ClearFormat, "装飾を解除", "", BarAction::ClearInline),
+    (Icon::Bold, n_("太字"), "Ctrl+B", S(A::Wrap("**"))),
+    (Icon::Italic, n_("斜体"), "Ctrl+I", S(A::Wrap("*"))),
+    (Icon::BoldItalic, n_("太字＋斜体"), "", S(A::Wrap("***"))),
+    (
+        Icon::Strike,
+        n_("取り消し線"),
+        "Ctrl+Shift+X",
+        S(A::Wrap("~~")),
+    ),
+    (
+        Icon::Code,
+        n_("インラインコード"),
+        "Ctrl+E",
+        S(A::Wrap("`")),
+    ),
+    (Icon::Link, n_("リンク"), "Ctrl+K", S(A::Link)),
+    (
+        Icon::ClearFormat,
+        n_("装飾を解除"),
+        "",
+        BarAction::ClearInline,
+    ),
 ];
 
 /// 一覧を出すボタンの中身
@@ -54,66 +70,74 @@ pub(super) enum BarMenu {
 
 /// 一覧を出すボタン（アイコン, 名前, 中身）。format.js の MENU_BUTTONS
 const MENU_BUTTONS: [(Icon, &str, BarMenu); 2] = [
-    (Icon::Heading, "段落の形式", BarMenu::Block),
-    (Icon::Plus, "挿入", BarMenu::Insert),
+    (Icon::Heading, n_("段落の形式"), BarMenu::Block),
+    (Icon::Plus, n_("挿入"), BarMenu::Insert),
 ];
 
 /// 一覧の項目（アイコン, 名前とキー, すること）。format.js の COMMANDS の block・insert と同じ並び
 pub(super) fn menu_items(menu: BarMenu) -> &'static [(Icon, &'static str, BarAction)] {
     match menu {
-        BarMenu::Block => &[
-            (
-                Icon::Heading,
-                "見出し1　Ctrl+Alt+1",
-                S(A::Line(LineFormat::Heading(1))),
-            ),
-            (
-                Icon::Heading,
-                "見出し2　Ctrl+Alt+2",
-                S(A::Line(LineFormat::Heading(2))),
-            ),
-            (
-                Icon::Heading,
-                "見出し3　Ctrl+Alt+3",
-                S(A::Line(LineFormat::Heading(3))),
-            ),
-            (
-                Icon::Heading,
-                "見出し4　Ctrl+Alt+4",
-                S(A::Line(LineFormat::Heading(4))),
-            ),
-            (
-                Icon::X,
-                "本文（記号を外す）　Ctrl+Alt+0",
-                S(A::Line(LineFormat::Heading(0))),
-            ),
-            (
-                Icon::List,
-                "箇条書き　Ctrl+Shift+8",
-                S(A::Line(LineFormat::Bullet)),
-            ),
-            (
-                Icon::ListOl,
-                "番号付きリスト　Ctrl+Shift+7",
-                S(A::Line(LineFormat::Numbered)),
-            ),
-            (
-                Icon::CheckSquare,
-                "チェックリスト　Ctrl+Shift+9",
-                S(A::Line(LineFormat::Check)),
-            ),
-            (Icon::Quote, "引用", S(A::Quote)),
-            (Icon::Code, "コードブロック", S(A::CodeBlock(""))),
-        ],
-        BarMenu::Insert => &[
-            (Icon::File, "メモへのリンク [[ ]]", S(A::WikiLink)),
-            (Icon::Paperclip, "ファイルへのリンク…", S(A::FileLinks)),
-            (Icon::Table, "表", S(A::Table)),
-            (Icon::Minus, "区切り線", S(A::Rule)),
-            (Icon::Image, "画像", S(A::Image)),
-            (Icon::Calendar, "今日の日付", S(A::Date)),
-            (Icon::Braces, "変数 {{名前}}", S(A::Var)),
-        ],
+        BarMenu::Block => {
+            const {
+                &[
+                    (
+                        Icon::Heading,
+                        n_("見出し1　Ctrl+Alt+1"),
+                        S(A::Line(LineFormat::Heading(1))),
+                    ),
+                    (
+                        Icon::Heading,
+                        n_("見出し2　Ctrl+Alt+2"),
+                        S(A::Line(LineFormat::Heading(2))),
+                    ),
+                    (
+                        Icon::Heading,
+                        n_("見出し3　Ctrl+Alt+3"),
+                        S(A::Line(LineFormat::Heading(3))),
+                    ),
+                    (
+                        Icon::Heading,
+                        n_("見出し4　Ctrl+Alt+4"),
+                        S(A::Line(LineFormat::Heading(4))),
+                    ),
+                    (
+                        Icon::X,
+                        n_("本文（記号を外す）　Ctrl+Alt+0"),
+                        S(A::Line(LineFormat::Heading(0))),
+                    ),
+                    (
+                        Icon::List,
+                        n_("箇条書き　Ctrl+Shift+8"),
+                        S(A::Line(LineFormat::Bullet)),
+                    ),
+                    (
+                        Icon::ListOl,
+                        n_("番号付きリスト　Ctrl+Shift+7"),
+                        S(A::Line(LineFormat::Numbered)),
+                    ),
+                    (
+                        Icon::CheckSquare,
+                        n_("チェックリスト　Ctrl+Shift+9"),
+                        S(A::Line(LineFormat::Check)),
+                    ),
+                    (Icon::Quote, n_("引用"), S(A::Quote)),
+                    (Icon::Code, n_("コードブロック"), S(A::CodeBlock(""))),
+                ]
+            }
+        }
+        BarMenu::Insert => {
+            const {
+                &[
+                    (Icon::File, n_("メモへのリンク [[ ]]"), S(A::WikiLink)),
+                    (Icon::Paperclip, n_("ファイルへのリンク…"), S(A::FileLinks)),
+                    (Icon::Table, n_("表"), S(A::Table)),
+                    (Icon::Minus, n_("区切り線"), S(A::Rule)),
+                    (Icon::Image, n_("画像"), S(A::Image)),
+                    (Icon::Calendar, n_("今日の日付"), S(A::Date)),
+                    (Icon::Braces, n_("変数 {{名前}}"), S(A::Var)),
+                ]
+            }
+        }
     }
 }
 
@@ -224,9 +248,9 @@ impl Editor {
             let opts = crate::file_pick::Open {
                 multiple: true,
                 ok_label: Some(if images {
-                    "入れる画像を選ぶ"
+                    tr("入れる画像を選ぶ")
                 } else {
-                    "リンクするファイルを選ぶ"
+                    tr("リンクするファイルを選ぶ")
                 }),
                 ..Default::default()
             };
@@ -241,7 +265,7 @@ impl Editor {
                         .collect();
                     if picked.is_empty() {
                         return cx.emit(EditorEvent::SaveFailed(
-                            "画像のファイル（PNG・JPEG・GIF など）を選んでください".into(),
+                            tr("画像のファイル（PNG・JPEG・GIF など）を選んでください").into(),
                         ));
                     }
                     this.drop_files(&picked, None, cx);
@@ -303,7 +327,7 @@ impl Editor {
             let action = *action;
             bar =
                 bar.child(
-                    button(("fmt-bar", i), with_key(label, key, " (", ")"))
+                    button(("fmt-bar", i), with_key(tr(label), key, " (", ")"))
                         .child(icons::icon(*icon, 16.))
                         .when(!off, |d| {
                             d.on_click(cx.listener(move |this, _, window, cx| {
@@ -324,7 +348,7 @@ impl Editor {
         for (i, (icon, tip, menu)) in MENU_BUTTONS.into_iter().enumerate() {
             let open = self.format_menu == Some(menu);
             bar = bar.child(
-                button(("fmt-bar-menu", i), tip.to_owned())
+                button(("fmt-bar-menu", i), tr(tip).to_owned())
                     .relative()
                     .child(icons::icon(icon, 16.))
                     .child(icons::icon(Icon::ChevronDown, 12.))
@@ -401,7 +425,7 @@ impl Editor {
                             .text_color(theme::muted())
                             .child(icons::icon(*icon, 16.)),
                     )
-                    .child(*label)
+                    .child(tr(label))
                     .on_click(
                         cx.listener(move |this, _, window, cx| this.run_bar(action, window, cx)),
                     ),

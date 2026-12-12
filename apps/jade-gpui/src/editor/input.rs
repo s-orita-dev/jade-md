@@ -1,6 +1,7 @@
 //! 文字の編集・カーソルの移動・キーの操作・保存
 
 use super::*;
+use crate::i18n::tr;
 
 /// ↑↓ が見える所の外の隣の行を描くために、その場で描いたとき（vertical）の行の配置。見える所の上の端の行の上の余白
 /// （表の行・コードの行・見出し）が 5px の余白より広いと、隣の行は見える所の外で描かれない。押すたびにその場で描くと、
@@ -160,7 +161,7 @@ impl Editor {
         if !NOTIFIED.swap(true, std::sync::atomic::Ordering::Relaxed) {
             // 文言は jade-rs だけのもの（Electron 版には守りが無い。docs/PARITY.md の「エラーの記録」）
             cx.emit(EditorEvent::Notice(
-                "入力を反映できませんでした（記録に残しました）".into(),
+                tr("入力を反映できませんでした（記録に残しました）").into(),
             ));
         }
         self.fit_cursors();
@@ -350,16 +351,30 @@ impl Editor {
                     self.list_state.scroll_by(shift);
                 }
                 // 続けて押した ↑↓ で、その場で描いたときの配置（aside）から行き先を決めたなら、その配置でカーソルの所だけを
-                //   見せる。行全体を見せると、上の外の折り返した段落の最後の段へ入ったときに、段落の頭まで送ってしまう
-                match self.aside_caret_bounds(head) {
+                //   見せる。行全体を見せると、上の外の折り返した段落の最後の段へ入ったときに、段落の頭まで送ってしまう。
+                //   Enter で分けた後の行（前の描画に無い）は、上の行の尻のすぐ下の段とみなして見せる（R219）
+                let caret = self
+                    .aside_caret_bounds(head)
+                    .map(|c| (c.top(), c.bottom()))
+                    .or_else(|| self.split_caret_span(head));
+                match caret {
                     Some(caret) => {
                         let vp = self.list_state.viewport_bounds();
-                        let d =
-                            visual::reveal((vp.top(), vp.bottom()), (caret.top(), caret.bottom()));
+                        let d = visual::reveal((vp.top(), vp.bottom()), caret);
                         if d != px(0.) {
                             self.list_state.scroll_by(d);
                         }
                     }
+                    // 行は描いてあるが、前の描画の配置にカーソルの所が無い（行の尻に字を打った直後。配置に打った字が無い）なら、
+                    //   ここでは送らず、描いた後の確かめ（check_caret_shown）に、今の配置でカーソルの所だけを見せてもらう。
+                    //   行の全部を見せると、一番上の、上の端が欄の上に切れた行の尻で打つたびに、行の頭まで戻った（R218）。
+                    //   見えている所の近くで書き換えた、まだ描いていない新しい行（行を動かした・何行も貼った・見積もれない
+                    //   Enter）も同じ。描いた後の確かめが、描いた行の配置から新しい行の所を求めて見せる（R219）
+                    None if self
+                        .layouts
+                        .borrow()
+                        .contains_key(&self.buffer.line_of(head))
+                        || self.edited_near_drawn(self.buffer.line_of(head)) => {}
                     None => self
                         .list_state
                         .scroll_to_reveal_item(self.buffer.line_of(head)),
@@ -380,15 +395,35 @@ impl Editor {
         if key != (self.buffer.version(), head) {
             return;
         }
-        // 行を描いていない（画面の外へ送った後など）なら、reveal_caret の行全体を見せる頼みに任せる
+        // 行を描いていない: 書き換えた新しい行が欄の外に出た（R219）なら、その行を欄の中へ送り、次のコマでもう一度確かめる。
+        //   遠くの行へ飛んだ（R135）なら、reveal_caret の行全体を見せる頼みで、もう描いてある
         let Some(caret) = self.caret_bounds(head) else {
+            self.reveal_undrawn(key, cx);
             return;
         };
         let vp = self.list_state.viewport_bounds();
-        // reveal_caret と同じく、カーソルの所だけを見る（行の全部を見せると、reveal_caret が残した行の切れを送ってしまう）
-        let d = visual::reveal((vp.top(), vp.bottom()), (caret.top(), caret.bottom()));
-        // 1px より小さいずれは送らない（行の枠の端数で、行ったり来たりしない）
-        if d.abs() >= px(1.) {
+        let caret = (caret.top(), caret.bottom());
+        let d = match self.undrawn.take().filter(|u| u.key == key) {
+            // 描いていなかった行を送った後: カーソルは、送る前は欄のその向きの外にいたので、その側の余白の際に合わせる
+            //   （CodeMirror 6 の scrollIntoView と同じ所。少なく送った分を足し、行全体を見せて行きすぎた分を戻す）。
+            //   端数も送る（行の間の余白の 1px 足らずを残すと、余白の内に入らない）
+            Some(u) => {
+                let m = px(visual::CARET_MARGIN);
+                let d = if u.below {
+                    caret.1 - (vp.bottom() - m)
+                } else {
+                    caret.0 - (vp.top() + m)
+                };
+                if d.abs() >= px(0.25) { d } else { px(0.) }
+            }
+            // reveal_caret と同じく、カーソルの所だけを見る（行の全部を見せると、reveal_caret が残した行の切れを送ってしまう）。
+            //   1px より小さいずれは送らない（行の枠の端数で、行ったり来たりしない）
+            None => {
+                let d = visual::reveal((vp.top(), vp.bottom()), caret);
+                if d.abs() >= px(1.) { d } else { px(0.) }
+            }
+        };
+        if d != px(0.) {
             self.list_state.scroll_by(d);
             cx.notify();
         }
@@ -694,6 +729,144 @@ impl Editor {
             point(p.x, p.y + delta),
             size(px(2.), l.layout.line_height()),
         ))
+    }
+
+    /// Enter で 1 行を 2 行に分けた後の、下の行（前の描画に配置が無い）にあるカーソルの、上と下の見積もり（R219）。上の行を
+    /// 前の描画で描いていれば、その行の今の尻（前の配置の中の、今の行の長さの所）の段の、すぐ下の段とみなす。行の間の余白は
+    /// 数えないので、本当より上に見積もる。足りない分は、描いた後に check_caret_shown が送り、余計には送らない。
+    /// 書き換えた後、まだ描いていない間で、描いた後の書き換えが 1 回の Enter だけのときに使う。行を動かした（Alt+↓）・何行も
+    /// 貼ったときは、上の行の前の配置が今の上の行のものでないので使わない（2 段の段落の下へ動いた短い行を、段落の 1 段目の
+    /// すぐ下とみなし、欄の外に出たきりにした）
+    fn split_caret_span(&self, offset: usize) -> Option<(Pixels, Pixels)> {
+        if self.layouts_version.get() == self.buffer.version() {
+            return None;
+        }
+        let line_ix = self.buffer.line_of(offset);
+        if self.edited.get() != Some((line_ix.checked_sub(1)?, line_ix + 1, true)) {
+            return None;
+        }
+        let layouts = self.layouts.borrow();
+        if layouts.contains_key(&line_ix) {
+            return None;
+        }
+        let prev = line_ix.checked_sub(1)?;
+        let l = layouts.get(&prev)?;
+        // 上の行の種類が変わった（リストの記号の後ろで Enter を押して、上の行がリストでなくなった）なら、前の配置は今の行の
+        //   見た目と違う（リストの行は字が 1.6px 下がる）。見積もらず、描いた後の確かめに任せる（reveal_caret_from）
+        if l.kind != self.lines.get(prev)?.kind {
+            return None;
+        }
+        // 上の行の記号（見出しの ##・太字の **・リンクの記号など）を、カーソルが離れると隠す。前の配置は記号を見せて描いたもので、
+        //   隠すと折り返しが変わる（2 段目の頭の字が 1 段目に入る）。1 段ぶん下に見積もり、余計に送った。見積もらず、描いた後の
+        //   確かめに任せる
+        if !super::preview::show_marks()
+            && !super::preview::hidden_ranges(self.lines.get(prev)?).is_empty()
+        {
+            return None;
+        }
+        let end = l.point_for(self.lines.get(prev)?.text.len(), false)?;
+        let top = end.y + l.layout.line_height();
+        // 新しい行の高さはまだ分からないので、前の描画の同じ種類の行の高さとみなす（無ければ、一番低い行の高さ）。上の行の
+        //   高さで見積もると、見出しの途中で Enter を押したとき（新しい行はふつうの行）、見出しとの差だけ余計に送った
+        let kind = &self.lines.get(line_ix)?.kind;
+        let lowest = |same: bool| {
+            layouts
+                .values()
+                .filter(|x| !same || &x.kind == kind)
+                .map(|x| x.layout.line_height())
+                .reduce(Pixels::min)
+        };
+        let h = lowest(true).or_else(|| lowest(false))?;
+        Some((top, top + h))
+    }
+
+    /// 行 `line` が、前の描画の後に書き換えた行（まだ描いていない）で、書き換えた所の近くを前の描画で描いていたか。
+    /// そうなら、次に描くときに書き換えた所を描くので、カーソルの行を描いていなくても、描いた後の確かめ（check_caret_shown）が
+    /// 描いた行の配置からその行の所を求められる。遠くの書き換え（元に戻すで飛んだ先など）は、行全体を見せる道（R135）に任せる
+    fn edited_near_drawn(&self, line: usize) -> bool {
+        if self.layouts_version.get() == self.buffer.version() {
+            return false;
+        }
+        let Some((start, end, _)) = self.edited.get() else {
+            return false;
+        };
+        (start..end).contains(&line)
+            && self
+                .layouts
+                .borrow()
+                .keys()
+                .any(|&k| k + 1 >= start && k <= end)
+    }
+
+    /// 描いた後の確かめで、カーソルの行を描いていなかった（書き換えた新しい行が欄の外に出た）とき、その行を欄の中へ送る（R219）。
+    ///   決まり: 確かめが落ち着いたとき、カーソルは必ず欄の余白の内にある。そのため、見積もりは使わず、一覧が知っている本当の
+    ///   高さだけで送る。行と、欄の一番上の行までの間を一覧が測ってあれば（欄の下 800px の測る範囲の中）、行の端が欄の内に入る
+    ///   だけ送る（行の端から 1 段の高さぶんだけ。カーソルの段がもっと奥でも、少なく送るだけで、行きすぎない）。測っていなければ、
+    ///   一覧に行全体を見せてもらう（scroll_to_reveal_item。次に組むときに、その行まで測って下の端を合わせる。R135）。
+    ///   どちらでも次のコマにはその行を描くので、次の確かめが、送った向きの側の余白の際にカーソルを合わせる（check_caret_shown）。
+    ///   前の形は、描いた行の配置から間の行を 1 段と数えて見積もり、何段もの段落を何行も貼ると、見積もりが欄の内に収まって
+    ///   送らず、カーソルが欄の外に出たきりになった。高さ 0 の行（図の囲み）を 1 段と数えて、送りすぎもした
+    fn reveal_undrawn(&mut self, key: (u64, usize), cx: &mut Context<Self>) {
+        let line = self.buffer.line_of(self.selection.head);
+        let prev = self.undrawn.get().filter(|u| u.key == key);
+        let tries = prev.map_or(0, |u| u.tries) + 1;
+        // 行全体を見せてもらえば次のコマに描くので、ここへ何度も来ることは無い。来たら（行を描かない形が見つかった）、送り続けない
+        if tries > 4 {
+            self.undrawn.set(None);
+            return;
+        }
+        let top = self.list_state.logical_scroll_top();
+        let below = prev.map_or(line >= top.item_ix, |u| u.below);
+        let vp = self.list_state.viewport_bounds();
+        // 1 回目で、行の本当の所が分かれば、行の欄に近い端の 1 段だけを見せる（少なく送る）
+        let step = (tries == 1)
+            .then(|| self.measured_line_bounds(line))
+            .flatten()
+            .and_then(|(t, b)| {
+                let h = self.lowest_row_height(line)?;
+                let span = if below { (t, t + h) } else { (b - h, b) };
+                let d = visual::reveal((vp.top(), vp.bottom()), span);
+                (d.abs() >= px(1.)).then_some(d)
+            });
+        match step {
+            Some(d) => self.list_state.scroll_by(d),
+            None => self.list_state.scroll_to_reveal_item(line),
+        }
+        self.undrawn.set(Some(UndrawnReveal { key, tries, below }));
+        self.reveal_check.set(Some(key));
+        cx.notify();
+    }
+
+    /// 行 `line` の、窓の座標の上と下（一覧が測った高さで。描いていなくてもよい）。行と、欄の一番上の行の間に、まだ測っていない
+    /// 行があれば None（測っていない行は高さ 0 と数えるので、所がずれる）
+    fn measured_line_bounds(&self, line: usize) -> Option<(Pixels, Pixels)> {
+        let top = self.list_state.logical_scroll_top();
+        let (lo, hi) = (line.min(top.item_ix), line.max(top.item_ix));
+        let (_, u_lo, _) = self.list_state.measured_before(lo);
+        let (_, u_hi, _) = self.list_state.measured_before(hi + 1);
+        if u_hi != u_lo {
+            return None;
+        }
+        let (y_line, _, _) = self.list_state.measured_before(line);
+        let (y_next, _, _) = self.list_state.measured_before(line + 1);
+        let (y_top, _, _) = self.list_state.measured_before(top.item_ix);
+        let vp = self.list_state.viewport_bounds();
+        let t = vp.top() + (y_line - y_top) - top.offset_in_item;
+        Some((t, t + (y_next - y_line)))
+    }
+
+    /// 行 `line` の 1 段の高さとみなす高さ（前の描画の同じ種類の行の、一番低い段。無ければ、一番低い段）。少なめに取る
+    fn lowest_row_height(&self, line: usize) -> Option<Pixels> {
+        let layouts = self.layouts.borrow();
+        let kind = &self.lines.get(line)?.kind;
+        let lowest = |same: bool| {
+            layouts
+                .values()
+                .filter(|x| !same || &x.kind == kind)
+                .map(|x| x.layout.line_height())
+                .reduce(Pixels::min)
+        };
+        lowest(true).or_else(|| lowest(false))
     }
 
     /// 論理行の隣の行（畳んで隠した行は飛ばす）の、同じ列。隣が無ければ本文の頭か尻
@@ -1142,7 +1315,7 @@ impl Editor {
         if self.readonly {
             // Electron 版の editor.js 191 行と同じ文
             cx.emit(EditorEvent::SaveFailed(
-                "このファイルは UTF-8 として読めないため、保存できません。\nUTF-8 で保存し直してから編集してください。".into(),
+                tr("このファイルは UTF-8 として読めないため、保存できません。\nUTF-8 で保存し直してから編集してください。").into(),
             ));
             return;
         }
@@ -1151,7 +1324,7 @@ impl Editor {
         let new_in = if self.is_new {
             let Some(dir) = self.path.parent().map(|p| p.to_owned()) else {
                 cx.emit(EditorEvent::SaveFailed(
-                    "保存先のフォルダが分かりません".into(),
+                    tr("保存先のフォルダが分かりません").into(),
                 ));
                 return;
             };
@@ -1269,8 +1442,9 @@ impl Editor {
                     cx.spawn(async move |this, cx| {
                         if let Ok(Err(e)) = kept.await {
                             let _ = this.update(cx, |_, cx| {
-                                cx.emit(EditorEvent::HistoryFailed(format!(
-                                    "保存しましたが、前の版を履歴に残せませんでした: {e}"
+                                cx.emit(EditorEvent::HistoryFailed(crate::i18n::tf!(
+                                    "保存しましたが、前の版を履歴に残せませんでした: {e}",
+                                    e = e
                                 )))
                             });
                         }
@@ -1311,14 +1485,18 @@ impl Editor {
                 self.is_new = false;
                 self.preset_title = None;
                 match image_error {
-                    Some(e) => cx.emit(EditorEvent::SaveFailed(format!("保存しましたが、{e}"))),
+                    Some(e) => cx.emit(EditorEvent::SaveFailed(crate::i18n::tf!(
+                        "保存しましたが、{e}",
+                        e = e
+                    ))),
                     None => cx.emit(EditorEvent::Saved),
                 }
             }
             Err(SaveError::Conflict) => cx.emit(EditorEvent::Conflict),
             // Electron 版の editor.js 221 行と同じく、「保存できませんでした。」の後に理由を出す
-            Err(e) => cx.emit(EditorEvent::SaveFailed(format!(
-                "保存できませんでした。\n{e}"
+            Err(e) => cx.emit(EditorEvent::SaveFailed(crate::i18n::tf!(
+                "保存できませんでした。\n{e}",
+                e = e
             ))),
         }
         // 書いている間に頼まれた保存は、まだ未保存なら、最新の本文で書く
@@ -1335,9 +1513,9 @@ impl Editor {
     /// 保存待ちがあれば続けて書き、待っている人に知らせる
     fn finish_save_gone(&mut self, cx: &mut Context<Self>) {
         let (_, again) = self.saving.finish();
-        cx.emit(EditorEvent::SaveFailed(format!(
-            "保存できませんでした。\n{}",
-            crate::save_queue::GONE_TEXT
+        cx.emit(EditorEvent::SaveFailed(crate::i18n::tf!(
+            "保存できませんでした。\n{e}",
+            e = tr(crate::save_queue::GONE_TEXT)
         )));
         if let Some(req) = again
             && self.body_dirty()

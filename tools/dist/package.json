@@ -1,0 +1,8 @@
+{
+  "name": "jade-dist-tools",
+  "private": true,
+  "description": "インストーラーを作る道具（electron-builder）。Electron 版 Jade と同じ版に固定する（tools/installer-config.test.mjs が比べる）",
+  "devDependencies": {
+    "electron-builder": "26.15.3"
+  }
+}

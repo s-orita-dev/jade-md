@@ -5,6 +5,7 @@
 //! HTML ブロックの画像は、リンクと `<summary>` の上だけ別に受ける（リンクは開き、`<summary>` は `<details>` を開け閉めして撮り直す）。
 //! 描く仕組みは `crate::webview`。
 
+use crate::i18n::{n_, tr};
 use std::sync::Arc;
 
 use gpui::Task;
@@ -172,7 +173,7 @@ impl RichCtx {
         // 空の式は描くものが無い。Electron 版と同じ「（空の数式）」を出す
         if block.kind == BlockKind::Math && block.text.is_empty() {
             return RichRow::Image(if ix == block.lines.start {
-                self.placeholder_row("（空の数式）", target, MATH_TIP)
+                self.placeholder_row(tr("（空の数式）"), target, MATH_TIP)
             } else {
                 div().h(px(0.)).into_any_element()
             });
@@ -198,7 +199,7 @@ impl RichCtx {
                 // 図は、描き終わるまで「図を描いています…」の箱を出す（Electron 版の mermaid.js 81 行）
                 if block.kind == BlockKind::Mermaid {
                     RichRow::Image(if ix == block.lines.start {
-                        self.placeholder_row("図を描いています…", target, MERMAID_TIP)
+                        self.placeholder_row(tr("図を描いています…"), target, MERMAID_TIP)
                     } else {
                         div().h(px(0.)).into_any_element()
                     })
@@ -487,7 +488,7 @@ impl RichCtx {
                                 .text_color(theme::muted())
                                 .invisible()
                                 .group_hover("rich-block", |s| s.visible())
-                                .child("クリックで編集"),
+                                .child(tr("クリックで編集")),
                         )
                     })
                     // 左クリックで、記号に戻ってカーソルを置く（行のクリックにはしない）
@@ -582,15 +583,15 @@ impl Editor {
 }
 
 /// 図・式・HTML のブロックの吹き出し（Electron 版の mermaid.js 80 行・math.js 179 行・htmlblock.js 54 行と同じ）
-const MERMAID_TIP: &str = "クリックでコードを編集";
-const MATH_TIP: &str = "クリックで式を編集";
-const HTML_TIP: &str = "クリックで HTML を編集";
+const MERMAID_TIP: &str = n_("クリックでコードを編集");
+const MATH_TIP: &str = n_("クリックで式を編集");
+const HTML_TIP: &str = n_("クリックで HTML を編集");
 
 fn block_tip(kind: BlockKind) -> &'static str {
     match kind {
-        BlockKind::Mermaid => MERMAID_TIP,
-        BlockKind::Math => MATH_TIP,
-        BlockKind::Html => HTML_TIP,
+        BlockKind::Mermaid => tr(MERMAID_TIP),
+        BlockKind::Math => tr(MATH_TIP),
+        BlockKind::Html => tr(HTML_TIP),
     }
 }
 

@@ -405,9 +405,9 @@ impl Editor {
                     .text_size(style::fs_sm())
                     .text_color(theme::muted())
                     .on_click(open)
-                    .child(format!(
-                        "「{}」はまだ無いメモです（クリックで作成）",
-                        p.target.target
+                    .child(crate::i18n::tf!(
+                        "「{target}」はまだ無いメモです（クリックで作成）",
+                        target = p.target.target
                     )),
             ),
             Some((title, folder, found)) => {
@@ -470,9 +470,9 @@ impl Editor {
                                 .font_ui()
                                 .text_size(style::fs_xs())
                                 .text_color(theme::muted())
-                                .child(format!(
-                                    "見出し「{}」が見つかりません（メモ全体を出しています）",
-                                    p.target.heading
+                                .child(crate::i18n::tf!(
+                                    "見出し「{heading}」が見つかりません（メモ全体を出しています）",
+                                    heading = p.target.heading
                                 )),
                         )
                     })
@@ -817,11 +817,15 @@ impl Editor {
                 CompletionKind::Heading => (c.headings.get(idx)?.clone(), String::new(), None),
                 CompletionKind::Tag => {
                     let (t, n) = self.tag_names.get(idx)?;
-                    (format!("#{t}"), format!("{n}件"), None)
+                    (format!("#{t}"), crate::i18n::tf!("{n}件", n = n), None)
                 }
                 CompletionKind::Slash => {
                     let s = slash::COMMANDS.get(idx)?;
-                    (s.label.to_owned(), s.key.to_owned(), Some(s.action.icon()))
+                    (
+                        crate::i18n::tr(s.label).to_owned(),
+                        s.key.to_owned(),
+                        Some(s.action.icon()),
+                    )
                 }
             };
             // ブロック・帳面の選んでいる行は、塗りの上なので行の字の色のまま（shapes.css 651 行・themes.css 596 行）
@@ -1386,9 +1390,9 @@ impl Editor {
     pub fn e2e_link_preview(&self, cx: &App) -> Option<serde_json::Value> {
         let p = self.link_preview.as_ref()?;
         let mut text = match &p.head {
-            None => format!(
-                "「{}」はまだ無いメモです（クリックで作成）",
-                p.target.target
+            None => crate::i18n::tf!(
+                "「{target}」はまだ無いメモです（クリックで作成）",
+                target = p.target.target
             ),
             Some((title, folder, _)) => format!("{title} {folder}"),
         };

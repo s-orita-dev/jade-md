@@ -1,0 +1,16 @@
+日本語	英語
+#{path} と、その下のタグ	#{path} and its child tags
+{what}で一覧を絞り込む（{count} メモ）	Filter the list by {what} ({count} {count|note|notes})
+{what}（{n} メモ）	{what} ({n} {n|note|notes})
+お気に入り	Favorites
+ステータス	Status
+ステータスが「{status}」のメモで一覧を絞り込む	Show only notes with the status {status}
+ステータスの欄の開閉	Show or hide statuses
+タグ	Tags
+タグ欄の開閉	Show or hide tags
+ドラッグで高さを変更（ダブルクリックで既定に戻す）	Drag to resize. Double-click to reset.
+本文に #タグ と書くと付きます	Type #tag in a note to add a tag
+絞り込みを外す	Clear filter
+絞り込みを外す（{count} メモ）	Clear filter ({count} {count|note|notes})
+閉じる	Close
+開く	Open

@@ -165,7 +165,8 @@ describe('設定画面の構成', () => {
 
   // 欄は「item:設定の名前」か、id（#…）か、見出しの中の欄（head:…）で探す
   const PAGES = [
-    { pane: 'look', name: '外観', heads: ['テーマ', '書式の色', '画面'], ids: ['theme-head:', 'item:windowGlass', 'md-row:', 'item:uiFont', 'item:uiFontLatin', 'item:uiSize', 'item:motion', '#set-reset'] },
+    // 言語（language）は jade-rs だけの欄（docs/i18n.md）
+    { pane: 'look', name: '外観', heads: ['テーマ', '書式の色', '言語', '画面'], ids: ['theme-head:', 'item:windowGlass', 'md-row:', 'item:language', 'item:uiFont', 'item:uiFontLatin', 'item:uiSize', 'item:motion', '#set-reset'] },
     {
       pane: 'editor',
       name: '本文',
@@ -734,7 +735,8 @@ const MONO_CHOICES = (() => {
   const src = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..', 'apps', 'jade-gpui', 'src', 'pref_items.rs'), 'utf8');
   const start = src.indexOf('"等幅（');
   const end = src.indexOf('\n    ),', start);
-  return [...src.slice(start, end).matchAll(/f\("[^"]+", "([^"]+)", &\["([^"]+)"[^\]]*\], O\)/g)].map((m) => ({ label: m[1], name: m[2] }));
+  //   日本語の名前は、訳の印 n_(…) で包んである（docs/i18n.md）
+  return [...src.slice(start, end).matchAll(/f\("[^"]+", (?:n_\()?"([^"]+)"\)?, &\["([^"]+)"[^\]]*\], O\)/g)].map((m) => ({ label: m[1], name: m[2] }));
 })();
 // PC に入っている字体の名前（settings.info の installed_fonts。字体の一覧の欄はスクロールするので、見えている選択肢では決めない）
 const installedFonts = async (app) => (await info(app)).installed_fonts;
@@ -1290,7 +1292,8 @@ const FONT_CHOICES = (() => {
   const src = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..', 'apps', 'jade-gpui', 'src', 'pref_items.rs'), 'utf8');
   const start = src.indexOf('pub const FONT_GROUPS');
   const body = src.slice(start, src.indexOf('\n];', start));
-  return [...body.matchAll(/f\(\s*"[^"]+",\s*"([^"]+)",\s*&\[([^\]]*)\],\s*[GMO]\s*,?\s*\)/g)]
+  //   日本語の名前は、訳の印 n_(…) で包んである（docs/i18n.md）
+  return [...body.matchAll(/f\(\s*"[^"]+",\s*(?:n_\()?"([^"]+)"\)?,\s*&\[([^\]]*)\],\s*[GMO]\s*,?\s*\)/g)]
     .map((m) => ({ label: m[1], names: [...m[2].matchAll(/"([^"]+)"/g)].map((x) => x[1]) }))
     .filter((c) => c.names.length);
 })();

@@ -1,5 +1,5 @@
 ---
-// 対照の段の右の「見た目」: Rust 版の本文の切り抜きと、図の題（図 n）。
+// 対照の段の右の「見た目」: Rust 版の本文の切り抜きと、図の題。図の番号は付けない（2026-12-11。番号で指し合う文が無い。DESIGN.md 2.1 の 8）。
 // 幅の広い画面と狭い画面で、絵ごとに箱を分ける（.only-wide・.only-narrow。切り抜きの数字が、絵と同じ要素に付く。DESIGN.md 2.3 の 18）。
 // marks は、左の元の文字の枠と同じ番号を、枠の左の線の、指す物の高さ（y。窓の CSS の px）に置く。
 // span を渡した絵は、幅 600px 以下で、欄に収まらなければ横に送る（shadcn/ui の ScrollArea。span は、幅 479px 以下で初めに見える幅）。
@@ -17,20 +17,18 @@ export interface View {
   span?: number
 }
 interface Props {
-  /** 図の番号 */
-  n: number
   /** 図の題（HTML） */
   cap: string
   wide: View
   narrow: View
 }
-const { n, cap, wide, narrow } = Astro.props
+const { cap, wide, narrow } = Astro.props
 const views = [
   ["only-wide", wide],
   ["only-narrow", narrow],
 ] as const
 const cy = (v: View, y: number) => {
-  if (y < v.rect.y || y > v.rect.y + v.rect.h) throw new Error(`図 ${n}: 番号の高さ ${y} が、切り抜き（${v.rect.y}〜${v.rect.y + v.rect.h}）の外`)
+  if (y < v.rect.y || y > v.rect.y + v.rect.h) throw new Error(`図「${v.alt.slice(0, 20)}」: 番号の高さ ${y} が、切り抜き（${v.rect.y}〜${v.rect.y + v.rect.h}）の外`)
   return (((y - v.rect.y) / v.rect.h) * 100).toFixed(3)
 }
 ---
@@ -56,5 +54,5 @@ const cy = (v: View, y: number) => {
       </div>
     </BlurFade>
   ))}
-  <figcaption class="cap"><b>図 {n}</b><span set:html={cap} /></figcaption>
+  <figcaption class="cap"><span set:html={cap} /></figcaption>
 </figure>

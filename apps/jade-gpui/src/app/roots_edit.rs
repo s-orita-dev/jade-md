@@ -7,6 +7,7 @@
 use std::path::PathBuf;
 
 use super::*;
+use crate::i18n::{n_, tf, tr};
 use crate::roots::{self, Root};
 
 impl JadeApp {
@@ -16,7 +17,7 @@ impl JadeApp {
         cx.spawn_in(window, async move |this, cx| {
             let opts = crate::file_pick::Open {
                 folders: true,
-                ok_label: Some("サイドバーに開くフォルダを選択"),
+                ok_label: Some(tr("サイドバーに開くフォルダを選択")),
                 ..Default::default()
             };
             let Ok(Some(paths)) = crate::file_pick::pick_open(opts) else {
@@ -37,13 +38,13 @@ impl JadeApp {
         }
         let sub = dir.join(roots::DRIVE_SUBDIR);
         // Electron 版の main/vault.js 38〜45 行と同じ文とボタン（Electron 版は OS の窓だが、ここでは使わない。app/ask.rs）
-        let use_label = format!("{} を使う", sub.display());
+        let use_label = tf!("{path} を使う", path = sub.display());
         let answer = self.ask(
-            format!(
-                "ドライブ直下は開けません。\nドライブ全体を読み込むと、メモ以外の .md まで一覧に出てしまうためです。\n代わりに「{}」フォルダ（無ければ作成）を使いますか？",
-                sub.display()
+            tf!(
+                "ドライブ直下は開けません。\nドライブ全体を読み込むと、メモ以外の .md まで一覧に出てしまうためです。\n代わりに「{path}」フォルダ（無ければ作成）を使いますか？",
+                path = sub.display()
             ),
-            &[use_label.as_str(), "キャンセル"],
+            &[use_label.as_str(), tr("キャンセル")],
             false,
             window,
             cx,
@@ -53,7 +54,7 @@ impl JadeApp {
                 let _ = this.update(cx, |this, cx| match std::fs::create_dir_all(&sub) {
                     Ok(()) => this.push_root(sub, cx),
                     Err(e) => {
-                        this.notify(format!("フォルダを作れませんでした: {e}"));
+                        this.notify(tf!("フォルダを作れませんでした: {e}", e = e));
                         cx.notify();
                     }
                 });
@@ -96,7 +97,7 @@ impl JadeApp {
             .count();
         let answer = self.ask(
             remove_root_message(&name, dirty),
-            &["サイドバーから外す", "キャンセル"],
+            &[tr("サイドバーから外す"), tr("キャンセル")],
             dirty > 0,
             window,
             cx,
@@ -138,8 +139,9 @@ impl JadeApp {
             .filter(|r| r.name != name)
             .cloned()
             .collect();
-        self.notify(format!(
-            "サイドバーから外しました: {name}（フォルダとファイルはそのまま残ります）"
+        self.notify(tf!(
+            "サイドバーから外しました: {name}（フォルダとファイルはそのまま残ります）",
+            name = name
         ));
         self.set_roots(list, cx);
     }
@@ -160,7 +162,7 @@ impl JadeApp {
             // 監視をやめる（古い監視の始め直しも、監視が替わったのを見て止まる。loading.rs の retry_watching）
             self.watcher = None;
             self.vault = None;
-            self.load = Load::Failed(NO_ROOTS.into());
+            self.load = Load::Failed(tr(NO_ROOTS).into());
         } else {
             if self.vault.is_none() {
                 self.load = Load::Loading;
@@ -176,7 +178,7 @@ impl JadeApp {
     /// 一覧の並び順を切り替える（名前順 ⇔ 更新日時の新しい順）
     pub(super) fn toggle_sort(&mut self, cx: &mut Context<Self>) {
         self.sort_key = self.sort_key.next();
-        self.notify(format!("並び順: {}", self.sort_key.label()));
+        self.notify(tf!("並び順: {key}", key = self.sort_key.label()));
         self.refresh_list(cx);
     }
 
@@ -185,8 +187,9 @@ impl JadeApp {
         self.hidden_folders = crate::tree::hide_folder(&self.hidden_folders, path);
         self.focus_folder.removed(path);
         self.rebuild_shown(cx);
-        self.notify(format!(
-            "一覧から隠しました: {path}（親のフォルダの右クリックで再表示できます）"
+        self.notify(tf!(
+            "一覧から隠しました: {path}（親のフォルダの右クリックで再表示できます）",
+            path = path
         ));
         self.refresh_list(cx);
     }
@@ -194,7 +197,7 @@ impl JadeApp {
     pub(super) fn unhide_folder(&mut self, path: &str, cx: &mut Context<Self>) {
         self.hidden_folders.retain(|h| h != path);
         self.rebuild_shown(cx);
-        self.notify(format!("再表示しました: {path}"));
+        self.notify(tf!("再表示しました: {path}", path = path));
         self.refresh_list(cx);
     }
 
@@ -207,15 +210,22 @@ impl JadeApp {
     }
 }
 /// 開くフォルダが無いときのお知らせ
-pub(super) const NO_ROOTS: &str = "開くフォルダがありません。一覧の右クリック「フォルダを開く…」で、メモを置くフォルダを開いてください";
+pub(super) const NO_ROOTS: &str = n_(
+    "開くフォルダがありません。一覧の右クリック「フォルダを開く…」で、メモを置くフォルダを開いてください",
+);
 
 /// 「サイドバーから外す」の確認の文（vault.js 219・220 行）。`dirty` は中の未保存のメモの数
 fn remove_root_message(name: &str, dirty: usize) -> String {
-    let msg = format!(
-        "「{name}」をサイドバーから外しますか？\n（フォルダとファイルは削除しません。「フォルダを開く」で、いつでも開き直せます）"
+    let msg = tf!(
+        "「{name}」をサイドバーから外しますか？\n（フォルダとファイルは削除しません。「フォルダを開く」で、いつでも開き直せます）",
+        name = name
     );
     if dirty > 0 {
-        format!("{msg}\n\n未保存の編集が{dirty}件あります。外すと破棄されます。")
+        tf!(
+            "{msg}\n\n未保存の編集が{dirty}件あります。外すと破棄されます。",
+            msg = msg,
+            dirty = dirty
+        )
     } else {
         msg
     }

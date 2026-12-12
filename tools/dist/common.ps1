@@ -45,13 +45,28 @@ function Resolve-ShareDir([string]$Dir) {
     throw '置き場所が決まっていません。-Dir、環境変数 JADE_RELEASE_DIR、tools/dist/release.local.json（{ "dir": "\\\\server\\share" }）のどれかで指定してください'
 }
 
-# Electron 版 Jade のリポジトリ。インストーラーは、そこの package.json の build の設定と、node_modules の electron-builder で作る。
-# 環境変数 JADE_ELECTRON_REPO、無ければ main を開いたフォルダの隣の Jade
+# Electron 版 Jade のリポジトリ。check.ps1・jadetest.ps1 が、Electron 版の役（本物の electron の dist）を作るのに使う。
+# 環境変数 JADE_ELECTRON_REPO、無ければ main を開いたフォルダの隣の Jade。
+# インストーラーを作るのには要らない（設定は tools/dist/installer.json、electron-builder は tools/dist/node_modules にある）
 function Resolve-JadeRepo {
     $repo = if ($env:JADE_ELECTRON_REPO) { $env:JADE_ELECTRON_REPO } else { Join-Path (Split-Path (Get-MainCheckout) -Parent) 'Jade' }
     $cli = Join-Path $repo 'node_modules\electron-builder\cli.js'
     if (-not (Test-Path $cli)) { throw "Electron 版 Jade のリポジトリ（node_modules の electron-builder）が見つかりません: $cli。環境変数 JADE_ELECTRON_REPO で場所を指定し、そこで npm install を済ませてください" }
     $repo
+}
+
+# インストーラーを作る electron-builder の cli.js（tools/dist の node_modules）。
+# 無ければ、ここで npm ci する（package-lock.json で版を固定してある）。朝の release.ps1 を、入れ忘れで止めないため。
+# それでも無ければ止める
+function Resolve-ElectronBuilder {
+    $cli = Join-Path $PSScriptRoot 'node_modules\electron-builder\cli.js'
+    if (-not (Test-Path $cli)) {
+        Write-Host "electron-builder がまだ入っていないので、tools\dist で npm ci します"
+        Push-Location $PSScriptRoot
+        try { Invoke-Checked 'tools\dist の npm ci' { npm ci --no-audit --no-fund 2>&1 | Out-Host } } finally { Pop-Location }
+    }
+    if (-not (Test-Path $cli)) { throw "electron-builder が見つかりません: $cli。tools\dist で npm ci を実行してください" }
+    $cli
 }
 
 function Test-VersionText([string]$v) { $v -match '^\d+\.\d+\.\d+$' }
@@ -163,43 +178,44 @@ function Invoke-Checked([string]$What, [scriptblock]$Block) {
 
 # $Stage（中は "<製品名>.exe" とその仲間）から、インストーラー（<製品名>-Setup-<版>.exe）と zip（<製品名>-<版>-win.zip）を
 # $OutDir に作り、2 つのパスを返す。
-#   Electron 版 Jade と同じ electron-builder（Electron 版のリポジトリの node_modules）と、同じ package.json の build の設定
-#   （appId・productName・nsis・artifactName）で作る。だから、インストール先・アンインストールの登録のキー（appId から作る GUID）・
-#   ショートカット・アンインストーラー・古い版の消し方・動いている Jade の止め方が、Electron 版のインストーラーと同じになる
-#   （何を書くかは docs/distribution.md の「Electron 版のインストーラーが書くもの」）。
+#   Electron 版 Jade と同じ版の electron-builder（tools/dist/node_modules）と、Electron 版の package.json の build から写した設定
+#   （tools/dist/installer.json: appId・productName・nsis・artifactName）で作る。だから、インストール先・アンインストールの登録のキー
+#   （appId から作る GUID）・ショートカット・アンインストーラー・古い版の消し方・動いている Jade の止め方が、Electron 版のインストーラーと同じになる
+#   （何を書くかは docs/distribution.md の「Electron 版のインストーラーが書くもの」）。写した値が Electron 版とずれていないかは、
+#   tools/installer-config.test.mjs が比べる。非公開の Electron 版のリポジトリが無い CI でも作れる。
 #   GPUI 版には、動いている Jade の止め方を直したもの（installer.nsh）を足す。
 #   -Test: 試験用の別名（製品名 JadeTest、appId に .test を足す）。本物の Jade の登録・インストール先・ショートカットに触れない
 #   -ElectronRole: check.ps1 の Electron 版の役。本物の Electron 版のインストーラーと同じく、installer.nsh を足さない
 function New-JadeInstaller([string]$Stage, [string]$Version, [string]$OutDir, [switch]$Test, [switch]$ElectronRole) {
-    $jade = Resolve-JadeRepo
-    $pkg = Get-Content (Join-Path $jade 'package.json') -Raw -Encoding UTF8 | ConvertFrom-Json
-    $product = $pkg.build.productName
-    $appId = $pkg.build.appId
-    if ($product -ne $RealProduct) { throw "Electron 版の製品名が $RealProduct ではありません（$product）。tools/dist/common.ps1 の RealProduct を確かめてください" }
+    $cli = Resolve-ElectronBuilder
+    $pkg = Get-Content (Join-Path $PSScriptRoot 'installer.json') -Raw -Encoding UTF8 | ConvertFrom-Json
+    $product = $pkg.productName
+    $appId = $pkg.appId
+    if ($product -ne $RealProduct) { throw "installer.json の製品名が $RealProduct ではありません（$product）。tools/dist/common.ps1 の RealProduct を確かめてください" }
     if ($Test) { $product = $TestProduct; $appId = "$appId.test" }
     if (-not (Test-Path (Join-Path $Stage "$product.exe"))) { throw "$Stage に $product.exe がありません" }
 
     $nsis = [ordered]@{}
-    foreach ($p in $pkg.build.nsis.PSObject.Properties) { $nsis[$p.Name] = $p.Value }
+    foreach ($p in $pkg.nsis.PSObject.Properties) { $nsis[$p.Name] = $p.Value }
     # elevate.exe は、全員向け（perMachine）に入れ直すときに electron-updater が使うもの。Jade は利用者ごとに入れ、
     # electron-updater も使わないので入れない（入れようとすると、Electron の resources フォルダが無い GPUI 版で止まる）
     $nsis.packElevateHelper = $false
     if (-not $ElectronRole) {
-        if ($nsis.Contains('include')) { throw "Electron 版の nsis に include があります（$($nsis.include)）。tools/dist/installer.nsh と合わせ方を決めてください" }
+        if ($nsis.Contains('include')) { throw "installer.json の nsis に include があります（$($nsis.include)）。tools/dist/installer.nsh と合わせ方を決めてください" }
         $nsis.include = Join-Path $PSScriptRoot 'installer.nsh'
     }
     $config = [ordered]@{
         appId           = $appId
         productName     = $product
         # electron-builder は、作る物が Electron でなくても版の数を要る（--prepackaged なので Electron は取ってこない）
-        electronVersion = (Get-Content (Join-Path $jade 'node_modules\electron\package.json') -Raw | ConvertFrom-Json).version
+        electronVersion = $pkg.electronVersion
         directories     = [ordered]@{ output = $OutDir }
         win             = [ordered]@{
             target                 = @('nsis', 'zip')
             icon                   = (Join-Path $DistRoot 'apps\jade-gpui\assets\icon.ico')
             # exe の版とアイコンは build.rs が埋め込んだものを使う（書き換えない）。署名は dist.ps1 が先に済ませる
             signAndEditExecutable  = $false
-            artifactName           = $pkg.build.win.artifactName
+            artifactName           = $pkg.win.artifactName
         }
         nsis            = $nsis
     }
@@ -215,7 +231,6 @@ function New-JadeInstaller([string]$Stage, [string]$Version, [string]$OutDir, [s
             build       = $config
         }
         [IO.File]::WriteAllText((Join-Path $project 'package.json'), ($meta | ConvertTo-Json -Depth 10), $Utf8NoBom)
-        $cli = Join-Path $jade 'node_modules\electron-builder\cli.js'
         Invoke-Checked 'electron-builder（インストーラーと zip を作る）' {
             node $cli --win --x64 --prepackaged $Stage --projectDir $project | Out-Host
         }

@@ -1,0 +1,32 @@
+日本語	英語
+(フォルダなし)	(no folder)
+「{name}」の変更は保存されていません。\n破棄してタブを閉じますか？	Changes to “{name}” haven’t been saved.\nDiscard them and close the tab?
+このまま編集	Keep editing
+このタブを編集できるようにしました	This tab is now editable.
+このタブを閲覧専用にしました（Ctrl+Shift+E で戻す）	This tab is now read-only. Press Ctrl+Shift+E to undo.
+このファイルは UTF-8 として読めないため、編集できません。\nUTF-8 で保存し直してから開いてください。	This file can’t be edited because it isn’t valid UTF-8.\nSave it as UTF-8, then open it again.
+その他の操作	More actions
+キャンセル	Cancel
+ドラッグで幅を変更（ダブルクリックで半分ずつに戻す）	Drag to resize. Double-click to split evenly.
+ピン留めを外す	Unpin tab
+他のアプリで更新されました。表示中は未保存の編集内容です	Changed by another app. You’re seeing your unsaved edits.
+保存済み	Saved
+共有モード中は、ほかのペインに移れません（F5 で共有モードを終了します）	Can’t switch panes in presentation mode. Press F5 to exit presentation mode.
+分割を閉じる（タブはもう一方のペインへ移ります）	Close split. Tabs move to the other pane.
+差分を見る	Show changes
+帯を閉じて編集を続けます（保存時に、上書きするか確認します）	Close this bar and keep editing. You’ll be asked whether to overwrite when you save.
+文字コードが読めないため、編集できません	Can’t edit because the text encoding can’t be read
+新しいメモ	New note
+新規メモ (Ctrl+N)	New note (Ctrl+N)
+本文の倍率（クリックで 100% に戻す。Ctrl+0 でも）	Zoom. Click or press Ctrl+0 to reset to 100%.
+無題 {untitled}	Untitled {untitled}
+破棄して閉じる	Discard and close
+編集	Editing
+編集できるようにする（Ctrl+Shift+E）	Make editable (Ctrl+Shift+E)
+読み直す	Reload
+閉じる	Close
+閲覧専用	Read-only
+閲覧専用にする（Ctrl+Shift+E）	Make read-only (Ctrl+Shift+E)
+（仮開き: クリック・編集で開いたままにします）	\s(preview tab: click or edit to keep it open)
+（未保存）	\s(unsaved)
+（閲覧専用）	\s(read-only)

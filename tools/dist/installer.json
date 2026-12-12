@@ -1,0 +1,16 @@
+{
+  "appId": "com.jcs.knowledgememo",
+  "productName": "Jade",
+  "description": "Jade — ナレッジメモ",
+  "author": "s-orita",
+  "electronVersion": "44.7.0",
+  "win": {
+    "artifactName": "${productName}-${version}-win.${ext}"
+  },
+  "nsis": {
+    "oneClick": false,
+    "allowToChangeInstallationDirectory": true,
+    "perMachine": false,
+    "artifactName": "${productName}-Setup-${version}.${ext}"
+  }
+}

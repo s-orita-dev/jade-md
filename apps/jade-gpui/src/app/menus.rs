@@ -6,6 +6,7 @@
 use super::ctx_menu::Entry;
 use super::*;
 use crate::export::Kind;
+use crate::i18n::{tf, tr};
 
 /// メニューの項目を押したときの動き
 #[derive(Clone)]
@@ -87,9 +88,9 @@ pub(super) struct MemoMenuInfo {
 
 fn favorite_item(m: &MemoInfo) -> Entry<Act> {
     let label = if m.favorite {
-        "お気に入りから外す"
+        tr("お気に入りから外す")
     } else {
-        "お気に入りに追加"
+        tr("お気に入りに追加")
     };
     Entry::item(label, Icon::Star, Act::Favorite)
 }
@@ -97,7 +98,7 @@ fn favorite_item(m: &MemoInfo) -> Entry<Act> {
 /// 「ステータス」の下の段（statusedit.js の statusMenu。今のものに ✓）
 fn status_menu(cur: Option<Status>) -> Entry<Act> {
     Entry::sub(
-        "ステータス",
+        tr("ステータス"),
         Icon::StatusActive,
         status_entries(cur, Act::Status),
     )
@@ -119,12 +120,12 @@ pub(super) fn status_entries<A>(
                 Status::Done => Icon::StatusDone,
                 Status::Dropped => Icon::StatusDropped,
             };
-            Entry::item(mark(cur == Some(s), s.label()), ic, act(Some(s)))
+            Entry::item(mark(cur == Some(s), s.display()), ic, act(Some(s)))
         })
         .collect();
     items.push(Entry::Sep);
     items.push(Entry::item(
-        mark(cur.is_none(), "なし"),
+        mark(cur.is_none(), tr("なし")),
         Icon::File,
         act(None),
     ));
@@ -134,12 +135,12 @@ pub(super) fn status_entries<A>(
 /// 「このメモを出力」の下の段（export.js の exportMenu）
 fn export_menu() -> Entry<Act> {
     Entry::sub(
-        "このメモを出力",
+        tr("このメモを出力"),
         Icon::Download,
         vec![
-            Entry::item("Markdown（.md）", Icon::Download, Act::ExportMd),
+            Entry::item(tr("Markdown（.md）"), Icon::Download, Act::ExportMd),
             Entry::item(
-                "HTML（画像も埋め込み）",
+                tr("HTML（画像も埋め込み）"),
                 Icon::Download,
                 Act::Export(Kind::Html),
             ),
@@ -153,31 +154,31 @@ fn export_menu() -> Entry<Act> {
 /// 絵は、メモが Open、ファイルが FolderOpen（Electron 版の nav.js と fileviewer で違う）
 fn place_items(boxed: bool, reveal_icon: Icon, out: &mut Vec<Entry<Act>>) {
     out.push(Entry::item(
-        "エクスプローラーで表示",
+        tr("エクスプローラーで表示"),
         reveal_icon,
         Act::Reveal,
     ));
     if boxed {
-        out.push(Entry::item("Box.com で表示", Icon::Globe, Act::BoxOpen));
+        out.push(Entry::item(tr("Box.com で表示"), Icon::Globe, Act::BoxOpen));
         out.push(Entry::item(
-            "Box のリンクをコピー",
+            tr("Box のリンクをコピー"),
             Icon::Link,
             Act::BoxCopy,
         ));
     }
-    out.push(Entry::item("パスのコピー", Icon::Copy, Act::CopyPath));
+    out.push(Entry::item(tr("パスのコピー"), Icon::Copy, Act::CopyPath));
 }
 
 /// タブの右クリックの項目（nav.js 527〜555 行と同じ並び）
 pub(super) fn tab_entries(t: &TabInfo) -> Vec<Entry<Act>> {
     let mut out = vec![
-        Entry::item("新規メモを追加", Icon::FilePlus, Act::NewMemo),
+        Entry::item(tr("新規メモを追加"), Icon::FilePlus, Act::NewMemo),
         Entry::Sep,
         Entry::item(
             if t.pinned {
-                "ピン留めを外す"
+                tr("ピン留めを外す")
             } else {
-                "ピン留めする"
+                tr("ピン留めする")
             },
             Icon::Pin,
             Act::Pin,
@@ -185,13 +186,13 @@ pub(super) fn tab_entries(t: &TabInfo) -> Vec<Entry<Act>> {
     ];
     if t.can_lock {
         out.push(if t.locked {
-            Entry::item("編集できるようにする", Icon::LockOpen, Act::Lock)
+            Entry::item(tr("編集できるようにする"), Icon::LockOpen, Act::Lock)
         } else {
-            Entry::item("閲覧専用にする", Icon::Lock, Act::Lock)
+            Entry::item(tr("閲覧専用にする"), Icon::Lock, Act::Lock)
         });
     }
     if t.preview {
-        out.push(Entry::item("開いたままにする", Icon::Check, Act::Keep));
+        out.push(Entry::item(tr("開いたままにする"), Icon::Check, Act::Keep));
     }
     if let Some(m) = &t.memo {
         out.push(favorite_item(m));
@@ -201,7 +202,7 @@ pub(super) fn tab_entries(t: &TabInfo) -> Vec<Entry<Act>> {
         out.push(Entry::Sep);
         out.push(export_menu());
         out.push(Entry::item(
-            "このメモの履歴（以前の版に戻す）",
+            tr("このメモの履歴（以前の版に戻す）"),
             Icon::History,
             Act::History,
         ));
@@ -217,34 +218,34 @@ pub(super) fn tab_entries(t: &TabInfo) -> Vec<Entry<Act>> {
     // 分割の項目（nav.js の splitItems）
     if t.split {
         out.push(Entry::item(
-            "もう一方のペインへ移動",
+            tr("もう一方のペインへ移動"),
             Icon::Move,
             Act::MoveToOther,
         ));
-        out.push(Entry::item("分割を閉じる", Icon::X, Act::Unsplit));
+        out.push(Entry::item(tr("分割を閉じる"), Icon::X, Act::Unsplit));
     } else if t.pane_tabs < 2 {
         out.push(Entry::item(
-            "右に分割（空のペインを開く）",
+            tr("右に分割（空のペインを開く）"),
             Icon::Columns,
             Act::SplitRight,
         ));
     } else {
         out.push(Entry::item(
-            "右に分割して移動",
+            tr("右に分割して移動"),
             Icon::Columns,
             Act::SplitRight,
         ));
         out.push(Entry::item(
-            "左に分割して移動",
+            tr("左に分割して移動"),
             Icon::Columns,
             Act::SplitLeft,
         ));
     }
     out.push(Entry::Sep);
-    out.push(Entry::item("タブを閉じる", Icon::X, Act::Close));
+    out.push(Entry::item(tr("タブを閉じる"), Icon::X, Act::Close));
     if t.has_others {
         out.push(Entry::item(
-            "他のタブを閉じる（ピン留め以外）",
+            tr("他のタブを閉じる（ピン留め以外）"),
             Icon::X,
             Act::CloseOthers,
         ));
@@ -254,10 +255,14 @@ pub(super) fn tab_entries(t: &TabInfo) -> Vec<Entry<Act>> {
 
 /// タブの帯の空き所・メモを開いていない画面の右クリックの項目（nav.js 545〜559 行）
 pub(super) fn pane_entries(split: bool) -> Vec<Entry<Act>> {
-    let mut out = vec![Entry::item("新規メモを追加", Icon::FilePlus, Act::NewMemo)];
+    let mut out = vec![Entry::item(
+        tr("新規メモを追加"),
+        Icon::FilePlus,
+        Act::NewMemo,
+    )];
     if split {
         out.push(Entry::Sep);
-        out.push(Entry::item("分割を閉じる", Icon::X, Act::Unsplit));
+        out.push(Entry::item(tr("分割を閉じる"), Icon::X, Act::Unsplit));
     }
     out
 }
@@ -268,14 +273,14 @@ pub(super) fn more_entries(split: bool, lock: Option<bool>) -> Vec<Entry<Act>> {
     let mut out = pane_entries(false);
     if let Some(locked) = lock {
         out.push(if locked {
-            Entry::item("編集できるようにする", Icon::LockOpen, Act::Lock)
+            Entry::item(tr("編集できるようにする"), Icon::LockOpen, Act::Lock)
         } else {
-            Entry::item("閲覧専用にする", Icon::Lock, Act::Lock)
+            Entry::item(tr("閲覧専用にする"), Icon::Lock, Act::Lock)
         });
     }
     if split {
         out.push(Entry::Sep);
-        out.push(Entry::item("分割を閉じる", Icon::X, Act::Unsplit));
+        out.push(Entry::item(tr("分割を閉じる"), Icon::X, Act::Unsplit));
     }
     out
 }
@@ -284,10 +289,10 @@ pub(super) fn more_entries(split: bool, lock: Option<bool>) -> Vec<Entry<Act>> {
 pub(super) fn file_entries(f: &FileInfo) -> Vec<Entry<Act>> {
     let mut out = Vec::new();
     if f.can_open {
-        out.push(Entry::item("開く", Icon::Open, Act::Open));
+        out.push(Entry::item(tr("開く"), Icon::Open, Act::Open));
     }
     out.push(Entry::item(
-        "既定のアプリで開く",
+        tr("既定のアプリで開く"),
         Icon::Open,
         Act::OpenExternal,
     ));
@@ -304,17 +309,19 @@ pub(super) fn template_entry<A>(
 ) -> Entry<A> {
     match templates {
         None => Entry::item(
-            "テンプレートから新規メモ…（設定でテンプレートフォルダを選ぶ）",
+            tr("テンプレートから新規メモ…（設定でテンプレートフォルダを選ぶ）"),
             Icon::FilePlus,
             settings,
         ),
         Some(list) if list.is_empty() => Entry::item(
-            "テンプレートから新規メモ…（テンプレートがありません。置き場所のフォルダにメモを置いてください）",
+            tr(
+                "テンプレートから新規メモ…（テンプレートがありません。置き場所のフォルダにメモを置いてください）",
+            ),
             Icon::FilePlus,
             settings,
         ),
         Some(list) => Entry::sub(
-            "テンプレートから新規メモ",
+            tr("テンプレートから新規メモ"),
             Icon::FilePlus,
             list.iter()
                 .map(|(i, title)| Entry::item(title.clone(), Icon::File, pick(*i)))
@@ -329,7 +336,7 @@ pub(super) fn memo_entries(info: &MemoMenuInfo) -> Vec<Entry<Act>> {
     // 移動先（list.js の moveTargets。深さの分だけ全角の空白で字下げ）
     let targets = if info.targets.is_empty() {
         vec![Entry::item(
-            "（移動先がありません）",
+            tr("（移動先がありません）"),
             Icon::Folder,
             Act::Nothing,
         )]
@@ -353,11 +360,11 @@ pub(super) fn memo_entries(info: &MemoMenuInfo) -> Vec<Entry<Act>> {
     };
     let m = &info.memo;
     let mut out = vec![
-        Entry::item("開く", Icon::Open, Act::Open),
+        Entry::item(tr("開く"), Icon::Open, Act::Open),
         template,
-        Entry::sub("ファイルを移動", Icon::Move, targets),
+        Entry::sub(tr("ファイルを移動"), Icon::Move, targets),
         // Electron 版はタイトルの欄を書き換えて名前を変える。この版はここから変える
-        Entry::item("名前を変更…", Icon::Edit, Act::Rename),
+        Entry::item(tr("名前を変更…"), Icon::Edit, Act::Rename),
         favorite_item(m),
     ];
     if let Some(cur) = m.status {
@@ -368,7 +375,7 @@ pub(super) fn memo_entries(info: &MemoMenuInfo) -> Vec<Entry<Act>> {
         export_menu(),
         Entry::Sep,
         Entry::item(
-            "このメモの履歴（以前の版に戻す）",
+            tr("このメモの履歴（以前の版に戻す）"),
             Icon::History,
             Act::History,
         ),
@@ -376,7 +383,7 @@ pub(super) fn memo_entries(info: &MemoMenuInfo) -> Vec<Entry<Act>> {
     ]);
     place_items(m.boxed, Icon::Open, &mut out);
     out.push(Entry::Sep);
-    out.push(Entry::danger("メモを削除", Icon::Trash, Act::Delete));
+    out.push(Entry::danger(tr("メモを削除"), Icon::Trash, Act::Delete));
     out
 }
 
@@ -402,10 +409,10 @@ impl JadeApp {
         // 知らせの文は Electron 版の list.js 833 行と同じ
         if let Some(pos) = self.favorites.iter().position(|f| *f == file) {
             self.favorites.remove(pos);
-            self.notify(format!("「{title}」をお気に入りから外しました"));
+            self.notify(tf!("「{title}」をお気に入りから外しました", title = title));
         } else {
             self.favorites.push(file);
-            self.notify(format!("「{title}」をお気に入りに追加しました"));
+            self.notify(tf!("「{title}」をお気に入りに追加しました", title = title));
         }
         self.favorites_chosen = true;
         self.save_ui(cx);

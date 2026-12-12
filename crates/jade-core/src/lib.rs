@@ -8,6 +8,7 @@ pub mod collate;
 pub mod diff;
 pub mod frontmatter;
 pub mod history;
+pub mod i18n;
 pub mod links;
 pub mod markdown;
 pub mod save;

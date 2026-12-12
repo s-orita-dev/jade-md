@@ -6,6 +6,7 @@
 //! - 並びは、タイトルの先頭が一致 → タイトルに含む → フォルダに含む、同じなら最近開いた順、更新の新しい順
 //!   （Electron 版 palette.js 138〜143 行）
 
+use crate::i18n::n_;
 use std::collections::HashMap;
 
 /// 候補の最大数（多すぎると選びにくく、描くのも重い）
@@ -148,20 +149,20 @@ impl Mode {
     /// 入力の箱の名前（窓枠は線の上、ブロックは入力欄の右の札）
     pub fn title(self) -> &'static str {
         match self {
-            Self::Memo => "メモを探す",
-            Self::Command => "コマンド",
-            Self::Outline => "このメモの見出し",
-            Self::AllHeadings => "すべてのメモの見出し",
+            Self::Memo => n_("メモを探す"),
+            Self::Command => n_("コマンド"),
+            Self::Outline => n_("このメモの見出し"),
+            Self::AllHeadings => n_("すべてのメモの見出し"),
         }
     }
 
     /// 候補が無いときの案内。`has_doc` はメモを開いているか、`query` は検索語
     pub fn empty(self, has_doc: bool, query: &str) -> &'static str {
         match self {
-            Self::Outline if has_doc => "見出しがありません",
-            Self::Outline => "メモを開いていません",
-            Self::AllHeadings if query.trim().is_empty() => "探す見出しの語を入力してください",
-            _ => "一致するものがありません",
+            Self::Outline if has_doc => n_("見出しがありません"),
+            Self::Outline => n_("メモを開いていません"),
+            Self::AllHeadings if query.trim().is_empty() => n_("探す見出しの語を入力してください"),
+            _ => n_("一致するものがありません"),
         }
     }
 }

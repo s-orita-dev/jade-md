@@ -3223,22 +3223,22 @@ pub const FONT_MONO: [&str; 4] = ["Cascadia Mono", "Consolas", "BIZ UDGothic", "
 
 /// 書式の色の項目（キーと画面に出す名前。mdColors の項目の並び）
 pub const MD_KEYS: [(&str, &str); 9] = [
-    ("mark", "記号"),
-    ("heading", "見出し"),
-    ("strong", "太字"),
-    ("em", "斜体"),
-    ("strike", "取り消し線"),
-    ("code", "インラインコード"),
-    ("link", "リンク"),
-    ("quote", "引用の線"),
-    ("accent", "リスト・タグ"),
+    ("mark", crate::i18n::n_("記号")),
+    ("heading", crate::i18n::n_("見出し")),
+    ("strong", crate::i18n::n_("太字")),
+    ("em", crate::i18n::n_("斜体")),
+    ("strike", crate::i18n::n_("取り消し線")),
+    ("code", crate::i18n::n_("インラインコード")),
+    ("link", crate::i18n::n_("リンク")),
+    ("quote", crate::i18n::n_("引用の線")),
+    ("accent", crate::i18n::n_("リスト・タグ")),
 ];
 
 /// 標準の配色
 pub const PRESET_SCHEMES: [Scheme; 4] = [
     Scheme {
         id: "preset-yoizuki",
-        name: "宵月",
+        name: crate::i18n::n_("宵月"),
         theme: "dark",
         colors: &[
             ("mark", 0x9cb383ff),
@@ -3254,7 +3254,7 @@ pub const PRESET_SCHEMES: [Scheme; 4] = [
     },
     Scheme {
         id: "preset-asazakura",
-        name: "朝桜",
+        name: crate::i18n::n_("朝桜"),
         theme: "light",
         colors: &[
             ("mark", 0x2563ebff),
@@ -3270,7 +3270,7 @@ pub const PRESET_SCHEMES: [Scheme; 4] = [
     },
     Scheme {
         id: "preset-wakatake",
-        name: "若竹",
+        name: crate::i18n::n_("若竹"),
         theme: "jade",
         colors: &[
             ("mark", 0x5f8f7cff),
@@ -3286,7 +3286,7 @@ pub const PRESET_SCHEMES: [Scheme; 4] = [
     },
     Scheme {
         id: "preset-suiya",
-        name: "翠夜",
+        name: crate::i18n::n_("翠夜"),
         theme: "jade-deep",
         colors: &[
             ("mark", 0x74b39bff),

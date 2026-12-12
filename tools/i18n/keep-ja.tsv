@@ -1,0 +1,85 @@
+道	文	訳さない理由（tools/i18n-check.mjs）
+apps/jade-gpui/src/app/choices.rs	読み直し: 出す一覧を作る	画面に出さない: 遅いコマを測る区間の名前（jank の記録だけに出る）
+apps/jade-gpui/src/app/drafts.rs	読み直し: 下書きを付け直す	画面に出さない: 遅いコマを測る区間の名前（jank の記録だけに出る）
+apps/jade-gpui/src/app/drafts.rs	読み直し: 下書きを戻す	画面に出さない: 遅いコマを測る区間の名前（jank の記録だけに出る）
+apps/jade-gpui/src/app/drafts.rs	読み直し: 元の場所の無い下書き	画面に出さない: 遅いコマを測る区間の名前（jank の記録だけに出る）
+apps/jade-gpui/src/app/folder_ops.rs	フォルダの削除を書き終えた	画面に出さない: 遅いコマを測る区間の名前（jank の記録だけに出る）
+apps/jade-gpui/src/app/folder_ops.rs	フォルダの名前の変更を書き終えた	画面に出さない: 遅いコマを測る区間の名前（jank の記録だけに出る）
+apps/jade-gpui/src/app/folder_ops.rs	無題.md	保存する値: 動かしたフォルダの、まだ保存していないメモの仮の道（新しいメモの既定の名前「無題」と同じ。save.rs）
+apps/jade-gpui/src/app/loading.rs	{}: メモ {} 件（{} 件を読んだ）{:.0} ms	画面に出さない: 標準エラーだけに出す（配る exe は窓だけで、誰にも見えない）
+apps/jade-gpui/src/app/loading.rs	キャッシュから	画面に出さない: 標準エラーだけに出す（配る exe は窓だけで、誰にも見えない）
+apps/jade-gpui/src/app/loading.rs	フォルダを読めませんでした:\s	比べる鍵: jade-core の scan.rs の知らせの頭を外して、OS の理由だけを出す（scan.rs の文と同じ字。scan.rs を訳すときは、外す頭も同じ言語にする）
+apps/jade-gpui/src/app/loading.rs	一覧のツリーを作る	画面に出さない: 遅いコマを測る区間の名前（jank の記録だけに出る）
+apps/jade-gpui/src/app/loading.rs	一覧を絞り直す	画面に出さない: 遅いコマを測る区間の名前（jank の記録だけに出る）
+apps/jade-gpui/src/app/loading.rs	監視を始める	画面に出さない: 遅いコマを測る区間の名前（jank の記録だけに出る）
+apps/jade-gpui/src/app/loading.rs	読み直し	画面に出さない: 標準エラーだけに出す（配る exe は窓だけで、誰にも見えない）
+apps/jade-gpui/src/app/loading.rs	読み直し: タブを戻す	画面に出さない: 遅いコマを測る区間の名前（jank の記録だけに出る）
+apps/jade-gpui/src/app/loading.rs	読み直し: 右のペインを戻す	画面に出さない: 遅いコマを測る区間の名前（jank の記録だけに出る）
+apps/jade-gpui/src/app/loading.rs	読み直し: 検索を当てる	画面に出さない: 遅いコマを測る区間の名前（jank の記録だけに出る）
+apps/jade-gpui/src/app/loading.rs	読み直し: 画像の更新を確かめる	画面に出さない: 遅いコマを測る区間の名前（jank の記録だけに出る）
+apps/jade-gpui/src/app/loading.rs	読み直しを始める	画面に出さない: 遅いコマを測る区間の名前（jank の記録だけに出る）
+apps/jade-gpui/src/app/loading.rs	読み直しを当てる	画面に出さない: 遅いコマを測る区間の名前（jank の記録だけに出る）
+apps/jade-gpui/src/app/loading.rs	読み込み	画面に出さない: 標準エラーだけに出す（配る exe は窓だけで、誰にも見えない）
+apps/jade-gpui/src/app/loading.rs	読み込みの控えを予約する	画面に出さない: 遅いコマを測る区間の名前（jank の記録だけに出る）
+apps/jade-gpui/src/app/loading.rs	読めませんでした: {} ({})	画面に出さない: 標準エラーだけに出す（配る exe は窓だけで、誰にも見えない）
+apps/jade-gpui/src/app/menus.rs	　	記号: 移動先のフォルダの字下げ（全角の空白。言語によらず同じ）
+apps/jade-gpui/src/app/mod.rs	アプリの画面を組み立てる	画面に出さない: 遅いコマを測る区間の名前（jank の記録だけに出る）
+apps/jade-gpui/src/app/mod.rs	フォルダを読めませんでした: {why}	比べる鍵: loading.rs の root_load_failures が頭を外して OS の理由だけを出す（jade-core の scan.rs と同じ字。scan.rs を訳すときに一緒に変える）
+apps/jade-gpui/src/app/open.rs	ステータス・タグを書き終えた	画面に出さない: 遅いコマを測る区間の名前（jank の記録だけに出る）
+apps/jade-gpui/src/app/open.rs	メモを開く	画面に出さない: 遅いコマを測る区間の名前（jank の記録だけに出る）
+apps/jade-gpui/src/app/open.rs	保存した編集欄の名前を付け替える	画面に出さない: 遅いコマを測る区間の名前（jank の記録だけに出る）
+apps/jade-gpui/src/app/open.rs	無題.md	保存する値: 新しいメモの仮の道（保存のときに本文の 1 行目から決め直す。save.rs の「無題」と同じ）
+apps/jade-gpui/src/app/open.rs	読み直し: 開いている編集欄に当てる	画面に出さない: 遅いコマを測る区間の名前（jank の記録だけに出る）
+apps/jade-gpui/src/app/open.rs	（新規 {}）	比べる鍵: 保存前のメモの編集欄を引く鍵（画面には出さない。タブの名前は panes.rs の tab_title）
+apps/jade-gpui/src/app/open.rs	（消されたメモ {}）	比べる鍵: 消されたメモの編集欄を引く鍵（画面には出さない）
+apps/jade-gpui/src/app/panes.rs	読み直し: もう一方のペイン	画面に出さない: 遅いコマを測る区間の名前（jank の記録だけに出る）
+apps/jade-gpui/src/app/quick.rs	読み直し: パレットの選択を覚える	画面に出さない: 遅いコマを測る区間の名前（jank の記録だけに出る）
+apps/jade-gpui/src/app/quick.rs	読み直し: パレットを戻す	画面に出さない: 遅いコマを測る区間の名前（jank の記録だけに出る）
+apps/jade-gpui/src/app/quit.rs	、	画面に出さない: 標準エラーとエラーの記録のファイルにだけ書く文の区切り
+apps/jade-gpui/src/app/quit.rs	メモの保存を 10 秒待ちましたが、{left} 件が終わらないまま終了します。{memos}書けていない本文は、下書きとして画面の状態に書き残します（次の起動で戻ります）	画面に出さない: 標準エラーとエラーの記録のファイル（開発者が読む）にだけ書く
+apps/jade-gpui/src/app/quit.rs	書けていないメモ: {}。	画面に出さない: 標準エラーとエラーの記録のファイル（開発者が読む）にだけ書く
+apps/jade-gpui/src/app/rename.rs	メモの削除を書き終えた	画面に出さない: 遅いコマを測る区間の名前（jank の記録だけに出る）
+apps/jade-gpui/src/app/rename.rs	メモの道を付け替える	画面に出さない: 遅いコマを測る区間の名前（jank の記録だけに出る）
+apps/jade-gpui/src/app/rename.rs	履歴を移せませんでした: {e}	画面に出さない: 標準エラーだけに出す（配る exe は窓だけで、誰にも見えない）
+apps/jade-gpui/src/app/settings.rs	＋	記号: 数の欄の増やすボタン（Electron 版と同じ字。英語の画面でも同じ。英語の E2E も数えない）
+apps/jade-gpui/src/app/tab_prune.rs	読み直し: タブの知らせ	画面に出さない: 遅いコマを測る区間の名前（jank の記録だけに出る）
+apps/jade-gpui/src/app/tab_prune.rs	読み直し: 無くなったタブを外す	画面に出さない: 遅いコマを測る区間の名前（jank の記録だけに出る）
+apps/jade-gpui/src/app/update.rs	新しい版を用意できませんでした: {error}	画面に出さない: エラーの記録のファイル（開発者が読む）にだけ書く
+apps/jade-gpui/src/app/view_state.rs	画面の状態を書く（ui-state.json）	画面に出さない: 遅いコマを測る区間の名前（jank の記録だけに出る）
+apps/jade-gpui/src/doc_stats.rs	　	記号: 状態の帯の項目の間の空き（言語によらず同じ）
+apps/jade-gpui/src/editor/autopair.rs	)]}>」』）】》、。，．,.:;：；！？!?	比べる鍵: 自動で閉じない、次に来る字の組
+apps/jade-gpui/src/editor/buffer.rs	置き換えの範囲 {}..{} が本文（長さ {}・版 {}）の中で成り立たない	画面に出さない: 編集の守りが断った理由（エラーの記録と E2E の panic に出る。画面の知らせは input.rs の別の文）
+apps/jade-gpui/src/editor/complete.rs	#.,;:!?()（）「」『』【】、。[]{}<>"'`|*~=+\\	比べる鍵: タグの補完で語を切る字の組
+apps/jade-gpui/src/editor/complete.rs	(（、。,	比べる鍵: タグの補完の # の前に来てよい字の組
+apps/jade-gpui/src/editor/context_menu.rs	　	記号: 項目の名前とキーの間の空き（言語によらず同じ）
+apps/jade-gpui/src/editor/image_view.rs	　\s	記号: 選んでいない項目の ✓ の代わりの空き
+apps/jade-gpui/src/editor/image_view.rs	画像のコピー: {e}	画面に出さない: エラーの記録だけに書く理由（Electron 版の imagecopy.js 50 行と同じく、画面には出さない）
+apps/jade-gpui/src/editor/input.rs	保存	画面に出さない: 遅いコマを測る区間の名前（jank の記録だけに出る）
+apps/jade-gpui/src/editor/input.rs	保存を書き終えた	画面に出さない: 遅いコマを測る区間の名前（jank の記録だけに出る）
+apps/jade-gpui/src/editor/input.rs	編集欄の {op}: {bad}（カーソル {} 個）	画面に出さない: エラーの記録と E2E の panic に出す文（画面の知らせは「入力を反映できませんでした」）
+apps/jade-gpui/src/editor/lightbox.rs	ー	比べる鍵: 全角の長音（日本語入力のまま「-」を押したとき）も縮小のキーとして受ける
+apps/jade-gpui/src/editor/lightbox.rs	＋	比べる鍵: 全角の入力でも拡大のキーと見る字
+apps/jade-gpui/src/editor/lightbox.rs	＋	記号: 拡大表示の拡大のボタン（設定の数の欄と同じ字。言語によらず同じ）
+apps/jade-gpui/src/editor/lightbox.rs	＋	記号: 画像の欄の拡大のボタン（同上）
+apps/jade-gpui/src/editor/lightbox.rs	０	比べる鍵: 全角の入力でも全体表示のキーと見る字
+apps/jade-gpui/src/editor/lightbox.rs	１	比べる鍵: 全角の入力でも 100% のキーと見る字
+apps/jade-gpui/src/editor/mod.rs	ヘルプ	比べる鍵: ヘルプのタブの file の鍵（HELP_KEY）。タブの名前は app/panes.rs の tab_title で訳を引く
+apps/jade-gpui/src/editor/mod.rs	新しいメモ	画面に出さない: 終了の時に書けていないメモの名前として、エラーの記録だけに出す（app/quit.rs の記録の文と組）
+apps/jade-gpui/src/editor/mod.rs	止めた保存を放す	画面に出さない: 遅いコマを測る区間の名前（jank の記録だけに出る）
+apps/jade-gpui/src/editor/render.rs	レ	記号: 帳面の形のチェックの印（Electron 版 themes.css 539 行と同じ字。英語の画面でも同じ印にする）
+apps/jade-gpui/src/editor/render.rs	本文を組み立てる	画面に出さない: 遅いコマを測る区間の名前（jank の記録だけに出る）
+apps/jade-gpui/src/editor/scaled_images.rs	SVG の画素の大きさが合いません	画面に出さない: 画像の読み込みの中のエラー（GPUI の画像の読み込みの記録だけに出る）
+apps/jade-gpui/src/href.rs	(?:\\b[A-Za-z]:\\\\|\\\\\\\\[\\w.$-]+\\\\)[^\\s<>"|*?`]*[^\\s<>"|*?`.,、。)）」\\]]	比べる鍵: 本文の中の Windows のパスを見つける正規表現
+apps/jade-gpui/src/i18n.rs	　	記号: 日本語のときだけ使う、文の並びの区切り（英語は半角の空白を返す）
+apps/jade-gpui/src/i18n.rs	、	記号: 日本語のときだけ使う、名前の並びの区切り（英語は「, 」を返す）
+apps/jade-gpui/src/inline.rs	https?://[^\\s<>"'`）」』】\\]\\)]+[^\\s<>"'`）」』】\\]\\).,、。:;!?]	比べる鍵: 本文の中の URL を見つける正規表現
+apps/jade-gpui/src/pref_items.rs	日本語	固有の名前: 言語の名前は、その言語自身で書く（英語の画面でも「日本語」と出す）
+apps/jade-gpui/src/roots.rs	／	記号: ルートの名前の / を置き換える字（名前の区切りと取り違えないため。言語によらず同じ）
+apps/jade-gpui/src/self_update.rs	更新の置き場所の古いインストーラーを消せないため残しました（次の起動でも消せなければ記録します）: {what}: {e}	画面に出さない: 標準エラーだけに出す（配る exe は窓だけで、誰にも見えない）
+apps/jade-gpui/src/self_update.rs	消せなかった物の覚えを書けません（{}）: {e}	画面に出さない: 標準エラーだけに出す（配る exe は窓だけで、誰にも見えない）
+apps/jade-gpui/src/self_update.rs	消せなかった物の覚えを消せません（{}）: {e}	画面に出さない: 標準エラーだけに出す（配る exe は窓だけで、誰にも見えない）
+apps/jade-gpui/src/self_update.rs	消せなかった物の覚えを読めません（{}）: {e}	画面に出さない: 標準エラーだけに出す（配る exe は窓だけで、誰にも見えない）
+apps/jade-gpui/src/shape.rs	〇	突き合わせ: CSS の japanese-informal と同じ漢数字（帳面の形の番号）。一〜九（まだ訳していない側）と一緒に段 C で扱いを決める
+crates/jade-core/src/i18n.rs	{} 行目: 2 列ではない	画面に出さない: 表の形の崩れの知らせ（単体テストが読む）
+crates/jade-core/src/tags.rs	(^|[\\s(（、。,])#({TAG_CHARS}+)	比べる鍵: 本文の中のタグを見つける正規表現
+crates/jade-core/src/tags.rs	[^\\s#.,;:!?()（）「」『』【】、。\\[\\]{}<>"'`|*~=+\\\\]	比べる鍵: タグに使える字の正規表現

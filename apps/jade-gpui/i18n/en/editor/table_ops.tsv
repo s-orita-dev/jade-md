@@ -1,0 +1,18 @@
+日本語	英語
+{cols} 列 × {rows} 行（見出しを除く）	{cols} {cols|column|columns} × {rows} {rows|row|rows} (excluding the header)
+この列で並べ替え（昇順・小さい順・あ→ん）	Sort by this column (ascending, A→Z)
+この列で並べ替え（降順・大きい順・ん→あ）	Sort by this column (descending, Z→A)
+この列を削除	Delete column
+この行を削除	Delete row
+上に行を追加  Shift+Alt+↑	Insert row above  Shift+Alt+↑
+下に行を追加  Shift+Alt+↓	Insert row below  Shift+Alt+↓
+列の寄せ方: 中央	Column alignment: center
+列の寄せ方: 右寄せ	Column alignment: right
+列の寄せ方: 左寄せ	Column alignment: left
+列の寄せ方: 指定なし	Column alignment: default
+列を右へ移動	Move column right
+列を左へ移動	Move column left
+右に列を追加  Shift+Alt+→	Insert column right  Shift+Alt+→
+左に列を追加  Shift+Alt+←	Insert column left  Shift+Alt+←
+表にできる形ではありません（タブかカンマで区切った 2 行以上の文字を選んでください）	Can't make a table from this. Select 2 or more lines separated by tabs or commas.
+表を整える（列の幅をそろえる）  Shift+Alt+F	Format table (align column widths)  Shift+Alt+F

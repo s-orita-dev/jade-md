@@ -1,6 +1,7 @@
 //! 行の単位の編集（チェック・行の移動・書式・ブロックの挿入）
 
 use super::*;
+use crate::i18n::tr;
 
 impl Editor {
     // ---------- 編集 ----------
@@ -30,6 +31,20 @@ impl Editor {
         let mut widest = self.widest.get();
         widest.map_lines(splice.old.clone(), splice.new_count);
         self.widest.set(widest);
+        // 前の描画の行の配置も、行の番号を写す（R219）。配置は描くたびに作り直すので、書き換えてから次に描くまでは前の描画の
+        //   番号のまま残り、Enter で増えた行を引くと、前の描画で同じ番号だった下の行（段落の下の空の行）の配置が返った。
+        //   カーソルを実際より下に見積もり、見えているのに本文を送った（段落の途中で Enter）
+        map_line_keys(
+            &mut self.layouts.borrow_mut(),
+            splice.old.clone(),
+            splice.new_count,
+        );
+        // 次に描くまでに書き換えた行も覚える（まだ描いていない新しい行のカーソルの見せ方。input.rs の reveal_caret_from）
+        self.edited.set(Some(merge_edited(
+            self.edited.get(),
+            splice.old.clone(),
+            splice.new_count,
+        )));
         self.list_state.splice(splice.old, splice.new_count);
         // 中身が変わったら、メモ内の検索の一致も求め直す
         if let Some(f) = &mut self.find {
@@ -436,8 +451,9 @@ impl Editor {
                 self.move_to(r.end, false, cx);
                 self.scroll_to_offset(r.end, cx);
             }
-            None => cx.emit(EditorEvent::Notice(format!(
-                "脚注「{label}」の説明（行頭の [^{label}]: ）がありません"
+            None => cx.emit(EditorEvent::Notice(crate::i18n::tf!(
+                "脚注「{label}」の説明（行頭の [^{label}]: ）がありません",
+                label = label
             ))),
         }
     }
@@ -485,7 +501,7 @@ impl Editor {
                 let r = self.selection.range();
                 let name = Some(&self.buffer.text()[r.clone()])
                     .filter(|s| !s.is_empty() && !s.contains('\n'))
-                    .unwrap_or("名前")
+                    .unwrap_or(tr("名前"))
                     .to_owned();
                 let after = Selection {
                     anchor: r.start + 2,
@@ -891,6 +907,50 @@ fn wrap_segments(text: &str, r: Range<usize>) -> Vec<Range<usize>> {
     segs
 }
 
+/// 次に描くまでに書き換えた行の範囲（今の行の番号の [始め, 終わり)）に、`old` の行を `new_count` 行にした書き換えを足す。
+/// 3 つ目は、描いた後の 1 回だけの書き換えが、1 行を 2 行に分けたものか
+fn merge_edited(
+    prev: Option<(usize, usize, bool)>,
+    old: Range<usize>,
+    new_count: usize,
+) -> (usize, usize, bool) {
+    let (start, end) = (old.start, old.start + new_count);
+    let Some((s, e, _)) = prev else {
+        // 1 行を 2 行に分けた（Enter）だけなら、上の行の前の描画の配置から、新しい行の所を見積もれる
+        return (start, end, old.len() == 1 && new_count == 2);
+    };
+    // 前に覚えた範囲を、今の書き換えの後の行の番号に写し、合わせる（2 回目からは、分けた書き換えとはみなさない）
+    let diff = new_count as isize - old.len() as isize;
+    let shift = |x: usize| (x as isize + diff) as usize;
+    let s = if s >= old.end { shift(s) } else { s.min(start) };
+    let e = if e >= old.end {
+        shift(e)
+    } else if e <= start {
+        e
+    } else {
+        end
+    };
+    (s.min(start), e.max(end), false)
+}
+
+/// 行の番号を鍵にした覚え（前の描画の行の配置）を、`old` の行を `new_count` 行に組み直した後の番号に写す。後ろの行は
+/// 増えた・減った分だけずらし、範囲の中の行は忘れる。範囲の頭の行だけは残す（書き換えた所より前の字は、同じ所にある。
+/// その行で打った字の後ろは配置に無いので、カーソルを見せる処理は、描いた後の確かめに任せる。R218）
+fn map_line_keys<V>(map: &mut HashMap<usize, V>, old: Range<usize>, new_count: usize) {
+    *map = std::mem::take(map)
+        .into_iter()
+        .filter_map(|(ix, v)| {
+            if ix < old.start || (ix == old.start && ix < old.end && new_count > 0) {
+                Some((ix, v))
+            } else if ix >= old.end {
+                Some((ix - old.len() + new_count, v))
+            } else {
+                None
+            }
+        })
+        .collect();
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1134,6 +1194,93 @@ mod tests {
         );
         // 空白だけを選んだら、そのまま囲む
         assert_eq!(toggled("a  b", 1, 3, "**").0, "a**  **b");
+    }
+
+    /// 一番上に見えている行を差し替えても（その行で Enter・打った字）、その行の中のずれを保つ（2026-12-09 のユーザーの報告
+    /// 「エンターを押すと、勝手にスクロールされて画面が動くことがあります」。前は 0 に戻し、行の上の端が欄の上に切れていた量だけ
+    /// 本文が下へ動いた。tools/e2e/cases/enter-keeps-scroll.test.mjs）
+    #[test]
+    fn 一番上の行を差し替えても行の中のずれを保つ() {
+        let top = |l: &gpui::ListState| {
+            let t = l.logical_scroll_top();
+            (t.item_ix, t.offset_in_item)
+        };
+        let l = gpui::ListState::new(10, gpui::ListAlignment::Top, px(0.));
+        l.scroll_to(gpui::ListOffset {
+            item_ix: 4,
+            offset_in_item: px(54.),
+        });
+        // 行 4 で Enter（行 4 を 2 行に）・字を打つ（1 行のまま）
+        l.splice(4..5, 2);
+        assert_eq!(top(&l), (4, px(54.)));
+        l.splice(4..5, 1);
+        assert_eq!(top(&l), (4, px(54.)));
+        // 上の行の差し替えは、番号だけずらす
+        l.splice(1..2, 3);
+        assert_eq!(top(&l), (6, px(54.)));
+    }
+
+    /// 差し替えた直後の、まだ測っていない一番上の行の中で送っても、その行に留まる（測っていない行は高さ 0 と数えるので、
+    /// 位置から行を引き直すと次の行へずれ、一番上の空のリストの項目で Enter を押すと、カーソルの行が欄の上に消えた。R218）
+    #[test]
+    fn 測っていない一番上の行の中で送ってもその行に留まる() {
+        let top = |l: &gpui::ListState| {
+            let t = l.logical_scroll_top();
+            (t.item_ix, t.offset_in_item)
+        };
+        let l = gpui::ListState::new(10, gpui::ListAlignment::Top, px(0.));
+        l.scroll_to(gpui::ListOffset {
+            item_ix: 4,
+            offset_in_item: px(5.),
+        });
+        l.splice(4..5, 1);
+        l.scroll_by(px(-0.5));
+        assert_eq!(top(&l), (4, px(4.5)));
+        l.scroll_by(px(20.));
+        assert_eq!(top(&l), (4, px(24.5)));
+    }
+
+    /// 書き換えた後、前の描画の行の配置を、今の行の番号で引ける（R219。段落の途中で Enter を押すと、増えた行の番号で、前の
+    /// 描画の下の行の配置を引き、見えているのに本文を送った）
+    #[test]
+    fn 書き換えた後の行の配置を今の行の番号で引ける() {
+        let mapped = |old: Range<usize>, n: usize| {
+            let mut m: HashMap<usize, usize> = (3..9).map(|ix| (ix, ix)).collect();
+            map_line_keys(&mut m, old, n);
+            let mut v: Vec<_> = m.into_iter().collect();
+            v.sort();
+            v
+        };
+        // 行 5 で Enter（行 5 を 2 行に）: 行 5 は残し、増えた行 6 は無く、元の行 6〜8 は 7〜9
+        assert_eq!(
+            mapped(5..6, 2),
+            [(3, 3), (4, 4), (5, 5), (7, 6), (8, 7), (9, 8)]
+        );
+        // 行 5 の尻で Delete（行 5・6 を 1 行に）: 元の行 6 は忘れ、7・8 は 6・7
+        assert_eq!(mapped(5..7, 1), [(3, 3), (4, 4), (5, 5), (6, 7), (7, 8)]);
+        // 行 5・6 を消す（0 行に）: 範囲の頭も忘れる
+        assert_eq!(mapped(5..7, 0), [(3, 3), (4, 4), (5, 7), (6, 8)]);
+        // 行 5 の前に 2 行を入れる（空の範囲）: 元の行 5 から後ろをずらす
+        assert_eq!(
+            mapped(5..5, 2),
+            [(3, 3), (4, 4), (7, 5), (8, 6), (9, 7), (10, 8)]
+        );
+    }
+
+    #[test]
+    fn 描くまでに書き換えた行を覚え_分けた書き換えだけを見分ける() {
+        // 行 5 で Enter（1 行を 2 行に）だけが、分けた書き換え
+        assert_eq!(merge_edited(None, 5..6, 2), (5, 7, true));
+        // Alt+↓（行 5・6 を入れ替える）・3 行を貼る（1 行を 4 行に）・字を打つは、分けた書き換えではない
+        assert_eq!(merge_edited(None, 5..7, 2), (5, 7, false));
+        assert_eq!(merge_edited(None, 5..6, 4), (5, 9, false));
+        assert_eq!(merge_edited(None, 5..6, 1), (5, 6, false));
+        // 描く前に 2 回書き換えると、範囲を合わせ、分けた書き換えとはみなさない
+        assert_eq!(merge_edited(Some((5, 7, true)), 6..7, 2), (5, 8, false));
+        // 前の範囲より上で行が増えると、前の範囲をずらして合わせる
+        assert_eq!(merge_edited(Some((5, 7, true)), 2..3, 2), (2, 8, false));
+        // 前の範囲より下の書き換えは、前の範囲をそのままにして合わせる
+        assert_eq!(merge_edited(Some((5, 7, false)), 9..10, 1), (5, 10, false));
     }
 
     #[test]

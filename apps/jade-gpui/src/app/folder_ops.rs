@@ -8,6 +8,7 @@
 use super::ctx_menu::Entry;
 use super::menus::template_entry;
 use super::*;
+use crate::i18n::{tf, tr};
 use crate::icons::Icon;
 use crate::text_input::InputEvent;
 
@@ -52,7 +53,7 @@ pub(super) fn folder_entries(info: &FolderMenuInfo) -> Vec<Entry<FolderAct>> {
     let p = &info.path;
     let mut out = vec![
         Entry::item(
-            "新規メモを追加",
+            tr("新規メモを追加"),
             Icon::FilePlus,
             FolderAct::NewMemo(p.clone()),
         ),
@@ -62,25 +63,29 @@ pub(super) fn folder_entries(info: &FolderMenuInfo) -> Vec<Entry<FolderAct>> {
             FolderAct::TemplateSettings,
         ),
         Entry::item(
-            "ここに新しいフォルダ",
+            tr("ここに新しいフォルダ"),
             Icon::FolderPlus,
             FolderAct::NewFolder(p.clone()),
         ),
         Entry::Sep,
         Entry::item(
-            "ここにファイルを取込",
+            tr("ここにファイルを取込"),
             Icon::Upload,
             FolderAct::Import(p.clone()),
         ),
         Entry::item(
-            "このフォルダを出力",
+            tr("このフォルダを出力"),
             Icon::Download,
             FolderAct::Export(p.clone()),
         ),
         Entry::Sep,
-        Entry::item("再読み込み", Icon::RefreshCw, FolderAct::Reload(p.clone())),
         Entry::item(
-            "エクスプローラーで開く",
+            tr("再読み込み"),
+            Icon::RefreshCw,
+            FolderAct::Reload(p.clone()),
+        ),
+        Entry::item(
+            tr("エクスプローラーで開く"),
             Icon::Open,
             FolderAct::Reveal(p.clone()),
         ),
@@ -88,25 +93,28 @@ pub(super) fn folder_entries(info: &FolderMenuInfo) -> Vec<Entry<FolderAct>> {
     // Box は「エクスプローラーで開く」の後（拡張機能の extRevealItems。メモの右クリックと同じ 2 つ）
     if info.boxed {
         out.push(Entry::item(
-            "Box.com で表示",
+            tr("Box.com で表示"),
             Icon::Globe,
             FolderAct::BoxOpen(p.clone()),
         ));
         out.push(Entry::item(
-            "Box のリンクをコピー",
+            tr("Box のリンクをコピー"),
             Icon::Link,
             FolderAct::BoxCopy(p.clone()),
         ));
     }
     out.push(Entry::item(
-        "パスのコピー",
+        tr("パスのコピー"),
         Icon::Copy,
         FolderAct::CopyPath(p.clone()),
     ));
     // このフォルダの中で隠したフォルダを再表示する（list.js の unhideItems。下の段に、フォルダからの相対パス）
     if !info.hidden_inside.is_empty() {
         out.push(Entry::sub(
-            format!("隠したフォルダを再表示（{}）", info.hidden_inside.len()),
+            tf!(
+                "隠したフォルダを再表示（{n}）",
+                n = info.hidden_inside.len()
+            ),
             Icon::Eye,
             info.hidden_inside
                 .iter()
@@ -120,28 +128,28 @@ pub(super) fn folder_entries(info: &FolderMenuInfo) -> Vec<Entry<FolderAct>> {
     // ルート（開いたフォルダ）は、名前の変更・削除の代わりに、サイドバーから外せる
     if info.is_root {
         out.push(Entry::item(
-            "AI 向けの書式ガイドを置く（AGENTS.md）",
+            tr("AI 向けの書式ガイドを置く（AGENTS.md）"),
             Icon::FilePlus,
             FolderAct::AiGuide(p.clone()),
         ));
         out.push(Entry::item(
-            "サイドバーから外す",
+            tr("サイドバーから外す"),
             Icon::X,
             FolderAct::RemoveRoot(p.clone()),
         ));
     } else {
         out.push(Entry::item(
-            "名前を変更",
+            tr("名前を変更"),
             Icon::Edit,
             FolderAct::Rename(p.clone()),
         ));
         out.push(Entry::item(
-            "このフォルダを隠す",
+            tr("このフォルダを隠す"),
             Icon::EyeOff,
             FolderAct::Hide(p.clone()),
         ));
         out.push(Entry::danger(
-            "フォルダを削除",
+            tr("フォルダを削除"),
             Icon::Trash,
             FolderAct::Delete(p.clone()),
         ));
@@ -155,7 +163,7 @@ pub(super) fn blank_entries(
     templates: &Option<Vec<(usize, String)>>,
 ) -> Vec<Entry<FolderAct>> {
     let mut out = vec![Entry::item(
-        "フォルダを開く…",
+        tr("フォルダを開く…"),
         Icon::FolderOpen,
         FolderAct::OpenRoot,
     )];
@@ -164,7 +172,7 @@ pub(super) fn blank_entries(
         out.extend([
             Entry::Sep,
             Entry::item(
-                "新規メモを追加",
+                tr("新規メモを追加"),
                 Icon::FilePlus,
                 FolderAct::NewMemo(r.clone()),
             ),
@@ -174,12 +182,12 @@ pub(super) fn blank_entries(
                 FolderAct::TemplateSettings,
             ),
             Entry::item(
-                format!("新しいフォルダ（{root}）"),
+                tf!("新しいフォルダ（{root}）", root = root),
                 Icon::FolderPlus,
                 FolderAct::NewFolder(r.clone()),
             ),
             Entry::Sep,
-            Entry::item("ファイルを取込", Icon::Upload, FolderAct::Import(r)),
+            Entry::item(tr("ファイルを取込"), Icon::Upload, FolderAct::Import(r)),
         ]);
     }
     out
@@ -191,7 +199,7 @@ pub(super) fn folder_name_error(name: &str, taken: bool) -> Option<String> {
     if let Some(e) = jade_core::save::memo_name_error(name) {
         return Some(e.to_owned());
     }
-    taken.then(|| "同じ名前のフォルダがあります".to_owned())
+    taken.then(|| tr("同じ名前のフォルダがあります").to_owned())
 }
 
 /// 仮想パス `p` が `dir` の中（`dir` 自身を含む）にあるか（folders.js の isInside）
@@ -200,17 +208,22 @@ pub(super) fn folder_name_error(name: &str, taken: bool) -> Option<String> {
 ///   Electron 版は書かない（前からある不具合）が、1 件のメモの削除（editor.js 256 行）と同じく知らせる
 fn delete_folder_question(base: &str, memos: usize, dirty: &[String]) -> String {
     let what = if memos > 0 {
-        format!("フォルダ「{base}」と、中のメモ{memos}件を削除しますか？")
+        tf!(
+            "フォルダ「{base}」と、中のメモ{memos}件を削除しますか？",
+            base = base,
+            memos = memos
+        )
     } else {
-        format!("フォルダ「{base}」を削除しますか？")
+        tf!("フォルダ「{base}」を削除しますか？", base = base)
     };
     if dirty.is_empty() {
-        return format!("{what}\n（ごみ箱へ移します）");
+        return tf!("{what}\n（ごみ箱へ移します）", what = what);
     }
-    format!(
-        "{what}\n保存していない変更のあるメモ {} 件（{}）の変更は失われます。\n（ごみ箱へ移します。保存済みの内容はごみ箱から戻せます）",
-        dirty.len(),
-        dirty.join("、")
+    tf!(
+        "{what}\n保存していない変更のあるメモ {n} 件（{titles}）の変更は失われます。\n（ごみ箱へ移します。保存済みの内容はごみ箱から戻せます）",
+        what = what,
+        n = dirty.len(),
+        titles = dirty.join(crate::i18n::list_sep())
     )
 }
 
@@ -276,8 +289,8 @@ impl JadeApp {
     /// フォルダを 1 つも開いていなければ、開くか聞く（list.js の askOpenRoot）
     pub(super) fn ask_open_root(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let answer = self.ask(
-            "メモを置くフォルダがまだありません。\nフォルダを選んで、サイドバーに開きますか？",
-            &["フォルダを開く", "キャンセル"],
+            tr("メモを置くフォルダがまだありません。\nフォルダを選んで、サイドバーに開きますか？"),
+            &[tr("フォルダを開く"), tr("キャンセル")],
             false,
             window,
             cx,
@@ -318,9 +331,9 @@ impl JadeApp {
             self.search.update(cx, |s, cx| s.set_text("", cx));
         }
         let placeholder = if folder {
-            "フォルダ名"
+            tr("フォルダ名")
         } else {
-            "ファイル名"
+            tr("ファイル名")
         };
         let first = rename
             .as_deref()
@@ -407,7 +420,7 @@ impl JadeApp {
             return;
         }
         let Some(dir) = self.real_path(&parent) else {
-            self.notify(format!("フォルダの場所が分かりません: {parent}"));
+            self.notify(tf!("フォルダの場所が分かりません: {path}", path = parent));
             self.cancel_tree_input(cx);
             return;
         };
@@ -422,7 +435,8 @@ impl JadeApp {
                         // 作るのも保存の列で（R162 の 3。親のフォルダの名前の変更などの後に、頼んだ順に作る）
                         let (since, new_dir) = (crate::save_queue::applied(), dir.join(&name));
                         let made = crate::save_queue::write(move || {
-                            let fail = |e: String| format!("フォルダを作成できませんでした。\n{e}");
+                            let fail =
+                                |e: String| tf!("フォルダを作成できませんでした。\n{e}", e = e);
                             let dir = crate::save_queue::resolve(&new_dir, since)
                                 .ok_or_else(|| fail(jade_core::save::MISSING_TEXT.to_owned()))?;
                             std::fs::create_dir_all(dir).map_err(|e| fail(e.to_string()))
@@ -495,10 +509,10 @@ impl JadeApp {
     ) -> Result<(), String> {
         let src = self
             .real_path(from)
-            .ok_or_else(|| format!("フォルダの場所が分かりません: {from}"))?;
+            .ok_or_else(|| tf!("フォルダの場所が分かりません: {path}", path = from))?;
         let dest = self
             .real_path(to)
-            .ok_or_else(|| format!("フォルダの場所が分かりません: {to}"))?;
+            .ok_or_else(|| tf!("フォルダの場所が分かりません: {path}", path = to))?;
         // 名前の変更は保存の列で（R162 の 3）。先に頼んだ保存を古い道に書いてから動かし、後に頼んだ書き込みは新しい道に書く
         //   （save_queue::resolve）。列の外で動かすと、待っている保存が古い場所に作り直していた（レビューの重要 1）。
         //   一覧・編集欄の付け替えは、動かし終えた知らせで行う（finish_rename_folder）
@@ -508,7 +522,7 @@ impl JadeApp {
                 std::fs::rename(&job_src, &job_dest)
             })
             .map(|(seq, ())| seq)
-            .map_err(|e| format!("フォルダを名前変更できませんでした。\n{e}"))
+            .map_err(|e| tf!("フォルダを名前変更できませんでした。\n{e}", e = e))
         });
         let (from, to) = (from.to_owned(), to.to_owned());
         cx.spawn(async move |this, cx| {
@@ -624,7 +638,7 @@ impl JadeApp {
         // 元に戻せない操作なので、主のボタンを赤にする（list.js 794 行の danger）
         let answer = self.ask(
             delete_folder_question(base, n, &dirty),
-            &["削除する", "キャンセル"],
+            &[tr("削除する"), tr("キャンセル")],
             true,
             window,
             cx,
@@ -641,7 +655,7 @@ impl JadeApp {
     /// ごみ箱へ移す OS の呼び出しは遅いので、画面のスレッドでは待たない（R116。rename.rs の delete_memo と同じ）
     fn delete_folder(&mut self, path: &str, cx: &mut Context<Self>) {
         let Some(dir) = self.real_path(path) else {
-            self.notify(format!("フォルダの場所が分かりません: {path}"));
+            self.notify(tf!("フォルダの場所が分かりません: {path}", path = path));
             cx.notify();
             return;
         };
@@ -684,7 +698,7 @@ impl JadeApp {
                         for t in detached.into_iter().rev() {
                             this.restore_tab(t, cx);
                         }
-                        this.notify(format!("フォルダを削除できませんでした。\n{e}"));
+                        this.notify(tf!("フォルダを削除できませんでした。\n{e}", e = e));
                         cx.notify();
                     }
                 }
@@ -712,7 +726,7 @@ impl JadeApp {
         self.collapsed.retain(|p| !is_inside(p, path));
         self.hidden_folders.retain(|p| !is_inside(p, path));
         self.dirs.retain(|p| !is_inside(p, path));
-        self.notify(format!("ごみ箱へ移しました: {path}"));
+        self.notify(tf!("ごみ箱へ移しました: {path}", path = path));
         self.save_ui(cx);
         self.start_loading(cx);
         cx.notify();
@@ -725,7 +739,7 @@ impl JadeApp {
         };
         let text = dir.display().to_string();
         cx.write_to_clipboard(gpui::ClipboardItem::new_string(text.clone()));
-        self.notify(format!("パスをコピーしました: {text}"));
+        self.notify(tf!("パスをコピーしました: {text}", text = text));
     }
 
     /// 読み直す（全ルート。更新日時と大きさが同じファイルは読まない）。押した後に始まる読み直しが終わったら知らせる
@@ -748,7 +762,7 @@ impl JadeApp {
             return;
         }
         if let Err(e) = std::process::Command::new("explorer").arg(&dir).spawn() {
-            self.notify(format!("フォルダを開けませんでした。\n{e}"));
+            self.notify(tf!("フォルダを開けませんでした。\n{e}", e = e));
         }
     }
 

@@ -5,6 +5,8 @@
 //! - 保存の状態は、新規 → 保存の失敗 → 未保存の変更 → 最後の保存、の順に見る。
 //!   失敗は、次に保存できるまで残す（編集を続けても、保存されていないことは変わらないため）
 
+use crate::i18n::{tf, tr};
+
 /// 最後の保存の結果（タブごとに持つ）
 #[derive(Clone, Debug, PartialEq)]
 pub struct LastSave {
@@ -36,27 +38,27 @@ pub enum Tone {
 /// 帯に出す保存の状態。開いたまま、まだ編集も保存もしていなければ None（何も出さない）
 pub fn save_status(is_new: bool, dirty: bool, last: Option<&LastSave>) -> Option<(String, Tone)> {
     if is_new {
-        return Some(("新規（未保存）".into(), Tone::Dirty));
+        return Some((tr("新規（未保存）").into(), Tone::Dirty));
     }
     if let Some(LastSave {
         kind: SaveKind::Failed(_),
         ..
     }) = last
     {
-        return Some(("保存できませんでした".into(), Tone::Error));
+        return Some((tr("保存できませんでした").into(), Tone::Error));
     }
     if dirty {
-        return Some(("未保存の変更あり".into(), Tone::Dirty));
+        return Some((tr("未保存の変更あり").into(), Tone::Dirty));
     }
     match last {
         Some(LastSave {
             kind: SaveKind::Saved,
             at,
-        }) => Some((format!("保存しました {at}"), Tone::Saved)),
+        }) => Some((tf!("保存しました {at}", at = at), Tone::Saved)),
         Some(LastSave {
             kind: SaveKind::Auto,
             at,
-        }) => Some((format!("自動保存しました {at}"), Tone::Saved)),
+        }) => Some((tf!("自動保存しました {at}", at = at), Tone::Saved)),
         _ => None,
     }
 }
@@ -83,10 +85,10 @@ pub enum Stat {
 pub fn stats_parts(chars: usize, lines: usize, selected: usize) -> Vec<(Stat, String)> {
     let mut parts = Vec::with_capacity(3);
     if selected > 0 {
-        parts.push((Stat::Selected, format!("選択 {} 文字", group(selected))));
+        parts.push((Stat::Selected, tf!("選択 {n} 文字", n = group(selected))));
     }
-    parts.push((Stat::Chars, format!("{} 文字", group(chars))));
-    parts.push((Stat::Lines, format!("{} 行", group(lines))));
+    parts.push((Stat::Chars, tf!("{n} 文字", n = group(chars))));
+    parts.push((Stat::Lines, tf!("{n} 行", n = group(lines))));
     parts
 }
 
@@ -115,16 +117,19 @@ fn group(n: usize) -> String {
 /// 保存の状態にマウスを乗せたときの説明（Electron 版の savestatus.js 35〜39 行の title と同じ）。無ければ None
 pub fn save_status_tip(is_new: bool, dirty: bool, last: Option<&LastSave>) -> Option<String> {
     if is_new {
-        return Some("Ctrl+S で保存すると、ファイルが作られます".into());
+        return Some(tr("Ctrl+S で保存すると、ファイルが作られます").into());
     }
     if let Some(LastSave {
         kind: SaveKind::Failed(reason),
         ..
     }) = last
     {
-        return Some(format!("{reason}\n（Ctrl+S でもう一度保存できます）"));
+        return Some(tf!(
+            "{reason}\n（Ctrl+S でもう一度保存できます）",
+            reason = reason
+        ));
     }
-    dirty.then(|| "Ctrl+S で保存".into())
+    dirty.then(|| tr("Ctrl+S で保存").into())
 }
 
 /// 閲覧専用のタブの、右下の保存の状態と吹き出し（savestatus.js 24〜31 行の saveStatusOf）。
@@ -138,19 +143,19 @@ pub fn with_lock(
     if !locked {
         return (status, tip);
     }
-    const LOCK_TIP: &str =
-        "書き換えられません（ペイン右上の鍵ボタンか Ctrl+Shift+E で編集できるようにします）";
+    let lock_tip =
+        tr("書き換えられません（ペイン右上の鍵ボタンか Ctrl+Shift+E で編集できるようにします）");
     match status {
         Some((text, tone)) => (
-            Some((format!("閲覧専用 ・ {text}"), tone)),
+            Some((tf!("閲覧専用 ・ {text}", text = text), tone)),
             Some(match tip {
-                Some(t) => format!("{LOCK_TIP}\n{t}"),
-                None => LOCK_TIP.into(),
+                Some(t) => format!("{lock_tip}\n{t}"),
+                None => lock_tip.into(),
             }),
         ),
         None => (
-            Some(("閲覧専用".into(), Tone::Locked)),
-            Some(LOCK_TIP.into()),
+            Some((tr("閲覧専用").into(), Tone::Locked)),
+            Some(lock_tip.into()),
         ),
     }
 }
@@ -162,9 +167,9 @@ pub fn scroll_position(top: f32, max: f32) -> Option<String> {
         return None;
     }
     Some(if top <= 1. {
-        "先頭".into()
+        tr("先頭").into()
     } else if top >= max - 1. {
-        "末尾".into()
+        tr("末尾").into()
     } else {
         format!("{}%", (top / max * 100.).round())
     })

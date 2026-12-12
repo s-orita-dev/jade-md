@@ -5,6 +5,7 @@
 //! - ステータスの変更: frontmatter を書いた形ごと戻す（その後にさらに変えられていたら戻さない）
 
 use super::*;
+use crate::i18n::{tf, tr};
 
 /// 戻す操作
 pub(super) enum Undo {
@@ -91,13 +92,14 @@ impl JadeApp {
                             this.start_loading(cx);
                         }
                         this.notify(match restored {
-                            Ok(()) => format!("「{title}」を元に戻しました"),
+                            Ok(()) => tf!("「{title}」を元に戻しました", title = title),
                             Err((true, _)) => {
-                                format!(
-                                    "同じ名前のメモ「{title}」があるため、元に戻せませんでした。"
+                                tf!(
+                                    "同じ名前のメモ「{title}」があるため、元に戻せませんでした。",
+                                    title = title
                                 )
                             }
-                            Err((false, e)) => format!("元に戻せませんでした。\n{e}"),
+                            Err((false, e)) => tf!("元に戻せませんでした。\n{e}", e = e),
                         });
                         cx.notify();
                     });
@@ -127,8 +129,9 @@ impl JadeApp {
         cx: &mut Context<Self>,
     ) {
         let Some(idx) = self.vault.as_ref().and_then(|v| v.find(&file)) else {
-            self.notify(format!(
-                "その後に{what}が変えられているため、元に戻しませんでした"
+            self.notify(tf!(
+                "その後に{what}が変えられているため、元に戻しませんでした",
+                what = what
             ));
             return;
         };
@@ -136,12 +139,21 @@ impl JadeApp {
             if now == after.as_deref() {
                 Ok(before.clone())
             } else {
-                Err(format!(
-                    "その後に{what}が変えられているため、元に戻しませんでした"
+                Err(tf!(
+                    "その後に{what}が変えられているため、元に戻しませんでした",
+                    what = what
                 ))
             }
         });
-        self.write_frontmatter(idx, change, "元に戻しました".into(), what, false, false, cx);
+        self.write_frontmatter(
+            idx,
+            change,
+            tr("元に戻しました").into(),
+            what,
+            false,
+            false,
+            cx,
+        );
     }
 
     /// 書き換えたメモを戻す。書き換えた後に変わったメモ（編集・保存した・未保存の変更がある）は戻さずに知らせる
@@ -156,7 +168,7 @@ impl JadeApp {
         for it in items {
             let label = super::rename::memo_label(&it.file);
             let Some(m) = vault.find(&it.file).map(|i| &vault.memos()[i]) else {
-                order.push(Err(format!("{label}（見つかりません）")));
+                order.push(Err(tf!("{label}（見つかりません）", label = label)));
                 continue;
             };
             let dirty = self
@@ -164,7 +176,10 @@ impl JadeApp {
                 .get(&it.file)
                 .is_some_and(|e| e.editor.read(cx).is_dirty());
             if dirty {
-                order.push(Err(format!("{label}（書き換えた後に変更されています）")));
+                order.push(Err(tf!(
+                    "{label}（書き換えた後に変更されています）",
+                    label = label
+                )));
                 continue;
             }
             order.push(Ok(jobs.len()));
@@ -189,15 +204,19 @@ impl JadeApp {
             // 戻したことはお知らせで、戻さなかったものはエラーのお知らせで知らせる（tagrename.js の undoRename・reportFailed）
             // 戻したメモがあるときだけ知らせる（tagrename.js 157 行）
             if undone > 0 {
-                this.notify(format!("{done}（{undone} 件のメモ）"));
+                this.notify(tf!(
+                    "{done}（{undone} 件のメモ）",
+                    done = done,
+                    undone = undone
+                ));
             }
             this.report_failed(&skipped);
             this.start_loading(cx);
         };
         self.write_in_background(
-            "元に戻しています…",
+            tr("元に戻しています…"),
             jobs,
-            "（書き換えた後に変更されています）",
+            tr("（書き換えた後に変更されています）"),
             finish,
             cx,
         );

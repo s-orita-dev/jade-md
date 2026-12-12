@@ -4,6 +4,8 @@
 
 use std::path::{Path, PathBuf};
 
+use crate::i18n::tf;
+
 /// 取り込む 1 件
 pub(super) enum ImportJob {
     /// 書く前に分かった、取り込めない理由（「フォルダ/題（理由）」）
@@ -56,10 +58,10 @@ pub(super) fn apply_jobs(jobs: &[ImportJob], history: Option<&Path>) -> ApplyRes
 /// 取り込めなかったメモの知らせ（Electron 版の importer.js の applyPlan の alert と同じ文。先頭の 10 件）
 pub(super) fn failed_report(failed: &[String]) -> Option<String> {
     (!failed.is_empty()).then(|| {
-        format!(
-            "取り込めなかったメモが{}件あります。\n{}",
-            failed.len(),
-            failed
+        tf!(
+            "取り込めなかったメモが{n}件あります。\n{list}",
+            n = failed.len(),
+            list = failed
                 .iter()
                 .take(10)
                 .cloned()
@@ -81,7 +83,7 @@ pub(super) fn apply_one(job: &ImportJob, history: Option<&Path>, r: &mut ApplyRe
     }));
     if ok.is_err() {
         one.failed
-            .push(format!("{label}（取り込む途中で止まりました）"));
+            .push(tf!("{label}（取り込む途中で止まりました）", label = label));
     }
     r.added += one.added;
     r.overwritten += one.overwritten;
@@ -107,7 +109,7 @@ fn apply_one_inner(job: &ImportJob, history: Option<&Path>, r: &mut ApplyResult)
             Target::Existing { path, base_ms, .. } => (path.clone(), Some(*base_ms)),
             Target::New { dir, stem } => {
                 if let Err(e) = std::fs::create_dir_all(dir) {
-                    r.failed.push(format!("{label}（{e}）"));
+                    r.failed.push(tf!("{label}（{e}）", label = label, e = e));
                     return;
                 }
                 (jade_core::save::unique_memo_path(dir, stem), None)
@@ -137,13 +139,18 @@ fn apply_one_inner(job: &ImportJob, history: Option<&Path>, r: &mut ApplyResult)
                             let _ =
                                 std::fs::create_dir_all(dir.join(crate::image_store::IMAGE_DIR));
                             if let Err(e) = std::fs::copy(src, &dest) {
-                                r.failed.push(format!("{label} の画像 {name}（{e}）"));
+                                r.failed.push(tf!(
+                                    "{label} の画像 {name}（{e}）",
+                                    label = label,
+                                    name = name,
+                                    e = e
+                                ));
                             }
                         }
                     }
                 }
             }
-            Err(e) => r.failed.push(format!("{label}（{e}）")),
+            Err(e) => r.failed.push(tf!("{label}（{e}）", label = label, e = e)),
         }
     }
 }

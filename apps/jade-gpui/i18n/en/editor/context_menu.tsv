@@ -1,0 +1,34 @@
+日本語	英語
+#{tag} で絞り込む	Filter by #{tag}
+この列で並べ替え	Sort by this column
+この列を削除	Delete column
+この行を削除	Delete row
+なし	None
+コピー	Copy
+タグの名前を変える…	Rename tag…
+ファイルのあるフォルダを開く	Open containing folder
+リンクを開く	Open link
+リンク先をコピー	Copy link address
+上に行を追加  Shift+Alt+↑	Insert row above  Shift+Alt+↑
+下に行を追加  Shift+Alt+↓	Insert row below  Shift+Alt+↓
+中央	Center
+切り取り	Cut
+列の寄せ方	Column alignment
+列を右へ移動	Move column right
+列を左へ移動	Move column left
+右に列を追加  Shift+Alt+→	Insert column right  Shift+Alt+→
+右寄せ	Right
+左に列を追加  Shift+Alt+←	Insert column left  Shift+Alt+←
+左寄せ	Left
+指定なし	Default
+挿入	Insert
+昇順（小さい順・あ→ん）	Ascending (A→Z)
+段落の形式	Paragraph style
+編集できるようにする	Make editable
+表	Table
+表を整える（列の幅をそろえる）  Shift+Alt+F	Format table (align column widths)  Shift+Alt+F
+見つかりません: {path}	Not found: {path}
+言語（{shown}）	Language ({shown})
+貼り付け	Paste
+選択範囲を表に変換（タブ・カンマ区切り）	Convert selection to table (tab or comma separated)
+降順（大きい順・ん→あ）	Descending (Z→A)

@@ -1,5 +1,6 @@
 //! 表示中の表の行（セルの並び）の描画と、セルの中のクリック（Electron 版の renderer/table.js の TableWidget）
 
+use crate::i18n::tr;
 use std::collections::HashMap;
 
 use gpui::EntityId;
@@ -326,9 +327,9 @@ pub(super) fn render_table_row(
             .when(!hovered, |d| d.opacity(0.))
             .hover(|s| s.text_color(theme::text()).border_color(theme::accent()))
             .tooltip(crate::tooltip::tip(
-                "表全体を Markdown の記号で編集（Ctrl+クリックでも、そのセルの位置から編集できます）",
+                tr("表全体を Markdown の記号で編集（Ctrl+クリックでも、そのセルの位置から編集できます）"),
             ))
-            .child("Markdown で編集")
+            .child(tr("Markdown で編集"))
             .on_mouse_down(MouseButton::Left, move |_, window, cx| {
                 cx.stop_propagation();
                 window.focus(&focus);

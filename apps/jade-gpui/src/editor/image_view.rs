@@ -5,6 +5,7 @@
 //! - ダブルクリックで拡大表示（lightbox.rs）
 //! - 右クリックのメニュー（拡大して表示・幅を変える・画像をコピー・画像のあるフォルダを開く・記号を表示して編集）
 
+use crate::i18n::{n_, tr};
 use gpui::{DispatchPhase, MouseMoveEvent, MouseUpEvent};
 
 use super::*;
@@ -16,10 +17,10 @@ const AUTO_MAX_H: f32 = 480.;
 const MIN_W: f32 = 40.;
 /// メニューの「幅を変える」の選択肢
 const WIDTHS: [(&str, Option<u32>); 4] = [
-    ("小（200px）", Some(200)),
-    ("中（400px）", Some(400)),
-    ("大（640px）", Some(640)),
-    ("元の大きさ", None),
+    (n_("小（200px）"), Some(200)),
+    (n_("中（400px）"), Some(400)),
+    (n_("大（640px）"), Some(640)),
+    (n_("元の大きさ"), None),
 ];
 
 /// 画像の位置（行の番号, 行の中の画像の書き方の始まり）と、前の描画での行と画像の枠
@@ -157,7 +158,7 @@ fn sized_image(
     let img = gpui::img(source).max_w_full().with_fallback(move || {
         div()
             .text_color(theme::muted())
-            .child(format!("画像を読めません: {name}"))
+            .child(crate::i18n::tf!("画像を読めません: {name}", name = name))
             .into_any_element()
     });
     match (natural, given) {
@@ -273,7 +274,10 @@ pub(super) fn render_image_line(l: ImageLine) -> gpui::AnyElement {
     let Some(path) = path else {
         return row
             .text_color(theme::muted())
-            .child(format!("画像が見つかりません: {}", text.trim()))
+            .child(crate::i18n::tf!(
+                "画像が見つかりません: {name}",
+                name = text.trim()
+            ))
             .into_any_element();
     };
     // 幅の指定が無い画像は、本文の幅と決まった高さまでに抑える（大きいスクリーンショットが画面を埋めないように）
@@ -298,9 +302,9 @@ pub(super) fn render_image_line(l: ImageLine) -> gpui::AnyElement {
         .group("jade-image")
         .id(("image", src))
         // images.js 196 行の title
-        .tooltip(crate::tooltip::tip(
+        .tooltip(crate::tooltip::tip(tr(
             "ダブルクリック: 拡大　右クリック: メニュー　右下をドラッグ: 幅を変える",
-        ))
+        )))
         .relative()
         .max_w_full()
         .cursor_default()
@@ -408,7 +412,7 @@ pub(super) fn render_inline_image(
     let Some(path) = path else {
         return div()
             .text_color(theme::muted())
-            .child("（画像が見つかりません）")
+            .child(tr("（画像が見つかりません）"))
             .on_mouse_down(MouseButton::Right, menu)
             .into_any_element();
     };
@@ -658,12 +662,12 @@ impl Editor {
                 .spawn(async move { crate::image_copy::copy_file(&path, crop) })
                 .await;
             let msg = match (r, crop) {
-                (Ok(()), None) => "画像をコピーしました".to_owned(),
-                (Ok(()), Some(_)) => "見えている範囲をコピーしました".to_owned(),
+                (Ok(()), None) => tr("画像をコピーしました").to_owned(),
+                (Ok(()), Some(_)) => tr("見えている範囲をコピーしました").to_owned(),
                 // Electron 版の imagecopy.js 50 行と同じく、理由は記録にだけ残して文には出さない
                 (Err(e), _) => {
                     crate::errlog::record("error", &format!("画像のコピー: {e}"));
-                    "画像をコピーできませんでした".to_owned()
+                    tr("画像をコピーできませんでした").to_owned()
                 }
             };
             let _ = this.update(cx, |_, cx| cx.emit(EditorEvent::Notice(msg)));
@@ -679,12 +683,13 @@ impl Editor {
     /// 画像のファイルのあるフォルダを、エクスプローラーで開く（ファイルを選んだ状態で）
     fn reveal_image(&mut self, spot: &ImageSpot, cx: &mut Context<Self>) {
         let Some(path) = self.image_file_of(spot) else {
-            cx.emit(EditorEvent::Notice("画像が見つかりません".into()));
+            cx.emit(EditorEvent::Notice(tr("画像が見つかりません").into()));
             return;
         };
         if let Err(e) = crate::reveal::show_in_folder(&path) {
-            cx.emit(EditorEvent::Notice(format!(
-                "フォルダを開けませんでした: {e}"
+            cx.emit(EditorEvent::Notice(crate::i18n::tf!(
+                "フォルダを開けませんでした: {e}",
+                e = e
             )));
         }
     }
@@ -730,7 +735,7 @@ impl Editor {
                 cx.notify();
             }));
         let s = spot.clone();
-        menu = menu.child(item(8, "拡大して表示".into()).on_click(cx.listener(
+        menu = menu.child(item(8, tr("拡大して表示").into()).on_click(cx.listener(
             move |this, _, window, cx| {
                 close(this);
                 match this.image_file_of(&s) {
@@ -738,7 +743,7 @@ impl Editor {
                         let alt = this.image_of(&s).map(|r| r.alt).unwrap_or_default();
                         this.open_lightbox(path, alt, window, cx)
                     }
-                    None => cx.emit(EditorEvent::Notice("画像が見つかりません".into())),
+                    None => cx.emit(EditorEvent::Notice(tr("画像が見つかりません").into())),
                 }
             },
         )));
@@ -747,24 +752,28 @@ impl Editor {
                 let mark = if current == *width { "✓ " } else { "　 " };
                 let width = *width;
                 let s = spot.clone();
-                menu = menu.child(item(i, format!("{mark}幅: {label}")).on_click(cx.listener(
-                    move |this, _, window, cx| {
+                menu = menu.child(
+                    item(
+                        i,
+                        crate::i18n::tf!("{mark}幅: {label}", mark = mark, label = tr(label)),
+                    )
+                    .on_click(cx.listener(move |this, _, window, cx| {
                         close(this);
                         this.set_image_width(&s, width, cx);
                         window.focus(&this.focus_handle);
-                    },
-                )));
+                    })),
+                );
             }
             menu = menu.child(div().my_1().h(px(1.)).bg(theme::border()));
         }
         let s = spot.clone();
-        menu = menu.child(item(9, "画像をコピー".into()).on_click(cx.listener(
+        menu = menu.child(item(9, tr("画像をコピー").into()).on_click(cx.listener(
             move |this, _, _, cx| {
                 close(this);
                 match this.image_file_of(&s) {
                     Some(path) => this.copy_image(path, None, cx),
                     None => cx.emit(EditorEvent::Notice(
-                        "画像が見つからないため、コピーできませんでした".into(),
+                        tr("画像が見つからないため、コピーできませんでした").into(),
                     )),
                 }
                 cx.notify();
@@ -772,7 +781,7 @@ impl Editor {
         )));
         let s = spot.clone();
         menu = menu.child(
-            item(10, "画像のあるフォルダを開く".into()).on_click(cx.listener(
+            item(10, tr("画像のあるフォルダを開く").into()).on_click(cx.listener(
                 move |this, _, _, cx| {
                     close(this);
                     this.reveal_image(&s, cx);
@@ -782,12 +791,14 @@ impl Editor {
         );
         if editable {
             let s = spot.clone();
-            menu = menu.child(item(11, "記号を表示して編集".into()).on_click(cx.listener(
-                move |this, _, window, cx| {
-                    close(this);
-                    this.show_image_source(&s, window, cx);
-                },
-            )));
+            menu = menu.child(
+                item(11, tr("記号を表示して編集").into()).on_click(cx.listener(
+                    move |this, _, window, cx| {
+                        close(this);
+                        this.show_image_source(&s, window, cx);
+                    },
+                )),
+            );
         }
         Some(deferred(anchored().position(pos).child(menu)).into_any_element())
     }

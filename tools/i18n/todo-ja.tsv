@@ -1,0 +1,255 @@
+道	文（まだ訳していない物。減る方にしか変えない。tools/i18n-check.mjs）
+apps/jade-gpui/src/ai_guide.rs	# このフォルダについて\n\nメモの書式は @AGENTS.md に従ってください。\n
+apps/jade-gpui/src/ai_guide.rs	{name} を書けません: {e}
+apps/jade-gpui/src/box_link.rs	Box Drive が見つかりません
+apps/jade-gpui/src/box_link.rs	Box Drive のフォルダの外にあります
+apps/jade-gpui/src/box_link.rs	Box Drive の場所を読むスレッドを作れません（Box の項目は出しません）: {e}
+apps/jade-gpui/src/box_link.rs	Box Drive の情報を読めませんでした（{e}）
+apps/jade-gpui/src/box_link.rs	Box Drive の情報（sync.db）が見つかりません
+apps/jade-gpui/src/box_link.rs	Box 上の場所が見つかりません。作ったばかりで、まだ Box に上がっていない可能性があります（少し待ってから試してください）
+apps/jade-gpui/src/box_link.rs	キャッシュの場所が分かりません
+apps/jade-gpui/src/callout.rs	ヒント
+apps/jade-gpui/src/callout.rs	メモ
+apps/jade-gpui/src/callout.rs	注意
+apps/jade-gpui/src/callout.rs	警告
+apps/jade-gpui/src/callout.rs	重要
+apps/jade-gpui/src/capture.rs	Ctrl+Enter で保存 ・ Esc で隠す
+apps/jade-gpui/src/capture.rs	Jade 書き留め
+apps/jade-gpui/src/capture.rs	「{name}」を保存しました
+apps/jade-gpui/src/capture.rs	フォルダを開いていないため保存できません（本体でフォルダを開いてください）
+apps/jade-gpui/src/capture.rs	前回の書きかけを戻しました
+apps/jade-gpui/src/capture.rs	書き留め窓の位置を覚えられません: {e}
+apps/jade-gpui/src/capture.rs	書き留め窓の書きかけを残せません: {e}
+apps/jade-gpui/src/capture.rs	書き留め窓を開けません: {e}
+apps/jade-gpui/src/capture.rs	無題.md
+apps/jade-gpui/src/capture.rs	無題.md
+apps/jade-gpui/src/capture.rs	空のメモは保存しません
+apps/jade-gpui/src/delete.rs	ごみ箱へ移せませんでした: {e}
+apps/jade-gpui/src/delete.rs	読めませんでした: {e}
+apps/jade-gpui/src/e2e_outside.rs	APPDATA がありません
+apps/jade-gpui/src/e2e_outside.rs	APPDATA がありません
+apps/jade-gpui/src/e2e_outside.rs	APPDATA がありません
+apps/jade-gpui/src/e2e_outside.rs	E2E の見せかけの失敗
+apps/jade-gpui/src/e2e_outside.rs	E2E: 外で開く操作を記録できませんでした: {e}
+apps/jade-gpui/src/e2e_outside.rs	このスレッドでは COM を STA で初期化できないので、本物のごみ箱（trash の delete）はここで panic します（{hr:?}）
+apps/jade-gpui/src/e2e_outside.rs	名前の無いパス
+apps/jade-gpui/src/e2e_outside.rs	無題
+apps/jade-gpui/src/ellipsis.rs	文字を描けません: {e}
+apps/jade-gpui/src/ellipsis.rs	文字を描けません: {e}
+apps/jade-gpui/src/errlog.rs	エラーを記録できませんでした: {e}（{kind}: {msg}）
+apps/jade-gpui/src/export.rs	<span class="missing">[画像が見つかりません: {}]</span>
+apps/jade-gpui/src/export.rs	<span class="missing">（脚注「{}」の説明がありません）</span>
+apps/jade-gpui/src/export.rs	ヒント
+apps/jade-gpui/src/export.rs	メモ
+apps/jade-gpui/src/export.rs	図を描けませんでした: {why}\n\n{code}
+apps/jade-gpui/src/export.rs	描けませんでした
+apps/jade-gpui/src/export.rs	注意
+apps/jade-gpui/src/export.rs	警告
+apps/jade-gpui/src/export.rs	重要
+apps/jade-gpui/src/file_pick.rs	すべてのファイル
+apps/jade-gpui/src/folder_export.rs	(?i)pass|パスワード|pwd|token|secret|キー
+apps/jade-gpui/src/folder_export.rs	フォルダを作れません: {e}
+apps/jade-gpui/src/folder_export.rs	フォルダを作れません: {e}
+apps/jade-gpui/src/folder_export.rs	フォルダを作れません: {e}
+apps/jade-gpui/src/folder_export.rs	書き出せません: {}（{e}）
+apps/jade-gpui/src/folder_export.rs	無題
+apps/jade-gpui/src/folder_export.rs	画像をコピーできません: {name}（{e}）
+apps/jade-gpui/src/glass.rs	すりガラス
+apps/jade-gpui/src/glass.rs	すりガラス
+apps/jade-gpui/src/glass.rs	下地を窓の中まで広げられません: {e}
+apps/jade-gpui/src/glass.rs	窓の明暗を変えられません: {e}
+apps/jade-gpui/src/history_move.rs	前の版を履歴に残せませんでした: {} ({e})
+apps/jade-gpui/src/history_move.rs	履歴の仕事が途中で止まりました
+apps/jade-gpui/src/history_move.rs	履歴の版・移し替えを 10 秒待ちましたが、{} 件が終わらないまま進みます
+apps/jade-gpui/src/history_move.rs	履歴を書くスレッドを作れません（呼んだスレッドで書きます）: {e}
+apps/jade-gpui/src/history_view.rs	{} の内容に戻しました（保存すると確定します。Ctrl+Z で取り消せます）
+apps/jade-gpui/src/history_view.rs	{}分前
+apps/jade-gpui/src/history_view.rs	{}日前
+apps/jade-gpui/src/history_view.rs	{}時間前
+apps/jade-gpui/src/history_view.rs	たった今
+apps/jade-gpui/src/icons.rs	アイコン {path} を描けません: {e}
+apps/jade-gpui/src/icons.rs	ロゴを描けませんでした: {e}
+apps/jade-gpui/src/icons.rs	画像を作れません
+apps/jade-gpui/src/icons.rs	画像を作れません
+apps/jade-gpui/src/image_copy.rs	画像が大きすぎます
+apps/jade-gpui/src/image_copy.rs	画像を作れませんでした
+apps/jade-gpui/src/image_store.rs	この形式の画像は貼り付けられません
+apps/jade-gpui/src/image_store.rs	画像 {name} をコピーできませんでした: {e}
+apps/jade-gpui/src/image_store.rs	画像 {name} を移せませんでした: {e}
+apps/jade-gpui/src/image_store.rs	画像が大きすぎます（20MBまで）
+apps/jade-gpui/src/import_plan.rs	{name}（UTF-8 でないため取り込みません）
+apps/jade-gpui/src/import_plan.rs	{name}（大きすぎます）
+apps/jade-gpui/src/import_plan.rs	{what}が違う / {}が新しい
+apps/jade-gpui/src/import_plan.rs	メモ（Markdown・テキスト）
+apps/jade-gpui/src/import_plan.rs	上書き
+apps/jade-gpui/src/import_plan.rs	別名で追加
+apps/jade-gpui/src/import_plan.rs	取り込まない
+apps/jade-gpui/src/import_plan.rs	取込側
+apps/jade-gpui/src/import_plan.rs	同一
+apps/jade-gpui/src/import_plan.rs	差分あり
+apps/jade-gpui/src/import_plan.rs	手元
+apps/jade-gpui/src/import_plan.rs	新規
+apps/jade-gpui/src/import_plan.rs	本文
+apps/jade-gpui/src/import_plan.rs	追加
+apps/jade-gpui/src/ledger.rs	編
+apps/jade-gpui/src/ledger.rs	閲
+apps/jade-gpui/src/main.rs	終わりの印を書けませんでした: {e}
+apps/jade-gpui/src/migrate.rs	Electron 版の画面の状態を引き継ぎました
+apps/jade-gpui/src/migrate.rs	Electron 版の画面の状態を引き継げませんでした: {e}
+apps/jade-gpui/src/prefs.rs	「{name}」という配色は、もうあります。別の名前にするか、「上書き保存」を使ってください
+apps/jade-gpui/src/prefs.rs	名前を入れてください
+apps/jade-gpui/src/resident.rs	Jade はトレイに残っています
+apps/jade-gpui/src/resident.rs	{call}\n× で終了するように、設定 → ウィンドウ → 常駐 で変えられます
+apps/jade-gpui/src/resident.rs	{} かトレイのアイコンで呼び出せます。
+apps/jade-gpui/src/resident.rs	「{}」は、他のアプリが使っているため登録できませんでした。\n別のキーを選んでください。
+apps/jade-gpui/src/resident.rs	「{}」は、呼び出しのキーに使えません。別のキーを選んでください。
+apps/jade-gpui/src/resident.rs	トレイのアイコンから開けます。
+apps/jade-gpui/src/resident.rs	トレイのアイコンが見つかりません（Shell_NotifyIconW が失敗しました）
+apps/jade-gpui/src/resident.rs	トレイのアイコンを作れません: {e}
+apps/jade-gpui/src/resident.rs	トレイのアイコンを作れません: {e}
+apps/jade-gpui/src/resident.rs	トレイのアイコンを読めません: {e}
+apps/jade-gpui/src/resident.rs	トレイのメニューを作れません: {e}
+apps/jade-gpui/src/resident.rs	トレイの知らせの印を書けません: {e}
+apps/jade-gpui/src/resident.rs	トレイの知らせを出せません: {e}
+apps/jade-gpui/src/resident.rs	トレイへの常駐は Windows でのみ使えます
+apps/jade-gpui/src/resident.rs	呼び出しのキーの管理を作れません: {e}
+apps/jade-gpui/src/resident.rs	書き留める
+apps/jade-gpui/src/resident.rs	終了
+apps/jade-gpui/src/resident.rs	開く
+apps/jade-gpui/src/roots.rs	APPDATA が設定されていません
+apps/jade-gpui/src/roots.rs	Jade で選んだフォルダ
+apps/jade-gpui/src/roots.rs	roots.json が JSON ではありません: {e}
+apps/jade-gpui/src/roots.rs	roots.json が配列ではありません
+apps/jade-gpui/src/roots.rs	{} を読めません（{e}）。開くフォルダを引数で指定してください
+apps/jade-gpui/src/roots.rs	「{}」（{}）と重なるため開けません
+apps/jade-gpui/src/roots.rs	ドライブ直下は開けません。中にフォルダを作って選んでください
+apps/jade-gpui/src/roots.rs	フォルダ
+apps/jade-gpui/src/roots.rs	引数のフォルダ
+apps/jade-gpui/src/save_queue.rs	保存のスレッドを作れません（画面のスレッドで書きます）: {e}
+apps/jade-gpui/src/save_queue.rs	保存の仕事が途中で止まったため、書けませんでした（未保存のまま残しています）
+apps/jade-gpui/src/scan_cache.rs	読み込みのキャッシュの一時ファイルを消せませんでした: {file} ({e})
+apps/jade-gpui/src/scan_cache.rs	読み込みのキャッシュを書けませんでした: {} ({e})
+apps/jade-gpui/src/secrets.rs	(?i)^(値|value|内容|設定値|設定|データ)?$
+apps/jade-gpui/src/secrets.rs	(?i)^(項目|項目名|設定項目|キー|key|名前|name)$
+apps/jade-gpui/src/secrets.rs	(?i)pass|パスワード|パスフレーズ|暗証|\\bpw\\b|pwd|token|トークン|secret|シークレット|api[ _-]?key|apiキー|秘密鍵|private[ _-]?key|credential
+apps/jade-gpui/src/secrets.rs	^(\\s*(?:[-*+]\\s+|・\\s*|\\d+\\.\\s+)?)([^：:|\\n]{1,40}?)(\\s*[：:]\\s*)(\\S.*?)\\s*$
+apps/jade-gpui/src/self_update.rs	{} が見つかりません
+apps/jade-gpui/src/self_update.rs	{} のファイル名が正しくありません: {raw}
+apps/jade-gpui/src/self_update.rs	インストーラーの名前がありません
+apps/jade-gpui/src/self_update.rs	インストーラーを写せません
+apps/jade-gpui/src/self_update.rs	インストーラーを置けません
+apps/jade-gpui/src/self_update.rs	インストーラーを読めません
+apps/jade-gpui/src/self_update.rs	新しい版のインストーラーを起動できませんでした（{}）: {e}
+apps/jade-gpui/src/self_update.rs	更新の置き場所
+apps/jade-gpui/src/self_update.rs	更新の置き場所の古いインストーラーが使用中のため残しました（次の確認で消します）: {what}: {e}
+apps/jade-gpui/src/self_update.rs	更新の置き場所の古いインストーラーを消せませんでした（{what}）: {e}
+apps/jade-gpui/src/self_update.rs	置き場所を作れません
+apps/jade-gpui/src/self_update.rs	起動できなかったインストーラーの写しを消せませんでした（{}）: {e}
+apps/jade-gpui/src/shape.rs	一
+apps/jade-gpui/src/shape.rs	七
+apps/jade-gpui/src/shape.rs	三
+apps/jade-gpui/src/shape.rs	九
+apps/jade-gpui/src/shape.rs	二
+apps/jade-gpui/src/shape.rs	五
+apps/jade-gpui/src/shape.rs	八
+apps/jade-gpui/src/shape.rs	六
+apps/jade-gpui/src/shape.rs	十
+apps/jade-gpui/src/shape.rs	千
+apps/jade-gpui/src/shape.rs	四
+apps/jade-gpui/src/shape.rs	百
+apps/jade-gpui/src/share.rs	共有モード中は、ファイルを選ぶ画面を開けません（他のフォルダ名が映るため）
+apps/jade-gpui/src/share.rs	共有モード中は、リンク先のメモを作れません
+apps/jade-gpui/src/single.rs	二重起動の待ち受けができません
+apps/jade-gpui/src/single.rs	二重起動の待ち受けを始められません: {e}
+apps/jade-gpui/src/single.rs	先に起動した Jade に合図を送れません: {e}
+apps/jade-gpui/src/single.rs	先に起動した Jade に合図を送れません（応答が無い）
+apps/jade-gpui/src/tag_rename.rs	#{to} は既にあります。同じタグにまとめます
+apps/jade-gpui/src/tag_rename.rs	{} 件のメモ・{} か所を書き換えます
+apps/jade-gpui/src/tag_rename.rs	新しいタグ名を入れてください
+apps/jade-gpui/src/tag_rename.rs	書き換えるメモがありません
+apps/jade-gpui/src/tag_rename.rs	空白・記号（, . # | など）は使えません。数字だけ・色コードの形（fff など）もタグになりません
+apps/jade-gpui/src/text_input.rs	入力欄の描画に失敗しました: {err:?}
+apps/jade-gpui/src/themes_gen.rs	<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16"><rect x="0.75" y="0.75" width="14.5" height="14.5" fill="none" stroke="#000" stroke-width="1.5"/><text x="8" y="8" text-anchor="middle" dominant-baseline="central" font-family="BIZ UDPGothic" font-weight="700" font-size="10.5" fill="#000">済</text></svg>
+apps/jade-gpui/src/tree.rs	名前順
+apps/jade-gpui/src/tree.rs	更新日時（新しい順）
+apps/jade-gpui/src/ui_state.rs	{} を読めず、残すこともできませんでした（{why}。{e}）
+apps/jade-gpui/src/ui_state.rs	{} を読めないので {} に残し、既定の状態で始めます（{why}）
+apps/jade-gpui/src/ui_state.rs	保存先のフォルダがありません
+apps/jade-gpui/src/ui_state.rs	保存先のフォルダがありません
+apps/jade-gpui/src/ui_state.rs	画面の状態を書くスレッドを作れません（画面のスレッドで書きます）: {e}
+apps/jade-gpui/src/ui_state.rs	画面の状態を書く仕事が途中で止まりました
+apps/jade-gpui/src/ui_state.rs	画面の状態を記憶できませんでした: {} ({e})
+apps/jade-gpui/src/ui_state.rs	画面の状態（{name}）を書き終えるのを {} 秒待ちましたが、終わらないまま終了します（下書きが残っていないかもしれません）
+apps/jade-gpui/src/ui_state.rs	終えるときに画面の状態を書くスレッドを作れません（画面のスレッドで書きます）: {e}
+apps/jade-gpui/src/update_check.rs	{LATEST} に version（文字列）がありません
+apps/jade-gpui/src/update_check.rs	{LATEST} を読めません: {e}
+apps/jade-gpui/src/update_check.rs	{} に {LATEST} が見つかりません（共有フォルダにつながっていないか、まだリリースしていません）
+apps/jade-gpui/src/update_check.rs	新しい版があります（{current} → {latest}）。共有フォルダから入れ替えてください
+apps/jade-gpui/src/watch.rs	{name} の監視でエラーが起きました: {e}
+apps/jade-gpui/src/watch.rs	{name} の監視でエラーが起きました: {e}
+apps/jade-gpui/src/watch.rs	{} を監視できません: {e}
+apps/jade-gpui/src/watch.rs	{} を監視できません: {e}
+apps/jade-gpui/src/webview/assets.rs	{} を作れません: {e}
+apps/jade-gpui/src/webview/assets.rs	{} を書き出せません: {e}
+apps/jade-gpui/src/webview/engine.rs	COM を初期化できません: {e:?}
+apps/jade-gpui/src/webview/engine.rs	JS の例外
+apps/jade-gpui/src/webview/engine.rs	PDF を作れませんでした
+apps/jade-gpui/src/webview/engine.rs	WebView2 を起こせません: {e}
+apps/jade-gpui/src/webview/engine.rs	controller が空です
+apps/jade-gpui/src/webview/engine.rs	environment が空です
+apps/jade-gpui/src/webview/engine.rs	{k} がありません
+apps/jade-gpui/src/webview/engine.rs	{} へ書けません: {e}
+apps/jade-gpui/src/webview/engine.rs	{} を作れません: {e}
+apps/jade-gpui/src/webview/engine.rs	スレッドが起きる前に終わりました
+apps/jade-gpui/src/webview/engine.rs	スレッドを起こせません: {e}
+apps/jade-gpui/src/webview/engine.rs	出力の HTML を書けません: {e}
+apps/jade-gpui/src/webview/engine.rs	出力中に異常が起きました
+apps/jade-gpui/src/webview/engine.rs	印刷
+apps/jade-gpui/src/webview/engine.rs	式の SVG がありません
+apps/jade-gpui/src/webview/engine.rs	描画中に異常が起きました
+apps/jade-gpui/src/webview/engine.rs	撮った画像がありません
+apps/jade-gpui/src/webview/engine.rs	撮った画像を読めません: {e}
+apps/jade-gpui/src/webview/job.rs	原因が分かりません
+apps/jade-gpui/src/webview/job.rs	図を描けませんでした: {}
+apps/jade-gpui/src/webview/mod.rs	WebView2 は Windows でだけ使えます
+apps/jade-gpui/src/webview/mod.rs	WebView2 を使えません
+apps/jade-gpui/src/webview/mod.rs	終了しました
+apps/jade-gpui/src/webview/output.rs	描画の結果がありません
+apps/jade-gpui/src/webview/output.rs	描画の結果の数が合いません
+apps/jade-gpui/src/webview/output.rs	描画の結果を読めません
+apps/jade-gpui/src/webview/raster.rs	SVG の大きさが 0 です
+apps/jade-gpui/src/webview/raster.rs	SVG を読めません: {e}
+apps/jade-gpui/src/webview/raster.rs	画像を作れません
+apps/jade-gpui/src/webview/raster.rs	画像を作れません
+apps/jade-gpui/src/win_clip.rs	この OS では画像をコピーできません
+apps/jade-gpui/src/win_clip.rs	クリップボードに書き込めませんでした（ほかのアプリがクリップボードを使っている可能性があります）
+apps/jade-gpui/src/win_clip.rs	メモリを確保できませんでした
+crates/jade-core/src/history.rs	古い履歴のフォルダを消せません: {e}
+crates/jade-core/src/history.rs	古い履歴を消せませんでした: {old} ({e})
+crates/jade-core/src/history.rs	履歴の meta.json を書けません: {e}
+crates/jade-core/src/history.rs	履歴の meta.json を書けません: {e}
+crates/jade-core/src/history.rs	履歴のフォルダを作れません: {e}
+crates/jade-core/src/history.rs	履歴のフォルダを作れません: {e}
+crates/jade-core/src/history.rs	履歴を書けません: {e}
+crates/jade-core/src/history.rs	履歴を移せません: {e}
+crates/jade-core/src/history.rs	履歴を読めません: {e}
+crates/jade-core/src/history.rs	版の指定が正しくありません
+crates/jade-core/src/save.rs	\\ / : * ? " < > | は使えません（末尾の「.」も不可）
+crates/jade-core/src/save.rs	このファイルは UTF-8 として読めない部分があります。文字化けを防ぐため保存しません（UTF-8 で保存し直してから編集してください）
+crates/jade-core/src/save.rs	このメモのファイルが見つかりません（移動・削除されました）
+crates/jade-core/src/save.rs	この名前は Windows で使えません
+crates/jade-core/src/save.rs	ファイルが他のアプリで更新されています
+crates/jade-core/src/save.rs	一時ファイルを消せませんでした: {} ({rm})
+crates/jade-core/src/save.rs	保存した内容を読み戻すと食い違いました
+crates/jade-core/src/save.rs	保存した内容を読み戻せませんでした: {}: {e}
+crates/jade-core/src/save.rs	保存先のフォルダがありません
+crates/jade-core/src/save.rs	名前の先頭の . は使えません
+crates/jade-core/src/save.rs	名前を入力してください
+crates/jade-core/src/save.rs	無題
+crates/jade-core/src/scan.rs	ファイルの情報を読めませんでした: {e}
+crates/jade-core/src/scan.rs	ファイルを読めませんでした: {e}
+crates/jade-core/src/scan.rs	フォルダの項目を読めませんでした: {e}
+crates/jade-core/src/scan.rs	フォルダを読めませんでした: {e}
+crates/jade-core/src/scan.rs	名前を文字列にできないため読みませんでした
+crates/jade-core/src/scan.rs	種類を調べられませんでした: {e}
+crates/jade-core/src/search.rs	正規表現が正しくありません: {t}

@@ -6,6 +6,7 @@
 
 use super::*;
 use crate::box_link;
+use crate::i18n::{tf, tr};
 
 impl JadeApp {
     /// 一覧の n 番目のメモの実際のパス
@@ -22,11 +23,11 @@ impl JadeApp {
     /// Box.com の画面を既定のブラウザで開く。ブラウザが出るまで少しかかるので、押せたことを先に知らせる。
     /// 開けたときは、ほかに知らせない（開けなかったときだけエラーを出す。Electron 版の extensions/box/index.js 15〜20 行）
     pub(super) fn open_in_box(&mut self, path: PathBuf, cx: &mut Context<Self>) {
-        self.notify("Box.com を開いています…".into());
+        self.notify(tr("Box.com を開いています…").into());
         cx.notify();
         self.with_box_url(
             path,
-            "Box.com で表示できませんでした。",
+            tr("Box.com で表示できませんでした。"),
             cx,
             |_, url, cx| {
                 // E2E のときは開かずに記録する（e2e_outside.rs）
@@ -41,11 +42,11 @@ impl JadeApp {
     pub(super) fn copy_box_url(&mut self, path: PathBuf, cx: &mut Context<Self>) {
         self.with_box_url(
             path,
-            "Box のリンクをコピーできませんでした。",
+            tr("Box のリンクをコピーできませんでした。"),
             cx,
             |this, url, cx| {
                 cx.write_to_clipboard(gpui::ClipboardItem::new_string(url.clone()));
-                this.notify(format!("Box のリンクをコピーしました: {url}"));
+                this.notify(tf!("Box のリンクをコピーしました: {url}", url = url));
             },
         );
     }

@@ -3,6 +3,7 @@
 use gpui::Context;
 
 use super::JadeApp;
+use crate::i18n::{tf, tr};
 use crate::resident::{Hotkey, Resident};
 
 impl JadeApp {
@@ -14,14 +15,17 @@ impl JadeApp {
 
     /// トレイを作れなかった（× で終わる）ことを知らせる
     pub fn resident_failed(&mut self, error: &str, cx: &mut Context<Self>) {
-        self.notify(format!("トレイに常駐できません（× で終了します）: {error}"));
+        self.notify(tf!(
+            "トレイに常駐できません（× で終了します）: {error}",
+            error = error
+        ));
         cx.notify();
     }
 
     /// 共有中に書き留め窓のキーが押された（窓は出さない）ことを知らせる
     pub fn capture_refused_in_share(&mut self, cx: &mut Context<Self>) {
         self.notice =
-            Some("共有モード中は書き留め窓を開けません（F5 で共有モードを終了します）".into());
+            Some(tr("共有モード中は書き留め窓を開けません（F5 で共有モードを終了します）").into());
         cx.notify();
     }
 

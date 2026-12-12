@@ -4,6 +4,7 @@
 //! - それ以外は既定のアプリで開く。プログラム（exe・bat・ps1 など）は実行せず、入っているフォルダを開く
 
 use super::*;
+use crate::i18n::{tf, tr};
 
 /// 既定のアプリで開いている間の印を、長くても出しておく時間（アプリが裏で開いて前に出ないこともあるので切り上げる。
 /// Electron 版の fileviewer/index.js 23 行の OPEN_WAIT）
@@ -67,7 +68,7 @@ impl JadeApp {
             return Some(open.editor.clone());
         }
         let Some(path) = self.real_path(&f.file) else {
-            self.notify(format!("ファイルの場所が分かりません: {}", f.file));
+            self.notify(tf!("ファイルの場所が分かりません: {path}", path = f.file));
             return None;
         };
         let init = EditorInit {
@@ -111,7 +112,7 @@ impl JadeApp {
         };
         if path.exists() && crate::href::is_runnable(&path) {
             cx.reveal_path(&path);
-            self.notify("プログラムは実行しません。入っているフォルダを開きました".into());
+            self.notify(tr("プログラムは実行しません。入っているフォルダを開きました").into());
             cx.notify();
             return;
         }
@@ -136,7 +137,7 @@ impl JadeApp {
                     if path.exists() {
                         shell_open(&path)
                     } else {
-                        Err(format!("見つかりません: {}", path.display()))
+                        Err(tf!("見つかりません: {path}", path = path.display()))
                     }
                 })
                 .await;
@@ -147,7 +148,7 @@ impl JadeApp {
                     cx.notify();
                     match r {
                         Ok(()) => {
-                            this.notify(format!("既定のアプリで開きました: {}", f.name));
+                            this.notify(tf!("既定のアプリで開きました: {name}", name = f.name));
                             // ここからは、窓が裏に回ったら印を消す（開く前に裏に回っても消さない。fileviewer/index.js 31 行）
                             let front = this.window_active;
                             if let Some(launched) = this.opening.get_mut(&file) {
@@ -198,7 +199,7 @@ impl JadeApp {
 
 /// ファイルを既定のアプリで開けなかったときの知らせ（fileviewer/index.js 31 行・links.js 50 行）
 fn open_failed_text(e: &str) -> String {
-    format!("ファイルを開けませんでした。\n{e}")
+    tf!("ファイルを開けませんでした。\n{e}", e = e)
 }
 
 /// 既定のアプリで開く（ShellExecuteW の open。GPUI の open_with_system と同じ呼び方で、失敗を返す）
@@ -209,7 +210,7 @@ fn shell_open(path: &Path) -> Result<(), String> {
         return if path.exists() {
             Ok(())
         } else {
-            Err("指定されたファイルが見つかりません。".into())
+            Err(tr("指定されたファイルが見つかりません。").into())
         };
     }
     use windows::Win32::UI::Shell::ShellExecuteW;
@@ -235,7 +236,7 @@ fn shell_open(path: &Path) -> Result<(), String> {
 
 #[cfg(not(windows))]
 fn shell_open(_: &Path) -> Result<(), String> {
-    Err("この OS では開けません".into())
+    Err(tr("この OS では開けません").into())
 }
 
 #[cfg(test)]

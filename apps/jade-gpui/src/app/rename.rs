@@ -1,6 +1,7 @@
 //! 名前の変更（メモ・タグ）と削除
 
 use super::*;
+use crate::i18n::{n_, tf, tr};
 use crate::tag_rename;
 
 /// タグの名前を変える確認の画面（Electron 版の tagrename.js の #tagrename-dialog）。入力のたびに数え直す
@@ -26,7 +27,7 @@ impl JadeApp {
         };
         let (file, title) = (m.file.clone(), m.title.clone());
         let input = cx.new(|cx| {
-            let mut input = TextInput::new("新しい名前（Enter で決定・Esc でやめる）", cx);
+            let mut input = TextInput::new(tr("新しい名前（Enter で決定・Esc でやめる）"), cx);
             input.set_text(title, cx);
             input
         });
@@ -90,7 +91,7 @@ impl JadeApp {
                             div()
                                 .text_xs()
                                 .text_color(theme::muted())
-                                .child(format!("名前を変更: {}", rename.file)),
+                                .child(tf!("名前を変更: {file}", file = rename.file)),
                         )
                         .child(rename.input.clone())
                         .when_some(rename.error.clone(), |d, e| {
@@ -110,7 +111,7 @@ impl JadeApp {
     ) {
         // 共有モード中は開かない（確認の画面に、共有範囲の外のメモ名が並び、範囲の外のメモも書き換えるため）
         if crate::share::is_sharing() {
-            self.notify("共有モード中は、タグの名前を変えられません".into());
+            self.notify(tr("共有モード中は、タグの名前を変えられません").into());
             cx.notify();
             return;
         }
@@ -258,14 +259,17 @@ impl JadeApp {
         let skipped = plan
             .dirty
             .into_iter()
-            .map(|l| format!("{l}（未保存の編集があります）"))
+            .map(|l| tf!("{l}（未保存の編集があります）", l = l))
             .collect();
-        let undo = format!("#{from} に戻しました");
+        let undo = tf!("#{from} に戻しました", from = from);
         let what = move |done: &[String]| {
             let places: usize = done.iter().filter_map(|f| counts.get(f)).sum();
-            format!(
-                "#{from} を #{to} に変えました（{} 件のメモ・{places} か所）",
-                done.len()
+            tf!(
+                "#{from} を #{to} に変えました（{memos} 件のメモ・{places} か所）",
+                from = from,
+                to = to,
+                memos = done.len(),
+                places = places
             )
         };
         self.rewrite_memos(targets, skipped, what, Some(undo), None, cx);
@@ -325,8 +329,8 @@ impl JadeApp {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Result<(), String> {
-        let vault = self.vault.clone().ok_or("まだ読み込み中です")?;
-        let idx = vault.find(file).ok_or("メモが見つかりません")?;
+        let vault = self.vault.clone().ok_or(tr("まだ読み込み中です"))?;
+        let idx = vault.find(file).ok_or(tr("メモが見つかりません"))?;
         let memo = &vault.memos()[idx];
         if name == memo.title {
             return Ok(());
@@ -339,9 +343,13 @@ impl JadeApp {
             .get(file)
             .is_some_and(|e| e.editor.read(cx).body_dirty())
         {
-            return Err("保存していない変更があります。保存してから名前を変えてください".into());
+            return Err(
+                tr("保存していない変更があります。保存してから名前を変えてください").into(),
+            );
         }
-        let old_path = self.real_path(file).ok_or("ファイルの場所が分かりません")?;
+        let old_path = self
+            .real_path(file)
+            .ok_or(tr("ファイルの場所が分かりません"))?;
         let new_path = old_path.with_file_name(format!("{name}.md"));
         // 大文字・小文字だけの変更は、同じファイルなので重なりとみなさない（Windows）。同じ名前のメモがあるかは、列の中で
         //   変える直前に確かめる（画面のスレッドでディスクを見ると、列がディスクを使っている間に待つ。R162 の 3）
@@ -381,13 +389,13 @@ impl JadeApp {
         let (job_old, job_new) = (old_path.clone(), new_path.clone());
         let renamed = crate::save_queue::write(move || {
             if !case_only && job_new.exists() {
-                return Err("同じ名前のメモがあります".to_owned());
+                return Err(tr("同じ名前のメモがあります").to_owned());
             }
             crate::save_queue::moving(&job_old, Some(&job_new), || {
                 std::fs::rename(&job_old, &job_new)
             })
             .map(|(seq, ())| seq)
-            .map_err(|e| format!("名前を変えられませんでした: {e}"))
+            .map_err(|e| tf!("名前を変えられませんでした: {e}", e = e))
         });
         let (file, old_title, name) = (file.to_owned(), memo.title.clone(), name.to_owned());
         let new_file = format!("{}/{name}.md", memo.folder);
@@ -400,7 +408,7 @@ impl JadeApp {
                     Ok(seq) => {
                         this.relocate_file(&file, &new_file, &old_path, &new_path, None, cx);
                         crate::save_queue::note_applied(seq);
-                        this.notify(format!("名前を変えました: {new_file}"));
+                        this.notify(tf!("名前を変えました: {new_file}", new_file = new_file));
                         this.start_loading(cx);
                         if !targets.is_empty() {
                             this.confirm_link_rewrite(old_title, name, targets, window, cx);
@@ -485,12 +493,15 @@ impl JadeApp {
         // Electron 版の wiki.js 111 行と同じ文とボタン
         let total: usize = targets.iter().map(|t| t.count).sum();
         let answer = self.ask(
-            format!(
-                "他の{}件のメモに「{old}」へのリンクが{total}か所あります。
+            tf!(
+                "他の{memos}件のメモに「{old}」へのリンクが{total}か所あります。
 新しい名前「{new}」に書き換えますか？",
-                targets.len()
+                memos = targets.len(),
+                old = old,
+                total = total,
+                new = new
             ),
-            &["リンクを書き換える", "そのままにする"],
+            &[tr("リンクを書き換える"), tr("そのままにする")],
             false,
             window,
             cx,
@@ -511,7 +522,7 @@ impl JadeApp {
         cx: &mut Context<Self>,
     ) {
         // Electron 版の wiki.js 127 行と同じ文
-        let what = |done: &[String]| format!("リンクを書き換えました（{}件のメモ）", done.len());
+        let what = |done: &[String]| tf!("リンクを書き換えました（{n}件のメモ）", n = done.len());
         let renamed = Some((old.to_owned(), new.to_owned()));
         self.rewrite_memos(targets, Vec::new(), what, None, renamed, cx);
     }
@@ -603,11 +614,13 @@ impl JadeApp {
                             // 一覧の読み直しの前に続けて変えるとき、書いた中身を元にする（fresh_memos。R86）
                             this.note_written(t.file.clone(), *updated_ms);
                         }
-                        Some(Err(e)) => failed.push(format!("{}（{e}）", label(&t.file))),
-                        None => failed.push(format!(
-                            "{}（{}）",
-                            label(&t.file),
-                            crate::save_queue::GONE_TEXT
+                        Some(Err(e)) => {
+                            failed.push(tf!("{label}（{e}）", label = label(&t.file), e = e))
+                        }
+                        None => failed.push(tf!(
+                            "{label}（{e}）",
+                            label = label(&t.file),
+                            e = crate::save_queue::GONE_TEXT
                         )),
                     }
                 }
@@ -615,9 +628,9 @@ impl JadeApp {
                 // 書き換えられなかったメモは、書き換えたお知らせの後に、閉じるまで残る知らせで別に出す
                 //   （Electron 版の wiki.js 127・128 行。toast の後の alert）
                 if !failed.is_empty() {
-                    this.notify_error(format!(
-                        "書き換えられなかったメモがあります。\n{}",
-                        failed.join("\n")
+                    this.notify_error(tf!(
+                        "書き換えられなかったメモがあります。\n{list}",
+                        list = failed.join("\n")
                     ));
                 }
                 this.start_loading(cx);
@@ -648,9 +661,9 @@ impl JadeApp {
                 .get(&t.file)
                 .is_some_and(|e| e.editor.read(cx).is_dirty())
             {
-                order.push(Err(format!(
-                    "{}（未保存の編集があります）",
-                    memo_label(&t.file)
+                order.push(Err(tf!(
+                    "{l}（未保存の編集があります）",
+                    l = memo_label(&t.file)
                 )));
                 continue;
             }
@@ -708,9 +721,9 @@ impl JadeApp {
             cx.notify();
         };
         self.write_in_background(
-            "タグの名前を変えています…",
+            tr("タグの名前を変えています…"),
             jobs,
-            "（未保存の編集があります）",
+            tr("（未保存の編集があります）"),
             finish,
             cx,
         );
@@ -725,7 +738,7 @@ impl JadeApp {
         cx: &mut Context<Self>,
     ) -> AnyElement {
         use super::settings::{button, checkbox};
-        const TITLE: &str = "タグの名前を変える";
+        const TITLE: &str = n_("タグの名前を変える");
         let block = crate::shape::current().head == crate::shape::Head::Cut;
         let to = r
             .input
@@ -737,7 +750,7 @@ impl JadeApp {
         let (msg, is_error) = t.check.message(&to);
         let can_apply = t.check.can_apply() && !t.plan.targets.is_empty();
         let sm = crate::style::fs_sm();
-        let title = super::dialog_box::title(TITLE, "tr-title", 14.);
+        let title = super::dialog_box::title(tr(TITLE), "tr-title", 14.);
         // 書き換えるメモの一覧（多ければ「他 N 件」）と、未保存の編集があるため変えないメモ
         let row = |name: String, note: String| {
             div()
@@ -759,7 +772,7 @@ impl JadeApp {
             .targets
             .iter()
             .take(tag_rename::LIST_MAX)
-            .map(|x| row(x.label.clone(), format!("{} か所", x.count)).into_any_element())
+            .map(|x| row(x.label.clone(), tf!("{n} か所", n = x.count)).into_any_element())
             .collect();
         if t.plan.targets.len() > tag_rename::LIST_MAX {
             rows.push(
@@ -767,16 +780,16 @@ impl JadeApp {
                     .py(px(2.))
                     .px(px(10.))
                     .text_color(theme::muted())
-                    .child(format!(
-                        "他 {} 件",
-                        t.plan.targets.len() - tag_rename::LIST_MAX
+                    .child(tf!(
+                        "他 {n} 件",
+                        n = t.plan.targets.len() - tag_rename::LIST_MAX
                     ))
                     .into_any_element(),
             );
         }
         for l in &t.plan.dirty {
             rows.push(
-                row(l.clone(), "未保存の編集があるため変えません".into())
+                row(l.clone(), tr("未保存の編集があるため変えません").into())
                     .text_color(theme::muted())
                     .into_any_element(),
             );
@@ -802,102 +815,103 @@ impl JadeApp {
                 .children(rows)
         });
         let from = t.from.clone();
-        let body =
-            div()
-                .flex()
-                .flex_col()
-                .child(
-                    div()
-                        .flex()
-                        .items_center()
-                        .gap(px(8.))
-                        .child(
-                            div()
-                                .flex_none()
-                                .child(chip(ChipKind::Tag, format!("#{from}"))),
-                        )
-                        .child(div().text_color(theme::muted()).child("→"))
-                        .child(div().mr(px(-6.)).text_color(theme::muted()).child("#"))
-                        .child(div().flex_1().min_w(px(0.)).child(r.input.clone())),
-                )
-                .when_some(t.children, |d, on| {
-                    d.child(
+        let body = div()
+            .flex()
+            .flex_col()
+            .child(
+                div()
+                    .flex()
+                    .items_center()
+                    .gap(px(8.))
+                    .child(
                         div()
-                            .id("tr-children")
-                            .mt(px(10.))
-                            .flex()
-                            .items_center()
-                            .gap(px(6.))
-                            .text_size(sm)
-                            .cursor_pointer()
-                            .child(checkbox(on))
-                            .child(format!("子のタグ（#{from}/…）も変える"))
-                            .on_click(cx.listener(|this, _, _, cx| {
-                                if let Some(t) = this.rename.as_mut().and_then(|r| r.tag.as_mut()) {
-                                    t.children = t.children.map(|c| !c);
-                                }
-                                this.refresh_tag_rename(cx);
-                            })),
+                            .flex_none()
+                            .child(chip(ChipKind::Tag, format!("#{from}"))),
                     )
-                })
-                .child(
+                    .child(div().text_color(theme::muted()).child("→"))
+                    .child(div().mr(px(-6.)).text_color(theme::muted()).child("#"))
+                    .child(div().flex_1().min_w(px(0.)).child(r.input.clone())),
+            )
+            .when_some(t.children, |d, on| {
+                d.child(
                     div()
-                        .mt(px(8.))
-                        .min_h(sm * 1.4)
-                        .text_size(sm)
-                        .text_color(if is_error {
-                            theme::error()
-                        } else {
-                            theme::muted()
-                        })
-                        .child(msg),
-                )
-                .child(
-                    div()
-                        .mt(px(4.))
-                        .text_size(sm)
-                        .child(tag_rename::summary(&t.plan)),
-                )
-                .children(list.map(|l| {
-                    crate::scrollbar::scroll_y("tr-list-sb", l, crate::scrollbar::Base::Main)
-                }))
-                .child(
-                    div()
-                        .mt(px(12.))
+                        .id("tr-children")
+                        .mt(px(10.))
                         .flex()
                         .items_center()
-                        .gap(px(8.))
-                        .child(
-                            div()
-                                .flex_1()
-                                .text_size(crate::style::fs_xs())
-                                .text_color(theme::muted())
-                                .child("変える前の内容は、メモごとの履歴にも残ります"),
-                        )
-                        .child(button("tr-cancel", "キャンセル").on_click(cx.listener(
-                            |this, _, _, cx| {
-                                this.rename = None;
-                                this.focus_doc = true;
-                                cx.notify();
-                            },
-                        )))
-                        .child(
-                            // 押せない間は、乗せても明るくしない（主のボタンの形にしない）
-                            if can_apply {
-                                super::settings::primary_button("tr-apply", "名前を変える", false)
-                            } else {
-                                // 色は主のボタンと同じ（index.html 313 行の class="primary"。shape::primary_colors）
-                                let (fill, fg) = crate::shape::primary_colors(false);
-                                button("tr-apply", "名前を変える")
-                                    .bg(fill)
-                                    .border_color(fill)
-                                    .text_color(fg)
-                                    .opacity(0.45)
-                                    .cursor_default()
+                        .gap(px(6.))
+                        .text_size(sm)
+                        .cursor_pointer()
+                        .child(checkbox(on))
+                        .child(tf!("子のタグ（#{from}/…）も変える", from = from))
+                        .on_click(cx.listener(|this, _, _, cx| {
+                            if let Some(t) = this.rename.as_mut().and_then(|r| r.tag.as_mut()) {
+                                t.children = t.children.map(|c| !c);
                             }
-                            .on_click(cx.listener(|this, _, _, cx| this.apply_tag_rename(cx))),
-                        ),
-                );
+                            this.refresh_tag_rename(cx);
+                        })),
+                )
+            })
+            .child(
+                div()
+                    .mt(px(8.))
+                    .min_h(sm * 1.4)
+                    .text_size(sm)
+                    .text_color(if is_error {
+                        theme::error()
+                    } else {
+                        theme::muted()
+                    })
+                    .child(msg),
+            )
+            .child(
+                div()
+                    .mt(px(4.))
+                    .text_size(sm)
+                    .child(tag_rename::summary(&t.plan)),
+            )
+            .children(
+                list.map(|l| {
+                    crate::scrollbar::scroll_y("tr-list-sb", l, crate::scrollbar::Base::Main)
+                }),
+            )
+            .child(
+                div()
+                    .mt(px(12.))
+                    .flex()
+                    .items_center()
+                    .gap(px(8.))
+                    .child(
+                        div()
+                            .flex_1()
+                            .text_size(crate::style::fs_xs())
+                            .text_color(theme::muted())
+                            .child(tr("変える前の内容は、メモごとの履歴にも残ります")),
+                    )
+                    .child(button("tr-cancel", tr("キャンセル")).on_click(cx.listener(
+                        |this, _, _, cx| {
+                            this.rename = None;
+                            this.focus_doc = true;
+                            cx.notify();
+                        },
+                    )))
+                    .child(
+                        // 押せない間は、乗せても明るくしない（主のボタンの形にしない）
+                        if can_apply {
+                            super::settings::primary_button("tr-apply", tr("名前を変える"), false)
+                        } else {
+                            // 色は主のボタンと同じ（index.html 313 行の class="primary"。shape::primary_colors）
+                            let (fill, fg) = crate::shape::primary_colors(false);
+                            button("tr-apply", tr("名前を変える"))
+                                .bg(fill)
+                                .border_color(fill)
+                                .text_color(fg)
+                                .opacity(0.45)
+                                .cursor_default()
+                        }
+                        .on_click(cx.listener(|this, _, _, cx| this.apply_tag_rename(cx))),
+                    ),
+            );
         let card = div()
             // Esc で閉じる割り当て（QuickOpen > TextInput）を使う
             .key_context("QuickOpen")
@@ -943,11 +957,12 @@ impl JadeApp {
         }
         // Electron 版の editor.js 256 行と同じ文とボタン
         let answer = self.ask(
-            format!(
+            tf!(
                 "「{title}」には、保存していない変更があります。
-削除すると、その変更は失われます（保存済みの内容は「元に戻す」で戻せます）。"
+削除すると、その変更は失われます（保存済みの内容は「元に戻す」で戻せます）。",
+                title = title
             ),
-            &["削除する", "キャンセル"],
+            &[tr("削除する"), tr("キャンセル")],
             true,
             window,
             cx,
@@ -965,7 +980,7 @@ impl JadeApp {
     /// もっと長いので、画面のスレッドでは待たない（R116。Electron 版も await window.api.trash で待つ間、画面は止まらない）
     pub(super) fn delete_memo(&mut self, file: &str, cx: &mut Context<Self>) {
         let Some(path) = self.real_path(file) else {
-            self.notify(format!("ファイルの場所が分かりません: {file}"));
+            self.notify(tf!("ファイルの場所が分かりません: {file}", file = file));
             cx.notify();
             return;
         };
@@ -1099,9 +1114,10 @@ impl JadeApp {
                 self.close_emptied_pane(cx);
                 self.set_undo(
                     // Electron 版の editor.js 271 行と同じ文
-                    format!(
-                        "「{}」を削除しました（ごみ箱へ移しました）",
-                        path.file_stem()
+                    tf!(
+                        "「{title}」を削除しました（ごみ箱へ移しました）",
+                        title = path
+                            .file_stem()
                             .map(|s| s.to_string_lossy())
                             .unwrap_or_default()
                     ),
@@ -1141,11 +1157,11 @@ pub(super) struct Detached {
 
 /// メモをごみ箱へ移せなかったときの知らせ（editor.js 264 行。2 行目にエラーの文）
 fn delete_failed_text(e: &str) -> String {
-    format!("削除できませんでした。\n{e}")
+    tf!("削除できませんでした。\n{e}", e = e)
 }
 
 /// 同じフォルダに同じタイトルがあるときの知らせ（Electron 版の state.js の TITLE_TAKEN_MSG）
-const TITLE_TAKEN: &str = "同じフォルダに同じタイトルのメモがあります";
+const TITLE_TAKEN: &str = n_("同じフォルダに同じタイトルのメモがあります");
 
 /// タイトルとして使えなければ理由を返す（Electron 版の titleError）。`taken` は、同じフォルダに同じタイトルがあるか
 /// （大文字・小文字と前後の空白は区別しない）
@@ -1153,7 +1169,7 @@ pub(super) fn title_error(title: &str, taken: impl Fn(&str) -> bool) -> Option<S
     if let Some(e) = jade_core::save::memo_name_error(title) {
         return Some(e.to_owned());
     }
-    taken(title).then(|| TITLE_TAKEN.to_owned())
+    taken(title).then(|| tr(TITLE_TAKEN).to_owned())
 }
 
 /// 重ならないタイトルにする（「タイトル (2)」「タイトル (3)」…。Electron 版の uniqueTitle）
@@ -1222,7 +1238,10 @@ impl JadeApp {
                 .any(|m| m.folder == folder && m.file != file && m.title.trim().to_lowercase() == t)
         };
         let fail = |this: &mut Self, err: String, window: &mut Window, cx: &mut Context<Self>| {
-            this.notify_error(format!("{err}。\nタイトルを変えてから保存してください。"));
+            this.notify_error(tf!(
+                "{err}。\nタイトルを変えてから保存してください。",
+                err = err
+            ));
             window.focus(&input.focus_handle(cx));
             cx.stop_propagation();
             cx.notify();
@@ -1338,13 +1357,13 @@ impl JadeApp {
 /// タグの名前の変更で書き換えられなかったメモの知らせ。`lines` は「フォルダ/題（理由）」
 ///   Electron 版の tagrename.js 121〜126 行（reportFailed）と同じく、件数と、1 行に 1 つ先頭の 10 件、残りの数
 pub(super) fn rewrite_failed_text(lines: &[String]) -> String {
-    let mut text = format!("書き換えられなかったメモが{}件あります。", lines.len());
+    let mut text = tf!("書き換えられなかったメモが{n}件あります。", n = lines.len());
     for l in lines.iter().take(10) {
         text.push('\n');
         text.push_str(l);
     }
     if lines.len() > 10 {
-        text.push_str(&format!("\n…他{}件", lines.len() - 10));
+        text.push_str(&tf!("\n…他{n}件", n = lines.len() - 10));
     }
     text
 }

@@ -3,6 +3,7 @@
 //! 節は名前の乗った箱（shape::named_box）で、見出しを押すと畳む
 
 use super::*;
+use crate::i18n::{tf, tr};
 use crate::shape::{self, Place};
 
 /// 節の中の 1 行（.ip-item。ブロックは角丸なしで左右 12px）。`hover` は乗せたときの地の色。
@@ -173,16 +174,16 @@ impl JadeApp {
         // メモを開いていなければ、節ごとに案内を出す（infopanel.js 139 行）
         let Some(doc) = doc else {
             for (key, name) in [
-                ("outline", "アウトライン"),
-                ("backlinks", "バックリンク"),
-                ("tags", "タグ"),
+                ("outline", tr("アウトライン")),
+                ("backlinks", tr("バックリンク")),
+                ("tags", tr("タグ")),
             ] {
                 panel = section(
                     panel,
                     key,
                     name,
                     None,
-                    &|_| ip_none("メモを開いてください").into_any_element(),
+                    &|_| ip_none(tr("メモを開いてください")).into_any_element(),
                     cx,
                 );
             }
@@ -202,11 +203,11 @@ impl JadeApp {
         panel = section(
             panel,
             "outline",
-            "アウトライン",
+            tr("アウトライン"),
             None,
             &|_| {
                 if headings.is_empty() {
-                    return ip_none("見出しがありません").into_any_element();
+                    return ip_none(tr("見出しがありません")).into_any_element();
                 }
                 let min_level = headings.iter().map(|h| h.0).min().unwrap_or(1);
                 let pad = if shape::is_block() { 12. } else { 8. };
@@ -244,15 +245,15 @@ impl JadeApp {
         panel = section(
             panel,
             "backlinks",
-            "バックリンク",
+            tr("バックリンク"),
             Some(backlinks.len()),
             &|cx| {
                 // まだ保存していない新しいメモは、保存すると出る（infopanel.js 113 行）
                 if !saved {
-                    return ip_none("保存すると表示されます").into_any_element();
+                    return ip_none(tr("保存すると表示されます")).into_any_element();
                 }
                 if backlinks.is_empty() {
-                    return ip_none("このメモへのリンクはありません").into_any_element();
+                    return ip_none(tr("このメモへのリンクはありません")).into_any_element();
                 }
                 let mut list = div().flex().flex_col().gap(px(6.));
                 for (i, b) in backlinks.iter().enumerate() {
@@ -306,7 +307,7 @@ impl JadeApp {
         panel = section(
             panel,
             "tags",
-            "タグ",
+            tr("タグ"),
             None,
             &|cx| {
                 // 札: 押すとそのタグで絞り込み、右クリックでタグのメニュー、乗せると件数の吹き出し（tags.js の chip）
@@ -354,15 +355,15 @@ impl JadeApp {
                 div()
                     .flex()
                     .flex_col()
-                    .child(ip_sub("このメモ"))
+                    .child(ip_sub(tr("このメモ")))
                     .child(match mine {
                         Some(c) => c.into_any_element(),
-                        None => ip_none("本文に #タグ と書くと付きます").into_any_element(),
+                        None => ip_none(tr("本文に #タグ と書くと付きます")).into_any_element(),
                     })
-                    .child(ip_sub("すべてのタグ（数字はメモの数）"))
+                    .child(ip_sub(tr("すべてのタグ（数字はメモの数）")))
                     .child(match all {
                         Some(c) => c.into_any_element(),
-                        None => ip_none("ありません").into_any_element(),
+                        None => ip_none(tr("ありません")).into_any_element(),
                     })
                     .into_any_element()
             },
@@ -374,11 +375,11 @@ impl JadeApp {
         panel = section(
             panel,
             "links",
-            "リンク",
+            tr("リンク"),
             Some(links.len()),
             &|cx| {
                 if links.is_empty() {
-                    return ip_none("ありません").into_any_element();
+                    return ip_none(tr("ありません")).into_any_element();
                 }
                 let mut list = div().flex().flex_col();
                 for (i, l) in links.iter().enumerate() {
@@ -405,8 +406,13 @@ impl JadeApp {
 /// すべてのタグの札は、件数（メモの数・書いた数）も添える
 fn tag_chip_tip(tag: &str, counts: Option<(usize, usize)>) -> String {
     match counts {
-        Some((memos, uses)) => format!("tag:{tag} で一覧を絞り込む（{memos} メモ・{uses} か所）"),
-        None => format!("tag:{tag} で一覧を絞り込む"),
+        Some((memos, uses)) => tf!(
+            "tag:{tag} で一覧を絞り込む（{memos} メモ・{uses} か所）",
+            tag = tag,
+            memos = memos,
+            uses = uses
+        ),
+        None => tf!("tag:{tag} で一覧を絞り込む", tag = tag),
     }
 }
 

@@ -2,6 +2,7 @@
 //! 画像は一時置き場に保存し、本文に `![画像](images/名前)` を入れる。
 //! メモを保存したときに、保存のスレッドで、メモのフォルダの images へ移す（input.rs の `start_save` から `image_store::sync_images`）
 
+use crate::i18n::tr;
 use gpui::{ClipboardEntry, ClipboardItem, ImageFormat};
 
 use super::*;
@@ -41,7 +42,7 @@ fn from_clipboard(img: &gpui::Image) -> Result<ClipImage, String> {
     let format = match img.format {
         ImageFormat::Bmp => image::ImageFormat::Bmp,
         ImageFormat::Tiff => image::ImageFormat::Tiff,
-        _ => return Err("この形式の画像は貼り付けられません".into()),
+        _ => return Err(tr("この形式の画像は貼り付けられません").into()),
     };
     Ok(ClipImage {
         bytes: to_png(&img.bytes, format)?,
@@ -51,7 +52,7 @@ fn from_clipboard(img: &gpui::Image) -> Result<ClipImage, String> {
 
 /// DIB（PrintScreen など）を PNG にする
 fn from_dib(dib: &[u8]) -> Result<ClipImage, String> {
-    let bmp = image_store::dib_to_bmp(dib).ok_or("画像を読めませんでした")?;
+    let bmp = image_store::dib_to_bmp(dib).ok_or(tr("画像を読めませんでした"))?;
     Ok(ClipImage {
         bytes: to_png(&bmp, image::ImageFormat::Bmp)?,
         ext: "png",
@@ -86,16 +87,17 @@ impl Editor {
             },
         };
         let saved = got.and_then(|img| {
-            let dir = image_store::staging_dir().ok_or("画像の置き場所が分かりません")?;
+            let dir = image_store::staging_dir().ok_or(tr("画像の置き場所が分かりません"))?;
             image_store::save_image_in(&dir, &img.bytes, img.ext)
         });
         match saved {
             Ok(name) => {
-                let text = format!("\n{}\n", image_store::image_markdown("画像", &name));
+                let text = format!("\n{}\n", image_store::image_markdown(tr("画像"), &name));
                 self.insert(&text, EditKind::Other, cx);
             }
-            Err(e) => cx.emit(EditorEvent::SaveFailed(format!(
-                "画像を貼り付けられませんでした。\n{e}"
+            Err(e) => cx.emit(EditorEvent::SaveFailed(crate::i18n::tf!(
+                "画像を貼り付けられませんでした。\n{e}",
+                e = e
             ))),
         }
     }
@@ -118,7 +120,7 @@ impl Editor {
         let mut parts: Vec<String> = Vec::new();
         if !images.is_empty() {
             let imported = image_store::staging_dir()
-                .ok_or_else(|| "画像の置き場所が分かりません".to_owned())
+                .ok_or_else(|| tr("画像の置き場所が分かりません").to_owned())
                 .and_then(|dir| image_store::import_image_files_in(&dir, &images));
             match imported {
                 Ok(v) => parts.extend(
@@ -126,8 +128,9 @@ impl Editor {
                         .map(|i| image_store::image_markdown(&i.alt, &i.name)),
                 ),
                 // 画像を取り込めなくても、ほかのファイルのリンクは入れる（Electron 版と同じ）
-                Err(e) => cx.emit(EditorEvent::SaveFailed(format!(
-                    "画像を取り込めませんでした。\n{e}"
+                Err(e) => cx.emit(EditorEvent::SaveFailed(crate::i18n::tf!(
+                    "画像を取り込めませんでした。\n{e}",
+                    e = e
                 ))),
             }
         }

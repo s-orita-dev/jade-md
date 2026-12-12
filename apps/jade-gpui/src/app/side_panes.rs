@@ -3,6 +3,7 @@
 //! 行は Electron 版の .tag-row（style.css 205〜212 行、shapes.css 500〜501 行）
 
 use super::*;
+use crate::i18n::{tf, tr};
 use std::cell::Cell;
 
 use crate::shape::{self, Place};
@@ -238,9 +239,9 @@ impl JadeApp {
             .h(px(6.))
             .cursor(gpui::CursorStyle::ResizeRow)
             // 吹き出しは index.html 61・69・75 行の title と同じ
-            .tooltip(crate::tooltip::tip(
+            .tooltip(crate::tooltip::tip(tr(
                 "ドラッグで高さを変更（ダブルクリックで既定に戻す）",
-            ))
+            )))
             .when(dragging, |d| d.bg(theme::tint(theme::accent(), 60.)))
             .hover(|s| s.bg(theme::tint(theme::accent(), 60.)))
             .on_mouse_down(
@@ -339,7 +340,7 @@ impl JadeApp {
         let label = pane_label(
             "fav-head",
             self.favorites_open,
-            "お気に入り",
+            tr("お気に入り"),
             // 帳面は黒い帯の上の白（themes.css 485 行）。ほかは強調色
             Some(
                 icon(Icon::Star, 16.)
@@ -556,8 +557,8 @@ impl JadeApp {
             return None;
         }
         // 見出し・行の吹き出しは Electron 版の index.html 72・78 行、list.js 699 行、tags.js 204〜207 行と同じ文
-        let label = pane_label("status-head", self.status_pane_open, "ステータス", None)
-            .tooltip(crate::tooltip::tip("ステータスの欄の開閉"))
+        let label = pane_label("status-head", self.status_pane_open, tr("ステータス"), None)
+            .tooltip(crate::tooltip::tip(tr("ステータスの欄の開閉")))
             .on_click(cx.listener(|this, _, _, cx| {
                 this.status_pane_open = !this.status_pane_open;
                 this.save_ui(cx);
@@ -593,13 +594,17 @@ impl JadeApp {
                 let active = status_active(query, s);
                 rows = rows.child(
                     pane_row(("status", s as usize).into(), 0, active)
-                        .tooltip(crate::tooltip::tip(format!(
-                            "{}（{n} メモ）",
-                            if active {
-                                "絞り込みを外す".to_owned()
+                        .tooltip(crate::tooltip::tip(tf!(
+                            "{what}（{n} メモ）",
+                            what = if active {
+                                tr("絞り込みを外す").to_owned()
                             } else {
-                                format!("ステータスが「{}」のメモで一覧を絞り込む", s.label())
-                            }
+                                tf!(
+                                    "ステータスが「{status}」のメモで一覧を絞り込む",
+                                    status = s.display()
+                                )
+                            },
+                            n = n
                         )))
                         .on_click(cx.listener(move |this, _, _, cx| {
                             let next = status_click(this.search.read(cx).text(), s, active);
@@ -613,7 +618,7 @@ impl JadeApp {
                                 .flex_1()
                                 .min_w_0()
                                 .truncate()
-                                .child(crate::ellipsis::ellipsis(s.label())),
+                                .child(crate::ellipsis::ellipsis(s.display())),
                         )
                         .child(row_count(n, active)),
                 );
@@ -639,7 +644,7 @@ impl JadeApp {
                         // 帳面は、縦書きの名前の帯の長さより低くしない（themes.css 465 行。R190）
                         d.flex_basis(
                             (chrome_top + chrome_bottom + body_h)
-                                .max(shape::band_len("ステータス", None).unwrap_or_default()),
+                                .max(shape::band_len(tr("ステータス"), None).unwrap_or_default()),
                         )
                         .flex_shrink()
                         .min_h(chrome_top + chrome_bottom)
@@ -668,8 +673,8 @@ impl JadeApp {
     /// 仕切りをドラッグして決めた高さがあれば、その高さ（.fixed）
     fn tag_pane(&self, query: &str, cx: &mut Context<Self>) -> AnyElement {
         let kinds = count_own(&self.tag_tree);
-        let label = pane_label("tag-head", self.tag_pane_open, "タグ", None)
-            .tooltip(crate::tooltip::tip("タグ欄の開閉"))
+        let label = pane_label("tag-head", self.tag_pane_open, tr("タグ"), None)
+            .tooltip(crate::tooltip::tip(tr("タグ欄の開閉")))
             .on_click(cx.listener(|this, _, _, cx| {
                 this.tag_pane_open = !this.tag_pane_open;
                 this.save_ui(cx);
@@ -707,7 +712,7 @@ impl JadeApp {
                     .pt(px(2.))
                     .pb(px(4.))
                     .text_color(theme::side_muted())
-                    .child("本文に #タグ と書くと付きます"),
+                    .child(tr("本文に #タグ と書くと付きます")),
             );
         }
         let content_h = if flat.is_empty() {
@@ -743,9 +748,9 @@ impl JadeApp {
                         14.,
                     ))
                     .tooltip(crate::tooltip::tip(if open {
-                        "閉じる"
+                        tr("閉じる")
                     } else {
-                        "開く"
+                        tr("開く")
                     }))
                     .on_click(cx.listener(move |this, _, _, cx| {
                         cx.stop_propagation();
@@ -826,7 +831,7 @@ impl JadeApp {
                 Some(h) => d
                     .flex_basis(
                         (chrome_top + chrome_bottom + px(h))
-                            .max(shape::band_len("タグ", Some(kinds)).unwrap_or_default()),
+                            .max(shape::band_len(tr("タグ"), Some(kinds)).unwrap_or_default()),
                     )
                     .map(|mut d| {
                         d.style().flex_shrink = Some(1000.);
@@ -844,7 +849,7 @@ impl JadeApp {
                     }))
                     .max_h(
                         (content_h + chrome_top + chrome_bottom)
-                            .max(shape::band_len("タグ", Some(kinds)).unwrap_or_default()),
+                            .max(shape::band_len(tr("タグ"), Some(kinds)).unwrap_or_default()),
                     ),
             })
             .child(tag_box)
@@ -881,7 +886,7 @@ fn wanted_terms(q: &str, field: jade_core::search::Field) -> Vec<String> {
 /// ステータスの行が絞り込み中か（値でも名前でも。list.js 695 行）
 pub(super) fn status_active(q: &str, s: Status) -> bool {
     let wants = wanted_terms(q, jade_core::search::Field::Status);
-    wants.iter().any(|t| t == s.key() || t == s.label())
+    wants.iter().any(|t| t == s.key() || t == s.search_name())
 }
 
 /// ステータスの行を押した後の検索欄: status: の条件だけを入れ替え、ほかの検索語（タグ・文字）は残す。
@@ -1104,14 +1109,18 @@ mod tests {
 /// タグ欄の行の吹き出し（Electron 版の tags.js 204・205 行と同じ）
 fn tag_row_tip(path: &str, has_kids: bool, active: bool, count: usize) -> String {
     let what = if has_kids {
-        format!("#{path} と、その下のタグ")
+        tf!("#{path} と、その下のタグ", path = path)
     } else {
         format!("#{path}")
     };
     if active {
-        format!("絞り込みを外す（{count} メモ）")
+        tf!("絞り込みを外す（{count} メモ）", count = count)
     } else {
-        format!("{what}で一覧を絞り込む（{count} メモ）")
+        tf!(
+            "{what}で一覧を絞り込む（{count} メモ）",
+            what = what,
+            count = count
+        )
     }
 }
 

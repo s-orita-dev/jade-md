@@ -1,0 +1,13 @@
+日本語	英語
+このファイルは UTF-8 として読めない部分があります（Shift_JIS などで保存されています）。文字化けしたまま上書きしないよう、閲覧専用で開いています	Part of this file isn’t valid UTF-8 (it may be saved as Shift_JIS or similar). It’s open read-only so that garbled text isn’t saved over it.
+エクスプローラーでファイルを選んだ状態にします。UTF-8 で保存し直すと編集できます	Selects the file in File Explorer. Save it as UTF-8 to edit it.
+エクスプローラーで表示	Show in File Explorer
+タイトル（ファイル名になります）	Title (used as the file name)
+ヘルプ	Help
+ログを開く	Open log
+元に戻す	Undo
+左の一覧からメモを選んでください	Select a note from the list on the left
+読み込み中…	Loading…
+読み込み中…（{n} 件）	Loading… ({n})
+読めなかったもの {n} 件	{n} {n|item|items} couldn’t be read
+閲覧専用です。F1 でいつでも開けます	Read-only. Press F1 to open it at any time.

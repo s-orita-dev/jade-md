@@ -1,5 +1,6 @@
 //! メモ内の検索・置換の欄
 
+use crate::i18n::tr;
 use gpui::{Div, Entity};
 
 use super::*;
@@ -78,7 +79,7 @@ impl Editor {
             .filter(|_| may_fill_find(&self.lines, &ranges, crate::share::is_sharing()));
         if self.find.is_none() {
             let input = cx.new(|cx| {
-                let mut i = TextInput::new("検索", cx);
+                let mut i = TextInput::new(tr("検索"), cx);
                 i.set_bare();
                 // 消すボタン（×）は、この欄の箱が出す（下の field の find-clear）
                 i
@@ -242,7 +243,7 @@ impl Editor {
         };
         if f.replace.is_none() {
             let input = cx.new(|cx| {
-                let mut i = TextInput::new("置換後の文字", cx);
+                let mut i = TextInput::new(tr("置換後の文字"), cx);
                 i.set_bare();
                 i
             });
@@ -308,7 +309,10 @@ impl Editor {
         let after = Selection::caret(range.start + text.len());
         // 置換した数は、実際に置き換えたときだけ知らせる（守りが断ったら 0 か所。そのときは reject_edit が断ったことを知らせる）
         if self.try_edit_with(range, &text, after, EditKind::Other, cx) {
-            cx.emit(EditorEvent::Notice(format!("{n} か所を置換しました")));
+            cx.emit(EditorEvent::Notice(crate::i18n::tf!(
+                "{n} か所を置換しました",
+                n = n
+            )));
         }
     }
 }
@@ -462,7 +466,7 @@ impl Editor {
             // Shift+Enter は、検索の欄では前の一致へ、置換の欄では置換（find.js 201・203 行。文脈で分ける）
             .child(div().key_context("FindInput").child(field(
                 "find-input",
-                "Enter:次 / Shift+Enter:前 / Esc:閉じる",
+                tr("Enter:次 / Shift+Enter:前 / Esc:閉じる"),
                 &f.input,
                 f.error.is_some(),
                 true,
@@ -472,14 +476,14 @@ impl Editor {
                 "Aa",
                 f.opts.case,
                 true,
-                "大文字・小文字を区別 (Alt+C)",
+                tr("大文字・小文字を区別 (Alt+C)"),
             ))
             .child(toggle(
                 "find-regex",
                 ".*",
                 f.opts.regex,
                 false,
-                "正規表現 (Alt+R)",
+                tr("正規表現 (Alt+R)"),
             ))
             .child({
                 let count = div()
@@ -497,15 +501,19 @@ impl Editor {
                 }
             })
             .child(
-                icon_button("find-prev", icons::Icon::ChevronUp, "前へ (Shift+Enter)")
-                    .on_click(cx.listener(|e, _, _, cx| e.find_step(false, cx))),
+                icon_button(
+                    "find-prev",
+                    icons::Icon::ChevronUp,
+                    tr("前へ (Shift+Enter)"),
+                )
+                .on_click(cx.listener(|e, _, _, cx| e.find_step(false, cx))),
             )
             .child(
-                icon_button("find-next", icons::Icon::ChevronDown, "次へ (Enter)")
+                icon_button("find-next", icons::Icon::ChevronDown, tr("次へ (Enter)"))
                     .on_click(cx.listener(|e, _, _, cx| e.find_step(true, cx))),
             )
             .child(
-                icon_button("find-close", icons::Icon::X, "閉じる (Esc)").on_click(
+                icon_button("find-close", icons::Icon::X, tr("閉じる (Esc)")).on_click(
                     cx.listener(|e, _, window, cx| e.on_close_find(&CloseFind, window, cx)),
                 ),
             );
@@ -516,17 +524,17 @@ impl Editor {
                 .gap(px(4.))
                 .child(div().key_context("ReplaceInput").child(field(
                     "replace-input",
-                    "Enter:置換 / Ctrl+Alt+Enter:すべて置換（正規表現では $1 でグループを参照）",
+                    tr("Enter:置換 / Ctrl+Alt+Enter:すべて置換（正規表現では $1 でグループを参照）"),
                     input,
                     false,
                     false,
                 )))
                 .child(
-                    button("replace-one", "置換", "置換 (Enter)")
+                    button("replace-one", tr("置換"), tr("置換 (Enter)"))
                         .on_click(cx.listener(|e, _, _, cx| e.replace_one(cx))),
                 )
                 .child(
-                    button("replace-all", "すべて置換", "すべて置換 (Ctrl+Alt+Enter)")
+                    button("replace-all", tr("すべて置換"), tr("すべて置換 (Ctrl+Alt+Enter)"))
                         .on_click(cx.listener(|e, _, _, cx| e.replace_all(cx))),
                 )
         });
@@ -540,7 +548,7 @@ impl Editor {
                 } else {
                     icons::Icon::ChevronRight
                 },
-                "置換の欄を開閉 (Ctrl+H)",
+                tr("置換の欄を開閉 (Ctrl+H)"),
             )
             .on_click(cx.listener(move |e, _, window, cx| {
                 if open {
@@ -623,10 +631,10 @@ impl Editor {
 /// 正規表現が正しくなければ「式が不正」（理由は欄の吹き出しに出す）
 fn find_count(query: &str, total: usize, current: Option<usize>, error: Option<&str>) -> String {
     match error {
-        Some(_) => "式が不正".to_owned(),
+        Some(_) => tr("式が不正").to_owned(),
         None if total > 0 => format!("{} / {total}", current.map_or(0, |c| c + 1)),
         None if query.is_empty() => String::new(),
-        None => "0件".to_owned(),
+        None => tr("0件").to_owned(),
     }
 }
 
