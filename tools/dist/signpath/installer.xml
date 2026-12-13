@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  SignPath の artifact configuration「installer」（.github/workflows/release.yml の 2 回目の署名）。
+  SignPath の画面で、project「jade」の artifact configuration（slug: installer）に、この中身をそのまま貼る。
+  渡す物は、Jade-Setup-<版>.exe（electron-builder の NSIS）1 つだけを upload-artifact で上げた zip。
+  中の Jade.exe は、1 回目の署名で署名済みの物を包んである。SignPath は NSIS の中には入れないので、
+  ここで署名するのは外側のインストーラーだけ。
+  製品名と版の制限は exe.xml と同じ（electron-builder は installer.json の productName と版を書く）。
+  食い違いは tools/signpath-config.test.mjs が止める。
+-->
+<artifact-configuration xmlns="http://signpath.io/artifact-configuration/v1">
+  <parameters>
+    <parameter name="version" required="true" />
+  </parameters>
+  <zip-file>
+    <pe-file path="Jade-Setup-${version}.exe" product-name="Jade" product-version="${version}">
+      <authenticode-sign />
+    </pe-file>
+  </zip-file>
+</artifact-configuration>

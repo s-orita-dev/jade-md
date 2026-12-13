@@ -764,7 +764,9 @@ ${await this.diagnose()}`;
   }
 
   // 本文を、ファイルを読み直したのと同じく text に入れ替え、カーソルを先頭に置く。元に戻すの履歴は空になり、保存済みになる
-  //   （Electron 版の randomops の mount。無作為の操作のテストが、並びごとに最初の本文から始めるために使う）
+  //   （Electron 版の randomops の mount。無作為の操作のテストが、並びごとに最初の本文から始めるために使う）。
+  //   前と同じ本文でも、編集欄の状態（畳み・測った行の高さ・スクロール・上下の移動の横の位置）は、タブを開き直したのと同じに
+  //   作り直す（editor/e2e.rs の e2e_load_doc。E2E load-doc-fresh）
   loadDoc(text) {
     return this.area('core', 'load_doc', { text });
   }
@@ -943,6 +945,19 @@ export async function withApp(opts, fn) {
   }
   // ケースが通っても、アプリが落ちていた・ひとりでに終わっていたら落とす
   await app.kill();
+}
+
+// アプリを count 本、同時に起動する。launch は 1 本を起動する関数（既定は App.launch）。
+//   1 本でも起動に失敗したら、全部の起動が終わるのを待ち、起動できた物をすべて止めてから、最初の失敗を投げる。
+//   Promise.all だと、失敗を先に投げて、後から起動できた物を誰も止めない。2026-12-12 の関門 ① で、5 本の 1 本が
+//   起動に失敗し、残った 4 本が node --test を終わらせず、3 時間以上ほかの会話の関門を止めた
+export async function launchAll(count, launch = () => App.launch()) {
+  const results = await Promise.allSettled(Array.from({ length: count }, () => launch()));
+  const failed = results.find((r) => r.status === 'rejected');
+  if (!failed) return results.map((r) => r.value);
+  // 止めるときの失敗（落ちていた、など）は、起動の失敗より後のことなので、投げずにほかの物を止め続ける
+  await Promise.allSettled(results.filter((r) => r.status === 'fulfilled').map((r) => r.value.kill()));
+  throw failed.reason;
 }
 
 // 動いているアプリ。テストのプロセスが終わるときに、残っていれば止めて一時フォルダを消す

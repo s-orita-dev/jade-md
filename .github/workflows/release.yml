@@ -99,8 +99,21 @@ jobs:
           signing-policy-slug: ${{ vars.SIGNPATH_POLICY_SLUG || 'release-signing' }}
           artifact-configuration-slug: exe
           github-artifact-id: ${{ steps.upload-stage.outputs.artifact-id }}
+          # 設定（tools/dist/signpath/exe.xml）の product-version="${version}" に使う
+          parameters: |
+            version: "${{ steps.ver.outputs.version }}"
           wait-for-completion: true
           output-artifact-directory: ${{ runner.temp }}/stage-signed
+
+      # SignPath の段は、署名されずに戻っても成功で終わる。包む前に、戻った Jade.exe の署名を見る
+      - name: 署名した Jade.exe を確かめる
+        if: env.SIGNING == 'true'
+        run: |
+          $exe = Join-Path $env:RUNNER_TEMP 'stage-signed\Jade.exe'
+          if (-not (Test-Path $exe)) { throw "署名済みの Jade.exe がありません: $exe" }
+          $sig = (Get-AuthenticodeSignature $exe).Status
+          Write-Output "Jade.exe の署名の状態: $sig"
+          if ($sig -ne 'Valid') { throw "署名したはずの Jade.exe の署名が Valid ではありません（$sig）" }
 
       # --- 包む（署名したときは署名済みの stage、しないときは作った stage のまま）---
       - name: インストーラーと zip を作る
@@ -139,6 +152,9 @@ jobs:
           signing-policy-slug: ${{ vars.SIGNPATH_POLICY_SLUG || 'release-signing' }}
           artifact-configuration-slug: installer
           github-artifact-id: ${{ steps.upload-installer.outputs.artifact-id }}
+          # 設定（tools/dist/signpath/installer.xml）のファイル名と product-version に使う
+          parameters: |
+            version: "${{ steps.ver.outputs.version }}"
           wait-for-completion: true
           output-artifact-directory: ${{ runner.temp }}/installer-signed
 

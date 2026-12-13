@@ -40,31 +40,19 @@ function Invoke-NoLeak([string]$Name, [string[]]$Command) {
 }
 
 $failed = New-Object System.Collections.Generic.List[string]
-# 1 段を回し、終了コードで合否を出す。落ちたら、出力の最後の 30 行を見せる
-function Invoke-Step([string]$Name, [scriptblock]$Body) {
-    $start = Get-Date
-    $global:LASTEXITCODE = 0
-    $out = $null
-    $ok = $true
-    try {
-        $ErrorActionPreference = 'Continue'
-        $out = & $Body 2>&1
-        if ($LASTEXITCODE -ne 0) { $ok = $false }
-    } catch {
-        $out = $_
-        $ok = $false
-    } finally {
-        $ErrorActionPreference = 'Stop'
-    }
-    $sec = [int]((Get-Date) - $start).TotalSeconds
-    if ($ok) {
-        Write-Output "OK  $Name（$sec 秒）"
-    } else {
-        Write-Output "NG  $Name（$sec 秒）"
-        $out | Select-Object -Last 30 | ForEach-Object { Write-Output "    $_" }
-        $failed.Add($Name)
-    }
-}
+. (Join-Path $PSScriptRoot 'gate-step.ps1')
+# 段の終わりに、段が残した jade-gpui.exe を探す所（この作業ツリーの target。ほかの作業ツリーの物には触らない。
+# 同じ作業ツリーでも、段の外で起動された物（drive.ps1・手で回す E2E）は、段の木で見分けて触らない。tools\gate-step.ps1）と、
+# 段ごとの子のスクリプトと出力を書く所（NN.ps1・NN.log。次の回が上書きする）
+$GateAppRoot = Join-Path $repo 'target'
+$GateStepDir = Join-Path $repo 'target\gate-steps'
+# 段の上限（秒）。ふだんの時間（2026-12-12 の b54〜b56）の数倍にする。cargo の段は、cargo-serial.ps1 の空き待ちも含むので長い。
+# 名前の無い段は 5 分（Invoke-Step の既定）。すべての段を、環境変数 JADE_GATE_TIMEOUT_SEC の秒数に差し替えられる
+$limitCargo = 45 * 60      # clippy 2〜13 秒、release ビルド 2〜48 秒、SVG の突き合わせ 12〜43 秒（ほかの作業ツリーのビルドを待つ分を見込む）
+$limitUnit = 40 * 60       # 単体テスト 132〜154 秒。ほかの関門と重なった 12/12 21:06 に 1,056 秒（20 分の 9 割）が出た
+$limitE2E = 90 * 60        # E2E 全体 約 18 分（511〜781 秒）。重なった負荷の 12/12 19:16 に 2,426 秒（45 分の 9 割）が出た
+$limitTools = 15 * 60      # 道具のテスト 32〜92 秒。1 件の上限（下の 7 分）に、ほかのテストの分を足しても収まるように
+$limitParity = 15 * 60     # 編集欄の突き合わせの短い表 約 3〜4 分、字の突き合わせ 1 組 約 100 秒 × 2
 
 Invoke-Step 'フォーマット' { & cargo fmt --all --check }
 # 取り込みのぶつかりの印（<<<<<<< ・>>>>>>> ）が、追跡しているファイルに残っていないか（揺れない・1 秒より短い）
@@ -93,7 +81,7 @@ if (-not $FormatOnly) {
         $warn = @($lines | Where-Object { $_ -match '^warning: ' -and $_ -notmatch 'will be rejected by a future version of Rust' })
         $lines
         if ($code -eq 0 -and $warn.Count -gt 0) { $global:LASTEXITCODE = 1 } else { $global:LASTEXITCODE = $code }
-    }
+    } -TimeoutSec $limitCargo
     # 単体テストが、本物のエラーの記録（%APPDATA%\jade-gpui\logs\errors.log）に書いていないかを、最後の「レビューの手がかり」で出す
     # （合否には入れない）。会社の PC の記録に、cargo test の作り物の失敗が 6 回残り、ユーザーが不具合として読んだ（2026-12-02）。
     # 守りの芯は errlog.rs の dir()（テストでは None）と単体テスト。関門は多くの会話が並んで回すので、直していない枝の
@@ -104,9 +92,9 @@ if (-not $FormatOnly) {
     Invoke-Step '単体テスト（一時フォルダーに残さない）' {
         $cmd = if (Test-Path $serial) { @('powershell', '-NoProfile', '-File', $serial, 'test', '--workspace') } else { @('cargo', 'test', '--workspace') }
         Invoke-NoLeak 'cargo-test' $cmd
-    }
+    } -TimeoutSec $limitUnit
     if ($Stage -ne 'commit') {
-        Invoke-Step 'release ビルド' { Invoke-Cargo build --release -p jade-gpui }
+        Invoke-Step 'release ビルド' { Invoke-Cargo build --release -p jade-gpui } -TimeoutSec $limitCargo
         # SVG を描く先に掛からない物を飛ばす描き方（R147。editor\svg_tiles.rs の render_culled）を、前の描き方と画素で比べる
         # テストを、release で回す。関門 ① の debug では描くのが遅いので、図ごとに 30 通りしか回さない。release では 200 通り
         # （約 2 分）。2026-12-02 に、release の 200 通りがどの関門にも入っていないと、レビューで指摘された
@@ -136,12 +124,12 @@ if (-not $FormatOnly) {
                 "全部の出力: $log"
             }
             $global:LASTEXITCODE = $code
-        }
+        } -TimeoutSec $limitCargo
         $e2e = Join-Path $repo 'tools\e2e\run.ps1'
         if ($SkipE2E) {
             Write-Output '--  E2E テスト（-SkipE2E で飛ばした。別に tools\e2e\run.ps1 を回す）'
         } elseif (Test-Path $e2e) {
-            Invoke-Step 'E2E テスト' { & powershell -NoProfile -File $e2e }
+            Invoke-Step 'E2E テスト' { & powershell -NoProfile -File $e2e } -TimeoutSec $limitE2E
         } else {
             Write-Output '--  E2E テスト（tools\e2e\run.ps1 がまだ無い。verify スキルで画面を確かめる）'
         }
@@ -152,7 +140,7 @@ if (-not $FormatOnly) {
         if ($SkipE2E) {
             Write-Output '--  編集欄の突き合わせ（-SkipE2E で飛ばした。別に node tools\cm-parity\run.mjs table --quick --check tools\cm-parity\known-quick.json を回す）'
         } elseif ((Test-Path (Join-Path $cmRepo 'node_modules\electron\dist\electron.exe')) -and (Test-Path (Join-Path $cmRepo 'renderer\vendor\codemirror.js'))) {
-            Invoke-Step '編集欄の突き合わせ（短い表）' { & node (Join-Path $repo 'tools\cm-parity\run.mjs') table --quick --check (Join-Path $repo 'tools\cm-parity\known-quick.json') }
+            Invoke-Step '編集欄の突き合わせ（短い表）' { & node (Join-Path $repo 'tools\cm-parity\run.mjs') table --quick --check (Join-Path $repo 'tools\cm-parity\known-quick.json') } -TimeoutSec $limitParity
         } else {
             Write-Output "--  編集欄の突き合わせ（Electron 版が $cmRepo に無いか、ビルドが済んでいないので飛ばした。JADE_ELECTRON_REPO で場所を指せる）"
         }
@@ -176,11 +164,19 @@ if (-not $FormatOnly) {
         Write-Output "--  生成した表: gen-themes --check（Electron 版の themes.css が $jadeDir に無いので飛ばした。JADE_DIR で場所を指せる）"
     }
     $tests = @(Get-ChildItem (Join-Path $repo 'tools') -Filter '*.test.mjs' | ForEach-Object { $_.FullName })
-    if ($tests.Count) { Invoke-Step '道具のテスト（一時フォルダーに残さない）' { Invoke-NoLeak 'node-tests' (@('node', '--test') + $tests) } }
+    # 1 件が 7 分を超えたら、node がそのテストの名前を出して落とす（段の上限で止まると、どのテストで固まったかがわからない）。
+    # 7 分は、E2E の lib が自分で時間切れを出すまでの長さ（起動の鍵を待つ 300 秒 + 命令を受け付けるまでの 60 秒。tools\e2e\lib.mjs の
+    # START_LOCK_WAIT・START_GPU_TIMEOUT。鍵はほかの会話の E2E と分け合う）に、止めて一時フォルダーを消す分を足した物。
+    # これより短いと、lib の詳しい知らせ（止まった起動の段・鍵の持ち主）より先に、名前だけの時間切れで落ちる。
+    # --test-force-exit が無いと、時間切れのテストが残したタイマーや子のプロセスでファイルのプロセスが終わらず、
+    # node --test は名前を出したあとも段の上限まで待ち続ける（2026-12-13 に node 24 で確かめた）
+    if ($tests.Count) { Invoke-Step '道具のテスト（一時フォルダーに残さない）' { Invoke-NoLeak 'node-tests' (@('node', '--test', '--test-timeout=420000', '--test-force-exit') + $tests) } -TimeoutSec $limitTools }
     # PowerShell の道具のテスト（tools\test-*.ps1。画面は操作しない）
     foreach ($ps in @(Get-ChildItem (Join-Path $repo 'tools') -Filter 'test-*.ps1')) {
+        # 段は子のプロセスで回るので、段の中では文字列の変数だけを使う（tools\gate-step.ps1）
         $path = $ps.FullName
-        Invoke-Step "道具のテスト: $($ps.BaseName)" { Invoke-NoLeak $ps.BaseName @('powershell', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $path) }
+        $psName = $ps.BaseName
+        Invoke-Step "道具のテスト: $psName" { Invoke-NoLeak $psName @('powershell', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $path) } -TimeoutSec $limitTools
     }
     if ($Stage -eq 'merge') {
         # 字の突き合わせ（Electron 版と、画面の字の色・太さ・大きさ・字体と、アイコン・地・枠の線の色を比べる。tools\parity-text）。
@@ -188,7 +184,7 @@ if (-not $FormatOnly) {
         # ウィンドウを出さないので、ユーザーが作業していても回せる。Electron 版（C:\projects\Jade）が無ければ、回さずに通る
         $jadeRepo = if ($env:JADE_ELECTRON_REPO) { $env:JADE_ELECTRON_REPO } else { 'C:\projects\Jade' }
         if (Test-Path (Join-Path $jadeRepo 'test\e2e\lib.js')) {
-            Invoke-Step '字の突き合わせ（2 組）' { & node (Join-Path $repo 'tools\parity-text\run.mjs') --pairs 'light:frame,dark:block' }
+            Invoke-Step '字の突き合わせ（2 組）' { & node (Join-Path $repo 'tools\parity-text\run.mjs') --pairs 'light:frame,dark:block' } -TimeoutSec $limitParity
         } else {
             # 何も比べずに OK と出さない（-SkipE2E と同じく、飛ばしたことを残す）
             Write-Output "--  字の突き合わせ（Electron 版が $jadeRepo に無いので飛ばした。JADE_ELECTRON_REPO で場所を指せる）"

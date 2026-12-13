@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  SignPath の artifact configuration「exe」（.github/workflows/release.yml の 1 回目の署名）。
+  SignPath の画面で、project「jade」の artifact configuration（slug: exe）に、この中身をそのまま貼る。
+  渡す物は、dist.ps1 -StageOnly の stage を upload-artifact で上げた zip（根に Jade.exe・LICENSE.txt・THIRD-PARTY-LICENSES.txt）。
+  署名するのは Jade.exe だけ。文のファイル 2 つは書かない。書いていない物がそのまま通るかは SignPath の文書に無く、
+  まだ確かめていない（2026-12-13）。初めての署名で断られたら、ここを疑う。
+  版の制限を、SignPath が文字の ProductVersion（2.11.1）と比べるか、数の版（2.11.1.0）と比べるかも、まだ確かめていない。
+  SignPath Foundation の条件で、署名する物には製品名と版の制限を付ける（signpath.org/terms の
+  「metadata attributes set and enforced」）。製品名は apps/jade-gpui/build.rs の ProductName、
+  版はワークフローが parameters で渡す Cargo.toml の版（build.rs の ProductVersion と同じ値）。
+  食い違いは tools/signpath-config.test.mjs が止める。
+-->
+<artifact-configuration xmlns="http://signpath.io/artifact-configuration/v1">
+  <parameters>
+    <parameter name="version" required="true" />
+  </parameters>
+  <zip-file>
+    <pe-file path="Jade.exe" product-name="Jade" product-version="${version}">
+      <authenticode-sign />
+    </pe-file>
+  </zip-file>
+</artifact-configuration>

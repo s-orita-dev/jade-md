@@ -370,7 +370,9 @@ $env:CSC_KEY_PASSWORD = '（証明書のパスワード）'
 SignPath と GitHub 側で用意するもの（承認の後）:
 
 - Secret `SIGNPATH_API_TOKEN`。変数 `SIGNPATH_ORGANIZATION_ID`、（既定の `release-signing` と違うときは）`SIGNPATH_POLICY_SLUG`。
-- SignPath のプロジェクト `jade`（project-slug）に、artifact-configuration `exe`（stage の zip の中の `Jade.exe` に署名）と `installer`（`Jade-Setup-*.exe` に署名）を作る。GitHub のリポジトリとワークフローを、信頼するビルドとして登録する。
+- SignPath のプロジェクト `jade`（project-slug）に、artifact-configuration `exe`（stage の zip の中の `Jade.exe` に署名）と `installer`（`Jade-Setup-<版>.exe` に署名）を作る。中身は `tools/dist/signpath/exe.xml`・`installer.xml` をそのまま貼る。GitHub のリポジトリとワークフローを、信頼するビルドとして登録する。
+  - SignPath Foundation の条件で、署名する物には製品名（`Jade`）と版の制限を付けています。版は、ワークフローが `parameters` で Cargo.toml の版を渡します。製品名・ファイル名・版の渡し方がワークフローや中身（`apps/jade-gpui/build.rs`・`tools/dist/installer.json`）とずれると、道具のテスト `tools/signpath-config.test.mjs`（関門 ①）が落ちます。
+  - SignPath は NSIS の中には入れません。インストーラーの中の `Jade.exe` は 1 回目の署名で署名済みの物ですが、electron-builder が作るアンインストーラー（`Uninstall Jade.exe`）は、署名の設定（CSC_LINK）が無いと electron-builder が署名しないので、署名の無いまま入ります（2026-12-13 時点。インストーラーを開いて確かめてはいない）。
 - 署名したときは、できたインストーラーの署名が Valid かを、ワークフローが確かめます。
 
 ## 配り方を確かめる

@@ -205,9 +205,12 @@ async function wheelSteps(app, bar) {
   return steps;
 }
 
-// 一目盛りで、ふだんの一目盛り（動いた歩の中央値）の 4 倍（6px より小さければ 6px）より大きく動いた歩と、逆へ戻った歩
+// 一目盛りで、ふだんの一目盛り（ふつうの行の上で動いた歩の中央値）の 4 倍（6px より小さければ 6px）より大きく動いた歩と、逆へ戻った歩。
+//   ふだんの一目盛りは、1px 以上動いた歩で決める。描けた図の画像の上の歩（0.01〜0.8px）も入れると、画像の上を渡る歩の数で中央値が
+//   0.8〜5.1px と変わり、許す量が 6〜20.6px と回ごとに揺れた（2026-12-13 の関門 ④。図が描ける前にホイールが図を渡った回は通り、
+//   描けた後に渡った回は、終わり近くの +7.4〜12.4px の歩で落ちた。その歩は 6e9623d9 でも同じ数で出る。R216 の残る限り）
 function oddSteps(steps) {
-  const moved = steps.filter((d) => d > 0.01).sort((a, b) => a - b);
+  const moved = steps.filter((d) => d >= 1).sort((a, b) => a - b);
   const usual = moved[Math.floor(moved.length / 2)] ?? 0;
   const limit = X(Math.max(6, 4 * usual), 0);
   return steps.flatMap((d, i) => (d > limit ? [`${i}: +${d.toFixed(1)}px（ふだん ${usual.toFixed(1)}px）`] : d < -0.5 ? [`${i}: ${d.toFixed(1)}px 戻った`] : []));
@@ -241,7 +244,12 @@ describe('（jade-rs）図と畳んだ行のあるメモで、本文のスクロ
     }));
 
   it('（jade-rs）ホイールで頭から終わりまで送ると、はじめても測り済みでも、つまみが一目盛りで大きく動かず、戻らない', () =>
-    withApp({ files: { '図.md': HIDDEN_ROWS }, prefs: { shape: 'block' } }, async (app) => {
+    withApp({ files: { '図.md': HIDDEN_ROWS, '下見.md': ['# 下見', DIAGRAM(1), DIAGRAM(2), ''].join('\n\n') }, prefs: { shape: 'block' } }, async (app) => {
+      // 同じ図を先に別のメモで描いておく（描けた図は、同じ中身なら使い回す）。図のメモの行は、開き直すのでまだ測っていない。
+      //   描いておかないと、図が描ける前にホイールが図を渡るか、描けた後に渡るかが回ごとに違い、渡る歩の数が 167・226・284 と変わって、
+      //   回ごとに別の場面を見ていた（2026-12-13）
+      await app.openMemo('下見');
+      await app.waitFor((s) => s.webview_results >= 2, { timeout: 20_000, message: '下見の図が描けない' });
       await app.openMemo('図');
       await app.waitFor((s) => s.editing?.lines.length > 10, { message: 'メモが開きません' });
       await app.send('frame');

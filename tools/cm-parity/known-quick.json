@@ -1,6 +1,6 @@
 {
  "cases": 3214,
- "date": "2026-12-01",
+ "date": "2026-12-13",
  "quick": true,
  "groups": {
   "本文・選択(selection)\tShift+Alt+ArrowRight": 26,
@@ -32,12 +32,9 @@
   "本文・選択(selection)\tShift+PageDown": 4,
   "本文・選択(selection)\tCtrl+Shift+8": 2,
   "本文・選択(selection)\tCtrl+Shift+9": 2,
-  "見える位置(caret)\tCtrl+End": 3,
-  "見える位置(caret)\tCtrl+Shift+End": 3,
   "本文・選択(selection)\tPageUp": 3,
   "本文・選択(selection)\tShift+PageUp": 3,
   "見える位置(caret)\tAlt+L": 2,
-  "見える位置(caret)\tCtrl+Alt+]": 3,
   "見える位置(caret)\tトリプルクリック here": 2,
   "見える位置(caret)\tCtrl+A": 1
  }

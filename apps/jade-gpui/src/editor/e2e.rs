@@ -26,15 +26,31 @@ impl Editor {
 
     /// 本文を、ほかのアプリが書き換えたファイルを読み直したのと同じ道（apply_disk）で入れ替え、カーソルを先頭に置く。
     /// 元に戻すの履歴は空になり、保存済みになる。無作為の操作のテスト（tools/e2e/cases/random-editor）が、
-    /// 並びごとに最初の本文から始め、Ctrl+Z を押し切ったときにその本文で止まるようにするために使う
+    /// 並びごとに最初の本文から始め、Ctrl+Z を押し切ったときにその本文で止まるようにするために使う。
+    /// 編集欄の状態は、タブを開き直したのと同じにする（Electron 版の突き合わせの側は setState で作り直す。
+    /// tools/cm-parity/host.mjs の load）。前と同じ本文でも、行を全部組み直して測った高さとスクロールを捨て、畳みを開いたときの形に
+    /// 戻し、上下の移動の横の位置と選択の履歴を忘れる。前は同じ本文なら何も作り直さず、前のケースの「すべて畳む」の後で
+    /// PageUp の行き先が変わり、突き合わせの短い表の件数が回すたびに入れ替わった（2026-12-13。E2E load-doc-fresh）
     pub fn e2e_load_doc(&mut self, text: &str, cx: &mut Context<Self>) {
         let raw = self.raw_frontmatter.clone();
         let updated = self.base_updated_ms.unwrap_or(0.0);
         self.apply_disk(text, raw, updated, cx);
-        // 今と同じ中身のときは apply_disk が置き換えないので、履歴だけを消す（行は変わらないので組み直さない）
+        // 今と同じ中身のときは apply_disk が置き換えないので、ここで履歴を消し、行を全部組み直す
         self.buffer.reset(text);
+        self.relayout(buffer::LineSplice {
+            old: 0..self.lines.len(),
+            new_count: self.buffer.line_count(),
+        });
+        self.list_state.reset(self.lines.len() + 1);
+        self.folds = fold::initial_folds(&self.lines);
         self.selection = Selection::caret(0);
         self.extra.clear();
+        self.goal_x = None;
+        self.goal_col = None;
+        self.selection_history = Default::default();
+        self.auto_closers = Default::default();
+        self.hscroll.set(0.);
+        self.widest.set(Default::default());
         self.reveal_caret();
         cx.notify();
     }

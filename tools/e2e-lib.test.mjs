@@ -6,7 +6,7 @@ import { existsSync, readFileSync, mkdtempSync, mkdirSync, writeFileSync, rmSync
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { execFileSync, spawnSync, spawn } from 'node:child_process';
-import { gpuiKey, known, withApp, App, EXE, waitUntil, tryStartLock, startLimit, takeRunSlot, describeLocks, sweepTempDirs, processCpu, verdictOf } from './e2e/lib.mjs';
+import { gpuiKey, known, withApp, App, EXE, waitUntil, tryStartLock, startLimit, takeRunSlot, describeLocks, sweepTempDirs, processCpu, verdictOf, launchAll } from './e2e/lib.mjs';
 
 // ---------- アプリが落ちたら NG（release 版があるときだけ。関門 ① はビルドの前に回すので飛ばす） ----------
 const noExe = !existsSync(EXE) && 'release 版が無い';
@@ -145,7 +145,7 @@ test('動いている行を名前で押すと、止まった後の枠の真ん�
 //   起動の時間切れ（state の返事が無い）になっていた。lib は PC 全体で 3 本まで通す。
 //   起動の経過（main.rs の trace_startup）の roots〜application に、同時にいるのは 3 本まで
 test('同時に起動しても、起動の段（roots〜application）に同時にいるのは 3 本まで', { skip: noExe }, async () => {
-  const apps = await Promise.all([0, 1, 2, 3, 4].map(() => App.launch({ files })));
+  const apps = await launchAll(5, () => App.launch({ files }));
   try {
     const spans = apps.map((app) => {
       const lines = readFileSync(join(app.appData, 'startup-trace.log'), 'utf8').trim().split(/\r?\n/).map((l) => l.split('\t'));
@@ -158,6 +158,35 @@ test('同時に起動しても、起動の段（roots〜application）に同時�
   } finally {
     await Promise.all(apps.map((a) => a.kill()));
   }
+});
+
+// 同時に起動する中の 1 本が失敗しても、起動できた物を残さない（アプリを起動しない）。2026-12-12 の関門 ① で、
+//   5 本を Promise.all で起動するテストの 1 本が起動に失敗し、起動できた 4 本が止められずに残って、
+//   node --test が終わらず 3 時間以上ほかの会話の関門を止めた
+test('launchAll: 1 本の起動が失敗したら、起動できた物をすべて止めてから、最初の失敗を投げる', async () => {
+  const killed = [];
+  let next = 0;
+  const launch = async () => {
+    const n = next++;
+    // 失敗する 1 本より、ほかの起動が遅れて終わる（Promise.all なら、失敗を先に投げて、後から起動した物を誰も止めない）
+    await new Promise((r) => setTimeout(r, n === 2 ? 0 : 20 + n * 10));
+    if (n === 2) throw new Error('起動の時間切れ（作り物）');
+    return { n, kill: async () => { killed.push(n); } };
+  };
+  await assert.rejects(launchAll(5, launch), /起動の時間切れ（作り物）/);
+  assert.deepEqual(killed.sort(), [0, 1, 3, 4]);
+});
+
+test('launchAll: 止めるときに投げる物があっても、ほかの物を止めてから、起動の失敗を投げる', async () => {
+  const killed = [];
+  let next = 0;
+  const launch = async () => {
+    const n = next++;
+    if (n === 0) throw new Error('起動の失敗（作り物）');
+    return { n, kill: async () => { killed.push(n); if (n === 1) throw new Error('落ちていた（作り物）'); } };
+  };
+  await assert.rejects(launchAll(3, launch), /起動の失敗（作り物）/);
+  assert.deepEqual(killed.sort(), [1, 2]);
 });
 
 // key は、実物のキーボードと同じく、押した出来事と離した出来事の両方を送る。GPUI は、フォーカスのあるボタンを
