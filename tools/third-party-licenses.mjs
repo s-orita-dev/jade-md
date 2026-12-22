@@ -312,6 +312,12 @@ export function fullNotice(repo = root, appVersion = '') {
   const bundled = existsSync(join(repo, BUNDLED)) ? tidy(readFileSync(join(repo, BUNDLED), 'utf8')) : '';
   const bar = '='.repeat(78);
   const text = [
+    `Third-party software in Jade ${appVersion || crates.appVersion}`,
+    '',
+    'Jade includes the software below. The text of each license follows its entry.',
+    'The license of Jade itself is in LICENSE.txt in the same folder.',
+    'Part 1: Rust crates and icons. Part 2: Components for diagrams (Mermaid) and math (KaTeX).',
+    '',
     `Jade ${appVersion || crates.appVersion} に入っている第三者のソフトウェア`,
     '',
     'Jade は、下のソフトウェアを含んでいます。それぞれのライセンスの文を、後ろに載せます。',

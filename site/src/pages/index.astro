@@ -4,23 +4,19 @@
 // 絵と短い説明の 2 つ、素の <details> で畳んだ 4 つの節。アプリの画面は、すべて Rust 版 Jade から撮った絵（site/shots-src/ で撮り直せる）。
 // 幅の広い画面の体験版は、Rust 版の見た目に合わせたブラウザー用の物（/demo/）。client: を付けた部品だけがブラウザーで動き、ほかは HTML に
 // 書き出すだけ。文は、どれも JavaScript 無しで読める（畳んだ節も、summary を押せば開く）
-import "@/styles/global.css"
-import "@/styles/page.css"
+import Page from "@/layouts/Page.astro"
 import { buttonVariants } from "@/components/ui/button"
 import { Kbd } from "@/components/ui/kbd"
 import FigureGuide from "@/components/FigureGuide"
 import CmdPair from "@/components/CmdPair"
-import Logo from "@/components/Logo.astro"
+import Film from "@/components/Film.astro"
 import Crop from "@/components/Crop.astro"
-import { REPO, SETUP, VERSION, ZIP, megabytes } from "@/data/release"
-import { SHOTS, px, type Rect } from "@/data/shots"
+import { REPO, SETUP, ZIP, megabytes } from "@/data/release"
+import { SHOTS, type Rect } from "@/data/shots"
 
-const SITE = "https://jade-md.app/"
 const TITLE = "Jade｜Markdown メモアプリ（Windows・無料）— フォルダの .md をそのままメモに"
 const DESCRIPTION =
   "Jade は、Markdown（マークダウン）で書く Windows 向けの無料のメモアプリです。Rust と GPUI で実装しています。開いたフォルダの .md ファイルがそのままメモになり、全文検索・タグ・リンク・図・数式が使えます。"
-const og = px(SHOTS.og)
-const OG_IMAGE = new URL(SHOTS.og.src, SITE).href
 
 // 切り抜く所（どれも、撮った窓の CSS の px。src/data/shots.ts。画像の px を測って 1.25 で割った値）
 /** 「図と数式」: 見出し「流れ」から数式まで（fig-diagram.png） */
@@ -59,34 +55,6 @@ const FAQ: { q: string; a: string; html?: string }[] = [
   { q: "Mac や Linux で使えますか？", a: "今は Windows 11 版だけです。", html: '今は <span class="ph">Windows 11</span> 版だけです。' },
 ]
 
-const LD = [
-  {
-    "@context": "https://schema.org",
-    "@type": "SoftwareApplication",
-    name: "Jade",
-    description: DESCRIPTION,
-    url: SITE,
-    image: OG_IMAGE,
-    applicationCategory: "ProductivityApplication",
-    applicationSubCategory: "Markdown メモアプリ",
-    operatingSystem: "Windows 11",
-    softwareVersion: VERSION,
-    fileSize: megabytes(SETUP).replace(" ", ""),
-    inLanguage: "ja",
-    downloadUrl: SETUP.url,
-    license: "https://opensource.org/licenses/MIT",
-    offers: { "@type": "Offer", price: "0", priceCurrency: "JPY" },
-  },
-  { "@context": "https://schema.org", "@type": "WebSite", name: "Jade", url: SITE, inLanguage: "ja" },
-  {
-    "@context": "https://schema.org",
-    "@type": "FAQPage",
-    mainEntity: FAQ.map(({ q, a }) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })),
-  },
-]
-// </script> を文の中に含めない（JSON の中の「<」を \u003c にする）
-const ldJson = JSON.stringify(LD).replace(/</g, "\\u003c")
-
 const KEYS: [string, string][] = [
   ["Ctrl+N", "新しいメモ"],
   ["Ctrl+S", "保存する"],
@@ -97,65 +65,24 @@ const KEYS: [string, string][] = [
   ["F1", "ヘルプ"],
 ]
 ---
-<!doctype html>
-<html lang="ja">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{TITLE}</title>
-<meta name="description" content={DESCRIPTION}>
-<link rel="canonical" href={SITE}>
-<link rel="icon" href="/favicon.ico" sizes="32x32">
-<link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="/apple-touch-icon.png">
-<meta name="color-scheme" content="light dark">
-<meta name="theme-color" content="#faf9f5" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#161513" media="(prefers-color-scheme: dark)">
-<meta property="og:type" content="website">
-<meta property="og:site_name" content="Jade">
-<meta property="og:locale" content="ja_JP">
-<meta property="og:url" content={SITE}>
-<meta property="og:title" content={TITLE}>
-<meta property="og:description" content={DESCRIPTION}>
-<meta property="og:image" content={OG_IMAGE}>
-<meta property="og:image:width" content={String(og.width)}>
-<meta property="og:image:height" content={String(og.height)}>
-<meta property="og:image:alt" content="Jade の画面。左にステータス・タグ・メモの一覧、右に Markdown で書いたメモ">
-<meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content={TITLE}>
-<meta name="twitter:description" content={DESCRIPTION}>
-<meta name="twitter:image" content={OG_IMAGE}>
-<script type="application/ld+json" set:html={ldJson} />
-<!-- 描く前に <html> に印を付ける。?open（確かめの道具）は open-all（畳んだ節を全部開く。開くのは </body> の前の script）。
-     ?still（撮影）は still（動かさない。体験版は、FigureGuide.tsx が ?still を見て読まない）。
-     動かしてよいとき（動きを減らす設定でない・?still でない）は motion-ok（体験版の自動の再生と、コマンドプロンプトの動き） -->
-<script is:inline>
-  (function () {
-    var d = document.documentElement;
-    if (/[?&]open\b/.test(location.search)) d.classList.add('open-all');
-    if (/[?&]still\b/.test(location.search)) { d.classList.add('still'); return; }
-    if (matchMedia('(prefers-reduced-motion: no-preference)').matches && 'IntersectionObserver' in window) d.classList.add('motion-ok');
-  })();
-</script>
-</head>
-<body>
-<div class="frame">
-
-<!-- 上の帯: 名前と、入れ方・GitHub へのリンク -->
-<header class="top">
-  <a class="brand" href="#top" aria-label="Jade（ページの先頭へ）"><Logo size={23} />Jade</a>
-  <nav class="ext" aria-label="メニュー"><a href="#get">入れ方</a><a href={REPO}>GitHub</a></nav>
-</header>
-
+<Page lang="ja" title={TITLE} description={DESCRIPTION} faq={FAQ}>
 <main id="top">
-  <!-- 最初の節: 大きな文 1 つ（題は太字、説明は細字。同じ大きさ）、入手のボタン、枠の幅いっぱいの体験版（最大 1128px＝等倍） -->
-  <section class="first" id="fig">
-    <h1><span class="l">ローカルの Markdown <span class="ph">ファイルを</span><span class="ph">そのまま使う、</span></span><span class="l"><span class="ph">Windows 向けの</span>ナレッジメモ</span></h1>
-    <p class="lead"><span class="l">開いたフォルダの <span class="ph"><code>.md</code> が、</span>そのまま<span class="ph">メモになります。</span></span><span class="l">独自のデータベースは<span class="ph">持ちません。</span></span></p>
+  <!-- 最初の節: 短く大きな題、右に説明と入手のボタン、その下に枠より広い映像（Film.astro） -->
+  <section class="first">
+    <h1><span class="l"><span class="ph">フォルダの .md が、</span></span><span class="l"><span class="ph">そのまま</span><span class="ph">メモになる。</span></span></h1>
+    <div class="intro">
+    <p class="lead"><span class="l">Jade は、ローカルの Markdown <span class="ph">ファイルを</span><span class="ph">そのまま使う、</span><span class="ph">Windows 向けの</span><span class="ph">ナレッジメモです。</span></span><span class="l">独自のデータベースは<span class="ph">持ちません。</span></span></p>
     <div class="get">
       <a class={buttonVariants({ className: "btn" })} href={SETUP.url}>Windows 版を入手</a>
       <p class="meta"><span class="ph">Windows 11</span>・<span class="ph">{megabytes(SETUP)}</span>・<span class="ph">無料（MIT ライセンス）</span></p>
     </div>
+    </div>
+    <Film />
+  </section>
+
+  <!-- 体験版（最大 1128px＝等倍） -->
+  <section class="sec" id="fig" aria-labelledby="fig-h">
+    <h2 id="fig-h">{/* 幅の狭い画面では、動く画面を出さない（絵だけ） */}<span class="only-wide">入れる前に、<span class="ph">ここで触れます</span></span><span class="only-narrow">メモを開いたところ</span></h2>
     <FigureGuide client:load />
   </section>
 
@@ -249,51 +176,4 @@ const KEYS: [string, string][] = [
     </details>
   </section>
 </main>
-
-</div>
-
-<footer class="foot">
-  <div class="frame">
-    <span>Jade {VERSION}</span>
-    <a href={`${REPO}/blob/main/LICENSE`}>MIT ライセンス</a>
-    <a href={REPO}>GitHub</a>
-    <a href={`${REPO}/releases`}>これまでの版</a>
-    <a href={`${REPO}/blob/main/CODE_SIGNING_POLICY.md`}>Code signing policy</a>
-  </div>
-</footer>
-<!-- 閉じた節の中へ送る: #id へのリンクを押した時と、住所に #id を付けて開いた時は、その節を開いてから送る。?open（確かめの道具）は、
-     全部の節を開く（印は、head の script が <html> に付ける）。JavaScript が無くても、summary を押せば開く -->
-<script is:inline>
-  (function () {
-    var d = document.documentElement;
-    var all = document.querySelectorAll('details.fold');
-    if (d.classList.contains('open-all')) for (var i = 0; i < all.length; i++) all[i].open = true;
-    // 「#」の後ろを id に戻す。壊れた %（#%E3 など）は、decodeURIComponent が URIError を投げるので、そのままの字を id として探す
-    // （そういう id の要素は無いので、何もしない。2026-12-11、レビューの指摘。design/tools/folds.mjs が見る）
-    function idOf(hash) {
-      var raw = hash.slice(1);
-      try { return decodeURIComponent(raw); } catch (e) { return raw; }
-    }
-    // id の要素を含む、閉じた節を開く。開いた節（か、節の外の要素）を返す
-    function reveal(id) {
-      var el = id && document.getElementById(id);
-      if (!el) return null;
-      var f = el.closest('details');
-      if (f && !f.open) f.open = true;
-      return el;
-    }
-    // リンクを押した時は、ブラウザーが送る前に開く（送るのは、ブラウザーに任せる）
-    document.addEventListener('click', function (e) {
-      var a = e.target.closest && e.target.closest('a[href^="#"]');
-      if (a) reveal(idOf(a.getAttribute('href')));
-    });
-    function fromHash() {
-      var el = reveal(idOf(location.hash));
-      if (el) el.scrollIntoView();
-    }
-    window.addEventListener('hashchange', fromHash);
-    if (location.hash) fromHash();
-  })();
-</script>
-</body>
-</html>
+</Page>

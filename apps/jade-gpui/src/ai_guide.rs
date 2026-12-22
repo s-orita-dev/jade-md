@@ -4,7 +4,7 @@
 //!   `overwrite` でなければ、既にあるときは書かない
 //! - `CLAUDE.md` … 「AGENTS.md を読む」だけの数行。利用者が書いたものかもしれないので、既にあれば書かない
 
-use crate::i18n::tf;
+use crate::i18n::{Lang, tf};
 use std::path::Path;
 
 /// ガイドの本文（改行は LF）
@@ -21,8 +21,35 @@ pub struct Placed {
     pub claude: bool,
 }
 
-/// `dir` の直下に AGENTS.md・CLAUDE.md を置く
+/// 英語のガイドの本文（ai-guide.md と同じ章立てで訳したもの。docs/i18n.md の「ヘルプと書式ガイド」）
+const GUIDE_EN: &str = include_str!("../assets/ai-guide.en.md");
+
+/// 英語の CLAUDE.md の中身
+const CLAUDE_MD_EN: &str = "# About this folder\n\nFollow @AGENTS.md for the note format.\n";
+
+/// 言語 `lang` の書式ガイドの本文（置いたときの画面の言語で選ぶ。置いた後に言語を替えても、ファイルは替えない）
+pub fn guide(lang: Lang) -> &'static str {
+    match lang {
+        Lang::Ja => GUIDE,
+        Lang::En => GUIDE_EN,
+    }
+}
+
+/// 言語 `lang` の CLAUDE.md の中身
+pub fn claude_md(lang: Lang) -> &'static str {
+    match lang {
+        Lang::Ja => CLAUDE_MD,
+        Lang::En => CLAUDE_MD_EN,
+    }
+}
+
+/// `dir` の直下に AGENTS.md・CLAUDE.md を、画面の言語で置く
 pub fn place(dir: &Path, overwrite: bool) -> Result<Placed, String> {
+    place_in(dir, overwrite, jade_core::i18n::lang())
+}
+
+/// `dir` の直下に AGENTS.md・CLAUDE.md を、言語 `lang` で置く
+pub fn place_in(dir: &Path, overwrite: bool, lang: Lang) -> Result<Placed, String> {
     let write = |name: &str, text: &str, force: bool| -> Result<bool, String> {
         let file = dir.join(name);
         if !force && file.exists() {
@@ -33,8 +60,8 @@ pub fn place(dir: &Path, overwrite: bool) -> Result<Placed, String> {
         Ok(true)
     };
     Ok(Placed {
-        agents: write("AGENTS.md", GUIDE, overwrite)?,
-        claude: write("CLAUDE.md", CLAUDE_MD, false)?,
+        agents: write("AGENTS.md", guide(lang), overwrite)?,
+        claude: write("CLAUDE.md", claude_md(lang), false)?,
     })
 }
 
@@ -79,6 +106,48 @@ mod tests {
             "自分で書いた"
         );
         std::fs::remove_dir_all(&d).unwrap();
+    }
+
+    // ---------- 英語の書式ガイド（英語の画面で置くと、英語の版を置く。docs/i18n.md） ----------
+
+    #[test]
+    fn 英語の画面で置くと_英語の書式ガイドとclaude_mdを置く() {
+        let d = tempfile::tempdir().unwrap();
+        place_in(d.path(), false, Lang::En).unwrap();
+        let agents = std::fs::read_to_string(d.path().join("AGENTS.md")).unwrap();
+        let claude = std::fs::read_to_string(d.path().join("CLAUDE.md")).unwrap();
+        assert!(
+            agents.starts_with("# About this folder"),
+            "{:?}",
+            agents.lines().next()
+        );
+        assert!(claude.starts_with("# About this folder"), "{claude:?}");
+        assert!(claude.contains("@AGENTS.md"));
+        for (name, text) in [("AGENTS.md", &agents), ("CLAUDE.md", &claude)] {
+            let ja = crate::doc_parity::japanese_in_prose(text);
+            assert!(
+                ja.is_empty(),
+                "英語の {name} の地の文に日本語の字がある（行, 字）: {ja:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn 日本語の画面で置くと_今までの日本語の書式ガイド() {
+        let d = tempfile::tempdir().unwrap();
+        place_in(d.path(), false, Lang::Ja).unwrap();
+        let agents = std::fs::read_to_string(d.path().join("AGENTS.md")).unwrap();
+        assert_eq!(agents, GUIDE.replace("\r\n", "\n"));
+        assert_eq!(
+            std::fs::read_to_string(d.path().join("CLAUDE.md")).unwrap(),
+            CLAUDE_MD
+        );
+    }
+
+    #[test]
+    fn 英語の書式ガイドは日本語と同じ章立て_コードブロック_表_コールアウト() {
+        use crate::doc_parity::outline;
+        assert_eq!(outline(guide(Lang::En)), outline(guide(Lang::Ja)));
     }
 
     /// Electron 版のガイドと同じ内容か（環境変数 JADE_DIR で Electron 版の場所を指したときだけ比べる）

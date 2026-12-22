@@ -10,6 +10,12 @@
 ; アンインストーラーも、静かに動くとき（/S）は同じ見方で止める（uninstaller.nsh の un.checkAppRunning）。Electron 版に戻すときは、
 ; Electron 版のインストーラー（直していない見方）が GPUI 版のアンインストーラーを /S で呼ぶので、ここで動いている GPUI 版を止める。
 
+;
+; インストーラーの画面の文は、electron-builder が入れる全部の言語から、Windows の表示言語に合う物を NSIS が選ぶ（$LANGUAGE）。
+; 説明の文（ショートカットの説明・登録の Comments・exe のプロパティ）だけは 1 つしか持てないので、英語（installer.json の descriptionEn）で
+; 作り、表示言語が日本語（1041）のときは、ここで日本語（installer.json の description と同じ字。tools/installer-config.test.mjs が比べる）に書き直す。
+!define JADE_DESCRIPTION_JA "Jade — ナレッジメモ"
+
 !include "getProcessInfo.nsh"
 Var pid
 
@@ -66,6 +72,39 @@ Var pid
           Goto loop
         ${endIf}
       not_running:
+    ${endIf}
+  ${endIf}
+!macroend
+
+; インストーラーとアンインストーラーの exe のプロパティの、日本語の版（英語の版は electron-builder が書く）
+!macro customHeader
+  !define /date JADE_YEAR "%Y"
+  VIAddVersionKey /LANG=1041 "ProductName" "${PRODUCT_NAME}"
+  VIAddVersionKey /LANG=1041 "ProductVersion" "${VERSION}"
+  VIAddVersionKey /LANG=1041 "LegalCopyright" "Copyright © ${JADE_YEAR} ${COMPANY_NAME}"
+  VIAddVersionKey /LANG=1041 "FileDescription" "${JADE_DESCRIPTION_JA}"
+  VIAddVersionKey /LANG=1041 "FileVersion" "${VERSION}"
+  VIAddVersionKey /LANG=1041 "CompanyName" "${COMPANY_NAME}"
+!macroend
+
+; ショートカットを作った後に呼ばれる（installSection.nsh）。作り直すのは、今のインストールで作ったときだけ
+; （$keepShortcuts が "true" の入れ替えでは、利用者のショートカットに触らない。installer.nsh の addStartMenuLink と同じ条件）
+!macro JADE_DESCRIBE_LINK _LINK
+  ${if} ${FileExists} "${_LINK}"
+    CreateShortCut "${_LINK}" "$appExe" "" "$appExe" 0 "" "" "${JADE_DESCRIPTION_JA}"
+    ClearErrors
+    WinShell::SetLnkAUMI "${_LINK}" "${APP_ID}"
+  ${endIf}
+!macroend
+
+!macro customInstall
+  ${if} $LANGUAGE == 1041
+    WriteRegStr SHELL_CONTEXT "${UNINSTALL_REGISTRY_KEY}" "Comments" "${JADE_DESCRIPTION_JA}"
+    ${if} $keepShortcuts == "false"
+      !insertmacro JADE_DESCRIBE_LINK "$newStartMenuLink"
+      ${ifNot} ${isNoDesktopShortcut}
+        !insertmacro JADE_DESCRIBE_LINK "$newDesktopLink"
+      ${endIf}
     ${endIf}
   ${endIf}
 !macroend

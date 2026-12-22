@@ -18,6 +18,12 @@ node site/shots-src/take.mjs
 node site/shots-src/take.mjs fig,cmd
 ```
 
+英語のページ（`/en/`）の絵は、`--en` を付けて撮る。英語の画面で `docs/screenshots/vault-en` を開き、`site\public\shots\en\` に書く。
+
+```powershell
+node site/shots-src/take.mjs --en
+```
+
 期待される結果: 絵ごとに「`<名前>: <幅>×<高さ>（窓 <幅>×<高さ>）`」が出て、`site\public\shots\<名前>.png` が置き換わる。元に戻すときは `git restore site/public/shots` を使う。
 
 撮り直したら、切り抜き（`site/src/pages/index.astro` の `DIAGRAM`・`FLOW_PHONE`・`MATH_PHONE`・`VARS`・`VARS_PHONE` と、`site/src/data/figure.tsx` の `PHONE_RECT`）が、絵の中の同じ所を指しているかを、絵を開いて確かめる。位置は、撮った窓の CSS の px（画像の px ÷ 1.25）。

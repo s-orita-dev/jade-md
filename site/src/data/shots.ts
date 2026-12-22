@@ -38,6 +38,17 @@ export const SHOTS = {
  *  cmd-0 は作業メモ.md の 1 行目だけ、cmd-<n> は n 行足した所（shots-src/take.mjs が、Jade にファイルを読み直させて撮る） */
 export const CMD_SHOTS: Shot[] = [0, 1, 2, 3].map((n) => shot(`cmd-${n}`, 760, 480))
 
+/** 英語のページ（/en/）の絵。英語の画面と英語のサンプルの Vault で撮った物（shots-src/take.mjs --en）。窓の大きさと部品の場所は、日本語の絵と同じ */
+const toEn = (s: Shot): Shot => ({ ...s, src: s.src.replace("/shots/", "/shots/en/"), light: s.light.replace("/shots/", "/shots/en/") })
+export const SHOTS_EN = {
+  og: toEn(SHOTS.og),
+  fig: toEn(SHOTS.fig),
+  figDiagram: toEn(SHOTS.figDiagram),
+  varsFilled: toEn(SHOTS.varsFilled),
+  phoneFig: toEn(SHOTS.phoneFig),
+} satisfies Record<string, Shot>
+export const CMD_SHOTS_EN: Shot[] = CMD_SHOTS.map(toEn)
+
 /** Dark の絵を選ぶ条件（<source media>） */
 export const DARK = "(prefers-color-scheme: dark)"
 

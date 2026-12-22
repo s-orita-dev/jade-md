@@ -688,7 +688,10 @@ impl JadeApp {
     /// 設定を画面に反映する（編集欄の表示・自動保存）
     pub(super) fn apply_prefs(&mut self, cx: &mut Context<Self>) {
         // 画面の言語。文は描くたびに引くので、替われば次の描画から全部の画面がその言語になる（再起動は要らない）
-        crate::i18n::apply_pref();
+        //   ヘルプは文書ごと言語の版を持つので、言語が替わったら開いているヘルプを入れ替える
+        if crate::i18n::apply_pref() {
+            self.reload_help_lang(cx);
+        }
         // 記号を常に見せる設定で、記号の色の薄さが変わるので、テーマの色も決め直す
         activate_theme();
         crate::editor::preview::set_show_marks(crate::prefs::always_show_marks());

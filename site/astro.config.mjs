@@ -32,15 +32,16 @@ const EXTRA = {
   // iPhone のホーム画面用の 180px の PNG（白地。透明のままだと黒地になる）
   'apple-touch-icon.png': () => fs.readFileSync(path.join(here, 'apple-touch-icon.png')),
   'robots.txt': () => `User-agent: *\nAllow: /\n\nSitemap: ${SITE}/sitemap.xml\n`,
-  // ページは 1 枚だけ。lastmod は、ページの元（index.astro）を直した日
+  // lastmod は、それぞれのページの元を直した日
   'sitemap.xml': () => {
-    const day = fs.statSync(path.join(here, 'src', 'pages', 'index.astro')).mtime.toISOString().slice(0, 10);
-    return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n  <url><loc>${SITE}/</loc><lastmod>${day}</lastmod></url>\n</urlset>\n`;
+    const url = (/** @type {string} */ at, /** @type {string[]} */ ...file) => `  <url><loc>${SITE}${at}</loc><lastmod>${fs.statSync(path.join(here, 'src', 'pages', ...file)).mtime.toISOString().slice(0, 10)}</lastmod></url>\n`;
+    return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${url('/', 'index.astro')}${url('/en/', 'en', 'index.astro')}</urlset>\n`;
   },
   // Cloudflare Pages の _headers。動く画面（demo/。枠の中で読む物）と、予備の住所（pages.dev）は noindex にする（robots.txt で止めると、noindex が読まれない）。
-  // /_astro/ のファイルは、名前に中身の印が入っていて、中身が変われば名前も変わるので、長く持たせてよい
+  // /assets/ に「長く持つ」（immutable）は付けない。公開の直後、まだ行き渡っていない所で読まれると、違う中身が 1 年残る
+  // （2026-12-22、CSS の住所にトップページの HTML が残り、ページが素の形で出た）。既定の、毎回確かめる形で足りる
   _headers: () =>
-    `https://:project.pages.dev/*\n  X-Robots-Tag: noindex\n\n/_astro/*\n  Cache-Control: public, max-age=31536000, immutable\n`,
+    `https://:project.pages.dev/*\n  X-Robots-Tag: noindex\n`,
 };
 /** @type {Record<string, string>} */
 const TYPES = {
@@ -99,6 +100,8 @@ export default defineConfig({
   site: SITE,
   output: 'static',
   outDir: './dist',
+  // 既定の _astro から変えた（2026-12-22）。_astro には、違う中身を 1 年持ってしまったブラウザーがある
+  build: { assets: 'assets' },
   // 下絵（design/）と前のページ（index.html・demo/）は、Astro の外の物。src/ と public/ だけを使う
   srcDir: './src',
   publicDir: './public',

@@ -73,6 +73,7 @@ function Read-Shortcut([string]$Path) {
     [pscustomobject]@{
         Target    = $lnk.TargetPath
         Arguments = $lnk.Arguments
+        Description = $lnk.Description
         Aumid     = $item.ExtendedProperty('System.AppUserModel.ID')
     }
 }

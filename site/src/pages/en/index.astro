@@ -1,0 +1,147 @@
+---
+// 英語のページ（2026-12-22、ユーザーの指示）。組み方は日本語のページ（../index.astro）と同じ。言葉は docs/i18n-glossary.md にそろえる。
+// 触れる体験版は中身が日本語なので置かず、英語の画面の絵を出す
+import Page from "@/layouts/Page.astro"
+import { buttonVariants } from "@/components/ui/button"
+import { Kbd } from "@/components/ui/kbd"
+import CmdPair from "@/components/CmdPair"
+import Crop from "@/components/Crop.astro"
+import Film from "@/components/Film.astro"
+import { PHONE_RECT } from "@/data/figure"
+import { REPO, SETUP, ZIP, megabytes } from "@/data/release"
+import { DARK, SHOTS_EN as SHOTS, px, type Rect } from "@/data/shots"
+
+const TITLE = "Jade: a Markdown notes app for Windows that works on your own .md files"
+const DESCRIPTION =
+  "Jade is a free Markdown notes app for Windows, built with Rust and GPUI. Open a folder and its .md files are your notes, with full-text search, tags, links, diagrams and math."
+const FIG_ALT = "Jade. Status, tags and folders on the left; on the right, a note with a callout, a checklist, a command and a table"
+
+// 切り抜く所は、日本語のページと同じ（英語の絵も、部品の場所は同じ）
+const DIAGRAM: Rect = { x: 330, y: 242, w: 738, h: 432 }
+const FLOW_PHONE: Rect = { x: 344, y: 312, w: 394, h: 122 }
+const MATH_PHONE: Rect = { x: 503, y: 596, w: 394, h: 76 }
+const VARS: Rect = { x: 245, y: 81, w: 638, h: 313 }
+const VARS_PHONE: Rect = { x: 245, y: 81, w: 390, h: 176 }
+
+const FAQ = [
+  { q: "Is Jade free?", a: "Yes. It is free and open source under the MIT License." },
+  { q: "Where are my notes stored?", a: "In the folder you open, as plain .md files. Jade has no database of its own." },
+  { q: "Do I need to know Markdown?", a: "No. Type “# ” for a heading or “- ” for a list, and it takes shape as you write. Type “/” to pick a format from a list." },
+  { q: "Can I use other editors alongside it?", a: "Yes. Notes are plain .md files, so VS Code, Git and sync tools open them as they are." },
+  { q: "Is the app in English?", a: "Yes, including the built-in help (F1). On a new install, Jade is in Japanese if Windows is, and in English otherwise, and you can change it in Settings." },
+  { q: "Is there a Mac or Linux version?", a: "Not now. Jade runs on Windows 11." },
+]
+const KEYS: [string, string][] = [
+  ["Ctrl+N", "New note"],
+  ["Ctrl+S", "Save"],
+  ["Ctrl+P", "Search note names and text"],
+  ["Ctrl+Shift+P", "Command palette"],
+  ["Ctrl+Shift+Space", "Bring Jade up over other apps"],
+  ["Ctrl+Shift+N", "Open the quick capture window"],
+  ["F1", "Help"],
+]
+---
+<Page lang="en" title={TITLE} description={DESCRIPTION} faq={FAQ}>
+<main id="top">
+  <section class="first">
+    <h1><span class="l">Your folder of .md files</span> <span class="l">is your notes app.</span></h1>
+    <div class="intro">
+    <p class="lead">Jade is a notes app for Windows that works directly on the Markdown files you already have. There is no database and nothing to import.</p>
+    <div class="get">
+      <a class={buttonVariants({ className: "btn" })} href={SETUP.url}>Get Jade for Windows</a>
+      <p class="meta"><span class="ph">Windows 11</span> · <span class="ph">{megabytes(SETUP)}</span> · <span class="ph">Free, MIT License</span></p>
+    </div>
+    </div>
+    <Film lang="en" />
+  </section>
+
+  <section class="sec" id="fig" aria-labelledby="fig-h">
+    <h2 id="fig-h">What a note looks like in Jade</h2>
+    <div class="only-wide"><div class="screen"><picture><source media={DARK} srcset={SHOTS.fig.src} {...px(SHOTS.fig)} /><img src={SHOTS.fig.light} {...px(SHOTS.fig)} loading="lazy" decoding="async" alt={FIG_ALT} /></picture></div></div>
+    <div class="only-narrow"><Crop shot={SHOTS.phoneFig} rect={PHONE_RECT} alt={FIG_ALT} /></div>
+  </section>
+
+  <section class="sec" id="cmd" aria-labelledby="cmd-h">
+    <h2 id="cmd-h">Edit anywhere. Jade keeps up.</h2>
+    <p class="say">Add a line to a <code>.md</code> file from the command prompt. Jade rereads the open note every 0.4 seconds and shows it formatted.</p>
+    <CmdPair client:load lang="en" />
+  </section>
+
+  <section class="sec two">
+    <div id="diagram">
+      <div class="tile">
+        <span class="only-wide"><Crop shot={SHOTS.figDiagram} rect={DIAGRAM} alt="A note with a flowchart from Merge to main through Test, Passed?, Staging and Production, followed by a formula for a sum" /></span>
+        <span class="only-narrow"><Crop shot={SHOTS.figDiagram} rect={FLOW_PHONE} alt="A flowchart in a note: Merge to main, Test, Passed?" /><Crop shot={SHOTS.figDiagram} rect={MATH_PHONE} alt="A formula for a sum in a note" /></span>
+      </div>
+      <h2>Diagrams and math, inside the note</h2>
+      <p>Mermaid diagrams and equations are drawn right where you write them.</p>
+    </div>
+    <div id="vars">
+      <div class="tile">
+        <span class="only-wide"><Crop shot={SHOTS.varsFilled} rect={VARS} alt="The Fill in variables and copy window, with values for host, user and db and the finished command below" /></span>
+        <span class="only-narrow"><Crop shot={SHOTS.varsFilled} rect={VARS_PHONE} alt="The Fill in variables and copy window, with values for host, user and db" /></span>
+      </div>
+      <h2>Fill in the blanks, then copy</h2>
+      <p>Write <code>{"{{name}}"}</code> in a command and Jade asks for the value when you copy it.</p>
+    </div>
+  </section>
+
+  <section class="sec folds" aria-label="Details">
+    <details class="fold" id="get">
+      <summary><h2>Install</h2></summary>
+      <div class="fold-in">
+        <ul class="files">
+          <li>
+            <a href={SETUP.url}>{SETUP.name}</a><span class="size">Installer, {megabytes(SETUP)}</span>
+            <p>Adds Jade to the Start menu and the desktop.</p>
+          </li>
+          <li>
+            <a href={ZIP.url}>{ZIP.name}</a><span class="size">zip, {megabytes(ZIP)}</span>
+            <p>Unzip it and run <code>Jade.exe</code>.</p>
+          </li>
+        </ul>
+        <p class="warn"><b>Note</b>Neither file is signed. The first time you run one, Windows may say “Windows protected your PC”.</p>
+        <ol class="steps">
+          <li>On the first screen, open the folder where you keep your notes, for example <code>D:\Vault</code>.</li>
+          <li>Press <Kbd>Ctrl+N</Kbd> to write and <Kbd>Ctrl+S</Kbd> to save.</li>
+        </ol>
+      </div>
+    </details>
+
+    <details class="fold" id="more">
+      <summary><h2>Features</h2></summary>
+      <div class="fold-in">
+        <dl class="qa">
+          <div><dt>Full-text search</dt><dd><Kbd>Ctrl+P</Kbd> searches note names and text together. Narrow it down with <code>tag:</code>, <code>title:</code>, <code>code:</code>, <code>status:</code> or a regular expression.</dd></div>
+          <div><dt>Links</dt><dd>Connect notes with <code>[[note name]]</code>. The info panel (<Kbd>Ctrl+Shift+O</Kbd>) lists the outline, backlinks and tags.</dd></div>
+          <div><dt>Copy with variables</dt><dd><code>{"{{name=default}}"}</code> fills in a default value. <code>{"{{name:A|B|C}}"}</code> lets you pick from a list.</dd></div>
+          <div><dt>Masked text</dt><dd>Values on lines named <code>password</code>, <code>token</code> and so on are hidden as ●●●.</dd></div>
+          <div><dt>Table editing</dt><dd>Click a cell to edit it in place. Cells pasted from Excel become a table.</dd></div>
+          <div><dt>Multiple cursors</dt><dd><Kbd>Ctrl+D</Kbd> adds the next match to the selection.</dd></div>
+          <div><dt>Split view</dt><dd><Kbd>Ctrl+\</Kbd> splits the window to the right.</dd></div>
+          <div><dt>Export</dt><dd>Export to HTML or PDF, or print. Images, Mermaid diagrams and math are included.</dd></div>
+          <div id="speed"><dt>Speed</dt><dd>Jade is built with Rust and GPUI. In a folder of 20,000 notes, one full-text search takes <span class="ph">43 ms</span>, and the note list appears <span class="ph">988 ms</span> after launch (from the second launch on). These are medians of five runs on a test folder. The method is in <a href={`${REPO}/blob/main/docs/PERF.md`}>docs/PERF.md</a> on GitHub (in Japanese).</dd></div>
+        </dl>
+      </div>
+    </details>
+
+    <details class="fold" id="keys">
+      <summary><h2>Shortcuts</h2></summary>
+      <div class="fold-in">
+        <ul class="keys">
+          {KEYS.map(([key, name]) => <li><Kbd>{key}</Kbd><span>{name}</span></li>)}
+        </ul>
+      </div>
+    </details>
+
+    <details class="fold" id="faq">
+      <summary><h2>Questions</h2></summary>
+      <div class="fold-in">
+        <dl class="qa">
+          {FAQ.map(({ q, a }) => <div><dt>{q}</dt><dd>{a}</dd></div>)}
+        </dl>
+      </div>
+    </details>
+  </section>
+</main>
+</Page>

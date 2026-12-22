@@ -1,7 +1,7 @@
 // 最初の節が、最初の 1 画面に収まるかを、画面の大きさごとに測る。1 つでも外れれば、終了コード 1。
 // 見る物（2026-12-22 に、大きな文と大きな体験版だけの形へ組み替えた時に、見る物を替えた）:
 //   題・説明・入手のボタン … 下の端が、最初の 1 画面の中にある
-//   体験版の上の端         … 枠が 1128px の時は、ページの上から TOP（480px）以内。どの幅でも、最初の 1 画面に体験版の上が PEEK（180px）以上見える
+//   映像の上の端           … 枠が 1128px の時は、ページの上から TOP（520px）以内。どの幅でも、最初の 1 画面に映像の上が PEEK（180px）以上見える
 //   題の行の数             … 枠が 1128px（幅 1208px 以上）のときは 2 行
 //   体験版の倍率           … 枠が 1128px のときは等倍
 //   「試す」の行           … 幅 801px 以上では、体験版の下に出ている。押す前と後で、行の高さ・ボタンの行の数・体験版の上の端が変わらない
@@ -16,7 +16,7 @@
 //   名前を省くと site。--live を付けると、動く画面が重なった形（?still なし）で測る（体験版の説明が、絵の時と動く画面の時で違う）
 import { pathToFileURL } from 'node:url';
 import { pageUrl } from './url.mjs';
-const TOP = 480;
+const TOP = 520;
 const PEEK = 180;
 const [cdp, ...rest] = process.argv.slice(2);
 const live = rest.includes('--live');
@@ -45,7 +45,7 @@ try {
         leadLines: lines(lead), btnTop: Math.round(rc(btn).top), btnBottom: Math.round(rc(btn).bottom),
         frameLeft: Math.round(rc(q('.frame')).left), screenLeft: Math.round(rc(sc).left), screenW: Math.round(rc(sc).width),
         tries: tr && tr.checkVisibility() ? { top: Math.round(rc(tr).top + scrollY), h: Math.round(rc(tr).height), bottom: Math.round(rc(tr).bottom) } : null,
-        screenTop: Math.round(rc(sc).top + scrollY),
+        screenTop: Math.round(rc(sc).top + scrollY), filmTop: Math.round(rc(q('#film')).top + scrollY),
         capHidden: [...document.querySelectorAll('.cap .st')].filter((e) => !e.checkVisibility({ visibilityProperty: true })).map((e) => e.textContent.trim()),
         screen: Math.round(rc(sc).width) + 'x' + Math.round(rc(sc).height), scale: +(sc.clientWidth / 1128).toFixed(4) };
     })()`);
@@ -53,8 +53,8 @@ try {
     for (const [k, v] of [['題', r.h1Bottom], ['説明', r.leadBottom], ['入手のボタン', r.btnBottom]]) if (v > r.fold) errs.push(`${k}の下の端 ${v} が 1 画面（${r.fold}）の外`);
     if (W > 800 && !r.tries) errs.push('「試す」の行が出ていない');
     if (r.tries && r.tries.top < r.screenTop) errs.push('「試す」の行が体験版の上にある');
-    if (r.frame >= 1128 && r.screenTop > TOP) errs.push(`体験版の上の端 ${r.screenTop} が ${TOP}px より下`);
-    if (r.fold - r.screenTop < PEEK) errs.push(`最初の 1 画面に、体験版が ${r.fold - r.screenTop}px しか見えない（${PEEK}px 以上）`);
+    if (r.frame >= 1128 && r.filmTop > TOP) errs.push(`映像の上の端 ${r.filmTop} が ${TOP}px より下`);
+    if (r.fold - r.filmTop < PEEK) errs.push(`最初の 1 画面に、映像が ${r.fold - r.filmTop}px しか見えない（${PEEK}px 以上）`);
     if (r.frame >= 1128 && r.h1Lines !== 2) errs.push(`題が ${r.h1Lines} 行`);
     if (r.screenW > r.frame || r.screenLeft < r.frameLeft) errs.push(`体験版の枠（左 ${r.screenLeft}・幅 ${r.screenW}）が枠からはみ出す`);
     if (r.frame >= 1128 && r.scale !== 1) errs.push(`体験版が等倍でない（${r.scale} 倍）`);

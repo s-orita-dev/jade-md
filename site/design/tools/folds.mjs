@@ -74,7 +74,8 @@ try {
         if (x.open) errs.push(`初めから ${x.id} が開いている`);
         if (x.shown && x.h < min) errs.push(`${x.id} の summary が ${x.h}px（${min}px 以上）`);
       }
-      if (s.tries !== W > 800) errs.push(`幅 ${W}px で「試す」の行が${s.tries ? '出ている' : '出ていない'}`);
+      // 英語のページには体験版が無いので、「試す」の行も無い
+      if (s.tries !== (W > 800 && name !== 'en')) errs.push(`幅 ${W}px で「試す」の行が${s.tries ? '出ている' : '出ていない'}`);
 
       // リンク: 上の帯の「入れ方」
       await p.eval(`document.querySelector('.ext a[href="#get"]').click()`);

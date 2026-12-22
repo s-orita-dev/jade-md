@@ -1,6 +1,6 @@
 // 部品（Astro の島）を組み立てた時に、下の物が動かないかを、幅ごとに調べる。横に送る枠の案内と棒も見る。どれか 1 つでも合わなければ、終了コード 1。
 // 比べる 2 つの形:
-//   組み立てる前 … 部品の JS（/_astro/*.js）を止めて開いた形。書き出した HTML と CSS と、ページに書いた短い script だけ。遅い端末で、初めに見える形
+//   組み立てる前 … 部品の JS（/assets/*.js）を止めて開いた形。書き出した HTML と CSS と、ページに書いた短い script だけ。遅い端末で、初めに見える形
 //   組み立てた後 … ふつうに開き、画面に入った時に組み立てる部品（client:visible）を上から順に画面に通し、組み立てるはずの部品が全部組み立て終わった形
 // 章の頭（id のある section と、その中の id のある箱）とフッターの、ページの上からの位置と、ページの高さを比べる。
 // きっかけ: 幅 375px で、横に送る絵（.pan）が組み立てられた時に、送る線の場所（30px）を空けていて、下の物が 52px 下がった。
@@ -101,7 +101,7 @@ try {
       const p0 = await b.page();
       await p0.size(W, 812, { dpr: 1 });
       await p0.cmd('Network.enable');
-      await p0.cmd('Network.setBlockedURLs', { urls: ['*/_astro/*.js'] });
+      await p0.cmd('Network.setBlockedURLs', { urls: ['*/assets/*.js'] });
       await p0.goto(url, { wait: 900 });
       await p0.eval('document.fonts.ready.then(() => true)');
       await sleep(300);
@@ -110,7 +110,7 @@ try {
       // JS を止められていなければ、比べる元が違う。結果を出さずに止める
       const early = await p0.eval(`document.querySelectorAll('astro-island:not([ssr])').length`);
       await p0.close();
-      if (early) throw new Error(`${label} ${W}px: 部品の JS を止めたのに、${early} 個が組み立てられた（/_astro/ の外に JS がある）。比べる元が違うので止める`);
+      if (early) throw new Error(`${label} ${W}px: 部品の JS を止めたのに、${early} 個が組み立てられた（/assets/ の外に JS がある）。比べる元が違うので止める`);
 
       // 組み立てた後
       const p = await b.page();

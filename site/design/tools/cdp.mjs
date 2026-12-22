@@ -4,7 +4,7 @@
 // スクロールバーは隠して撮る。CDP_SCROLLBARS=1 を付けると隠さない（実物の画面の中の幅を測るとき。ふつうのブラウザーでは、
 // アプリの一覧の右に 12px のスクロールバーが出て、メモの名前の欄がその分狭い。隠したまま測ると、実物では名前が「…」で切れる）。
 // Edge の場所は EDGE_PATH で変えられる。プロファイルは一時フォルダーに作り、終わりに消す（ユーザーの Edge には触らない）。
-import { spawn } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -14,11 +14,17 @@ const TIMEOUT = +process.env.CDP_TIMEOUT || 120000;
 const TRACE = !!process.env.CDP_TRACE;
 // ページは見る人の明暗に合わせる（2026-12-22）。PC の設定で結果が変わらないよう、いつも決めて開く。CDP_SCHEME=dark で暗い方を見る
 const SCHEME = process.env.CDP_SCHEME || 'light';
+// ブラウザーの言語。PC の設定で「英語版への案内」が出たり出なかったりしないよう、いつも決めて開く。CDP_LANG=en で英語の人として見る
+const LANG = process.env.CDP_LANG || 'ja';
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 export async function launch() {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'jade-site-cdp-'));
-  const args = ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${dir}`, '--no-first-run', '--no-default-browser-check', ...(process.env.CDP_SCROLLBARS ? [] : ['--hide-scrollbars']), '--mute-audio', '--window-size=1440,900', 'about:blank'];
+  const args = ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${dir}`, '--no-first-run', '--no-default-browser-check', ...(process.env.CDP_SCROLLBARS ? [] : ['--hide-scrollbars']), '--mute-audio', `--lang=${LANG}`, `--accept-lang=${LANG}`,
+    // Windows のアカウントでの自動のサインイン・同期・拡張機能の読み込みを止める。空のプロファイルでも、ユーザーの拡張機能が入り、
+    // その案内のページや同期の確認が開いていた（2026-12-22）
+    '--inprivate', '--disable-sync', '--disable-extensions', '--disable-features=msImplicitSignin',
+    '--window-size=1440,900', 'about:blank'];
   const child = spawn(EDGE, args, { stdio: ['ignore', 'ignore', 'pipe'] });
   // 通信の住所は、Edge が stderr に出す行か、プロファイルの DevToolsActivePort（1 行目が番号、2 行目が道）から取る。
   // 起動した msedge.exe が、自分を別の処理として起こし直して、終了コード 0 で終わることがある（2026-12-12。stderr には何も出ず、
@@ -45,6 +51,10 @@ export async function launch() {
   });
   const ws = new WebSocket(wsUrl);
   await new Promise((resolve, reject) => { ws.onopen = resolve; ws.onerror = (e) => reject(new Error('CDP につながらない: ' + (e.message || e.type))); });
+  // 道具が途中で落ちても、Edge を残さない（残ると、ページの題の窓が Alt+Tab に並ぶことがある）。起こし直した方の番号は、Edge に聞く
+  let browserPid = null;
+  let closed = false;
+  process.on('exit', () => { if (!closed && browserPid) spawnSync('taskkill', ['/PID', String(browserPid), '/T', '/F'], { stdio: 'ignore' }); });
   let seq = 0;
   const pending = new Map();
   const listeners = new Set();
@@ -72,6 +82,8 @@ export async function launch() {
     pending.set(id, { resolve, reject, method, timer, at: Date.now() });
     ws.send(JSON.stringify({ id, method, params, sessionId }));
   });
+
+  browserPid = (await send('SystemInfo.getProcessInfo')).processInfo.find((x) => x.type === 'browser')?.id ?? null;
 
   async function page() {
     const { targetId } = await send('Target.createTarget', { url: 'about:blank' });
@@ -192,7 +204,7 @@ export async function launch() {
     child.kill();
     // プロファイルは、Edge が手を離してから消す。消せなくても撮影の結果には関わらないので、名前だけ出す
     for (let i = 0; i < 5; i++) {
-      try { fs.rmSync(dir, { recursive: true, force: true }); return; } catch { await sleep(500); }
+      try { fs.rmSync(dir, { recursive: true, force: true }); closed = true; return; } catch { await sleep(500); }
     }
     console.error('一時プロファイルを消せなかった: ' + dir);
   }

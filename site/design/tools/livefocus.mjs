@@ -111,14 +111,15 @@ try {
       if (!(await p.eval(`!!document.querySelector('.try') && !!document.querySelector('#reset')`))) notes.push('読み直し: .try と #reset が無いので飛ばす');
       else {
         await p.eval(`scrollTo({ top: 0, behavior: 'instant' })`);
-        await p.eval(`[...document.querySelectorAll('.try')].find((e) => e.offsetParent).focus()`);
+        await p.eval(`[...document.querySelectorAll('.try')].find((e) => e.offsetParent).focus({ preventScroll: true })`);
         await press(p, 'Enter', 'Enter', 13, '\r');
         // 押した操作が済む（動く画面の本文にフォーカスが入る）のと、右の端のボタンが「初めの画面に戻す」になるのを待つ。
         // offsetParent は visibility: hidden でも在るので、待っていなかった。2026-12-12 に字が替わる 1 つのボタンにした後、操作が済む前に
         // 「初めの画面に戻す」を押し、操作のフォーカスが後から iframe へ入って落ちた（押す前に済むのを待つのが、見る人の順）
         if (!(await until(p, `document.querySelector('#reset').innerText.trim() === '初めの画面に戻す' && document.activeElement.tagName === 'IFRAME'`, 10000))) errs.push('読み直し: 「試す」を押しても、操作が済まないか、「初めの画面に戻す」が出ない');
         else {
-          await p.eval(`document.querySelector('#reset').focus()`);
+          // なめらかに送る途中で下の scrollTo が重なると、送る量が足されて 2 倍動く。フォーカスでは送らない
+          await p.eval(`document.querySelector('#reset').focus({ preventScroll: true })`);
           await press(p, 'Enter', 'Enter', 13, '\r');
           if (!(await waitHeld(10000))) errs.push('読み直し: 動く画面の読み直しが見つからない');
           await p.eval(`scrollTo({ top: 2000, behavior: 'instant' })`);

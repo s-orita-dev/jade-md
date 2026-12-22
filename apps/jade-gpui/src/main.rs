@@ -23,6 +23,9 @@ mod clock;
 mod color;
 mod delete;
 mod doc;
+// 日本語と英語の 2 つの版がある文書（ヘルプ・書式ガイド）を照らし合わせる、単体テストの道具
+#[cfg(test)]
+mod doc_parity;
 mod doc_splice;
 mod doc_stats;
 mod e2e_outside;

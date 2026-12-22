@@ -1,118 +1,122 @@
 # Jade
 
-ローカルの Markdown ファイルをそのまま使う、Windows 向けのナレッジメモです。Rust と [GPUI](https://www.gpui.rs/) で書いています。
+English | [日本語](README.ja.md)
 
-![メモの画面。左に一覧・ステータス・タグ、右にコールアウト・チェックリスト・コードブロック・表のあるメモ](docs/screenshots/memo-light.png)
+Jade is a notes app for Windows that works directly on local Markdown files. It’s written in Rust with [GPUI](https://www.gpui.rs/). See [jade-md.app](https://jade-md.app/en/) for a quick look.
 
-![暗いテーマ。Mermaid の図と数式のあるメモと、右に情報パネル（アウトライン・バックリンク・タグ）](docs/screenshots/diagram-dark.png)
+![A note in Jade’s light theme. The sidebar with search, status, tags, and folders is on the left. The note has a callout, a checklist, a code block, and a table](docs/screenshots/memo-light-en.png)
 
-## 特長
+![A note in Jade’s dark theme with a Mermaid diagram and math. The info panel on the right shows the outline, backlinks, and tags](docs/screenshots/diagram-dark-en.png)
 
-- **1 ファイル 1 メモ** — 開いたフォルダの `.md` をそのままメモとして扱います。独自のデータベースは持たないので、Git・VS Code・同期ツールからも普通のファイルとして使えます。
-- **書いたそばから Markdown の見た目に** — 見出し・表・コードブロック・数式・Mermaid の図などを、編集しながら表示します（ライブプレビュー）。
-- **探す・つなぐ** — 全文検索（`tag:`・`title:`・`code:`・`status:`・正規表現）、`[[メモへのリンク]]`、バックリンク、タグ、ステータス。
-- **エンジニア向けの道具** — 表の入力支援、変数付きコピー（`{{host}}` など）、パスワードなどの伏せ字、複数カーソル、分割表示。
-- **すぐ呼び出せる** — トレイに常駐し、`Ctrl+Shift+Space` でほかのアプリの上から呼び出せます。`Ctrl+Shift+N` の書き留め窓で、思いついたことをその場でメモにできます。
-- **出力** — HTML・PDF への出力と印刷ができます。画像・Mermaid の図・数式も含まれます。
-- **軽さ優先** — 大きいフォルダでも、一覧の表示と検索が軽く動くように作っています。2 万件のフォルダで測った記録は [docs/PERF.md](docs/PERF.md) にあります。
+## Features
 
-## インストールする
+- **One file, one note** — Jade treats the `.md` files in the folder you open as notes. It has no database of its own, so Git, VS Code, and sync tools can work with them as plain files.
+- **Markdown takes shape as you write** — Headings, tables, code blocks, math, and Mermaid diagrams show as you edit (live preview).
+- **Find and connect** — Full-text search (`tag:`, `title:`, `code:`, `status:`, and regex), `[[links to notes]]`, backlinks, tags, and statuses.
+- **Tools for engineers** — Table editing, copy with variables (such as `{{host}}`), masked passwords and other secrets, multiple cursors, and split view.
+- **Always within reach** — Jade runs in the system tray. `Ctrl+Shift+Space` brings it up over other apps, and `Ctrl+Shift+N` opens the quick capture window to jot something down on the spot.
+- **Export** — Export to HTML or PDF, or print. Images, Mermaid diagrams, and math are included.
+- **Built to stay light** — The note list and search are designed to stay fast in large folders. Measurements with a folder of 20,000 files are in [docs/PERF.md](docs/PERF.md) (in Japanese).
 
-[Releases のページ](https://github.com/s-orita-dev/jade-md/releases)から、次のどちらかを取ります。
+The app is in English and Japanese. On a new install, it’s in Japanese if Windows is, and in English otherwise. You can change it in Settings.
 
-- `Jade-Setup-<版>.exe`: インストーラーです。実行すると、スタートメニューとデスクトップに Jade が入ります。
-- `Jade-<版>-win.zip`: 展開して、中の `Jade.exe` を起動します。
+## Install
 
-どちらも署名していません。初めて実行するとき、Windows が「Windows によって PC が保護されました」と出すことがあります。署名の準備と方針は [Code signing policy](CODE_SIGNING_POLICY.md) にあります。
+Get one of these from the [Releases page](https://github.com/s-orita-dev/jade-md/releases).
 
-## 使い方
+- `Jade-Setup-<version>.exe`: The installer. It adds Jade to the Start menu and the desktop.
+- `Jade-<version>-win.zip`: Extract it and run `Jade.exe`.
 
-1. 最初の画面の「**フォルダを開く**」で、メモを置くフォルダ（例: `D:\Vault`）を開きます。2 つ目からは、サイドバーの空いている所を右クリック →「**フォルダを開く…**」で開きます。
-2. `Ctrl+N` で書いて、`Ctrl+S` で保存します。
+Neither is signed yet, so Windows may show “Windows protected your PC” the first time you run it. For the plan to sign releases, see the [Code signing policy](CODE_SIGNING_POLICY.md) (in Japanese).
 
-機能の詳しい説明は、アプリの **ヘルプ（`F1`）** にあります。中身は [apps/jade-gpui/assets/help.md](apps/jade-gpui/assets/help.md) です。
+## Get started
 
-## 動作環境
+1. On the first screen, select “**Open folder**” and choose the folder for your notes (for example, `D:\Vault`). To open more folders, right-click an empty area of the sidebar and select “**Open folder…**”.
+2. Press `Ctrl+N` to write, and `Ctrl+S` to save.
 
-- Windows 11。確かめているのは Windows 11 だけです。
-- Mermaid の図・数式・PDF への出力・印刷は、WebView2 ランタイムを使います。Windows 11 には入っています。
-- macOS と Linux では動きません。
+The built-in **help (`F1`)** covers every feature. You can also read it here: [apps/jade-gpui/assets/help.en.md](apps/jade-gpui/assets/help.en.md).
 
-## ビルドする
+## Requirements
 
-ソースからビルドする手順です。
+- Windows 11. Jade is tested only on Windows 11.
+- Mermaid diagrams, math, PDF export, and printing use the WebView2 Runtime, which comes with Windows 11.
+- Jade doesn’t run on macOS or Linux.
 
-必要なものは次のとおりです。
+## Build from source
 
-- Rust（MSVC 版の stable。確かめている版は 1.100.0）
-- Visual Studio Build Tools（「C++ によるデスクトップ開発」と Windows SDK）
-- Node.js（テストの道具を回すときだけ。確かめている版は 24）
+You need:
 
-```powershell
-cargo run --release -p jade-gpui               # 起動する
-cargo run --release -p jade-gpui -- D:\Vault   # フォルダを指定して起動する（指定したフォルダは覚えません）
-cargo build --release -p jade-gpui             # target\release\jade-gpui.exe を作る
-```
-
-メモのフォルダには、アプリのデータを置きません。設定などの保存先は、ヘルプの「アプリのデータの保存先」にあります。
-
-## テストする
-
-テストは `tools\gate.ps1` が、段ごとにまとめて回します。
+- Rust (stable, MSVC toolchain. Tested with 1.100.0)
+- Visual Studio Build Tools (“Desktop development with C++” and the Windows SDK)
+- Node.js (only for the test tools. Tested with 24)
 
 ```powershell
-git config core.hooksPath .githooks                           # コミットの前のフックを有効にする（最初に 1 回）
-powershell -NoProfile -File tools\gate.ps1 -Stage commit      # フォーマット、clippy、単体テスト、道具のテスト
-powershell -NoProfile -File tools\gate.ps1 -Stage review      # 上に加えて、release ビルド、E2E テストなど
+cargo run --release -p jade-gpui               # Run Jade
+cargo run --release -p jade-gpui -- D:\Vault   # Run Jade with a folder (Jade doesn't remember this folder)
+cargo build --release -p jade-gpui             # Build target\release\jade-gpui.exe
 ```
 
-- E2E テストは、ウィンドウを出さずに release 版を動かします。回し方は [tools/e2e/README.md](tools/e2e/README.md) にあります。
-- Electron 版との突き合わせは、Electron 版のリポジトリが無い PC では飛ばします。
+Jade doesn’t put app data in your note folders. For where it keeps settings and other data, see “App data location” in the help.
 
-## 構成
+## Test
 
-```
-apps/jade-gpui/         アプリ本体
-crates/jade-core/       Vault の読み込み・タグ・リンク・検索・保存（UI に依存しないライブラリ）
-crates/jade-linebreak/  日本語の折り返しの禁則
-crates/jade-napi/       jade-core を Node / Electron から呼ぶ N-API モジュール
-vendor/gpui/            GPUI 0.2.2 の写し（変えた所は vendor/gpui/JADE.md）
-vendor/resvg/           resvg 0.45.1 の写し（変えた所は vendor/resvg/JADE.md）
-tools/                  関門、E2E テスト、Electron 版との突き合わせの道具
-docs/                   機能の対応表、劣る所の一覧、速さの記録、設計の記録
-spikes/                 作る前の検証
+`tools\gate.ps1` runs the tests in stages.
+
+```powershell
+git config core.hooksPath .githooks                           # Turn on the pre-commit hook (once)
+powershell -NoProfile -File tools\gate.ps1 -Stage commit      # Formatting, clippy, unit tests, and tool tests
+powershell -NoProfile -File tools\gate.ps1 -Stage review      # The above, plus a release build, E2E tests, and more
 ```
 
-ライブラリの説明は、[crates/jade-core/README.md](crates/jade-core/README.md) と [crates/jade-napi/README.md](crates/jade-napi/README.md) にあります。
+- The E2E tests run the release build without showing a window. See [tools/e2e/README.md](tools/e2e/README.md) (in Japanese).
+- Comparisons with the Electron version are skipped on PCs that don’t have its repository.
 
-## Electron 版との関係
+## Project layout
 
-Jade は、はじめ Electron で作りました（1.x）。このリポジトリ（jade-rs）は、それを Rust と GPUI に移したものです。Electron 版にある機能はすべて移す方針で、見た目と文言も Electron 版に合わせています。
+```
+apps/jade-gpui/         The app
+crates/jade-core/       Reading the vault, tags, links, search, and saving (a library with no UI dependency)
+crates/jade-linebreak/  Japanese line-breaking rules
+crates/jade-napi/       N-API module for calling jade-core from Node / Electron
+vendor/gpui/            A copy of GPUI 0.2.2 (changes are listed in vendor/gpui/JADE.md)
+vendor/resvg/           A copy of resvg 0.45.1 (changes are listed in vendor/resvg/JADE.md)
+tools/                  Test stages, E2E tests, and tools for comparing with the Electron version
+docs/                   Feature status, known gaps, performance records, and design notes
+spikes/                 Experiments made before building
+```
 
-| 文書 | 中身 |
+Code comments, commit messages, and the documents in `docs/` are in Japanese.
+
+## Relation to the Electron version
+
+Jade started as an Electron app (1.x). This repository (jade-rs) is its port to Rust and GPUI. The plan is to bring over every feature of the Electron version, with the same wording and behavior.
+
+These documents are in Japanese.
+
+| Document | Contents |
 |---|---|
-| [docs/PARITY.md](docs/PARITY.md) | 機能ごとの状態（済・一部） |
-| [docs/regressions.md](docs/regressions.md) | Electron 版より劣る所の一覧 |
-| [docs/cm-parity.md](docs/cm-parity.md) | 編集欄の操作の、CodeMirror 6 との差 |
-| [docs/PERF.md](docs/PERF.md) | 速さとメモリの記録 |
+| [docs/PARITY.md](docs/PARITY.md) | Status of each feature (done or partial) |
+| [docs/regressions.md](docs/regressions.md) | Where this version still falls short of the Electron version |
+| [docs/cm-parity.md](docs/cm-parity.md) | How the editor differs from CodeMirror 6 |
+| [docs/PERF.md](docs/PERF.md) | Speed and memory records |
 
-## ライセンス
+## License
 
-[MIT License](LICENSE) です。
+[MIT License](LICENSE).
 
-次のものは、それぞれのライセンスで同梱しています。
+These are included under their own licenses.
 
-| 同梱物 | ライセンス |
+| Included | License |
 |---|---|
-| `vendor/gpui`（GPUI 0.2.2） | Apache-2.0（[LICENSE-APACHE](vendor/gpui/LICENSE-APACHE)） |
-| `vendor/resvg`（resvg 0.45.1） | Apache-2.0 OR MIT（[LICENSE-APACHE](vendor/resvg/LICENSE-APACHE)・[LICENSE-MIT](vendor/resvg/LICENSE-MIT)） |
-| Mermaid 11.17.2 | MIT（[LICENSE-mermaid](apps/jade-gpui/assets/webview/LICENSE-mermaid)） |
-| KaTeX 0.16.47 | MIT（[LICENSE-katex](apps/jade-gpui/assets/webview/LICENSE-katex)）。フォントは SIL OFL 1.1 |
-| アイコン（`apps/jade-gpui/assets/icons`）。一部は [Tabler Icons](https://tabler.io/icons) を元にしています | MIT（[LICENSE-tabler-icons](apps/jade-gpui/assets/LICENSE-tabler-icons)） |
+| `vendor/gpui` (GPUI 0.2.2) | Apache-2.0 ([LICENSE-APACHE](vendor/gpui/LICENSE-APACHE)) |
+| `vendor/resvg` (resvg 0.45.1) | Apache-2.0 OR MIT ([LICENSE-APACHE](vendor/resvg/LICENSE-APACHE), [LICENSE-MIT](vendor/resvg/LICENSE-MIT)) |
+| Mermaid 11.17.2 | MIT ([LICENSE-mermaid](apps/jade-gpui/assets/webview/LICENSE-mermaid)) |
+| KaTeX 0.16.47 | MIT ([LICENSE-katex](apps/jade-gpui/assets/webview/LICENSE-katex)). Fonts are under SIL OFL 1.1 |
+| Icons (`apps/jade-gpui/assets/icons`). Some are based on [Tabler Icons](https://tabler.io/icons) | MIT ([LICENSE-tabler-icons](apps/jade-gpui/assets/LICENSE-tabler-icons)) |
 
-依存するクレートは [Cargo.lock](Cargo.lock) にあります。Mermaid と KaTeX が束ねている npm の部品は [NOTICE-bundled.txt](apps/jade-gpui/assets/webview/NOTICE-bundled.txt) にあります。
+The crates Jade depends on are listed in [Cargo.lock](Cargo.lock). The npm packages bundled in Mermaid and KaTeX are listed in [NOTICE-bundled.txt](apps/jade-gpui/assets/webview/NOTICE-bundled.txt).
 
-インストーラーと zip には、Jade 自身のライセンス（`LICENSE.txt`）と、`Jade.exe` に入っている部品のライセンスの一覧（`THIRD-PARTY-LICENSES.txt`）を入れています。同じ一覧は、次のコマンドで作れます。
+The installer and the zip include Jade’s own license (`LICENSE.txt`) and a list of licenses for the software in `Jade.exe` (`THIRD-PARTY-LICENSES.txt`). You can create the same list with this command:
 
 ```powershell
 node tools\third-party-licenses.mjs write target\THIRD-PARTY-LICENSES.txt

@@ -63,6 +63,9 @@ const probe = `(() => {
     // 字を 1 つずつ並べる（出ていない字と、絵の説明は入れない）
     const chars = [];
     const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    // 1 行ずつ別の箱（display: block。題の 2 行・コマンドの出力）の境は、語の途中の改行ではないので、空白と同じに数える（英語のページで拾った。2026-12-22）
+    const lineBox = (e) => { while (e !== el && getComputedStyle(e).display.startsWith('inline')) e = e.parentElement; return e; };
+    let lastBox = null;
     for (let n = w.nextNode(); n; n = w.nextNode()) {
       const pe = n.parentElement;
       const cs = getComputedStyle(pe);
@@ -73,6 +76,9 @@ const probe = `(() => {
       let aside = false;
       for (let e = pe; e && e !== el; e = e.parentElement) { const ps = getComputedStyle(e).position; if (ps === 'absolute' || ps === 'fixed') { aside = true; break; } }
       if (aside) continue;
+      const inBox = lineBox(pe);
+      if (lastBox && inBox !== lastBox) chars.push({ ch: ' ', sp: true });
+      lastBox = inBox;
       const anywhere = cs.wordBreak === 'break-all' || cs.lineBreak === 'anywhere' || cs.overflowWrap === 'anywhere';
       const r = document.createRange();
       for (let i = 0; i < n.nodeValue.length; i++) {

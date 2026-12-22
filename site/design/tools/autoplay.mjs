@@ -45,6 +45,7 @@ const COUNT_LOADS = `(() => { const f = document.querySelector('#screen iframe')
 
 const b = await launch();
 let bad = 0;
+let Y = 0; // 体験版が見える、送る量
 const report = (ok, label, detail) => { if (!ok) bad++; console.log(`${ok ? 'ok  ' : 'NG  '}${label}${detail ? '  ' + detail : ''}`); };
 
 // 開いて、動く画面が重なるまで待つ。opts.reduce で動きを減らす設定、opts.before(p) は、重なる前にする事（送る・隠す）、
@@ -56,6 +57,9 @@ async function open({ reduce = false, before = null, init = null } = {}) {
   if (init) await p.cmd('Page.addScriptToEvaluateOnNewDocument', { source: init });
   await p.goto(await pageUrl(name, { still: false }), { wait: 0, timeout: 20000 });
   for (let i = 0; i < 200 && !(await p.eval(COUNT_LOADS)); i++) await sleep(50);
+  // 体験版は 2 つ目の節にある（最初の節は映像）。体験版の上の端が、窓の上から 340px に来る所まで送る
+  Y = await p.eval(`Math.round(document.querySelector('#screen').getBoundingClientRect().top + scrollY - 340)`);
+  await p.eval(`scrollTo({ top: ${Y}, behavior: 'instant' })`);
   if (before) await before(p);
   for (let i = 0; i < 150 && !(await p.eval(STATE)).live; i++) await sleep(200);
   return p;
@@ -107,12 +111,12 @@ try {
   if (want('再生') || want('フォーカス')) {
     // 体験版が見える所まで少し送り、フォーカスは外のページに無い（body）。40 秒見る
     const p = await open();
-    await p.eval(`scrollTo({ top: 60, behavior: 'instant' })`);
+    await p.eval(`scrollTo({ top: ${Y}, behavior: 'instant' })`);
     const list = await watch(p, 40000);
     const ops = new Set(list.flatMap((s) => (s.pressed ? [s.pressed] : [])));
     if (want('再生')) report(ops.size >= 3 && list.some((s) => s.typed), '再生', `押した状態になったボタン ${[...ops].join('・') || '無し'}、字を打った ${list.some((s) => s.typed)}、読み直し ${list.at(-1).loads} 回`);
     if (want('フォーカス')) {
-      const off = list.find((s) => s.focus !== 'body' || s.y !== 60);
+      const off = list.find((s) => s.focus !== 'body' || s.y !== Y);
       // 字の出るキーは text を付けて送る。届いた先は、外のページの keydown で見る（送った量は、頭の無い Edge で長く置いた後に
       // スペースで送られないことが、自動の再生の無い形でもあったので、見ない。2026-12-12）
       await p.eval(`window.__keys = []; addEventListener('keydown', (e) => window.__keys.push(e.key), true)`);
@@ -120,18 +124,18 @@ try {
       await p.cmd('Input.dispatchKeyEvent', { type: 'keyUp', key: ' ', code: 'Space', windowsVirtualKeyCode: 32 });
       await sleep(800);
       const keys = await p.eval(`window.__keys.join(',')`);
-      report(!off && keys === ' ', 'フォーカス（無い時）', off ? `${off.focus} y ${off.y} になった` : `40 秒 body・y 60 のまま。スペースは外のページに${keys === ' ' ? '届いた' : '届かない'}`);
+      report(!off && keys === ' ', 'フォーカス（無い時）', off ? `${off.focus} y ${off.y} になった` : `40 秒 body・y ${Y} のまま。スペースは外のページに${keys === ' ' ? '届いた' : '届かない'}`);
     }
     await p.close();
   }
   if (want('フォーカス')) {
     // 外のリンク（上の帯の GitHub）にフォーカスを置いて、40 秒見る（設定の窓の場面まで。窓を開く showModal が、フォーカスを取りやすい）
     const p = await open();
-    await p.eval(`scrollTo({ top: 60, behavior: 'instant' }); document.querySelector('.ext a').focus({ preventScroll: true })`);
+    await p.eval(`scrollTo({ top: ${Y}, behavior: 'instant' }); document.querySelector('.ext a').focus({ preventScroll: true })`);
     const s0 = await p.eval(STATE);
     const list = await watch(p, 40000);
-    const off = list.find((s) => s.focus !== s0.focus || s.y !== 60);
-    report(!off && !!moved(list), 'フォーカス（外のリンク）', off ? `${s0.focus} から ${off.focus}・y ${off.y} になった` : `40 秒 ${s0.focus}・y 60 のまま（動いた: ${moved(list) || '動かない'}）`);
+    const off = list.find((s) => s.focus !== s0.focus || s.y !== Y);
+    report(!off && !!moved(list), 'フォーカス（外のリンク）', off ? `${s0.focus} から ${off.focus}・y ${off.y} になった` : `40 秒 ${s0.focus}・y ${Y} のまま（動いた: ${moved(list) || '動かない'}）`);
     await p.close();
   }
   // 触ると止まる（3 通り）
@@ -154,7 +158,7 @@ try {
   ]) {
     if (!want(key)) continue;
     const p = await open();
-    await p.eval(`scrollTo({ top: 60, behavior: 'instant' })`);
+    await p.eval(`scrollTo({ top: ${Y}, behavior: 'instant' })`);
     const mid = await midScene(p);
     if (!mid) { report(false, label, '25 秒待っても、場面の途中にならない'); await p.close(); continue; }
     await touch(p);
@@ -178,7 +182,7 @@ try {
   }
   if (want('止める')) {
     const p = await open();
-    await p.eval(`scrollTo({ top: 60, behavior: 'instant' })`);
+    await p.eval(`scrollTo({ top: ${Y}, behavior: 'instant' })`);
     const mid = await midScene(p);
     const s0 = await p.eval(STATE);
     if (!mid || s0.slot !== '再生を止める') report(false, '止める', `場面の途中で、押す所が「${s0.slot}」`);
@@ -194,7 +198,7 @@ try {
     // 場面の途中で「試す」の「変数付きコピー」をマウスで押すと、自動の再生が止まり、その操作をする（押した状態は vars だけ）。
     // その後 15 秒、読み直さず、押した状態も替わらない（自動の再生の次の場面へ進まない）
     const p = await open();
-    await p.eval(`scrollTo({ top: 60, behavior: 'instant' })`);
+    await p.eval(`scrollTo({ top: ${Y}, behavior: 'instant' })`);
     const mid = await midScene(p);
     if (!mid) report(false, '「試す」で止まる', '25 秒待っても、場面の途中にならない');
     else {
@@ -243,7 +247,7 @@ try {
     // それを押すと、また動く（場面のボタンが押した状態になるか、本文に字が打たれる）。2026-12-12 のレビューで、押しても窓口の play が
     // 断られ（入った時に、動く画面の holdFocus が解けている）、何も動かずに押す所だけ替わっていた
     const p = await open();
-    await p.eval(`scrollTo({ top: 60, behavior: 'instant' }); document.querySelector('.first .btn').focus({ preventScroll: true })`);
+    await p.eval(`scrollTo({ top: ${Y}, behavior: 'instant' }); document.querySelector('.first .btn').focus({ preventScroll: true })`);
     for (let i = 0; i < 4 && (await p.eval(STATE)).focus !== 'iframe'; i++) await p.key('Tab', 'Tab', 9);
     await sleep(600);
     const s = await p.eval(STATE);
@@ -267,7 +271,7 @@ try {
     const p = await open({ before: (q) => q.eval(`scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' })`) });
     const list = await watch(p, 20000);
     const m = moved(list);
-    await p.eval(`scrollTo({ top: 0, behavior: 'instant' })`);
+    await p.eval(`scrollTo({ top: ${Y}, behavior: 'instant' })`);
     const back = await until(p, 15000);
     report(!m && !!back, '画面の外', m ? `外にあるのに ${m}` : back ? `20 秒動かず、戻すと ${back}` : '戻しても 15 秒動かない');
     await p.close();
@@ -292,7 +296,7 @@ try {
       init: `if (location.pathname.includes('/demo/')) document.addEventListener('DOMContentLoaded', () => { const d = window.jadeDemo; if (d) { delete d.play; delete d.halt; } });`,
       before: (q) => { q.on('Runtime.exceptionThrown', (e) => errors.push(e.exceptionDetails.exception?.description?.split('\n')[0] || e.exceptionDetails.text)); },
     });
-    await p.eval(`scrollTo({ top: 60, behavior: 'instant' })`);
+    await p.eval(`scrollTo({ top: ${Y}, behavior: 'instant' })`);
     const list = await watch(p, 10000);
     const m = moved(list);
     const s0 = list.at(-1);

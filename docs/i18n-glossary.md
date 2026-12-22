@@ -63,7 +63,7 @@
 | 更新（新しい版） | update | |
 | 読み直す | reload | |
 | テーマ | theme | |
-| 形（窓枠・ブロック） | shape (Frame・Block) | 設定の「形」は Shape、値は Frame・Block |
+| 明暗（システムに合わせる・ライト・ダーク） | Mode (Match system・Light・Dark) | 設定の外観のページ |
 | 強調の色 | accent color | Windows 11 と同じ言葉 |
 | 書式ツールバー | formatting toolbar | |
 | 状態の帯 | status bar | |
@@ -145,5 +145,3 @@
 | 更新の確認の窓・インストーラー | `self_update.rs`・`update_check.rs`・`tools/dist` | 画面の文は tr で。インストーラーは英語の版を足す | 中 |
 | WebView の中（Mermaid・式のエラー、HTML ブロック） | `apps/jade-gpui/assets/webview/*.html`・`webview/engine.rs` | ページの JS の文は、ページを開くときに言語を渡して切り替える | 中（JS の側に小さな表を足す） |
 | 書体・字の幅 | `theme.rs`・`pref_items.rs` の FONT_GROUPS・`style.rs` | 英語の画面の既定は Segoe UI（Windows 11 の字）。日本語の字を含む本文のために、英字の後ろに日本語の字体を並べる今の仕組みはそのまま使える。英語の文は長いので、欄の幅を数で見直す（英語の E2E の「はみ出し」で見つかる） | 中 |
-| F1 のヘルプ・AI ガイド | `assets/help.md`・`assets/ai-guide.md` | 英語の版を別のファイルにして、言語で選ぶ（`help.en.md`） | 大（739 行の訳） |
-| ホームページ・README・配布の説明 | `site/`・`README.md`・`tools/dist` | 英語の版を別に作る | 大 |

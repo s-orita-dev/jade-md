@@ -1,0 +1,63 @@
+---
+// 最初の節の、大きな映像。中身は、配っている Jade（Rust 版）を本当に動かして撮った物（site/film/film.mjs）。
+// 下に止めた絵を敷き、再生が始まったら映像を上に出す。絵は JavaScript が無い時・動きを減らす設定の時・映像を読めない時にも残る。
+// 映像は 言語ごとに 4 本（明暗 × 横長・縦長）あり、見る人に合う 1 本だけを読む。音は無い。
+// 5 秒を超えて動くので、止めるボタンを付ける（WCAG 2.2.2）
+interface Props { lang?: "ja" | "en" }
+const { lang = "ja" } = Astro.props
+const base = lang === "en" ? "/film/hero-en" : "/film/hero"
+const t = lang === "en"
+  ? { alt: "Jade showing a note with headings, a checklist and a flowchart", stop: "Pause the video", play: "Play the video" }
+  : { alt: "Jade の画面。メモに見出し・チェックリスト・流れ図が並んでいる", stop: "映像を止める", play: "映像を再生する" }
+---
+<figure class="film" id="film" data-base={base} data-stop={t.stop} data-play={t.play}>
+  <picture>
+    <source media="(max-width: 800px) and (prefers-color-scheme: dark)" srcset={`${base}-tall-dark.jpg`} />
+    <source media="(max-width: 800px)" srcset={`${base}-tall-light.jpg`} />
+    <source media="(prefers-color-scheme: dark)" srcset={`${base}-dark.jpg`} />
+    <img src={`${base}-light.jpg`} alt={t.alt} width="1920" height="1200" fetchpriority="high" />
+  </picture>
+  <video muted loop playsinline preload="none" aria-hidden="true" tabindex="-1"></video>
+  <button type="button" class="film-btn" hidden aria-label={t.stop}>
+    <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path class="i-pause" d="M3 2h3v10H3zM8 2h3v10H8z" /><path class="i-play" d="M3.5 1.8v10.4L12 7z" /></svg>
+  </button>
+</figure>
+<script is:inline>
+  (function () {
+    var box = document.getElementById('film');
+    var video = box.querySelector('video');
+    var btn = box.querySelector('button');
+    if (document.documentElement.classList.contains('still')) return; // 撮影（?still）は、止めた絵のまま
+    var dark = matchMedia('(prefers-color-scheme: dark)');
+    var tall = matchMedia('(max-width: 800px)');
+    // 見る人が止めたら、画面に入り直しても動かさない。動きを減らす設定の人には、押すまで動かさない
+    var wanted = document.documentElement.classList.contains('motion-ok');
+    var seen = false;
+    function load() {
+      var src = box.dataset.base + '-' + (tall.matches ? 'tall-' : '') + (dark.matches ? 'dark' : 'light') + '.mp4';
+      if (video.getAttribute('src') === src) return;
+      box.classList.remove('is-on');
+      video.src = src;
+    }
+    function apply() {
+      if (wanted && seen) {
+        load();
+        // 自動の再生を断られた時（省電力など）は、止めた絵のまま、押せば動く形にする
+        video.play().catch(function (e) { if (e.name === 'NotAllowedError') { wanted = false; label(); } });
+      } else video.pause();
+      label();
+    }
+    function label() {
+      btn.setAttribute('aria-label', wanted ? box.dataset.stop : box.dataset.play);
+      btn.toggleAttribute('data-paused', !wanted);
+    }
+    video.addEventListener('playing', function () { box.classList.add('is-on'); });
+    video.addEventListener('error', function () { box.classList.remove('is-on'); btn.hidden = true; });
+    btn.hidden = false;
+    btn.addEventListener('click', function () { wanted = !wanted; seen = true; apply(); });
+    dark.addEventListener('change', apply);
+    tall.addEventListener('change', apply);
+    if ('IntersectionObserver' in window) new IntersectionObserver(function (es) { seen = es[es.length - 1].isIntersecting; apply(); }, { threshold: 0.15 }).observe(box);
+    label();
+  })();
+</script>

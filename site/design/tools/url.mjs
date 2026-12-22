@@ -51,6 +51,7 @@ export async function pageUrl(name, { still = true, open = false } = {}) {
   const marks = [still && 'still', open && 'open'].filter(Boolean);
   const q = marks.length ? '?' + marks.join('&') : '';
   if (name === 'site') return `${await serveDist()}/${q}`;
+  if (name === 'en') return `${await serveDist()}/en/${q}`; // 英語のページ
   if (name === 'now') return `${BASE}/index.html`;
   return `${BASE}/design/${name}.html${q}`;
 }

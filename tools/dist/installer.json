@@ -2,6 +2,7 @@
   "appId": "com.jcs.knowledgememo",
   "productName": "Jade",
   "description": "Jade — ナレッジメモ",
+  "descriptionEn": "Jade — Markdown notes",
   "author": "s-orita",
   "electronVersion": "44.7.0",
   "win": {

@@ -8,8 +8,8 @@
 // まだ出していない字と行は visibility で隠す（場所は取ったまま。打っている間に、行の折れ方と窓の高さが変わらない）。
 // カーソルの点滅は、動いている間と、終えてから 5 秒だけ（点滅が 5 秒より長く続かない。WCAG 2.2.2）
 import { useEffect, useRef, useState } from "react"
-import { CMD_STEPS, PROMPT } from "@/data/cmd"
-import { CMD_SHOTS, DARK, px } from "@/data/shots"
+import { CMD_STEPS as STEPS_JA, CMD_STEPS_EN, PROMPT } from "@/data/cmd"
+import { CMD_SHOTS as SHOTS_JA, CMD_SHOTS_EN, DARK, px } from "@/data/shots"
 
 /** どこまで出したか。step はコマンドの番号（CMD_STEPS.length は、全部を終えて次のプロンプトが出た所）、chars は打った字の数、
  *  out は出した行の数（-1 は、まだ Enter を押していない）。shot は右の絵の番号 */
@@ -19,7 +19,22 @@ interface At {
   out: number
   shot: number
 }
-const END: At = { step: CMD_STEPS.length, chars: 0, out: -1, shot: CMD_SHOTS.length - 1 }
+const END: At = { step: STEPS_JA.length, chars: 0, out: -1, shot: SHOTS_JA.length - 1 } // 台本の数は、どちらの言語も同じ
+
+const TEXT = {
+  ja: {
+    window: "コマンドプロンプト",
+    tab: "コマンド プロンプト",
+    end: "Jade の窓。左のペインと情報パネルを閉じ、作業メモを開いている。見出し「今日やること」の下に、チェックリストが 3 行。1 行目はチェック済み、2 行目は「金曜」が太字、3 行目は certbot renew がコード",
+    part: (n: number) => `Jade の窓。作業メモの、${n} 行目までが見た目で出ている`,
+  },
+  en: {
+    window: "Command Prompt",
+    tab: "Command Prompt",
+    end: "Jade with the sidebar and info panel closed, showing the note Work log. Under the heading Today is a checklist of three items: the first is checked, the second has Friday in bold, and the third shows certbot renew as code",
+    part: (n: number) => `Jade showing the first ${n} lines of Work log, formatted`,
+  },
+}
 const START: At = { step: 0, chars: 0, out: -1, shot: 0 }
 
 /** 1 字を打つ間・Enter の前・行と行の間・Jade が読み直すまで・次のコマンドまで（ms） */
@@ -32,7 +47,10 @@ const NEXT_MS = 700
 const BLINK_AFTER_MS = 5000
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
 
-export default function CmdPair() {
+export default function CmdPair({ lang = "ja" }: { lang?: "ja" | "en" }) {
+  const CMD_STEPS = lang === "en" ? CMD_STEPS_EN : STEPS_JA
+  const CMD_SHOTS = lang === "en" ? CMD_SHOTS_EN : SHOTS_JA
+  const t = TEXT[lang]
   const [at, setAt] = useState<At>(END)
   const [blink, setBlink] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
@@ -93,9 +111,9 @@ export default function CmdPair() {
   const cursor = <span className="cur" aria-hidden="true" />
   return (
     <div className="cmdpair" ref={ref} data-blink={blink ? "" : undefined}>
-      <div className="cmdwin" role="group" aria-label="コマンドプロンプト">
+      <div className="cmdwin" role="group" aria-label={t.window}>
         <div className="cmdbar" aria-hidden="true">
-          <span className="cmdtab">コマンド プロンプト</span>
+          <span className="cmdtab">{t.tab}</span>
           <span className="cmdctl">
             <span className="min" />
             <span className="max" />
@@ -147,8 +165,8 @@ export default function CmdPair() {
             alt={
               n === at.shot
                 ? n === CMD_SHOTS.length - 1
-                  ? "Jade の窓。左のペインと情報パネルを閉じ、作業メモを開いている。見出し「今日やること」の下に、チェックリストが 3 行。1 行目はチェック済み、2 行目は「金曜」が太字、3 行目は certbot renew がコード"
-                  : `Jade の窓。作業メモの、${n + 1} 行目までが見た目で出ている`
+                  ? t.end
+                  : t.part(n + 1)
                 : ""
             }
           />

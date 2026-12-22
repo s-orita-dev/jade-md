@@ -522,4 +522,43 @@ describe('（jade-rs）英語の画面', () => {
       app.kill();
     }
   });
+  // F1 のヘルプと AI 向けの書式ガイドは、画面の言語の版を出す（段 D。assets/help.en.md・ai-guide.en.md）。
+  //   インラインのコードは、開きと同じ数のバッククォートで閉じる（数の違う並びを閉じと取ると、範囲がずれる）。
+  //   コードの例（`「` の自動で閉じる記号・`パスワード` の伏せ字の名前など）は、英語の版でも書く字なので数えない
+  const proseJa = (md) => {
+    const prose = md.replace(/^(`{3,}|~{3,})[^\n]*\n[\s\S]*?^\1\s*$/gm, '').replace(/(?<!`)(`+)(?!`)[^\n]*?(?<!`)\1(?!`)/g, '');
+    return prose.match(new RegExp(JA.source, 'gu')) ?? [];
+  };
+
+  it('（jade-rs）英語の画面で F1 を押すと英語のヘルプが出て、言語を日本語にすると、開いたままのヘルプも日本語になる', async () => {
+    const app = await App.launch({ files: FILES, prefs: { language: 'en' } });
+    try {
+      await app.key('F1');
+      const en = (await app.waitFor((s) => s.doc?.file === 'ヘルプ' && s.doc.text, { message: 'ヘルプが開きません' })).doc.text;
+      assert.equal(en.split('\n')[0], '# Jade reference', `英語のヘルプの題が違う: ${en.split('\n')[0]}`);
+      assert.deepEqual(proseJa(en).slice(0, 10), [], '英語のヘルプの地の文に日本語の字がある');
+      // 設定で言語を日本語にする（設定の画面で選ぶのと同じく、設定を当て直す）
+      await app.setPrefs({ language: 'ja' });
+      const ja = await app.waitFor((s) => s.doc?.file === 'ヘルプ' && s.doc.text.startsWith('# Jade リファレンス'), {
+        message: '言語を日本語にしても、開いているヘルプが日本語になりません',
+      });
+      assert.equal(ja.tabs.filter((t) => t.file === 'ヘルプ').length, 1, 'ヘルプのタブが 2 つになった');
+    } finally {
+      app.kill();
+    }
+  });
+
+  it('（jade-rs）英語の画面で書式ガイドを置くと、英語の AGENTS.md と CLAUDE.md を置く', async () => {
+    const app = await App.launch({ files: FILES, prefs: { language: 'en' } });
+    try {
+      await app.command('Add format guide for AI to folder (AGENTS.md)');
+      await app.waitFor(() => app.exists('AGENTS.md') && app.exists('CLAUDE.md'), { message: 'AGENTS.md・CLAUDE.md が置かれません' });
+      const agents = app.file('AGENTS.md');
+      assert.equal(agents.split('\n')[0], '# About this folder (format guide for AI)');
+      assert.deepEqual(proseJa(agents).slice(0, 10), [], '英語の AGENTS.md の地の文に日本語の字がある');
+      assert.deepEqual(proseJa(app.file('CLAUDE.md')), [], '英語の CLAUDE.md に日本語の字がある');
+    } finally {
+      app.kill();
+    }
+  });
 });

@@ -226,7 +226,9 @@ function New-JadeInstaller([string]$Stage, [string]$Version, [string]$OutDir, [s
         $meta = [ordered]@{
             name        = $product.ToLowerInvariant()
             version     = $Version
-            description = $pkg.description
+            # 説明の文（ショートカットの説明・アンインストールの登録の Comments・インストーラーの exe のプロパティ）は英語を既定にし、
+            # 日本語の Windows では installer.nsh が今までの日本語に書き直す。Electron 版の役は、本物と同じ日本語だけ
+            description = if ($ElectronRole) { $pkg.description } else { $pkg.descriptionEn }
             author      = $pkg.author
             build       = $config
         }

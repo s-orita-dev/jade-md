@@ -42,6 +42,13 @@ test('electron-builder は版を固定して入れている（package.json と l
   assert.equal(lock.packages['node_modules/electron-builder'].version, v);
 });
 
+// installer.nsh は NSIS のスクリプトで JSON を読めないので、日本語の説明の文を写して持っている
+test('installer.nsh の日本語の説明の文は installer.json と同じで、英語の説明の文には日本語の字が無い', () => {
+  const nsh = readFileSync(join(dist, 'installer.nsh'), 'utf8');
+  assert.equal(/^!define JADE_DESCRIPTION_JA "(.*)"\r?$/m.exec(nsh)?.[1], mine.description);
+  assert.match(mine.descriptionEn, /^[\x20-\x7e—]+$/);
+});
+
 test('installer.json は Electron 版の package.json の build と同じ値', { skip }, () => {
   const e = readJson(join(repo, 'package.json'));
   const b = e.build;

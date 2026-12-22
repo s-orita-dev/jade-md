@@ -221,7 +221,7 @@ test('このリポジトリの一覧を、止まらずに作れる', () => {
   const { text, problems, count } = fullNotice(repo, '9.9.9');
   assert.deepEqual(problems, []);
   assert.ok(count > 100, `クレートが少なすぎます（${count}）`);
-  assert.match(text, /^Jade 9\.9\.9 に入っている第三者のソフトウェア\n/);
+  assert.match(text, /^Third-party software in Jade 9\.9\.9\n[\s\S]*?\nJade 9\.9\.9 に入っている第三者のソフトウェア\n/);
   // exe に入る物が載っている（GPUI は vendor の物、Mermaid と KaTeX は同梱物、アイコンは手で書いた表）
   for (const line of [/^- gpui \d/m, /^- resvg \d/m, /^- Tabler Icons \| MIT/m, /^- mermaid \d/m, /^- katex \d/m]) assert.match(text, line);
   // このリポジトリで書いた物と、exe に入らない物は載せない

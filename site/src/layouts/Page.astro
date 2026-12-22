@@ -1,0 +1,175 @@
+---
+// 日本語（/）と英語（/en/）のページに共通の枠: <head>・上の帯・下の帯・畳んだ節を開く script。中身は、それぞれの pages/ が書く
+import "@/styles/global.css"
+import "@/styles/page.css"
+import Logo from "@/components/Logo.astro"
+import { REPO, SETUP, VERSION, megabytes } from "@/data/release"
+import { SHOTS, SHOTS_EN, px } from "@/data/shots"
+interface Props {
+  lang: "ja" | "en"
+  title: string
+  description: string
+  /** よくある質問（検索エンジン向けの説明 FAQPage） */
+  faq: { q: string; a: string }[]
+}
+const { lang, title, description, faq } = Astro.props
+const en = lang === "en"
+const SITE = "https://jade-md.app/"
+const url = en ? `${SITE}en/` : SITE
+const shot = (en ? SHOTS_EN : SHOTS).og
+const og = px(shot)
+const ogImage = new URL(shot.src, SITE).href
+const t = en
+  ? { brand: "Jade (back to top)", menu: "Menu", get: "Install", license: "MIT License", releases: "Past releases", other: { href: "/", lang: "ja", name: "日本語" }, ogAlt: "Jade. Status, tags and notes on the left, a note written in Markdown on the right" }
+  : { brand: "Jade（ページの先頭へ）", menu: "メニュー", get: "入れ方", license: "MIT ライセンス", releases: "これまでの版", other: { href: "/en/", lang: "en", name: "English" }, ogAlt: "Jade の画面。左にステータス・タグ・メモの一覧、右に Markdown で書いたメモ" }
+const LD = [
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    name: "Jade",
+    description,
+    url,
+    image: ogImage,
+    applicationCategory: "ProductivityApplication",
+    applicationSubCategory: en ? "Markdown notes app" : "Markdown メモアプリ",
+    operatingSystem: "Windows 11",
+    softwareVersion: VERSION,
+    fileSize: megabytes(SETUP).replace(" ", ""),
+    inLanguage: lang,
+    downloadUrl: SETUP.url,
+    license: "https://opensource.org/licenses/MIT",
+    offers: { "@type": "Offer", price: "0", priceCurrency: en ? "USD" : "JPY" },
+  },
+  { "@context": "https://schema.org", "@type": "WebSite", name: "Jade", url, inLanguage: lang },
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    mainEntity: faq.map(({ q, a }) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })),
+  },
+]
+// </script> を文の中に含めない（JSON の中の「<」を \u003c にする）
+const ldJson = JSON.stringify(LD).replace(/</g, "\\u003c")
+---
+<!doctype html>
+<html lang={lang}>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{title}</title>
+<meta name="description" content={description}>
+<link rel="canonical" href={url}>
+<link rel="alternate" hreflang="ja" href={SITE}>
+<link rel="alternate" hreflang="en" href={`${SITE}en/`}>
+<link rel="alternate" hreflang="x-default" href={`${SITE}en/`}>
+<link rel="icon" href="/favicon.ico" sizes="32x32">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#faf9f5" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#161513" media="(prefers-color-scheme: dark)">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Jade">
+<meta property="og:locale" content={en ? "en_US" : "ja_JP"}>
+<meta property="og:url" content={url}>
+<meta property="og:title" content={title}>
+<meta property="og:description" content={description}>
+<meta property="og:image" content={ogImage}>
+<meta property="og:image:width" content={String(og.width)}>
+<meta property="og:image:height" content={String(og.height)}>
+<meta property="og:image:alt" content={t.ogAlt}>
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content={title}>
+<meta name="twitter:description" content={description}>
+<meta name="twitter:image" content={ogImage}>
+<script type="application/ld+json" set:html={ldJson} />
+<!-- 描く前に <html> に印を付ける。?open（確かめの道具）は open-all（畳んだ節を全部開く。開くのは </body> の前の script）。
+     ?still（撮影）は still（動かさない。体験版は、FigureGuide.tsx が ?still を見て読まない）。
+     動かしてよいとき（動きを減らす設定でない・?still でない）は motion-ok（体験版の自動の再生と、コマンドプロンプトの動き） -->
+<script is:inline>
+  (function () {
+    var d = document.documentElement;
+    if (/[?&]open\b/.test(location.search)) d.classList.add('open-all');
+    if (/[?&]still\b/.test(location.search)) { d.classList.add('still'); return; }
+    if (matchMedia('(prefers-reduced-motion: no-preference)').matches && 'IntersectionObserver' in window) d.classList.add('motion-ok');
+  })();
+</script>
+</head>
+<body>
+<div class="frame">
+
+{/* 日本語のページを、日本語を読まない人が開いた時だけ出す案内。自動では送らない: 検索エンジンのロボットは英語のブラウザーとして来るので、送ると
+     日本語のページが検索から消えるおそれがある。閉じるか、上の帯で言語を選んだら、もう出さない */}
+{!en && (
+  <p class="langbar" id="langbar" lang="en" hidden><a href="/en/" hreflang="en" data-lang-link>View this page in English</a><button type="button" aria-label="Dismiss">✕</button></p>
+)}
+<script is:inline>
+  (function () {
+    var KEY = 'jade-lang-chosen';
+    // 保存できない設定（プライベートなど）でも、案内とリンクはそのまま使える
+    function chosen() { try { return localStorage.getItem(KEY); } catch (e) { return null; } }
+    function choose() { try { localStorage.setItem(KEY, '1'); } catch (e) { /* 次に開いた時に、また案内が出るだけ */ } }
+    var bar = document.getElementById('langbar');
+    if (bar) {
+      var langs = navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || 'ja'];
+      var ja = langs.some(function (l) { return /^ja\b/i.test(l); });
+      if (!ja && !chosen()) bar.hidden = false;
+      bar.querySelector('button').addEventListener('click', function () { choose(); bar.hidden = true; });
+    }
+    document.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('[data-lang-link]')) choose(); });
+  })();
+</script>
+
+<!-- 上の帯: 名前と、入れ方・GitHub・もう 1 つの言語へのリンク -->
+<header class="top">
+  <a class="brand" href="#top" aria-label={t.brand}><Logo size={23} />Jade</a>
+  <nav class="ext" aria-label={t.menu}><a href="#get">{t.get}</a><a href={REPO}>GitHub</a><a href={t.other.href} hreflang={t.other.lang} lang={t.other.lang} data-lang-link>{t.other.name}</a></nav>
+</header>
+
+<slot />
+</div>
+
+<footer class="foot">
+  <div class="frame">
+    <span>Jade {VERSION}</span>
+    <a href={`${REPO}/blob/main/LICENSE`}>{t.license}</a>
+    <a href={REPO}>GitHub</a>
+    <a href={`${REPO}/releases`}>{t.releases}</a>
+    <a href={`${REPO}/blob/main/CODE_SIGNING_POLICY.md`}>Code signing policy</a>
+  </div>
+</footer>
+<!-- 閉じた節の中へ送る: #id へのリンクを押した時と、住所に #id を付けて開いた時は、その節を開いてから送る。?open（確かめの道具）は、
+     全部の節を開く（印は、head の script が <html> に付ける）。JavaScript が無くても、summary を押せば開く -->
+<script is:inline>
+  (function () {
+    var d = document.documentElement;
+    var all = document.querySelectorAll('details.fold');
+    if (d.classList.contains('open-all')) for (var i = 0; i < all.length; i++) all[i].open = true;
+    // 「#」の後ろを id に戻す。壊れた %（#%E3 など）は、decodeURIComponent が URIError を投げるので、そのままの字を id として探す
+    // （そういう id の要素は無いので、何もしない。2026-12-11、レビューの指摘。design/tools/folds.mjs が見る）
+    function idOf(hash) {
+      var raw = hash.slice(1);
+      try { return decodeURIComponent(raw); } catch (e) { return raw; }
+    }
+    // id の要素を含む、閉じた節を開く。開いた節（か、節の外の要素）を返す
+    function reveal(id) {
+      var el = id && document.getElementById(id);
+      if (!el) return null;
+      var f = el.closest('details');
+      if (f && !f.open) f.open = true;
+      return el;
+    }
+    // リンクを押した時は、ブラウザーが送る前に開く（送るのは、ブラウザーに任せる）
+    document.addEventListener('click', function (e) {
+      var a = e.target.closest && e.target.closest('a[href^="#"]');
+      if (a) reveal(idOf(a.getAttribute('href')));
+    });
+    function fromHash() {
+      var el = reveal(idOf(location.hash));
+      if (el) el.scrollIntoView();
+    }
+    window.addEventListener('hashchange', fromHash);
+    if (location.hash) fromHash();
+  })();
+</script>
+</body>
+</html>

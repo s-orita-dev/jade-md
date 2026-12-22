@@ -20,7 +20,7 @@ const STATE = `(() => {
   const vis = (e) => e.checkVisibility({ visibilityProperty: true });
   const out = document.querySelector('.cmdpair .cmdout');
   const walk = (n) => n.nodeType === 3 ? (vis(n.parentElement) ? n.data : '') : n.classList && n.classList.contains('row') && !vis(n) ? '' : [...n.childNodes].map(walk).join('') + (n.classList && n.classList.contains('row') ? '\\n' : '');
-  const shots = [...document.querySelectorAll('.cmdpair .cmdjade img')].filter(vis).map((i) => i.currentSrc.replace(/.*\\//, '').replace(/(-light)?\\.png.*/, ''));
+  const shots = [...document.querySelectorAll('.cmdpair .cmdjade img')].filter(vis).map((i) => (i.currentSrc || i.src).replace(/.*\\//, '').replace(/(-light)?\\.png.*/, ''));
   return { text: out ? walk(out).replace(/[ \\u00a0]+\\n/g, '\\n').trimEnd() : '', shots: shots.join(','), h: Math.round(document.querySelector('#cmd').getBoundingClientRect().height) };
 })()`;
 
@@ -40,13 +40,14 @@ const intoView = (p) => p.eval(`document.querySelector('#cmd').scrollIntoView({ 
 // 台本から、終わりの形の字を作る（ページの台本と別に書くと、台本の替わりに付いて行けないので、ページの HTML を初めの正しい形とはしない。
 // 字は src/data/cmd.ts の書き方をここで写す: プロンプト・コマンド・出る行・空の行、最後にプロンプト）
 const fs = await import('node:fs');
-const memo = fs.readFileSync(new URL('../../shots-src/cmd/作業メモ.md', import.meta.url), 'utf8').split(/\r?\n/).filter((l) => l !== '');
+const [FILE, ARG, PAGE] = name === 'en' ? ['Work log.md', '"Work log.md"', 'Active code page: 65001'] : ['作業メモ.md', '作業メモ.md', '現在のコード ページ: 65001'];
+const memo = fs.readFileSync(new URL(`../../shots-src/cmd/${FILE}`, import.meta.url), 'utf8').split(/\r?\n/).filter((l) => l !== '');
 const P = 'D:\\Vault>';
 const steps = [
-  ['chcp 65001', ['現在のコード ページ: 65001']],
-  ['type 作業メモ.md', [memo[0]]],
-  ...memo.slice(1).map((l) => [`echo ${l}>> 作業メモ.md`, []]),
-  ['type 作業メモ.md', memo],
+  ['chcp 65001', [PAGE]],
+  [`type ${ARG}`, [memo[0]]],
+  ...memo.slice(1).map((l) => [`echo ${l}>> ${ARG}`, []]),
+  [`type ${ARG}`, memo],
 ];
 const END = [...steps.flatMap(([c, o]) => [P + c, ...o, '']), P].join('\n');
 const last = (s) => s.text.split('\n').filter(Boolean).at(-1) || '';

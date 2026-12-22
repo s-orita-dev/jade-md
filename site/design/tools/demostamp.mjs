@@ -6,7 +6,7 @@
 // 見る物:
 //   置き場所 … dist/demo/ の中は、16 進 10 字の名前のフォルダー 1 つだけ（印の無いファイル・フォルダーが無い）
 //   印       … フォルダーの名前が、その中のファイルの中身から出し直した印（demo/build.mjs の demoStamp）と同じ
-//   ページ   … dist のページ（.html）と、ページの JavaScript（_astro/*.js）の中の「/demo/」が、どれも「/demo/<印>/」で始まる（1 つは要る）
+//   ページ   … dist のページ（.html）と、ページの JavaScript（assets/*.js）の中の「/demo/」が、どれも「/demo/<印>/」で始まる（1 つは要る）
 //   読む物   … 本番のページを開き、体験版が重なってから「試す」を 2 つ押す。その間に、体験版の文書（iframe）が読んだ物と、ページが /demo/ から
 //              読んだ物の URL が、どれも「/demo/<印>/」で始まる
 // 使い方: node demostamp.mjs <cdp.mjs> [名前（site。url.mjs）]
@@ -48,7 +48,7 @@ if (stamp) {
 // 印の付いた URL か（印が無い時は、どの URL も外れ）
 const ok = (p) => !!stamp && p.startsWith(`/demo/${stamp}/`);
 
-// ページ（dist の .html と _astro の .js。体験版の中は見ない）
+// ページ（dist の .html と assets の .js。体験版の中は見ない）
 const refs = [];
 for (const rel of walk(dist)) {
   if (rel.startsWith('demo/') || !/\.(html|js)$/.test(rel)) continue;

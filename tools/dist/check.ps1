@@ -107,9 +107,14 @@ public static class LaunchProbe {
 }
 
 # はじめて入れた直後に呼ぶ: ショートカットを確かめてから、先を記録用の exe に向ける
-function Protect-StartMenu {
+function Protect-StartMenu([string]$Kind) {
     $lnk = Read-Shortcut $places.StartMenu
     Confirm-That ($lnk.Target -eq $exe -and $lnk.Aumid -eq $places.AppId) "スタートメニューのショートカットの先が $exe、AppUserModelID が $($places.AppId)（$($lnk.Target) / $($lnk.Aumid)）"
+    # 説明の文は Windows の表示言語に従う（installer.nsh）。NSIS と同じく、日本語なら日本語、ほかは英語
+    $desc = Get-Content (Join-Path $PSScriptRoot 'installer.json') -Raw -Encoding UTF8 | ConvertFrom-Json
+    $want = if ($Kind -eq 'electron' -or (Get-UICulture).LCID -eq 1041) { $desc.description } else { $desc.descriptionEn }
+    # WScript.Shell は説明を ANSI で読むので、「—」が「?」になる
+    Confirm-That ($lnk.Description.Replace('?', '—') -eq $want) "ショートカットの説明が「$want」（$($lnk.Description)）"
     $sh = New-Object -ComObject WScript.Shell
     $l = $sh.CreateShortcut($places.StartMenu)
     $l.TargetPath = Join-Path $probeDir 'launch-probe.exe'
@@ -278,7 +283,7 @@ function Install-ElectronFresh {
     $code = Invoke-Installer (Join-Path $build (Get-InstallerName $eOld $TestProduct)) "/S --no-desktop-shortcut /D=$installDir"
     Confirm-That ($code -eq 0) "Electron 版の役 $eOld を入れた（終了コード $code）"
     Confirm-Installed $eOld 'electron'
-    Protect-StartMenu
+    Protect-StartMenu 'electron'
     Confirm-That ((Invoke-ElectronRole) -eq $eOld) "Electron 版の役 $eOld が起動する"
 }
 
@@ -368,7 +373,7 @@ try {
     Confirm-That (-not (Get-Process -Id $id -ErrorAction SilentlyContinue)) '動いていた GPUI 版が止まった（GPUI 版のアンインストーラーが止める）'
     $script:probeLnk = $null
     Confirm-Installed $eOld 'electron'
-    Protect-StartMenu
+    Protect-StartMenu 'electron'
     Confirm-That ((Invoke-ElectronRole) -eq $eOld) "Electron 版 $eOld が起動する"
     Confirm-That ((Get-ElectronDataPrint) -eq $electronData) 'Electron 版のデータがそのまま残っている'
 
@@ -387,7 +392,7 @@ try {
     Confirm-That (-not (Get-Process -Id $running -ErrorAction SilentlyContinue)) 'インストーラーが、動いていた Electron 版を止めた'
     $script:probeLnk = $null
     Confirm-Installed $g1 'gpui'
-    Protect-StartMenu
+    Protect-StartMenu 'gpui'
     $id = Start-Gpui
     Confirm-That (-not (Test-UpdateNotice)) "最新（$g1）なので更新の知らせが出ない"
     Stop-Gpui $id
