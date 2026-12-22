@@ -83,9 +83,9 @@ describe('画面の文字の大きさ', () => {
   });
 
   it('画面の文字サイズを大きくすると、小さい文字も大きくなる', async () => {
-    // フォルダの件数（--fs-xs。jade-rs の #tree-n）と、タブの名前（--fs-sm）
+    // フォルダの件数（--fs-xs。jade-rs の #row-n。乗せた行にだけ見えるが、大きさは同じ）と、タブの名前（--fs-sm）
     const sizes = async () => {
-      const count = (await app.painted('#tree-n')).glyphs.find((g) => g.font)?.font.size;
+      const count = (await app.painted('#row-n')).glyphs.find((g) => g.font)?.font.size;
       const i = (await app.state()).tabs.findIndex((t) => t.active);
       const tab = (await app.painted(`#tab-l-${i}`)).glyphs.find((g) => g.font)?.font.size;
       return { count, tab };
@@ -160,42 +160,23 @@ describe('画面の文字の大きさ', () => {
   });
 });
 
-// サイドバーの下の欄（タグ・ステータス）は、高さが足りないと縮む。見出しが大きくなっても欄の中に収まる
+// サイドバーは 1 本の一覧（2026-12-22）。字を大きくすると行も高くなり、見出しの字が行の中に収まる
 describe('画面の文字サイズを大きくしたときの、サイドバーの下の欄', () => {
-  let app;
-  before(async () => {
-    const files = {};
-    for (let i = 0; i < 30; i++) files[`メモ${i}.md`] = `---\nstatus: ${i % 2 ? 'active' : 'on-hold'}\n---\n本文 #タグ${i}\n`;
-    app = await App.launch({ files, prefs: { uiSize: 17 } });
-    // 欄を縮める。Electron 版と同じく、画面を低くして（幅 1000・高さ 200）場所が足りない状態にする
-    await resize(app, 1000, 200);
-  });
-  after(() => app?.kill());
-
-  const bounds = async (id) => {
-    const e = (await app.elements(id)).find((e) => e.id === id || e.path.endsWith(`/${id}`));
-    if (!e) throw new Error(`${id} がありません`);
-    const [x, y, w, h] = e.bounds;
-    return { x, y, w, h, bottom: y + h };
-  };
-
   it('タグ・ステータスの欄の見出しが、欄の中に収まる', async () => {
-    await app.waitFor((s) => s.targets['status-pane'], { message: 'ステータスの欄が出ない' });
-    const tagHead = await bounds('tag-head');
-    // 欄が最小の高さ（見出しまで）に縮んでいる（縮んでいなければ、このテストは何も確かめていない。Electron 版の textsize.test.js 159 行）。
-    //   jade-rs の欄の最小の高さは、見出しの行（窓枠は上の余白を含む）と下の線（app/side_panes.rs の min_h）
-    const tagPane = await bounds('tag-pane');
-    const rows = await bounds('tag-rows');
-    //   2026-12-21 から、見出しの下に 4px の空き（shape.rs の named_box_chrome）を残して止まる
-    assert.ok(tagPane.bottom <= tagHead.bottom + 4 + 2 + X(0, -100), `タグの欄が見出しまで縮んでいない（欄の下 ${tagPane.bottom}px・見出しの下 ${tagHead.bottom}px・行 ${rows.h}px）`);
-    const [sx, sy, sw, sh] = (await app.state()).targets['status-pane'];
-    const panes = { tag: tagPane, status: { x: sx, y: sy, w: sw, h: sh, bottom: sy + sh } };
-    const heads = { tag: tagHead, status: await bounds('status-head') };
-    const cut = Object.keys(panes).flatMap((k) =>
-      X(heads[k].bottom > panes[k].bottom + 0.5, heads[k].bottom <= panes[k].bottom + 0.5)
-        ? [`${k}: 見出しの下 ${Math.round(heads[k].bottom - panes[k].bottom)}px が切れる`]
-        : []
-    );
-    assert.ok(cut.length === 0, cut.join('・'));
+    const files = { 'メモ.md': '---\nstatus: active\n---\n本文 #タグ\n' };
+    const app = await App.launch({ files, prefs: { uiSize: 17 }, uiState: { favorites: ['vault/メモ.md'] } });
+    try {
+      const cut = [];
+      for (const name of ['#new-memo', '#status-head', '#tag-head', '#fav-head', 'row:dir:vault', 'row:memo:vault/メモ.md']) {
+        const row = await app.target(name);
+        const glyphs = (await app.painted(name)).glyphs.filter((g) => g.font);
+        assert.ok(glyphs.length, `${name} の字が無い`);
+        const [top, bottom] = [Math.min(...glyphs.map((g) => g.bounds[1])), Math.max(...glyphs.map((g) => g.bounds[1] + g.bounds[3]))];
+        if (top < row.y - 0.5 || bottom > row.y + row.h - X(0, 100) + 0.5) cut.push(name);
+      }
+      assert.deepEqual(cut, []);
+    } finally {
+      await app.kill();
+    }
   });
 });

@@ -10,7 +10,7 @@ import { describe, it, before, after, App, X, waitUntil } from '../lib.mjs';
 
 const LOOKS = ['light', 'dark'];
 // 情報パネルを開いて始める（ケースの uiState が勝つ）
-const launch = (opts = {}) => App.launch({ ...opts, uiState: { showPanel: true, ...opts.uiState } });
+const launch = (opts = {}) => App.launch({ ...opts, uiState: { showPanel: true, sideStatusOpen: true, sideTagsOpen: true, ...opts.uiState } });
 // 明暗を変えて、色が変わるまで待つ（app/e2e/areas/look.rs の set_appearance）
 const setLook = async (app, k) => {
   await app.area('look', 'set_appearance', { key: k });
@@ -60,7 +60,7 @@ async function ownBg(app, id) {
 // 状態の印（行の左端の正方形の絵）。sig は色を除いた形（大きさは 2px 刻みに丸める）
 function markOf(p, t) {
   const square = (b) => Math.abs(b[2] - b[3]) < 1.2 && b[2] >= 10 && b[2] <= 24;
-  const items = p.glyphs.filter((g) => square(g.bounds) && within(g.bounds, t, 1));
+  const items = p.glyphs.filter((g) => !g.font?.text && square(g.bounds) && within(g.bounds, t, 1));
   if (!items.length) return null;
   const first = items.reduce((a, g) => (g.bounds[0] < a.bounds[0] ? g : a));
   return { kind: 'icon', sig: `アイコン ${Math.round(first.bounds[2] / 2) * 2}×${Math.round(first.bounds[3] / 2) * 2}`, color: first.color };
@@ -267,7 +267,7 @@ describe('形と、ほかの規則のぶつかり', () => {
   it('一覧の行の左右の端を押しても、その行のメモが開く', async () => {
     for (const k of LOOKS) {
       await setLook(app, k);
-      // 一覧（#list-box。中の #memo-list は余白の内側）の左の端と右の端から 2px の所
+      // 一覧（#list-box）の左の端と右の端から 2px の所
       for (const side of ['左', '右']) {
         await app.openMemo('表');
         const list = await app.target('#list-box');

@@ -66,6 +66,8 @@ struct StateInner {
     logical_scroll_top: Option<ListOffset>,
     alignment: ListAlignment,
     overdraw: Pixels,
+    /// jade-rs: まだ測っていない項目の高さの目安（set_unmeasured_height）
+    unmeasured_height: Pixels,
     reset: bool,
     #[allow(clippy::type_complexity)]
     scroll_handler: Option<Box<dyn FnMut(&ListScrollEvent, &mut Window, &mut App)>>,
@@ -198,6 +200,8 @@ pub struct ListPrepaintState {
 enum ListItem {
     Unmeasured {
         focus_handle: Option<FocusHandle>,
+        /// jade-rs: 測るまでの高さの目安（set_unmeasured_height。ふだんは 0）
+        hint: Pixels,
     },
     Measured {
         size: Size<Pixels>,
@@ -216,7 +220,7 @@ impl ListItem {
 
     fn focus_handle(&self) -> Option<FocusHandle> {
         match self {
-            ListItem::Unmeasured { focus_handle } | ListItem::Measured { focus_handle, .. } => {
+            ListItem::Unmeasured { focus_handle, .. } | ListItem::Measured { focus_handle, .. } => {
                 focus_handle.clone()
             }
         }
@@ -224,7 +228,7 @@ impl ListItem {
 
     fn contains_focused(&self, window: &Window, cx: &App) -> bool {
         match self {
-            ListItem::Unmeasured { focus_handle } | ListItem::Measured { focus_handle, .. } => {
+            ListItem::Unmeasured { focus_handle, .. } | ListItem::Measured { focus_handle, .. } => {
                 focus_handle
                     .as_ref()
                     .is_some_and(|handle| handle.contains_focused(window, cx))
@@ -242,6 +246,8 @@ struct ListItemSummary {
     has_focus_handles: bool,
     /// jade-rs: 測ってある項目のうち、高さが 0 の項目の数（measured_before。vendor/gpui/JADE.md）
     zero_count: usize,
+    /// jade-rs: height のうち、まだ測っていない項目の目安の高さの分（set_unmeasured_height）
+    hinted: Pixels,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq, PartialOrd, Ord)]
@@ -265,6 +271,7 @@ impl ListState {
             logical_scroll_top: None,
             alignment,
             overdraw,
+            unmeasured_height: px(0.),
             scroll_handler: None,
             reset: false,
             scrollbar_drag_start_height: None,
@@ -331,11 +338,12 @@ impl ListState {
         let mut new_items = old_items.slice(&Count(old_range.start), Bias::Right);
         old_items.seek_forward(&Count(old_range.end), Bias::Right);
 
+        let hint = state.unmeasured_height;
         let mut spliced_count = 0;
         new_items.extend(
             focus_handles.into_iter().map(|focus_handle| {
                 spliced_count += 1;
-                ListItem::Unmeasured { focus_handle }
+                ListItem::Unmeasured { focus_handle, hint }
             }),
             (),
         );
@@ -486,7 +494,7 @@ impl ListState {
             prefix.seek(&Count(ix + 1), Bias::Right);
             let summary = prefix.start().clone();
             if summary.rendered_count > 0 && height > px(0.) {
-                let avg = f32::from(summary.height) / summary.rendered_count as f32;
+                let avg = f32::from(summary.height - summary.hinted) / summary.rendered_count as f32;
                 let fit = (f32::from(height) / avg.max(1.)).ceil() as usize;
                 scroll_top.item_ix = (ix + 1).saturating_sub(fit);
                 scroll_top.offset_in_item = px(0.);
@@ -597,13 +605,35 @@ impl ListState {
         Point::new(px(0.), -offset)
     }
 
+    /// jade-rs: これから足す項目を、測るまではこの高さとみなす。0（元の動き）だと、測った所の下へは 1 回のホイールで送れない
+    /// （送れる長さが、測った項目だけの和になるため）。行の高さが決まっている一覧で、描く前に呼ぶ（vendor/gpui/JADE.md）
+    /// 前と違う高さなら（字の大きさを変えたとき）、測ってあった高さも古いので、全部の項目を測り直しにする
+    pub fn set_unmeasured_height(&self, height: Pixels) {
+        let state = &mut *self.0.borrow_mut();
+        if state.unmeasured_height == height {
+            return;
+        }
+        state.unmeasured_height = height;
+        state.items = SumTree::from_iter(
+            state.items.iter().map(|item| ListItem::Unmeasured {
+                focus_handle: item.focus_handle(),
+                hint: height,
+            }),
+            (),
+        );
+    }
+
     /// jade-rs: 項目 `ix` より前の項目の、測ってある高さの合計と、まだ測っていない項目の数と、測って高さが 0 だった項目の数
     /// （木の合計を引くだけ。アプリのスクロールバーが、測ってある行の高さの平均と、1 つの行の今の高さを求める。vendor/gpui/JADE.md）
     pub fn measured_before(&self, ix: usize) -> (Pixels, usize, usize) {
         let state = &self.0.borrow();
         let mut cursor = state.items.cursor::<ListItemSummary>(());
         let summary: ListItemSummary = cursor.summary(&Count(ix), Bias::Right);
-        (summary.height, summary.unrendered_count, summary.zero_count)
+        (
+            summary.height - summary.hinted,
+            summary.unrendered_count,
+            summary.zero_count,
+        )
     }
 
     /// jade-rs: アプリが「描くと高さ 0 になる」と知っている項目の範囲を覚える（並んだ順・重ならない範囲。一覧の組み方は変えない。
@@ -1291,6 +1321,7 @@ impl Element for List {
             let new_items = SumTree::from_iter(
                 state.items.iter().map(|item| ListItem::Unmeasured {
                     focus_handle: item.focus_handle(),
+                    hint: state.unmeasured_height,
                 }),
                 (),
             );
@@ -1390,13 +1421,14 @@ impl sum_tree::Item for ListItem {
 
     fn summary(&self, _: ()) -> Self::Summary {
         match self {
-            ListItem::Unmeasured { focus_handle } => ListItemSummary {
+            ListItem::Unmeasured { focus_handle, hint } => ListItemSummary {
                 count: 1,
                 rendered_count: 0,
                 unrendered_count: 1,
-                height: px(0.),
+                height: *hint,
                 has_focus_handles: focus_handle.is_some(),
                 zero_count: 0,
+                hinted: *hint,
             },
             ListItem::Measured {
                 size, focus_handle, ..
@@ -1407,6 +1439,7 @@ impl sum_tree::Item for ListItem {
                 height: size.height,
                 has_focus_handles: focus_handle.is_some(),
                 zero_count: usize::from(size.height <= px(0.)),
+                hinted: px(0.),
             },
         }
     }
@@ -1424,6 +1457,7 @@ impl sum_tree::ContextLessSummary for ListItemSummary {
         self.height += summary.height;
         self.has_focus_handles |= summary.has_focus_handles;
         self.zero_count += summary.zero_count;
+        self.hinted += summary.hinted;
     }
 }
 

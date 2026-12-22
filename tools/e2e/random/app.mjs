@@ -1002,7 +1002,7 @@ export class Soak {
   async rowInList(row) {
     const b = (await this.app.bounds(row))?.bounds;
     if (!b) return false;
-    const list = (await this.app.elements('memo-list')).find((e) => e.id === 'memo-list' && e.visible)?.visible;
+    const list = (await this.app.elements('list-box')).find((e) => e.id === 'list-box' && e.visible)?.visible;
     return !list || (b[1] >= list[1] - 1 && b[1] + b[3] <= list[1] + list[3] + 1);
   }
 

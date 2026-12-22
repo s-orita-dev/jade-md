@@ -24,7 +24,7 @@ async function measure(app, name, bar) {
 const boxOf = async (app, id) => app.target(id);
 
 describe('（jade-rs）本文のほかの欄のスクロールバーのつまみをつかんで動かす', () => {
-  it('（jade-rs）サイドバーのメモの一覧（ツリー）・お気に入り・ステータス・タグの欄・Ctrl+P の一覧・補完の窓・情報パネル・ホーム', () =>
+  it('（jade-rs）サイドバーの一覧・Ctrl+P の一覧・補完の窓・情報パネル・ホーム', () =>
     withApp(
       {
         files: { ...MANY, '見出し.md': HEADS },
@@ -33,14 +33,8 @@ describe('（jade-rs）本文のほかの欄のスクロールバーのつまみ
       async (app) => {
         await app.waitFor((s) => s.ready);
         await measure(app, 'ホーム', await barIn(app, await boxOf(app, '#home')));
-        await measure(app, 'メモの一覧（ツリー）', await barIn(app, await boxOf(app, '#memo-list')));
-        await measure(app, 'お気に入り', await barIn(app, await boxOf(app, '#fav-list')));
-        await measure(app, 'タグ', await barIn(app, await boxOf(app, '#tag-rows')));
-        // ステータスの欄は 4 行なので、窓を低くして、欄を縮めてスクロールさせる（style.css 183 行の flex 0 1 auto）。
-        //   高さ 500 では、2026-12-21 の形で 4 行が丸ごと収まり、縮まなかった（2026-12-22）
-        await app.resize(1280, 400);
-        await measure(app, 'ステータス', await barIn(app, await boxOf(app, '#status-body')));
-        await app.resize(...app.viewport0);
+        // サイドバーは、お気に入り・ステータス・タグ・ツリーが 1 本の一覧（2026-12-22。前は欄ごとにスクロールした）
+        await measure(app, 'サイドバーの一覧', await barIn(app, await boxOf(app, '#list-box')));
         await app.key('Ctrl+P');
         await measure(app, 'Ctrl+P の一覧', await barIn(app, await boxOf(app, '#quick-list')));
         await app.key('Escape');

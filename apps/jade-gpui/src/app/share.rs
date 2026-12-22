@@ -93,9 +93,10 @@ const NOT_OVERLAYS: &[&str] = &[
     "opened_root",
     "resident",
     "watcher",
-    "pane_drag",
     // pane_menu を「⋯」から出したときの、たたんだ物（画面ではなく pane_menu の中身の印。pane_menu を閉じれば使わない）
     "pane_more",
+    // 絞り込むために押した行（検索が変わるまでの間だけ持つ。画面には出ない）
+    "side_pressed",
     "fav_drop",
     "ui_path",
     "ui_roots",

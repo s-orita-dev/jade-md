@@ -374,7 +374,7 @@ impl JadeApp {
             .iter()
             .position(|r| matches!(r, TreeRow::Input { .. }))
         {
-            self.list_scroll.scroll_to_item(pos, ScrollStrategy::Center);
+            self.reveal_tree_row(pos, cx);
         }
         cx.notify();
     }

@@ -12,7 +12,7 @@ export const TOL_PX = 3;
 export const TOL_RGB = 2;
 
 export const PARTS = {
-  // サイドバー（頭の行・検索の行・一覧・ステータス・タグ）
+  // サイドバー（頭の行・検索の欄と、その下の 1 本の列）
   sidebar: { rust: 'sidebar', demo: '#sidebar' },
   'side-toggle': { rust: 'rail-sidebar', demo: '#btn-sidebar', color: false },
   gear: { rust: 'rail-settings', demo: '#btn-settings', color: false },
@@ -20,13 +20,17 @@ export const PARTS = {
   sort: { rust: 'sort-key', demo: '#btn-sort', color: false },
   'new-memo': { rust: 'new-memo', demo: '#btn-new-memo', color: false },
   'new-folder': { rust: 'new-folder', demo: '#btn-new-folder', color: false },
-  list: { rust: 'list-box', demo: '#list' },
-  'list-row': { rust: /^dir-\d+$/, demo: '#list li' },
+  list: { rust: 'list-box', demo: '#demo-side' },
+  // ルートの見出し「フォルダ」と、その下の最初のフォルダ（Rust 版の id は、どちらも dir-）
+  'folder-head': { rust: /^dir-\d+$/, demo: '#demo-folders' },
+  'list-row': { rust: /^dir-\d+$/, nth: 1, demo: '#list li' },
   'sel-row': { rust: /^tree-memo-\d+$/, nth: 4, demo: '#list li.sel' },
-  'status-pane': { rust: 'status-pane', demo: '#statuspane' },
-  'status-row': { rust: 'status-0', demo: '#statuspane-body .status-row' },
-  'tag-pane': { rust: 'tag-box', demo: '#tagpane' },
+  'status-head': { rust: 'status-head', demo: '#statuspane-head' },
+  'tag-head': { rust: 'tag-head', demo: '#tagpane-head' },
   'tag-row': { rust: /^tag-\d+$/, demo: '#tagpane-body .tag-row' },
+  // 絞り込み中のタグ（infra。上から 5 つ目）の、選択の地
+  'tag-active': { rust: /^tag-\d+$/, nth: 4, demo: '#tagpane-body .tag-row.active' },
+  'tag-more': { rust: 'tag-more', demo: '#tagpane-body .demo-more-tags' },
   // 本文の側（タブの段・場所の行・タイトル・札・右下の表示）
   main: { rust: 'main', demo: '#main' },
   tab: { rust: 'tab-l-0', demo: '.pane.active .tab' },
@@ -88,7 +92,7 @@ export const PARTS = {
 };
 
 // 場面ごとに見る部品。浮く物（パレット・設定・変数の窓）に覆われる部品は、地の色が変わるので、覆う物と枠の大きい物だけにする
-const SIDE = ['sidebar', 'side-toggle', 'gear', 'search', 'sort', 'new-memo', 'new-folder', 'list', 'list-row', 'status-pane', 'status-row', 'tag-pane', 'tag-row'];
+const SIDE = ['sidebar', 'side-toggle', 'gear', 'search', 'sort', 'new-memo', 'new-folder', 'list', 'folder-head', 'list-row', 'status-head', 'tag-head'];
 const TOP = ['main', 'tab', 'new-tab', 'lock', 'info-btn', 'win-min', 'win-max', 'win-close'];
 const BODY = ['callout-label', 'code-lang', 'table-col-0', 'table-col-1', 'table-col-2', 'table-col-3'];
 const MEMO = ['path-row', 'title', 'status-chip', 'tag-add', 'body-line', 'doc-status', 'code-copy', ...BODY];
@@ -99,7 +103,7 @@ export const SCENE_PARTS = {
   panel: [...SIDE, 'sel-row', ...TOP, 'path-row', 'title', 'status-chip', 'tag-add', 'doc-status', ...BODY, 'panel', 'panel-item', 'panel-backlink'],
   find: [...SIDE, ...TOP, 'title', 'find-input', 'find-list', 'find-row'],
   diagram: [...SIDE, ...TOP, 'tab2', 'path-row', 'title', 'doc-status', 'diagram'],
-  tag: [...SIDE.filter((p) => p !== 'list-row'), ...TOP, ...MEMO, 'hit-row'],
+  tag: [...SIDE.filter((p) => p !== 'list-row'), 'tag-row', 'tag-active', 'tag-more', ...TOP, ...MEMO, 'hit-row'],
   settings: ['set-page', 'set-appearance', 'set-close'],
   vars: ['vars-dialog', 'vars-cancel', 'vars-raw', 'vars-ok', 'vars-preview'],
 };
@@ -107,13 +111,13 @@ export const SCENE_PARTS = {
 // 境目の帯（上の段とサイドバーの「ボーダーレス」）。Rust 版は、上の段・サイドバー・本文の欄の間に、線も、別の色の帯も無い
 //   （2026-12-08、ユーザー「最低限、トップとサイドバーのボーダーレスはやってくれないと」）。帯の中の画素が 1 色（帯でいちばん多い色
 //   から成分ごとに ±TOL_RGB）であることを見る。線が 1 本でも入れば落ちる。帯は論理ピクセルの [x, y, w, h]。
-//   サイドバーと本文の欄は地の色が違うので、帯は x = 280 をまたがない。サイドバーの中の線は、一覧の上の 1 本（y = 78）だけ。
+//   サイドバーと本文の欄は地の色が違うので、帯は x = 280 をまたがない。サイドバーの中に線は無い。
 //   浮く物（探す窓・設定・変数の窓）の場面は、影と暗幕が掛かるので見ない
 export const SEAMS = {
   'seam-top-side': [40, 1, 200, 34], // 上の段の、サイドバーの上（トグルと歯車の間）
   'seam-top-pane': [700, 1, 200, 34], // 上の段の、ペインの上（タブと鍵の間）
   'seam-side-top': [4, 32, 272, 4], // 上の段とサイドバーの中身の間
-  'seam-side-edge': [275, 82, 4, 714], // サイドバーの右の端（一覧の上の線の下から）
+  'seam-side-edge': [275, 82, 4, 714], // サイドバーの右の端
   'seam-gutter': [281, 38, 6, 758], // 本文の欄の左の端
 };
 export const SEAM_SCENES = ['start', 'cursor', 'panel', 'diagram', 'tag'];

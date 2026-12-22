@@ -64,8 +64,10 @@ export const SCENES = {
     await app.waitFor((s) => s.doc?.file === DIAGRAM_MEMO, { message: '図のあるメモが開く' });
     await settle(app, 3000);
   },
-  // タグで絞った所: タグの欄の「infra」の行を押す
+  // タグで絞った所: タグの欄を開いて「infra」の行を押す
   tag: async (app) => {
+    await app.click('#tag-head');
+    await settle(app);
     await app.click(await findByText(app, 'tag-', 'infra'));
     await app.waitFor((s) => s.search === 'tag:infra', { message: '検索の欄が tag:infra になる' });
   },

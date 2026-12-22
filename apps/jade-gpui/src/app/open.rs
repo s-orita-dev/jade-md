@@ -1225,7 +1225,7 @@ impl JadeApp {
         };
         // サイドバーを閉じていれば開く（Electron 版の searchByTag）
         self.open_sidebar(cx);
-        self.search.update(cx, |input, cx| input.set_text(q, cx));
+        self.filter_by_row(super::side_list::FilterRow::Tag(tag.to_owned()), q, cx);
     }
 
     pub(super) fn focus_search(

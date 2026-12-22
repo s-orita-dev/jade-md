@@ -310,7 +310,7 @@ GPUI 版は起動の最初に、`%APPDATA%\jade-gpui\ui-state.json` があるか
 | 変数付きコピーで入れた値（`varValues`） | 起動のときに 1 回写す。パスワードなどの変数は Electron 版も覚えていない |
 | 窓の位置と大きさ（`window.json`） | 起動のときに 1 回写す。小さすぎる大きさ・どの画面にも入らない位置は使わず、既定の大きさで真ん中に開く |
 | 既存のメモの下書きで変えたタイトル（未保存の名前の変更）・テンプレートから作った新しいメモの frontmatter（`drafts[].meta`） | 写さない。GPUI 版の下書きは本文だけを持つため。本文は失わない |
-| サイドバーの欄の開閉（`favoritesOpen`・`tagPaneOpen`・`statusPaneOpen`）・サイドバーの幅（`sidebarWidth`）・欄の高さ（`sidePaneHeights` の `fav`・`status`・`tag`） | 起動のときに 1 回写す（`migrate.rs`）。GPUI 版も同じ名前・同じ形で覚える |
+| サイドバーの欄の開閉（`favoritesOpen`・`tagPaneOpen`・`statusPaneOpen`）・サイドバーの幅（`sidebarWidth`）・欄の高さ（`sidePaneHeights` の `fav`・`status`・`tag`） | 起動のときに 1 回写す（`migrate.rs`）。使うのは `favoritesOpen` と `sidebarWidth` だけ。ほかは、サイドバーを 1 本の一覧にした（2026-12-22。R223）ので使わず、値だけを残す |
 | 情報パネルの欄の開閉（`infoFolded`） | 写さない。GPUI 版はまだ覚えていない |
 | 本文の倍率（`zoom`） | 起動のときに 1 回写す |
 | 共有モードの倍率（`shareZoom`） | 写さない。GPUI 版は共有モードの倍率を覚えない |

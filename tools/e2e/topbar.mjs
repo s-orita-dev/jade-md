@@ -48,7 +48,7 @@ const union = (bs) => {
 // ペインの段の部品（タブ・タブの閉じる・＋・鍵・分割・「…」・鍵の印）
 const PANE_PART = /^(tab-[lr]-\d+|tab-close-[lr]-\d+|tab-new-\d|tab-lock-\d|tab-close-pane-\d|tab-more-\d|tab-lock-mark-\d)$/;
 const BUTTON = /^(tab-new-\d|tab-lock-\d|tab-close-pane-\d|tab-more-\d|tab-lock-mark-\d)$/;
-const SIDE_HEAD = /^(sort-key|new-memo|new-folder|rail-settings)$/;
+const SIDE_HEAD = /^rail-settings$/;
 // ペインの道具（＋のほか）。番号はペイン（1 = 左・分割していないときの 1 つ、0 = 右）
 const TOOL = /^(tab-lock|tab-close-pane|tab-more|tab-lock-mark)-(\d)$/;
 const INPUTS = ['quick-input', 'search-field'];
@@ -224,22 +224,18 @@ export async function topRowProblems(app, label = '') {
     const need = keep + btn + SPACER_MIN + btn + (split ? TOOLS_GAP + btn : 0) + pads;
     if (limit - strip.x >= need + 2) say(`tab-more-${pane}: タブ・＋・鍵・分割を並べる幅（${Math.round(limit - strip.x)}px ≧ ${Math.round(need)}px）があるのに「…」にたたんでいる`);
   }
-  // サイドバー: 歯車は一番上の段の右の端（検索の行の右の端の新規フォルダと右の端をそろえる）、並び順・新規メモ・新規フォルダは
-  //   検索の欄の右（2026-12-02 のユーザーの決め）。帳面の #sidebar は朱の二重罫の分だけ広いので、サイドバーの端では比べない
+  // サイドバー: 歯車は一番上の段の右の端
   if (s.sidebar?.drawn) {
     const gear = vis.get('rail-settings');
-    const folder = vis.get('new-folder');
     if (!gear) say('サイドバーの歯車（#rail-settings）が見えない');
-    else {
-      if (gear.y + gear.h > TOP_H + 1) say(`歯車がサイドバーの一番上の段に無い ${span(gear)}`);
-      if (folder && Math.abs(folder.x + folder.w - (gear.x + gear.w)) > 2) say(`歯車 ${span(gear)} の右の端が、検索の行の右の端（新規フォルダ ${span(folder)}）とそろっていない`);
-    }
+    else if (gear.y + gear.h > TOP_H + 1) say(`歯車がサイドバーの一番上の段に無い ${span(gear)}`);
+    // 検索の欄は幅いっぱい。並べ替えと新規フォルダは「フォルダ」の見出しの行の中（2026-12-22）
+    const list = full.get('list-box');
     const field = full.get('search-field');
-    for (const id of ['sort-key', 'new-memo', 'new-folder']) {
+    if (field && list && Math.abs(field.w - (list.w - 16)) > 2) say(`検索の欄 ${span(field)} が幅いっぱいでない ${span(list)}`);
+    for (const id of ['sort-key', 'new-folder']) {
       const b = vis.get(id);
-      if (!b || !field) continue;
-      const cy = b.y + b.h / 2;
-      if (cy < field.y || cy > field.y + field.h || b.x < field.x + field.w - 1) say(`${id} ${span(b)} が検索の欄 ${span(field)} の右に無い`);
+      if (b && list && (b.x < list.x || b.x + b.w > list.x + list.w - 8)) say(`${id} ${span(b)} が一覧 ${span(list)} からはみ出す`);
     }
   }
   // 閲覧専用の鍵の印

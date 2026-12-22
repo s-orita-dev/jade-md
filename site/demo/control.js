@@ -217,10 +217,11 @@
       await until(() => title() === 'デプロイの流れ', '「デプロイの流れ」が開かない');
       await until(() => $('.pane.active .cm-mermaid svg'), '図を描かない', 15000);
     },
-    // タグの欄の「infra」を押して、一覧を tag:infra で絞る。タグの行はフォーカスを取らないので、マウスで押すと、本文のフォーカスは
+    // タグの欄を開いて「infra」を押して、一覧を tag:infra で絞る。タグの行はフォーカスを取らないので、マウスで押すと、本文のフォーカスは
     //   外れる（Rust 版も、本文の外へ移る。E2E の focus が other）。click() はフォーカスを動かさないので、先に外す
     async tag() {
       if ($('#search').value !== 'tag:infra') {
+        if ($('#tagpane').classList.contains('collapsed')) $('#tagpane-head').click();
         const row = $('#tagpane-body .tag-row[data-tag="infra"]');
         if (!row) throw new Error('jadeDemo: タグの欄に「infra」の行が無い');
         document.activeElement?.blur();

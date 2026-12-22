@@ -40,14 +40,12 @@ pub struct UiState {
     pub pane_ratio: Option<f32>,
     /// サイドバーの幅（仕切りをドラッグして変えたときだけ。無ければ既定の 280px。Electron 版の sidebarWidth）
     pub sidebar_width: Option<f32>,
-    /// サイドバーのタグ欄を開いているか（Electron 版の tagPaneOpen）
-    pub tag_pane_open: bool,
-    /// サイドバーのステータスの欄を開いているか（Electron 版の statusPaneOpen）
-    pub status_pane_open: bool,
-    /// サイドバーのお気に入りの欄を開いているか（Electron 版の favoritesOpen）
+    /// サイドバーの「ステータス」「タグ」の行を開いているか（初めは畳む）
+    pub side_status_open: bool,
+    pub side_tags_open: bool,
+    /// お気に入りの見出しの中を出しているか
     pub favorites_open: bool,
-    /// サイドバーの欄の高さ（仕切りをドラッグして変えたものだけ。Electron 版の sidePaneHeights）
-    pub pane_heights: PaneHeights,
+    pub old_panes: OldPanes,
     /// ピン留めしたタブ（仮想パス）
     pub pinned: Vec<String>,
     /// 閲覧専用にしたメモ（仮想パス）
@@ -148,10 +146,10 @@ impl Default for UiState {
             active_right: false,
             pane_ratio: None,
             sidebar_width: None,
-            tag_pane_open: true,
-            status_pane_open: true,
+            side_status_open: false,
+            side_tags_open: false,
             favorites_open: true,
-            pane_heights: PaneHeights::default(),
+            old_panes: OldPanes::default(),
             pinned: Vec::new(),
             locked: Vec::new(),
             recent_commands: Vec::new(),
@@ -249,83 +247,13 @@ pub fn clamp_ratio(r: f32) -> f32 {
     }
 }
 
-/// サイドバーの高さを変えられる欄（Electron 版の list.js 979 行の PANE_BODY のキー）
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum PaneKey {
-    Fav,
-    Status,
-    Tag,
-}
+/// サイドバーを 1 本の一覧にする前の版の、欄の開閉と高さの鍵（Electron 版と同じ名前）。
+/// この版では使わない。前の版へ戻したときのために、読んだ値をそのまま書き戻す
+const OLD_PANE_KEYS: [&str; 3] = ["tagPaneOpen", "statusPaneOpen", "sidePaneHeights"];
 
-impl PaneKey {
-    pub const ALL: [PaneKey; 3] = [PaneKey::Fav, PaneKey::Status, PaneKey::Tag];
-
-    /// ui-state.json の sidePaneHeights のキー
-    pub fn key(self) -> &'static str {
-        match self {
-            PaneKey::Fav => "fav",
-            PaneKey::Status => "status",
-            PaneKey::Tag => "tag",
-        }
-    }
-}
-
-/// 欄の中身の高さ（仕切りで決めたものだけ。None は style.css の既定の高さ。list.js 984〜1005 行）
-#[derive(Debug, Clone, Copy, Default, PartialEq)]
-pub struct PaneHeights {
-    pub fav: Option<f32>,
-    pub status: Option<f32>,
-    pub tag: Option<f32>,
-}
-
-impl PaneHeights {
-    pub fn get(&self, key: PaneKey) -> Option<f32> {
-        match key {
-            PaneKey::Fav => self.fav,
-            PaneKey::Status => self.status,
-            PaneKey::Tag => self.tag,
-        }
-    }
-
-    /// 高さを決める（四捨五入して覚える。list.js 998 行）。None で既定に戻す
-    pub fn set(&mut self, key: PaneKey, h: Option<f32>) {
-        let h = h.map(f32::round);
-        match key {
-            PaneKey::Fav => self.fav = h,
-            PaneKey::Status => self.status = h,
-            PaneKey::Tag => self.tag = h,
-        }
-    }
-
-    /// ファイルは手で書き換えられるので、正の数だけを使う（list.js 985〜989 行）
-    fn from_json(v: &Value) -> Self {
-        let mut out = Self::default();
-        for key in PaneKey::ALL {
-            let h = v[key.key()]
-                .as_f64()
-                .map(|h| h as f32)
-                .filter(|h| h.is_finite() && *h > 0.0);
-            out.set(key, h);
-        }
-        out
-    }
-
-    /// 決めた欄だけを書く。どれも決めていなければ null
-    fn to_json(self) -> Value {
-        let map: serde_json::Map<String, Value> = PaneKey::ALL
-            .iter()
-            .filter_map(|&k| self.get(k).map(|h| (k.key().to_owned(), json!(h))))
-            .collect();
-        if map.is_empty() {
-            Value::Null
-        } else {
-            Value::Object(map)
-        }
-    }
-}
-
-/// サイドバーの欄の高さの下限（Electron 版の list.js の PANE_MIN と同じ。0 にすると、畳んだのと見分けがつかない）
-pub const PANE_MIN: f32 = 30.0;
+/// OLD_PANE_KEYS の値（無ければ null）
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct OldPanes([Value; 3]);
 
 pub fn default_path() -> Option<PathBuf> {
     std::env::var_os("APPDATA").map(|d| Path::new(&d).join("jade-gpui").join("ui-state.json"))
@@ -407,10 +335,10 @@ impl UiState {
                 .as_f64()
                 .map(|w| w as f32)
                 .filter(|w| w.is_finite() && *w > 0.0),
-            tag_pane_open: v["tagPaneOpen"].as_bool().unwrap_or(true),
-            status_pane_open: v["statusPaneOpen"].as_bool().unwrap_or(true),
+            side_status_open: v["sideStatusOpen"].as_bool().unwrap_or(false),
+            side_tags_open: v["sideTagsOpen"].as_bool().unwrap_or(false),
             favorites_open: v["favoritesOpen"].as_bool().unwrap_or(true),
-            pane_heights: PaneHeights::from_json(&v["sidePaneHeights"]),
+            old_panes: OldPanes(OLD_PANE_KEYS.map(|k| v[k].clone())),
             pinned: strings(&v["pinned"]),
             locked: strings(&v["locked"]),
             recent_commands: strings(&v["recentCommands"]),
@@ -462,10 +390,12 @@ impl UiState {
             "activeRight": self.active_right,
             "paneRatio": self.pane_ratio,
             "sidebarWidth": self.sidebar_width,
-            "tagPaneOpen": self.tag_pane_open,
-            "statusPaneOpen": self.status_pane_open,
+            "sideStatusOpen": self.side_status_open,
+            "sideTagsOpen": self.side_tags_open,
+            "tagPaneOpen": self.old_panes.0[0],
+            "statusPaneOpen": self.old_panes.0[1],
             "favoritesOpen": self.favorites_open,
-            "sidePaneHeights": self.pane_heights.to_json(),
+            "sidePaneHeights": self.old_panes.0[2],
             "pinned": self.pinned,
             "locked": self.locked,
             "recentCommands": self.recent_commands,
@@ -799,14 +729,10 @@ mod tests {
             active_right: true,
             pane_ratio: Some(0.3),
             sidebar_width: Some(320.0),
-            tag_pane_open: false,
-            status_pane_open: false,
+            side_status_open: true,
+            side_tags_open: true,
             favorites_open: false,
-            pane_heights: PaneHeights {
-                fav: Some(200.0),
-                status: Some(70.0),
-                tag: Some(120.0),
-            },
+            old_panes: OldPanes([json!(false), json!(true), json!({ "tag": 120.0 })]),
             pinned: vec!["V/x.md".into()],
             locked: vec!["V/y.md".into()],
             recent_commands: vec!["保存".into()],
@@ -871,8 +797,8 @@ mod tests {
         assert_eq!(back.right_tabs, s.right_tabs);
         assert!(back.active_right);
         assert_eq!(back.pane_ratio, Some(0.3));
-        assert!(!back.tag_pane_open);
-        assert_eq!(back.pane_heights, s.pane_heights);
+        assert!(back.side_status_open && back.side_tags_open && !back.favorites_open);
+        assert_eq!(back.old_panes, s.old_panes);
         assert_eq!(back.pinned, s.pinned);
         assert_eq!(back.locked, s.locked);
         assert_eq!(back.recent_commands, s.recent_commands);
@@ -896,75 +822,20 @@ mod tests {
         assert_eq!(UiState::from_json("{}").pane_ratio, None);
     }
 
-    /// ステータスの欄の高さも、タグの欄と同じ sidePaneHeights に書く（Electron 版 list.js 979 行の PANE_BODY の status）。
-    /// 片方だけ決めたときは、その欄だけを書く
+    /// ステータスとタグは、前の版で開いていた人も畳んだ形から始める。前の版の鍵の値は、使わずにそのまま残す
     #[test]
-    fn status_pane_height_round_trips_beside_tag() {
-        let s = UiState {
-            pane_heights: PaneHeights {
-                status: Some(90.0),
-                ..PaneHeights::default()
-            },
-            ..UiState::default()
-        };
-        let back = UiState::from_json(&s.to_json());
-        assert_eq!(back.pane_heights.status, Some(90.0));
-        assert_eq!(back.pane_heights.tag, None);
-        let both = UiState {
-            pane_heights: PaneHeights {
-                status: Some(90.0),
-                tag: Some(120.0),
-                ..PaneHeights::default()
-            },
-            ..UiState::default()
-        };
-        let json = both.to_json();
-        assert!(json.contains(r#""status":90.0"#), "{json}");
-        assert!(json.contains(r#""tag":120.0"#), "{json}");
-        assert_eq!(
-            UiState::from_json(r#"{"sidePaneHeights":{"status":-1}}"#)
-                .pane_heights
-                .status,
-            None
-        );
-    }
-
-    #[test]
-    fn tag_pane_defaults_and_bad_values() {
+    fn side_sections_start_folded_and_old_keys_are_kept() {
         let d = UiState::from_json("{}");
-        assert!(d.tag_pane_open);
-        assert_eq!(d.pane_heights, PaneHeights::default());
-        // 真偽値でなければ開いたまま
-        assert!(UiState::from_json(r#"{"tagPaneOpen":"no"}"#).tag_pane_open);
-        // 0 以下・数でない高さは使わない
-        for bad in [
-            r#"{"sidePaneHeights":{"tag":0}}"#,
-            r#"{"sidePaneHeights":{"tag":-5}}"#,
-            r#"{"sidePaneHeights":{"tag":"x"}}"#,
-            r#"{"sidePaneHeights":7}"#,
-        ] {
-            assert_eq!(UiState::from_json(bad).pane_heights.tag, None, "{bad}");
-        }
-        // お気に入り・ステータスの高さも読み（Electron 版の sidePaneHeights.fav・status）、決めた欄だけを書く
-        let s = UiState::from_json(r#"{"sidePaneHeights":{"fav":181,"status":70,"tag":"x"}}"#);
-        assert_eq!(
-            s.pane_heights,
-            PaneHeights {
-                fav: Some(181.0),
-                status: Some(70.0),
-                tag: None
-            }
-        );
-        assert!(
-            s.to_json()
-                .contains(r#""sidePaneHeights":{"fav":181.0,"status":70.0}"#)
-        );
-        // 高さを変えていなければ書かない（null）
-        assert!(
-            UiState::default()
-                .to_json()
-                .contains(r#""sidePaneHeights":null"#)
-        );
+        assert!(!d.side_status_open && !d.side_tags_open && d.favorites_open);
+        let old = r#"{"tagPaneOpen":true,"statusPaneOpen":false,"sidePaneHeights":{"fav":181,"status":70}}"#;
+        let s = UiState::from_json(old);
+        assert!(!s.side_status_open && !s.side_tags_open);
+        let v: Value = serde_json::from_str(&s.to_json()).unwrap();
+        assert_eq!(v["tagPaneOpen"], json!(true));
+        assert_eq!(v["statusPaneOpen"], json!(false));
+        assert_eq!(v["sidePaneHeights"], json!({ "fav": 181, "status": 70 }));
+        // 真偽値でなければ畳む
+        assert!(!UiState::from_json(r#"{"sideTagsOpen":"yes"}"#).side_tags_open);
     }
 
     /// 元のファイルが見つからない下書きは、Electron 版と同じく file を null にし、元のパスと基準を orphan に書く

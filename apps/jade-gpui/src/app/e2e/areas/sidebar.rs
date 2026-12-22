@@ -8,7 +8,6 @@ use super::prelude::*;
 ///   - `open`: 欄の開閉 { fav, status, tag }。`shown`: サイドバーを出しているか
 ///   - `status`: ステータスの欄の行 [{ key, n, active, id }]（id は行の要素の id）
 ///   - `tags`: タグの欄の行（閉じた親の子は出さない）[{ tag, n, active, id, arrow }]、`tag_kinds`: 見出しの数
-///   - `tag_height`: 仕切りで決めたタグの欄の高さ（決めていなければ null）
 ///   - `side_path`: サイドバーの下のフルパスの文字
 ///   - `search_rows`: 検索している間の一覧の行（dir:<仮想パス>・memo:<仮想パス>。上から）
 ///   - `search_errors`: 条件にできなかった語の文（検索欄の下の案内は、これを「 / 」でつないだ 1 行。詳しい理由は #search-error の吹き出し）、`search_invalid`: 検索欄を赤い枠にしているか
@@ -55,7 +54,7 @@ pub(super) fn state(
         .collect();
     Some(json!({
         "favorites": favs,
-        "open": { "fav": app.favorites_open, "status": app.status_pane_open, "tag": app.tag_pane_open },
+        "open": { "fav": app.favorites_open, "status": app.side_status_open, "tag": app.side_tags_open },
         "shown": app.show_sidebar,
         // 描いているか（狭い窓の分割で畳んでいる間・共有モードの間は false）と、狭い窓の分割で畳んでいるか
         "drawn": app.sidebar_drawn(),
@@ -65,11 +64,10 @@ pub(super) fn state(
         "status": status,
         "tags": tags,
         "tag_kinds": count_own(&app.tag_tree),
-        "tag_height": app.pane_heights.tag,
-        "status_height": app.pane_heights.status,
-        "fav_height": app.pane_heights.fav,
-        // 前の描画で測った欄の中身とツリーの高さ（仕切りを押したときに使う。side_panes.rs の PaneSizes）
-        "measured": { "fav": app.pane_sizes.fav.get(), "status": app.pane_sizes.status.get(), "tag": app.pane_sizes.tag.get(), "list": app.pane_sizes.list.get() },
+        // ツリーより上に出している行（上から。new・status-head・status:鍵・tag-head・tag:タグ・tag-more:数・tag-none・fav-head・fav:仮想パス）
+        "heads": app.side_list.heads().iter().map(head_name).collect::<Vec<_>>(),
+        // 一覧の一番上に見えている行の番号（上の行も数える）
+        "top": app.side_list.state.logical_scroll_top().item_ix,
         "side_path": app.side_path_text(),
         // ツリーとお気に入りの行の高さ（論理ピクセル。描いた枠は画面の画素にそろえるので、行の数を掛けると誤差が膨らむ）
         "row_h": f32::from(super::super::super::sidebar::tree_row_h()),
@@ -83,6 +81,21 @@ pub(super) fn state(
             _ => None,
         }).collect::<Vec<_>>(),
     }))
+}
+
+fn head_name(h: &super::super::super::side_list::HeadRow) -> String {
+    use super::super::super::side_list::HeadRow as H;
+    match h {
+        H::NewMemo => "new".into(),
+        H::StatusHead => "status-head".into(),
+        H::Status(s, _) => format!("status:{}", s.key()),
+        H::TagHead { .. } => "tag-head".into(),
+        H::Tag(t) => format!("tag:{}", t.path),
+        H::TagMore(n) => format!("tag-more:{n}"),
+        H::TagNone => "tag-none".into(),
+        H::FavHead => "fav-head".into(),
+        H::Fav { file, .. } => format!("fav:{file}"),
+    }
 }
 
 /// `sidebar.<名前>` の命令（知らない名前なら None）

@@ -103,9 +103,6 @@ pub const TREE_ROW_H: f32 = 30.0;
 /// ツリーの 1 段の字下げ
 pub const TREE_INDENT: f32 = 16.0;
 
-/// タグ・ステータスの欄の行の最小の高さ
-pub const TAG_ROW_H: f32 = 26.0;
-
 /// 札（タグ・ステータス・「+ タグ」）の上下の余白
 pub const CHIP_PAD_Y: f32 = 1.0;
 
@@ -193,12 +190,6 @@ pub fn named_box(
         .flex_col()
         .child(head.flex_none())
         .child(body)
-}
-
-/// 開いた named_box の、中身の上と下に付く高さ（見出しの行）。中身の高さに足すと欄の高さになる
-pub fn named_box_chrome() -> (Pixels, Pixels) {
-    // head の上 10px・下 4px と、字の行の高さ
-    (fs_xs() * 1.6 + px(14.), px(0.))
 }
 
 /// 欄の名前（開閉の矢印・`extra`（お気に入りの星など）・名前）

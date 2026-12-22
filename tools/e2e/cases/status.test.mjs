@@ -38,6 +38,7 @@ describe('メモのステータス', () => {
         'なし.md': 'ステータスの無い本文\n',
         '知らない.md': '---\nstatus: wip\n---\n知らない値の本文\n',
       },
+      uiState: { sideStatusOpen: true },
     });
   });
   after(() => app?.kill());
@@ -46,25 +47,22 @@ describe('メモのステータス', () => {
     assert.deepEqual((await st(app)).marks, X(['なし:-', '済み:done*', '知らない:-', '進行:active'], ['なし:-', '済み:done', '知らない:-', '進行:active']));
   });
 
-  it('状態の印は、ファイルのアイコンの左に並べる（ファイルのアイコンは残し、アイコンとタイトルの位置はステータスの無いメモとそろう）', async () => {
-    // 行の id はメモの番号なので、題から番号を引く（一覧の行の名前 row:memo:… の枠で、同じ行の要素を選ぶ）
+  it('（jade-rs）状態の印は行の右端にそろい、名前の位置はステータスの無いメモと同じ。乗せると状態の名前が出る', async () => {
     const pos = {};
-    for (const file of ['進行', 'なし']) {
+    for (const file of ['進行', '済み', 'なし']) {
       const r = await app.target(`row:memo:vault/${file}.md`);
       const els = (await app.elements('row-')).filter((e) => e.bounds[1] >= r.y - 1 && e.bounds[1] + e.bounds[3] <= r.y + r.h + 1);
-      const at = (id) => els.find((e) => e.id === id)?.bounds[0];
-      pos[file] = {
-        order: ['row-st', 'row-ico'].filter((id) => at(id) !== undefined).sort((a, b) => at(a) - at(b)).map((id) => (id === 'row-st' ? 'st' : 'file')).join('+'),
-        fileX: Math.round(at('row-ico')),
-        titleX: Math.round(at('row-t')),
-        stX: Math.round(at('row-st') ?? -1),
-      };
+      const at = (id) => els.find((e) => e.id === id)?.bounds;
+      pos[file] = { title: Math.round(at('row-t')[0]), gap: at('row-st') && Math.round(r.x + r.w - at('row-st')[0] - at('row-st')[2]), st: at('row-st') };
     }
-    assert.equal(pos['進行'].order, X('st+file', 'file+st'));
-    assert.equal(pos['なし'].order, 'file');
-    assert.equal(pos['進行'].fileX, pos['なし'].fileX, 'ファイルのアイコンの位置がずれた');
-    assert.equal(pos['進行'].titleX, pos['なし'].titleX, 'タイトルの位置がずれた');
-    assert.ok(pos['進行'].stX >= 0 && pos['進行'].stX < pos['進行'].fileX, '印がファイルのアイコンの左に無い');
+    assert.equal(pos['なし'].st, undefined);
+    assert.equal(pos['進行'].gap, X(10, 0), '印が行の右端に無い');
+    assert.equal(pos['進行'].gap, pos['済み'].gap);
+    assert.equal(pos['進行'].title, pos['なし'].title, 'タイトルの位置がずれた');
+    const [x, y, w, h] = pos['進行'].st;
+    await app.mouse('move', x + w / 2, y + h / 2);
+    await app.waitFor(async () => (await app.painted({ x: 0, y: 0, w: 4000, h: 4000 })).glyphs.filter((g) => g.font?.text === '進' && g.order > 0).length > 1, { message: '状態の名前の吹き出しが出ない' });
+    await app.mouse('move', 700, 500);
   });
 
   it('サイドバーのステータスの欄に、使っている状態だけが件数つきで並び、押すと絞り込み、もう一度押すと外れる', async () => {
@@ -427,6 +425,7 @@ describe('メモのステータス（読み直しが遅いとき）', () => {
         'リンク元.md': '---\ntags: [a]\n---\n[[リンク先]] を見る\n',
         'リンク先.md': 'リンク先の本文\n',
       },
+      uiState: { sideTagsOpen: true },
       // 起動の後の読み直しを 3 秒遅らせる（書いた後、一覧が古いままの間に押す）
       env: { JADE_E2E_SLOW_RELOAD_MS: '3000' },
     });

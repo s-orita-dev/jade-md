@@ -719,8 +719,11 @@ impl JadeApp {
         let _span = crate::jank::span("読み直し: 検索を当てる");
         self.update_results(text, cx);
         self.cursor = 0;
-        self.list_scroll.scroll_to_item(0, ScrollStrategy::Top);
-        self.result_list.reset(self.search_rows.len());
+        // タグ・ステータスの行を押したのなら、その行を同じ高さに残す。字を打ったのなら、先頭へ戻す
+        match self.side_pressed.take() {
+            Some(pressed) => self.keep_pressed_row(&pressed, cx),
+            None => self.side_list_to_top(),
+        }
         cx.notify();
     }
 
@@ -781,9 +784,6 @@ impl JadeApp {
                     _ => None,
                 })
                 .collect();
-            // 一覧の高さの記録を、新しい行の数に合わせる（表示位置は動かさない）
-            self.result_list
-                .splice(0..self.result_list.item_count(), rows.len());
             self.search_rows = Rc::new(rows);
             self.results = Rc::new(hits);
             self.query = Rc::new(q);
@@ -842,16 +842,17 @@ impl JadeApp {
         cx.notify();
     }
 
-    /// 一覧の行の位置（ツリーでは、フォルダの行も数えた位置）
+    /// 選んでいるメモの、一覧（ツリーか検索の結果）の中の行の番号。フォルダの行も数える
     pub(super) fn row_of_cursor(&self) -> usize {
-        if self.tree_rows.is_empty() {
-            return self.cursor;
-        }
         let Some(&idx) = self.results.get(self.cursor) else {
             return 0;
         };
-        self.tree_rows
-            .iter()
+        let rows = if self.searching() {
+            &self.search_rows
+        } else {
+            &self.tree_rows
+        };
+        rows.iter()
             .position(|r| matches!(r, TreeRow::Memo { idx: i, .. } if *i == idx))
             .unwrap_or(0)
     }
@@ -869,19 +870,7 @@ impl JadeApp {
         }
         let last = self.results.len() - 1;
         self.cursor = self.cursor.saturating_add_signed(delta).min(last);
-        if self.tree_rows.is_empty() {
-            // 一覧の行には、フォルダの行も入っている
-            let idx = self.results.get(self.cursor).copied();
-            let row = self
-                .search_rows
-                .iter()
-                .position(|r| matches!(r, TreeRow::Memo { idx: i, .. } if Some(*i) == idx))
-                .unwrap_or(0);
-            self.result_list.scroll_to_reveal_item(row);
-        } else {
-            self.list_scroll
-                .scroll_to_item(self.row_of_cursor(), ScrollStrategy::Center);
-        }
+        self.reveal_tree_row(self.row_of_cursor(), cx);
         self.open_cursor(cx);
     }
 }

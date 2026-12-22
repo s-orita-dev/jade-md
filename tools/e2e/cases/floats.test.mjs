@@ -123,7 +123,7 @@ describe('（jade-rs）スクロールする欄の中身の幅は、マウスを
   }
 
   it('（jade-rs）設定の本文・メモの一覧・タグの欄・パレット・選択欄の一覧', () =>
-    withApp({ files: many }, async (app) => {
+    withApp({ files: many, uiState: { sideTagsOpen: true } }, async (app) => {
       const problems = [];
       problems.push(...(await shift(app, 'メモの一覧', 'row:memo:vault/メモ03.md')));
       const tag = (await app.elements('tag-')).find((e) => /^tag-\d+$/.test(e.id) && e.visible);
@@ -148,7 +148,7 @@ describe('（jade-rs）スクロールバーの上の右クリックは、下の
   const files = Object.fromEntries(Array.from({ length: 60 }, (_, i) => [`メモ${String(i).padStart(2, '0')}.md`, `本文 語 #タグ${i}\n`]));
   const favorites = Object.keys(files).map((f) => `vault/${f}`);
   it('（jade-rs）検索の結果・お気に入り・タグの欄で、行の上なら出て、バーの上なら出ない', () =>
-    withApp({ files, uiState: { favorites } }, async (app) => {
+    withApp({ files, uiState: { favorites: favorites.slice(0, 4), sideTagsOpen: true } }, async (app) => {
       const menus = async () => Object.keys((await app.state()).targets).filter((t) => t.startsWith('menu:')).map((t) => t.slice(5));
       const rowMenu = (list) => list.some((t) => /メモを削除|タグの名前を変える/.test(t));
       const problems = [];
@@ -168,9 +168,9 @@ describe('（jade-rs）スクロールバーの上の右クリックは、下の
           await waitUntil(async () => !(await menus()).length, { message: 'メニューが閉じません' });
         }
       };
-      await check('お気に入り', '#fav-list', 'fav-row:1');
+      await check('お気に入り', '#list-box', 'fav-row:1');
       const tag = (await app.elements('tag-')).filter((e) => /^tag-\d+$/.test(e.id) && e.visible)[1];
-      await check('タグの欄', '#tag-rows', `#${tag.id}`);
+      await check('タグの欄', '#list-box', `#${tag.id}`);
       await app.key('Ctrl+Shift+F');
       await app.type('語');
       await app.waitFor((s) => s.search === '語', { message: '検索にならない' });

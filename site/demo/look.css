@@ -52,16 +52,63 @@ body.sidebar-collapsed #rail #btn-settings { display: none; }
 
 /* ---------- サイドバー: 窓の上の端から。頭の行（36px。titlebar.rs の SIDE_HEAD_H）の下に検索の行。欄の間に線を引かない ---------- */
 #sidebar { padding-top: 36px; border-right: 0; }
-#searchrow { padding: 0 12px 8px; align-items: center; }
-#favpane, #statuspane, #tagpane { border-top: 0; }
-/* 一覧の下に 6px 空ける（既定の高さで、次の行の上の端がのぞかないように） */
-#list:not(.demo-search), #tagpane-body { scrollbar-gutter: stable; }
-#list { border-bottom: 6px solid var(--side-bg); }
-#tagpane:not(.fixed) { flex-basis: 4px; }
-/* 欄の見出し（shape.rs の head）: 上 10・下 4・左右 12、500 の小さい字 */
-:is(#statuspane-head, #tagpane-head, .ip-head) { padding: 10px 12px 4px; font-weight: 500; }
-:is(#statuspane-head, #tagpane-head) { padding-right: 16px; }
-#statuspane, #tagpane { min-height: calc(var(--fs-xs) * 1.6 + 14px); }
+/* 検索の欄: 幅いっぱい。左に虫めがね（絵は look.js が足す）。sidebar.rs の render_sidebar */
+#searchrow { position: relative; padding: 2px 8px 4px; }
+#search { padding: 5.2px 10px 5.2px 33px; }
+#sidebar #search:not(:focus, .invalid) { border-color: transparent; }
+#searchrow > .ico { position: absolute; left: 18px; top: 50%; margin-top: -8.5px; color: var(--side-sub); pointer-events: none; }
+/* 検索の欄の下は、1 本の列（look.js の #demo-side）: 新規メモ・ステータス・タグ・お気に入り・フォルダの順（side_list.rs・side_panes.rs）。
+   欄ごとの高さと仕切りは無い。バーの場所は取らない: アプリはバーを中身の上に重ねる（scrollbar.rs） */
+#demo-side { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; padding: 0 8px 8px; }
+.vsplit { display: none; }
+#demo-side :is(#list, #favpane, #favhead, #favlist, #statuspane, #tagpane, #statuspane-body, #tagpane-body) {
+  display: block; height: auto; min-height: 0; max-height: none; overflow: visible; margin: 0; padding: 0; border: 0;
+}
+#demo-side [hidden], #demo-side :is(#statuspane, #tagpane).collapsed > :last-child, #favpane.collapsed #favlist { display: none !important; }
+/* 行の箱（side_panes.rs の row_box）: 左右の余白 10・間 7。:where で強さを足さず、下の行ごとの決まり（字下げ・選択の色）を勝たせる */
+#demo-side :where(#btn-new-memo, #statuspane-head, #tagpane-head, .tag-row, .demo-more-tags) {
+  position: relative; display: flex; align-items: center; justify-content: flex-start; gap: 7px; width: 100%; box-sizing: border-box;
+  height: var(--tree-row-h, 30px); min-height: 0; margin: 0; padding: 0 10px; border: 0; border-radius: var(--radius);
+  background: none; color: var(--side-text); font: inherit; font-weight: 400; cursor: pointer; user-select: none;
+}
+#demo-side #btn-new-memo { background: none; }
+#demo-side :is(#btn-new-memo, #statuspane-head, #tagpane-head, .tag-row:not(.active), .demo-more-tags):hover { background: var(--side-hover); }
+#demo-side :is(#statuspane-head, #tagpane-head) { padding-left: 32px; }
+:is(#statuspane, #tagpane) { position: relative; }
+:is(#statuspane, #tagpane) > .demo-nav-icon { position: absolute; z-index: 1; left: 10px; top: calc((var(--tree-row-h, 30px) - 15px) / 2); pointer-events: none; }
+.demo-nav-icon, #demo-side :is(#statuspane-head, #tagpane-head) .ico { color: var(--side-sub); }
+:is(#statuspane-head, #tagpane-head) > .ico { order: 2; width: 12px; height: 12px; }
+:is(#statuspane-head, #tagpane-head) > .h { flex: 1; }
+/* 件数は、マウスを乗せた行にだけ出す（row_count） */
+#demo-side .n { opacity: 0; }
+#demo-side :is(li, .tag-row, #tagpane-head):hover > .n { opacity: 1; }
+/* 中の行（ステータス・タグ）: 名前か印の左は 33px（INNER_PL）。子のあるタグの矢印は、名前の左の空き */
+#demo-side .tag-row { padding-left: calc(33px + var(--d, 0) * 16px); }
+#demo-side .tag-row.active { background: var(--side-sel-bg); color: var(--side-sel-text); }
+#demo-side .tag-row > .arrow { position: absolute; left: calc(13px + var(--d, 0) * 16px); top: 0; width: 18px; height: 100%; align-items: center; justify-content: center; }
+#demo-side .arrow .ico { width: 12px; height: 12px; }
+#demo-side :is(.status-row > .arrow, .tag-row > .hash) { display: none; }
+#demo-side .demo-more-tags { padding-left: 33px; color: var(--side-sub); font-size: var(--fs-sm); }
+/* 見出し（お気に入り・フォルダ。heading）: 上に 14px 空けた、小さく薄い字 */
+#demo-side :is(#demo-folders, #favhead > li) {
+  display: flex; align-items: center; gap: 8px; height: 26px; min-height: 0; margin: 14px 0 0; padding: 0 10px; border-radius: var(--radius);
+  background: none; color: var(--side-sub); font-size: var(--fs-xs); font-weight: 400; cursor: pointer; user-select: none;
+}
+#demo-side :is(#demo-folders, #favhead > li):hover { color: var(--side-text); }
+#demo-side:has(#list > .rootdir.focus) #demo-folders { background: color-mix(in srgb, var(--side-hover) 50%, transparent); color: var(--side-sel-text); }
+#demo-folders > .sp { flex: 1; }
+#demo-folders > .iconbtn { flex: none; padding: 4px 5px; }
+#demo-folders > .iconbtn .ico { width: 14px; height: 14px; }
+#favhead > li > :not(.fname) { display: none; }
+/* ツリー: ルートの行は出さない（見出し「フォルダ」が代わり）。フォルダ・ファイルの絵は出さず、状態の印は右の端 */
+#demo-side #list > li.folder.rootdir { display: none; margin: 0; }
+#demo-side li:is(.folder, .memo) { gap: 7px; padding: 0 10px; }
+#demo-side #list > li.folder { padding-left: calc(10px + (var(--d, 0) - 1) * 16px); }
+#demo-side #list > li.memo { padding-left: calc(29px + (var(--d, 0) - 1) * 16px); }
+#demo-side li.folder .arrow { width: 12px; }
+#demo-side li:is(.folder, .memo) > .ico { display: none; }
+#demo-side li.memo > .st { order: 1; margin: 0; }
+#demo-side #favlist > li.memo > .st { display: none; }
 
 /* ---------- ペインの持ち場: タブの段を一番上の段に置く（panes.rs の render_tabs・tab_look）----------
    選んだタブは、上だけ角丸 8px の、本文と同じ地。段の下に線は引かない */
@@ -105,25 +152,22 @@ body:not(.info-collapsed) section.pane:last-of-type > .topbar { padding-right: 8
 
 
 /* ---------- サイドバーの細かい所 ---------- */
-/* 検索の行のボタン: 絵を包む <i> を無いものとして扱い、ボタンの高さを絵と余白だけにする（窓のボタンと同じ扱い。style.css 247 行） */
-#searchrow .iconbtn > i { display: contents; }
-/* 一覧・タグ・ステータスの行の高さ: Rust 版（GPUI）は、行の高さを物理ピクセルに丸めて並べる（125% では 30 → 30.4、26 → 26.4）。
-   同じく丸めないと、下の行ほどずれる（10 行で 4px）。丸めた高さは look.js が書く。行の高さの式は style.css 117・205 行 */
+/* 並べ替え・新規フォルダのボタン: 絵を包む <i> を無いものとして扱い、ボタンの高さを絵と余白だけにする（窓のボタンと同じ扱い。style.css 247 行） */
+#demo-side .iconbtn > i { display: contents; }
+/* 一覧の行の高さ: Rust 版（GPUI）は、行の高さを物理ピクセルに丸めて並べる（125% では 30 → 30.4）。
+   同じく丸めないと、下の行ほどずれる（10 行で 4px）。丸めた高さは look.js が書く。行の高さの式は style.css 117 行 */
 :is(#list, #favpane) li { min-height: var(--tree-row-h, 30px); }
-.tag-row { min-height: var(--tag-row-h, 26px); }
-/* 新規作成の場所のフォルダは、薄い枠（sidebar.rs の folder_focus_mark。補助の色の 30%） */
-:is(#list, #favpane) li.folder.focus { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--side-sub) 30%, transparent); }
+/* 新規作成の場所のフォルダは、薄い地（side_panes.rs の current_folder） */
+:is(#list, #favpane) li.folder.focus { box-shadow: none; }
+:is(#list, #favpane) li.folder.focus:not(:hover) { background: color-mix(in srgb, var(--side-hover) 50%, transparent); color: var(--side-sel-text); }
 /* 検索の結果のメモ（sidebar.rs の memo_block）: 題の行（状態の印と題。ファイルの絵は出さない）の下に、場所の行（小さい字）。
    tag: で絞ったときは、本文の抜き出しの行（li.hit）を出さない（Rust 版は、タグの条件では本文の行を拾わない）。
    印（#list の demo-search・demo-tag-search と、行の data-folder）は look.js が付ける */
-#list.demo-search > li.memo { flex-wrap: wrap; row-gap: 0; column-gap: 4px; padding-top: 4px; padding-bottom: 4px; }
-#list.demo-search > li.memo > svg.ico { display: none; }
-#list.demo-search > li.memo::after { content: attr(data-folder); flex: 0 0 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-xs); line-height: 1.6; color: var(--side-sub); }
+#list.demo-search > li.memo { flex-wrap: wrap; row-gap: 0; }
+#demo-side #list.demo-search > li.memo { padding-top: 4px; padding-bottom: 4px; }
+#list.demo-search > li.memo::after { content: attr(data-folder); order: 2; flex: 0 0 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-xs); line-height: 1.6; color: var(--side-sub); }
 #list.demo-search > li.memo.sel::after { color: inherit; }
 #list.demo-tag-search > li.hit { display: none; }
-/* 検索している間の一覧は、先頭のルートの行の上の余白（style.css 164 行の li.folder.rootdir の margin-top 4px）を取らない
-   （sidebar.rs の list_box。root_gap はツリーのときだけ） */
-#list.demo-search > li.folder.rootdir:not(.sep) { margin-top: 0; }
 /* 検索欄の消すボタン（×）: Rust 版は、字があればいつも右端に出す（text_input.rs の shows_clear・clear_mark。12px の「✕」を、右の余白 10px の
    内側に。字との間は 4px）。Electron 版（Chromium の input type="search"）の取り消しボタンは、フォーカスかホバーの間だけ出る。
    同じボタンをいつも見せて、形と色を Rust 版にする（押すと空にするのは Chromium のまま）。
@@ -176,6 +220,8 @@ body * { letter-spacing: 0 !important; }
   appearance: none; width: 13px; height: 13px; padding: 0; border: 1px solid var(--sub); border-radius: 2px; background: var(--bg) center / 11px 11px no-repeat;
 }
 :is(.e-body, #help-body) .cm-task:checked { border-color: var(--md-accent); background-color: var(--md-accent); background-image: url(check.svg); }
+/* 印の色は、箱の色と見分けられる方（theme.rs の ink_on）。Stone Dark の箱はほぼ白なので、墨にする */
+:root[data-theme="stone-dark"] :is(.e-body, #help-body) .cm-task:checked { background-image: url(check-ink.svg); }
 /* コードブロック（editor/render.rs の code_box・code_lang・code_copy）: 角丸 8px の箱の左上に、言語の名前を小さく出し、その分だけ初めの行を
    下げる（12px × 1.5 + 8 = 26） */
 :is(.e-body, #help-body) .cm-line.cm-codeblock-begin { border-radius: var(--radius) var(--radius) 0 0; }
@@ -214,13 +260,10 @@ body * { letter-spacing: 0 !important; }
    （文言は look.js）。コピーは塗らずに、強調色の線と字。見本の上に「コピーする文字」 */
 #vars-dialog[open] { margin: 80px auto auto; max-height: calc(100vh - 96px); }
 #vars-dialog { font-size: 13px; line-height: 1.8; }
-/* 欄の行: 名前（幅 130・等幅・小さい字・補助の色）と欄の間は 8px。欄は、1px の線の箱（左右 4px の内側）の中に、
-   線のある入力欄（左右 8px・上下 4px・行の高さ 22px。text_input.rs の Look::Plain）を入れる。
-   線の箱は、行の ::after で入力欄の外側に引く（DOM を足さない） */
+/* 欄の行: 名前（幅 130・等幅・小さい字・補助の色）と欄の間は 8px。欄は、線のある入力欄（左右 8px・上下 4px・行の高さ 22px。text_input.rs の Look::Plain） */
 #vars-dialog .set-row { position: relative; gap: 8px; margin-bottom: 8px; }
 #vars-dialog .set-row > label { color: var(--sub); }
-#vars-dialog .set-row > input { margin: 1px 5px; padding: 4px 8px; font-size: var(--fs-ui); line-height: 22px; background: var(--bg); }
-#vars-dialog .set-row:has(> input)::after { content: ''; position: absolute; inset: 0 0 0 138px; border: 1px solid var(--line); border-radius: var(--radius); pointer-events: none; }
+#vars-dialog .set-row > input { margin: 0; padding: 4px 8px; font-size: var(--fs-ui); line-height: 22px; background: var(--bg); }
 #vars-dialog .dlg-foot > .hint { order: 0; }
 #vars-dialog #vars-cancel { order: 1; }
 #vars-dialog #vars-raw { order: 2; }

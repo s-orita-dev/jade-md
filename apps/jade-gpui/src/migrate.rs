@@ -305,15 +305,10 @@ mod tests {
         assert!(!s.show_sidebar);
         assert!(s.show_panel);
         assert_eq!(s.sidebar_width, Some(312.0));
-        assert!(!s.favorites_open && !s.tag_pane_open && !s.status_pane_open);
-        assert_eq!(
-            s.pane_heights,
-            crate::ui_state::PaneHeights {
-                fav: Some(181.0),
-                status: Some(70.0),
-                tag: Some(90.0)
-            }
-        );
+        assert!(!s.favorites_open);
+        // 欄の開閉と高さは使わないが、値は残す
+        assert!(!s.side_tags_open && !s.side_status_open);
+        assert!(s.to_json().contains(r#""sidePaneHeights":{"#));
         let w = s.window.unwrap();
         assert_eq!(
             (w.x, w.y, w.w, w.h, w.maximized),

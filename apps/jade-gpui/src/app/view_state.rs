@@ -143,10 +143,10 @@ impl JadeApp {
             active_right: tabs.active_right,
             pane_ratio: self.pane_ratio,
             sidebar_width: self.side_w,
-            tag_pane_open: self.tag_pane_open,
-            status_pane_open: self.status_pane_open,
+            side_status_open: self.side_status_open,
+            side_tags_open: self.side_tags_open,
             favorites_open: self.favorites_open,
-            pane_heights: self.pane_heights,
+            old_panes: self.old_panes.clone(),
             locked: {
                 let mut v: Vec<String> = self.locked_files.iter().cloned().collect();
                 v.sort();

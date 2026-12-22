@@ -7,7 +7,7 @@ import { describe, it, before, after, App, X, known, waitUntil, EXTERNAL_TIMEOUT
 const launch = (opts = {}) => App.launch({ ...opts, uiState: { showPanel: true, ...opts.uiState } });
 
 // Electron 版の #sidebar・#rail・.topbar・#infopanel・#btn-share-stop にあたる、jade-rs の要素の id
-const SIDEBAR = '#memo-list';
+const SIDEBAR = '#list-box';
 const RAIL = '#rail-sidebar';
 const TOPBAR = '#tab-strip-l';
 const INFOPANEL = '#side-panel';

@@ -204,6 +204,9 @@ fn right_pad(look: Look) -> f32 {
 const CLEAR_SIZE: f32 = 12.;
 const CLEAR_GAP: f32 = 4.;
 
+/// 検索の欄の虫めがね（15px）と字の間（8px）
+const SEARCH_ICON_W: f32 = 23.;
+
 /// サイドバーの入力欄の余白（横, 縦）。ふだんは 10px 5px（style.css 27 行の input）、一覧の中の名前の欄は 8px 1px
 /// （170 行。行の高さに収める）
 fn side_padding(row: bool) -> (f32, f32) {
@@ -1365,6 +1368,8 @@ impl Render for TextInput {
                     let (x, y) = side_padding(row);
                     crate::shape::input_frame(
                         d.px(px(x))
+                            // サイドバーの検索の欄は、左に虫めがねの場所を空ける
+                            .when(!row, |d| d.pl(px(x + SEARCH_ICON_W)))
                             .py(px(y))
                             .rounded(crate::shape::radius())
                             .border_1(),
@@ -1372,7 +1377,8 @@ impl Render for TextInput {
                         if row {
                             crate::theme::accent()
                         } else {
-                            crate::theme::side_border()
+                            // ふだんは枠を出さず、地だけで示す（フォーカスの間だけ枠が出る）
+                            gpui::rgba(0)
                         },
                     )
                     .bg(crate::theme::side_input())

@@ -383,11 +383,6 @@ pub fn shadow() -> Vec<BoxShadow> {
 pub fn side_input() -> Rgba {
     rgba(current().c.side_input)
 }
-/// サイドバーの欄の中の区切りの線（--side-line-soft）
-pub fn side_line_soft() -> Rgba {
-    rgba(current().c.side_line_soft)
-}
-
 pub fn side_text() -> Rgba {
     rgba(current().c.side_text)
 }

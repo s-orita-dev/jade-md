@@ -2,7 +2,7 @@
 // demoEntries() を使い、Astro のビルド（astro.config.mjs）も同じ一覧を、中身の印（demoStamp）の付いた /demo/<印>/ に書き出す。
 // どちらも同じ一覧なので、手元で見た物と公開する物がずれない。
 //   shim.js                   ← site/demo/shim.js（メイン側の代役）
-//   look.css・look.js・clear.svg・check.svg ← site/demo/（見た目を Rust 版に合わせる層）
+//   look.css・look.js・clear.svg・check.svg・check-ink.svg ← site/demo/（見た目を Rust 版に合わせる層）
 //   control.js                ← site/demo/（ページから動かす窓口 window.jadeDemo）
 //   rust/stone.css            ← apps/jade-gpui/src/theme_table.rs の THEMES（Stone Light・Stone Dark）を、Electron 版の CSS の変数の名前で書き出した物
 //   vault.json                ← docs/screenshots/vault の .md を 1 つにまとめたもの（Rust 版の確かめと同じ Vault）
@@ -265,7 +265,7 @@ function thirdPartyLicenses() {
 export function demoEntries() {
   const map = new Map();
   const file = (full) => () => fs.readFileSync(full);
-  for (const name of ['shim.js', 'look.css', 'look.js', 'clear.svg', 'check.svg', 'control.js']) map.set(name, file(path.join(here, name)));
+  for (const name of ['shim.js', 'look.css', 'look.js', 'clear.svg', 'check.svg', 'check-ink.svg', 'control.js']) map.set(name, file(path.join(here, name)));
   map.set('rust/stone.css', stoneCss);
   map.set('vault.json', vaultJson);
   map.set('THIRD-PARTY-LICENSES.txt', thirdPartyLicenses);

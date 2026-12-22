@@ -44,10 +44,10 @@ export default function PartsGuide() {
                   {...px(SHOTS.phoneSide)}
                   loading="lazy"
                   decoding="async"
-                  alt="Jade のサイドバー。上から、設定の歯車、検索の欄、フォルダとメモの一覧、ステータス、タグ"
+                  alt="Jade のサイドバー。上から、設定の歯車、検索の欄、新規メモ、ステータス、タグ、フォルダとメモの一覧"
                 />
               </span>
-              <figcaption className="cap">左のサイドバーです。上から、設定の歯車・一覧・ステータスとタグが並びます。</figcaption>
+              <figcaption className="cap">左のサイドバーです。上から、設定の歯車・検索・ステータスとタグ・一覧が並びます。</figcaption>
             </figure>
           ) : null}
           <Item p={p} />

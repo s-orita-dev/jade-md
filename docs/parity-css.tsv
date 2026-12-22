@@ -25,13 +25,13 @@ style.css	81	body.sidebar-collapsed #sidebar, body.sidebar-collapsed #splitter	�
 style.css	83	#splitter	済	app/sidebar.rs:90	R49: サイドバーと本文の境に幅 6px（左右に 3px ずつ）の仕切りを重ね、左右の形のカーソルを出す。ドラッグで幅を変えて ui-state.json の sidebarWidth に覚え、ダブルクリックで既定の幅に戻す。幅は 200px と、本文に 360px を残す上限に収める
 style.css	84	#splitter:hover, body.resizing #splitter	済	app/sidebar.rs:122	R63（R49 と一緒に直した）: 仕切りに乗せた間とドラッグ中は、強調色を 6 割の濃さで敷く
 style.css	86	body.resizing	未	app/panes.rs:561	R64 気づきにくい: 仕切りのドラッグ中、ポインターが仕切りから外れると左右の形が保たれない（ウィンドウ全体のカーソルを固定していない。要確認）／polish-body（2026-11-28）: 後回し（app/panes.rs は他の会話が大きく触る）
-style.css	101	#favpane[hidden]	済	app/side_panes.rs:138	お気に入りが無ければ欄を出さない
-style.css	102	#favhead, #favlist	済	app/side_panes.rs:159	左右 6px
-style.css	107	#favpane.collapsed #favlist	済	app/side_panes.rs:152	畳むと中身を出さない
-style.css	110	.vsplit	済	app/side_panes.rs:pane_splitter	R64 直した（2026-11-29）: お気に入りの欄の下・ステータスの欄の上・タグの欄の上の 3 本。高さ 0 の枠に 6px の帯を上下 3px はみ出して重ね、後の欄より上に描く（deferred）。ドラッグの高さは list.js 1011〜1050 行と同じ（PaneDrag）
-style.css	111	.vsplit:hover, .vsplit.dragging	済	app/side_panes.rs:449	乗せると強調色を 6 割で敷く
-style.css	112	#favpane:is([hidden], .collapsed) + .vsplit, .vsplit:has(+ :is(#statuspane, #tagpane):is([hidden], .collapsed))	済	app/side_panes.rs:render_panes	畳んだ・出していない欄の仕切りは出さない（お気に入りは欄の下、ステータス・タグは欄の上の仕切り）
-style.css	113	body.resizing-v	未	app/side_panes.rs:448	R64 気づきにくい: 縦の仕切りのドラッグ中、ポインターが外れると上下の形が保たれない（要確認）／polish-body（2026-11-28）: 他の会話の範囲（31 行目と同じ）
+style.css	101	#favpane[hidden]	済	app/side_list.rs:head_rows	お気に入りが無ければ欄を出さない
+style.css	102	#favhead, #favlist	済	app/side_panes.rs:heading	左右 6px
+style.css	107	#favpane.collapsed #favlist	済	app/side_list.rs:head_rows	畳むと中身を出さない
+style.css	110	.vsplit	−		わざと違える（2026-12-22 のユーザーの決め）: サイドバーを、4 つの欄から 1 本の一覧にした。欄の箱・高さ・仕切りは無い（app/side_list.rs。docs/PARITY.md）
+style.css	111	.vsplit:hover, .vsplit.dragging	−		わざと違える（2026-12-22 のユーザーの決め）: サイドバーを、4 つの欄から 1 本の一覧にした。欄の箱・高さ・仕切りは無い（app/side_list.rs。docs/PARITY.md）
+style.css	112	#favpane:is([hidden], .collapsed) + .vsplit, .vsplit:has(+ :is(#statuspane, #tagpane):is([hidden], .collapsed))	−		わざと違える（2026-12-22 のユーザーの決め）: サイドバーを、4 つの欄から 1 本の一覧にした。欄の箱・高さ・仕切りは無い（app/side_list.rs。docs/PARITY.md）
+style.css	113	body.resizing-v	−		わざと違える（2026-12-22 のユーザーの決め）: サイドバーを、4 つの欄から 1 本の一覧にした。欄の箱・高さ・仕切りは無い（app/side_list.rs。docs/PARITY.md）
 style.css	124	:is(#list, #favpane) li.folder .arrow	済	app/sidebar.rs:476	幅 14px・side_muted
 style.css	125	:is(#list, #favpane) li.folder .fname	済	style.rs:280	R69 直した: フォルダ名（ルートも）を --weight-folder（帳面だけ 700）にする（app/sidebar.rs:668）
 style.css	126	:is(#list, #favpane) li.folder .n	済	app/sidebar.rs:508	右端・fs_xs・side_muted
@@ -61,23 +61,23 @@ style.css	161	:is(#list, #favpane) li.none.noroot	−	app/sidebar.rs:62	[劣っ�
 style.css	162	:is(#list, #favpane) li.none.noroot button	−	app/sidebar.rs:62	[劣っていない]（2026-11-29）フォルダを開いていないときは、ウィンドウ全体のようこそ画面に同じ「フォルダを開く」のボタンがあり、同じ 1 回の押しで開ける（app/home.rs の render_welcome）。サイドバーの中の案内とボタンは出さない
 style.css	164	:is(#list, #favpane) li.folder.rootdir	済	app/sidebar.rs:505	ルートは太字、上の 4px は箱の上の余白（app/sidebar.rs:270）
 style.css	165	:is(#list, #favpane) li.folder.rootdir.sep	未	app/sidebar.rs:1000	迷う（直さない。2026-11-29）: 2 つ目以降のルートの上に線は引くが、上の余白 14px は付けない。ルートの境は線で分かる。余白を付けるには、行の高さのそろったツリー（uniform_list）で、その行だけ高くする作りが要る
-style.css	168	:is(#list, #favpane) li.favhead > .ico	済	app/side_panes.rs:146	お気に入りの見出しの星は side_accent
+style.css	168	:is(#list, #favpane) li.favhead > .ico	−		わざと違える（2026-12-22 のユーザーの決め）: サイドバーを、4 つの欄から 1 本の一覧にした。欄の箱・高さ・仕切りは無い（app/side_list.rs。docs/PARITY.md）
 style.css	169	:is(#list, #favpane) li.inputrow	未	app/sidebar.rs:431	R64 気づきにくい: 名前の欄の行の、入力欄の外（アイコンの所）で指の形のポインターになる（Electron 版は cursor: default）。理由の折り返し（flex-wrap）も無い（214 行）／polish-body（2026-11-28）: 後回し（50 行目と同じ）
 style.css	170	:is(#list, #favpane) li.inputrow input	済	text_input.rs:188	R69 直した: 一覧の中の名前の欄（TextInput の SideRow）は余白 8px 1px・枠は強調色（ブロックは枠なしのまま。shapes.css 442 行が優先）
 style.css	174	#sidepath	済	app/sidebar.rs:235	下のフルパス（fs_xs・side_muted・上の線・折り返す）
-style.css	179	#tagpane, #statuspane	済	app/side_panes.rs:298	欄の箱（shape::named_box）と上の線
-style.css	180	#tagpane-head, #statuspane-head	済	app/side_panes.rs:99	見出しは縮めない（pane_label）
-style.css	181	#tagpane-body, #statuspane-body	済	app/side_panes.rs:333	タグの中身は min_h_0 でスクロール。ステータスは 4 行分の高さ（app/side_panes.rs:272）
-style.css	188	#tagpane.fixed	済	app/side_panes.rs:tag_pane	決めた高さ（sidePaneHeights.tag）を basis にして、縮みを 1000 にする（高さが足りなければほかの欄より先に縮む）
-style.css	189	#statuspane[hidden], #tagpane[hidden]	済	app/side_panes.rs:505	検索中に出す欄を panes_while_searching で決める
-style.css	191	#statuspane-head:hover	済	apps/jade-gpui/src/app/side_panes.rs:pane_label	R63 気づきにくい: ステータスの欄の見出しに乗せても、字が濃く（side_text）ならない／polish-body（2026-11-28）: 直した
-style.css	195	#statuspane.collapsed #statuspane-body	済	app/side_panes.rs:264	畳むと中身を出さない
+style.css	179	#tagpane, #statuspane	−		わざと違える（2026-12-22 のユーザーの決め）: サイドバーを、4 つの欄から 1 本の一覧にした。欄の箱・高さ・仕切りは無い（app/side_list.rs。docs/PARITY.md）
+style.css	180	#tagpane-head, #statuspane-head	−		わざと違える（2026-12-22 のユーザーの決め）: サイドバーを、4 つの欄から 1 本の一覧にした。欄の箱・高さ・仕切りは無い（app/side_list.rs。docs/PARITY.md）
+style.css	181	#tagpane-body, #statuspane-body	−		わざと違える（2026-12-22 のユーザーの決め）: サイドバーを、4 つの欄から 1 本の一覧にした。欄の箱・高さ・仕切りは無い（app/side_list.rs。docs/PARITY.md）
+style.css	188	#tagpane.fixed	−		わざと違える（2026-12-22 のユーザーの決め）: サイドバーを、4 つの欄から 1 本の一覧にした。欄の箱・高さ・仕切りは無い（app/side_list.rs。docs/PARITY.md）
+style.css	189	#statuspane[hidden], #tagpane[hidden]	済	app/side_list.rs:head_rows	検索中に出す欄を panes_while_searching で決める
+style.css	191	#statuspane-head:hover	済	app/side_panes.rs:row_box	行に乗せると地が付く（2026-12-22。見出しは一覧の行になった）
+style.css	195	#statuspane.collapsed #statuspane-body	済	app/side_list.rs:head_rows	畳むと中身を出さない
 style.css	197	.status-row.active .st .ico	未	app/mod.rs:status_row_mark	R69 気づきにくい（2026-11-29 見つけた）: 絞り込み中のステータスの行の印を、状態の色でなく行の文字の色にする規則。GPUI 版はブロックの形だけそうし（shapes.css 503 行）、ほかの形は状態の色のまま。前は side_panes.rs のコメントが 194 行の規則を 197 行と書いていて、この規則を引いたことになっていた
-style.css	196	.status-row .st	済	app/side_panes.rs:284	印を行の中に並べる
-style.css	199	#tagpane-head:hover	済	apps/jade-gpui/src/app/side_panes.rs:pane_label	R63 気づきにくい: タグの欄の見出しに乗せても、字が濃く（side_text）ならない／polish-body（2026-11-28）: 直した
+style.css	196	.status-row .st	済	app/side_panes.rs:head_row	印を行の中に並べる
+style.css	199	#tagpane-head:hover	済	app/side_panes.rs:row_box	行に乗せると地が付く（2026-12-22。見出しは一覧の行になった）
 style.css	200	#tagpane-head .n	済	shape.rs:188	件数は右端・太さ 400
-style.css	202	#tagpane.collapsed #tagpane-body	済	app/side_panes.rs:317	畳むと中身を出さない
-style.css	213	#tagpane .ip-none	済	app/side_panes.rs:340	タグが無いときの文（side_muted、余白 2px 2px 4px）
+style.css	202	#tagpane.collapsed #tagpane-body	済	app/side_list.rs:tag_rows	畳むと中身を出さない
+style.css	213	#tagpane .ip-none	済	app/side_panes.rs:head_row	タグが無いときの文（side_muted、余白 2px 2px 4px）
 style.css	214	#tree-input-err	−	app/folder_ops.rs:422	[劣っていない]（2026-11-29）使えない名前・同じ名前を打って確かめると、Electron 版と同じ文（「同じ名前のフォルダがあります」「 / : * ? " < > | は使えません（末尾の「.」も不可）」）をお知らせに出し、名前の欄は開いたまま字を直せる（app/folder_ops.rs）。出す場所が欄の下でなく右下のお知らせ
 style.css	233	#cmd-crumb > span	済	app/titlebar.rs:300	フォルダ名を … で切る（アプリバーを無くした形では、ペインの場所の行）
 style.css	234	#cmd-crumb .cur	済	app/titlebar.rs:309	メモ名は text の色
@@ -425,3 +425,18 @@ style.css	596	:is(.e-body, #help-body) .cm-link	−		見た目（色・余白・
 style.css	751	.e-body	−		見た目（色・余白・線）は jade-rs で持つ（2026-12-21。前は gen-themes.mjs がこの規則の値を読んでいた）
 style.css	1007	.set-row	−		見た目（色・余白・線）は jade-rs で持つ（2026-12-21。前は gen-themes.mjs がこの規則の値を読んでいた）
 style.css	1027	.theme-table	−		見た目（色・余白・線）は jade-rs で持つ（2026-12-21。前は gen-themes.mjs がこの規則の値を読んでいた）
+style.css	90	#list	−		わざと違える（2026-12-22 のユーザーの決め）: サイドバーを、4 つの欄から 1 本の一覧にした。欄の箱・高さ・仕切りは無い（app/side_list.rs。docs/PARITY.md）
+style.css	100	#favpane	−		わざと違える（2026-12-22 のユーザーの決め）: サイドバーを、4 つの欄から 1 本の一覧にした。欄の箱・高さ・仕切りは無い（app/side_list.rs。docs/PARITY.md）
+style.css	106	#favlist	−		わざと違える（2026-12-22 のユーザーの決め）: サイドバーを、4 つの欄から 1 本の一覧にした。欄の箱・高さ・仕切りは無い（app/side_list.rs。docs/PARITY.md）
+style.css	116	#list #2	−		わざと違える（2026-12-22 のユーザーの決め）: サイドバーを、4 つの欄から 1 本の一覧にした。欄の箱・高さ・仕切りは無い（app/side_list.rs。docs/PARITY.md）
+style.css	132	:is(#list, #favpane) li.vspace	−		わざと違える（2026-12-22 のユーザーの決め）: サイドバーを、4 つの欄から 1 本の一覧にした。欄の箱・高さ・仕切りは無い（app/side_list.rs。docs/PARITY.md）
+style.css	183	#statuspane	−		わざと違える（2026-12-22 のユーザーの決め）: サイドバーを、4 つの欄から 1 本の一覧にした。欄の箱・高さ・仕切りは無い（app/side_list.rs。docs/PARITY.md）
+style.css	194	#statuspane-body	−		わざと違える（2026-12-22 のユーザーの決め）: サイドバーを、4 つの欄から 1 本の一覧にした。欄の箱・高さ・仕切りは無い（app/side_list.rs。docs/PARITY.md）
+style.css	205	.tag-row	済	app/side_panes.rs:row_box	タグ・ステータスの行。絞り込み中は side_selected、件数は乗せた行にだけ出す。# は出さない（2026-12-22。サイドバーを 1 本の一覧にした）
+style.css	206	.tag-row:hover	済	app/side_panes.rs:row_box	タグ・ステータスの行。絞り込み中は side_selected、件数は乗せた行にだけ出す。# は出さない（2026-12-22。サイドバーを 1 本の一覧にした）
+style.css	207	.tag-row .arrow	済	app/side_panes.rs:row_box	タグ・ステータスの行。絞り込み中は side_selected、件数は乗せた行にだけ出す。# は出さない（2026-12-22。サイドバーを 1 本の一覧にした）
+style.css	208	.tag-row .hash	済	app/side_panes.rs:row_box	タグ・ステータスの行。絞り込み中は side_selected、件数は乗せた行にだけ出す。# は出さない（2026-12-22。サイドバーを 1 本の一覧にした）
+style.css	209	.tag-row .t	済	app/side_panes.rs:row_box	タグ・ステータスの行。絞り込み中は side_selected、件数は乗せた行にだけ出す。# は出さない（2026-12-22。サイドバーを 1 本の一覧にした）
+style.css	210	.tag-row .n	済	app/side_panes.rs:row_box	タグ・ステータスの行。絞り込み中は side_selected、件数は乗せた行にだけ出す。# は出さない（2026-12-22。サイドバーを 1 本の一覧にした）
+style.css	211	.tag-row.active	済	app/side_panes.rs:row_box	タグ・ステータスの行。絞り込み中は side_selected、件数は乗せた行にだけ出す。# は出さない（2026-12-22。サイドバーを 1 本の一覧にした）
+style.css	212	.tag-row.active :is(.hash, .n, .arrow)	済	app/side_panes.rs:row_box	タグ・ステータスの行。絞り込み中は side_selected、件数は乗せた行にだけ出す。# は出さない（2026-12-22。サイドバーを 1 本の一覧にした）

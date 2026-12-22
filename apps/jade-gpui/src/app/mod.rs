@@ -39,6 +39,7 @@ mod roots_edit;
 mod select_keys;
 mod settings;
 mod share;
+mod side_list;
 mod side_panes;
 mod sidebar;
 mod tab_prune;
@@ -64,9 +65,9 @@ use std::time::{Duration, Instant};
 
 use gpui::{
     AnyElement, App, Context, DispatchPhase, Entity, FocusHandle, Focusable, FontWeight,
-    KeyBinding, ListState, MouseButton, NavigationDirection, Pixels, Point, ScrollStrategy,
-    ScrollWheelEvent, SharedString, Subscription, UniformListScrollHandle, Window, actions,
-    anchored, canvas, deferred, div, list, prelude::*, px, uniform_list,
+    KeyBinding, ListState, MouseButton, NavigationDirection, Pixels, Point, ScrollWheelEvent,
+    SharedString, Subscription, Window, actions, anchored, canvas, deferred, div, list, prelude::*,
+    px,
 };
 use jade_core::links::WikiTarget;
 use jade_core::{IgnoreMatcher, Query, ScanCache, ScanError, Status, TagNode, Vault};
@@ -395,13 +396,12 @@ pub struct JadeApp {
     query_errors: Vec<jade_core::search::QueryError>,
     /// 一覧で選んでいる位置（results の添字）
     cursor: usize,
-    list_scroll: UniformListScrollHandle,
+    /// サイドバーの検索の欄より下の 1 本の一覧（side_list.rs）
+    side_list: Rc<side_list::SideList>,
     /// タブの帯の横のスクロール（左・右のペイン）と、見える所に欠けずに入ったのを確かめた選んだタブ（選んだタブが変わったときだけ流す。
     ///   R161。確かめるのは帯の配置が決まった後の measure なので、描く所と分け持つ）
     tab_strip_scroll: [gpui::ScrollHandle; 2],
     tab_revealed: [std::rc::Rc<std::cell::Cell<Option<gpui::EntityId>>>; 2],
-    /// 検索中の結果の一覧（メモごとに高さが違うので uniform_list ではなく list を使う）
-    result_list: ListState,
     doc: Option<OpenDoc>,
     /// 一時的なお知らせ（リンク先が無いなど）
     notice: Option<String>,
@@ -457,19 +457,17 @@ pub struct JadeApp {
     status_counts: Vec<(Status, usize)>,
     /// タグ欄で子を閉じているタグ（小文字の `親/子`）
     tags_closed: HashSet<String>,
-    tag_pane_open: bool,
-    /// サイドバーの欄の中身の高さ（仕切りをドラッグして変えたものだけ。Electron 版の sidePaneHeights）
-    pane_heights: crate::ui_state::PaneHeights,
-    /// ドラッグ中の欄の仕切り（押したときの高さ。side_panes.rs）
-    pane_drag: Option<side_panes::PaneDrag>,
-    /// 前の描画で測った欄の中身とツリーの高さ（仕切りを押したときに使う）
-    pane_sizes: Rc<side_panes::PaneSizes>,
+    /// サイドバーの「ステータス」「タグ」の行を開いているか（初めは畳む）と、タグを全部出しているか（覚えない）
+    side_status_open: bool,
+    side_tags_open: bool,
+    side_tags_all: bool,
+    /// 絞り込むために押した行（検索が変わったときに使い、すぐ空に戻る）
+    side_pressed: Option<side_list::Pressed>,
+    /// サイドバーを 1 本の一覧にする前の版の、欄の開閉と高さ。使わないが、前の版へ戻したときのために、読んだまま書き戻す
+    old_panes: crate::ui_state::OldPanes,
     /// エクスプローラーのファイルを重ねているお気に入りの行（その行の番号, 取り込み先のフォルダ）。
     /// 取り込み先のフォルダの行がツリーに描かれていれば、その行に印を付ける（importer.js 162〜165 行）
     fav_drop: Option<(usize, String)>,
-    /// ツリーで前の描画に描いた行の範囲（uniform_list は見えている行しか描かない。[始め, 終わり)）
-    tree_drawn: Rc<std::cell::Cell<(usize, usize)>>,
-    status_pane_open: bool,
     /// 開いたことのあるメモの編集欄（仮想パス → 編集欄。保存前の新しいメモは仮の名前）
     editors: HashMap<String, OpenEditor>,
     /// 新しいメモを作った回数（仮の名前に使う）
@@ -795,10 +793,9 @@ impl JadeApp {
             search_rows: Rc::new(Vec::new()),
             query_errors: Vec::new(),
             cursor: 0,
-            list_scroll: UniformListScrollHandle::new(),
+            side_list: Rc::default(),
             tab_strip_scroll: Default::default(),
             tab_revealed: Default::default(),
-            result_list: ListState::new(0, gpui::ListAlignment::Top, px(200.)),
             doc: None,
             // 前回までに、まだ知らせていないエラーの記録があれば知らせる（Electron 版と同じ）
             notice: crate::errlog::take_unseen().map(notice::previous_errors_text),
@@ -830,13 +827,12 @@ impl JadeApp {
             all_tags: Rc::default(),
             status_counts: Vec::new(),
             tags_closed: ui.tags_closed.iter().cloned().collect(),
-            tag_pane_open: ui.tag_pane_open,
-            pane_heights: ui.pane_heights,
-            pane_drag: None,
-            pane_sizes: Rc::default(),
+            side_status_open: ui.side_status_open,
+            side_tags_open: ui.side_tags_open,
+            side_tags_all: false,
+            side_pressed: None,
+            old_panes: ui.old_panes.clone(),
             fav_drop: None,
-            tree_drawn: Rc::default(),
-            status_pane_open: ui.status_pane_open,
             editors: HashMap::new(),
             new_count: 0,
             quick: None,
@@ -1514,7 +1510,7 @@ mod tests {
                 }
             }
         }
-        assert!(seen >= 5, ".on_drag( を呼ぶ所が見つからない（{seen}）");
+        assert!(seen >= 4, ".on_drag( を呼ぶ所が見つからない（{seen}）");
         assert!(bad.is_empty(), "drag_ghost を通らない運ぶ札: {bad:?}");
     }
 

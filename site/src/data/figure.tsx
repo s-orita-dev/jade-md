@@ -32,8 +32,8 @@ export interface Part {
  *  表（画像 y 1002 から）の手前で切る） */
 export const PHONE_RECT: Rect = { x: 347.2, y: 38, w: 428.8, h: 734 }
 
-/** 幅の狭い画面の「画面の見方」のサイドバーの絵: phone-side.png（幅 784px・高さ 744px の窓）のサイドバー（幅 340px）。歯車の段から、タグの欄の「infra」の行まで（画像 y 920。次の行の上で切る） */
-export const SIDE_RECT: Rect = { x: 0, y: 0, w: 340, h: 736 }
+/** 幅の狭い画面の「画面の見方」のサイドバーの絵: phone-side.png（幅 784px・高さ 744px の窓）のサイドバー（幅 340px）。歯車の段から、一覧の終わりの下まで（画像 y 845） */
+export const SIDE_RECT: Rect = { x: 0, y: 0, w: 340, h: 676 }
 
 export const PARTS: Part[] = [
   {
@@ -119,9 +119,9 @@ export const PARTS: Part[] = [
     try: "タグで絞り込む",
     tryLabel: "タグ「infra」で絞り込む",
     name: "ステータスとタグ",
-    body: <>タグやステータスの行を押すと、一覧を絞り込めます。</>,
+    body: <>「ステータス」「タグ」を押すと開きます。中の行を押すと、一覧を絞り込めます。</>,
     shot: SHOTS.figTag,
-    shotAlt: "Jade の画面。タグの欄の「infra」を押したので、一覧が tag:infra で絞り込まれている",
+    shotAlt: "Jade の画面。「タグ」を開いて「infra」を押したので、一覧が tag:infra で絞り込まれている",
     area: "side",
   },
   {
@@ -160,4 +160,4 @@ export const SCRIPT: { scene: Scene; hold: number }[] = [
 
 /** 体験版の初めの絵の説明 */
 export const FIG_ALT =
-  "Jade の画面（テーマ「Stone Dark」）。左に一覧・ステータス・タグ、右に、リンクとタグ・コールアウト・チェックリスト・コードブロック・表のあるメモ「DB のバックアップ手順」"
+  "Jade の画面（テーマ「Stone Dark」）。左にステータス・タグ・フォルダの一覧、右に、リンクとタグ・コールアウト・チェックリスト・コードブロック・表のあるメモ「DB のバックアップ手順」"

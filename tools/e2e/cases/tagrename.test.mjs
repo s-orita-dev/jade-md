@@ -10,7 +10,7 @@ const D = '#infra 編集中\n';
 describe('タグの名前を変える', () => {
   let app;
   before(async () => {
-    app = await App.launch({ files: { 'a.md': A, 'b.md': B, 'c.md': '#ops だけ\n', 'd.md': D } });
+    app = await App.launch({ files: { 'a.md': A, 'b.md': B, 'c.md': '#ops だけ\n', 'd.md': D }, uiState: { sideTagsOpen: true } });
   });
   after(() => app?.kill());
 

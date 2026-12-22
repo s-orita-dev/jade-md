@@ -161,7 +161,7 @@ const SCREENS = [
     show: async () => {},
     hide: async () => {},
     // お気に入りの欄は、お気に入りがあるときだけ出る
-    expect: ['Search', 'Status', 'Active', 'Tags'],
+    expect: ['Search', 'New note', 'Status', 'Active', 'Tags', 'Folders'],
   },
   {
     name: 'タブの帯と状態の帯',
@@ -429,7 +429,7 @@ describe('（jade-rs）英語の画面', () => {
   it('（jade-rs）設定で English を選べば、訳した画面が英語で出て、かな・漢字と、日本語の画面に無い崩れが出ない', async () => {
     const seen = { ja: [], en: [] };
     for (const lang of ['ja', 'en']) {
-      const app = await App.launch({ files: FILES, prefs: { treeExts: 'xlsx', ...(lang === 'en' ? { language: 'en' } : {}) } });
+      const app = await App.launch({ files: FILES, uiState: { sideStatusOpen: true, sideTagsOpen: true }, prefs: { treeExts: 'xlsx', ...(lang === 'en' ? { language: 'en' } : {}) } });
       try {
         await app.resize(W, H);
         for (const screen of SCREENS) seen[lang].push(await look(app, screen));

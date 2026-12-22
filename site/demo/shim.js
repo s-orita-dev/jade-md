@@ -79,7 +79,8 @@
   const FIRST_MEMO = ROOT + '/infra/runbook/DB のバックアップ手順.md';
   function firstState() {
     const theme = params.get('theme') || 'stone-dark';
-    return { prefs: { theme }, panes: [{ tabs: [FIRST_MEMO], active: FIRST_MEMO, pinned: [], locked: [] }], activePane: 0 };
+    // ステータスとタグは、Rust 版と同じく畳んで始める
+    return { prefs: { theme }, statusPaneOpen: false, tagPaneOpen: false, panes: [{ tabs: [FIRST_MEMO], active: FIRST_MEMO, pinned: [], locked: [] }], activePane: 0 };
   }
 
   const api = {

@@ -46,7 +46,7 @@ async function clearSearch(app) {
 describe('吹き出し', () => {
   let app;
   before(async () => {
-    app = await App.launch({ files: { 'a.md': '# a\n\n本文 #会議\n', 'b.md': '# b\n' } });
+    app = await App.launch({ files: { 'a.md': '# a\n\n本文 #会議\n', 'b.md': '# b\n' }, uiState: { sideTagsOpen: true } });
   });
   after(() => app?.kill());
 

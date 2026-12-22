@@ -4,15 +4,15 @@ style.css	24	button:disabled	default	済	apps/jade-gpui/src/app/settings.rs:act_
 style.css	35	input:is(:not([type]), [type="text"], [type="search"], [type="number"], [type="password"]), textarea	var(--cursor-text)	違い	apps/jade-gpui/src/text_input.rs:660		R64 気づきにくい: 文字の上のポインターが OS 標準の I ビーム（Electron 版は縁取り付きの自前の画像 cursor-text.svg で、暗いテーマ・すりガラスでも埋もれない）。editor/render.rs:380 の本文も同じ／polish-body（2026-11-28）: 作れない（GPUI のポインターは OS の形だけで、画像のポインターを使えない）
 style.css	83	#splitter	col-resize	済	apps/jade-gpui/src/app/sidebar.rs:render_side_splitter		サイドバーと本文の仕切り
 style.css	86	body.resizing	col-resize	違い	apps/jade-gpui/src/app/panes.rs:561		R64 気づきにくい: 仕切りのドラッグ中、ポインターが仕切りから外れると左右の形が保たれない（ウィンドウ全体のカーソルを固定していない。要確認）／polish-body（2026-11-28）: 後回し（app/panes.rs は他の会話が大きく触る）
-style.css	110	.vsplit	row-resize	済	apps/jade-gpui/src/app/side_panes.rs:pane_splitter		欄の間の仕切り（pane_splitter）
+style.css	110	.vsplit	row-resize	−			欄の高さの調節を無くした（2026-12-22。サイドバーを 1 本の一覧にした）
 style.css	113	body.resizing-v	row-resize	違い	apps/jade-gpui/src/app/side_panes.rs:448		R64 気づきにくい: 縦の仕切りのドラッグ中、ポインターが外れると上下の形が保たれない（要確認）／polish-body（2026-11-28）: 他の会話の範囲（31 行目と同じ）
 style.css	117	:is(#list, #favpane) li	pointer	済	apps/jade-gpui/src/app/sidebar.rs:rows_elements		一覧（ツリー）の行
 style.css	144	:is(#list, #favpane) li.loading	default	違い	apps/jade-gpui/src/app/render.rs:19		R64 気づきにくい: 読み込み中の行（ルートのすぐ下の小さな「読み込み中」の行）がサイドバーに無い。読み込み中は本文の欄の中央に文字が出るだけ／polish-body（2026-11-28）: 残し（読み込み中の行を出す仕組みが要る）
 style.css	160	:is(#list, #favpane) li.none	default	未			R130: 0 件の行（empty_list_text）は cursor を付けていない。上の要素の形を受けるかを確かめていない
 style.css	169	:is(#list, #favpane) li.inputrow	default	違い	apps/jade-gpui/src/app/sidebar.rs:431		R64 気づきにくい: 名前の欄の行の、入力欄の外（アイコンの所）で指の形のポインターになる（Electron 版は cursor: default）。理由の折り返し（flex-wrap）も無い（214 行）／polish-body（2026-11-28）: 後回し（50 行目と同じ）
-style.css	190	#statuspane-head	pointer	済	apps/jade-gpui/src/app/side_panes.rs:pane_label		欄の見出し（pane_label）
-style.css	198	#tagpane-head	pointer	済	apps/jade-gpui/src/app/side_panes.rs:pane_label		欄の見出し（pane_label）
-style.css	205	.tag-row	pointer	済	apps/jade-gpui/src/app/side_panes.rs:pane_row		タグの欄の行（pane_row）
+style.css	190	#statuspane-head	pointer	済	apps/jade-gpui/src/app/side_panes.rs:row_box		欄の見出し（pane_label）
+style.css	198	#tagpane-head	pointer	済	apps/jade-gpui/src/app/side_panes.rs:row_box		欄の見出し（pane_label）
+style.css	205	.tag-row	pointer	済	apps/jade-gpui/src/app/side_panes.rs:row_box		タグの欄の行（pane_row）
 style.css	258	#cmd-list li	pointer	済	apps/jade-gpui/src/app/quick.rs:palette_row		パレットの候補の行（palette_row）
 style.css	267	#cmd-list li.none, #cmd-list li.hint	default	未			R130: 案内の行（note_row）は cursor を付けていない。上の要素の形を受けるかを確かめていない
 style.css	296	.ip-head	pointer	未			R130: 情報パネルの見出しの行（info_panel.rs の ip-head）に cursor の呼び出しが見つからない。確かめていない

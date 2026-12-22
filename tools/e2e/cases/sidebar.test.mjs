@@ -1,13 +1,12 @@
-// Electron 版の test/e2e/sidebar.test.js を書き起こしたもの。サイドバー（お気に入り・タグ・ステータスの欄）
-//   Electron 版の要素と、jade-rs の要素の id（app/side_panes.rs・app/sidebar.rs）:
-//     #favpane → #fav-pane、#favlist → #fav-list、#favlist li.memo → #fav-<メモの番号>、li.favhead → #fav-head、
-//     #statuspane-body → #status-body、.status-row → #status-<番号>、#tagpane → #tag-pane、#tagpane-body → #tag-rows、
-//     #tagpane-head → #tag-head、.vsplit[data-pane="<欄>"] → #<欄>-splitter（fav・status・tag）、#list → #list-box、
-//     #sidebar の下端 → #side-splitter の下端
+// Electron 版の test/e2e/sidebar.test.js を書き起こしたもの。サイドバー（お気に入り・タグ・ステータス・フォルダ）
+//   jade-rs のサイドバーは、検索の欄より下が 1 本の一覧（2026-12-22。app/side_list.rs）。Electron 版の欄の高さ・仕切り・欄の中の
+//   スクロールは無いので、それだけを見るケースは無くした（docs/parity-e2e.tsv の n/a の行）。要素の id:
+//     お気に入りの見出し → #fav-head、行 → #fav-<メモの番号>、ステータス → #status-head・#status-<番号>、
+//     タグ → #tag-head・#tag-<番号>・#tag-more、一覧 → #list-box。上の行の並びは、状態の sidebar.heads
 import assert from 'node:assert/strict';
 import { rmSync } from 'node:fs';
 import { join } from 'node:path';
-import { describe, it, before, after, App, waitUntil, X } from '../lib.mjs';
+import { describe, it, before, after, App, waitUntil, withApp, X } from '../lib.mjs';
 
 // ---------- 共通の道具 ----------
 
@@ -20,31 +19,16 @@ async function box(app, id) {
   return { x, y, w, h, top: y, bottom: y + h, visible: e.visible };
 }
 const shownBox = async (app, id) => !!(await box(app, id))?.visible;
-// 要素が高さを取っているか（Electron 版の getBoundingClientRect().height > 0。描いていなければ false）
-const takes = async (app, id) => ((await box(app, id))?.visible?.[3] ?? 0) > 0;
-const near = (a, b, d = 1) => Math.abs(a - b) <= d;
+const heads = async (app) => (await app.state()).sidebar.heads;
+// 一覧の中を dy だけ送る
+const scrollList = async (app, dy) => {
+  await app.scroll('#list-box', dy);
+  await app.send('frame');
+};
 
-// 仕切りを、マウスで dy だけ縦にドラッグする（Electron 版の dragSplit。押して・4 回に分けて動かして・離す）
-const SPLIT = { fav: 'fav-splitter', status: 'status-splitter', tag: 'tag-splitter' };
-async function splitAt(app, pane) {
-  const id = SPLIT[pane];
-  const b = id && (await box(app, id));
-  return b?.visible ? { x: b.x + b.w / 2, y: b.y + b.h / 2 } : null;
-}
-async function dragSplit(app, pane, dy) {
-  const p = await splitAt(app, pane);
-  assert.ok(p, `${pane} の仕切りが出ていません`);
-  await app.mouse('move', p.x, p.y);
-  await app.mouse('down', p.x, p.y);
-  for (let i = 1; i <= 4; i++) await app.mouse('move', p.x, p.y + (dy * i) / 4);
-  await app.mouse('up', p.x, p.y + dy);
-}
-async function dblclickSplit(app, pane) {
-  const p = await splitAt(app, pane);
-  assert.ok(p, `${pane} の仕切りが出ていません`);
-  await app.clickAt(p.x, p.y);
-  await app.clickAt(p.x, p.y, { clicks: 2 });
-}
+const near = (a, b, d = 1) => Math.abs(a - b) <= d;
+// 一覧の一番下の行のメモ
+const lastMemo = async (app) => `row:${(await app.state()).rows.at(-1)}`;
 
 // 窓の中の大きさを w×h にする（Electron 版の Emulation.setDeviceMetricsOverride。lib の resize が変わるまで待つ）。
 //   元の大きさは lib が app.viewport0 に覚え、resetView で戻す（Electron 版の clearDeviceMetricsOverride）
@@ -65,21 +49,9 @@ async function favRows(app) {
 }
 // お気に入りの欄に出ているメモの題（欄が無ければ null）
 async function favTitles(app) {
-  if (!(await shownBox(app, 'fav-pane'))) return null;
+  if (!(await shownBox(app, 'fav-head'))) return null;
   return (await app.state()).sidebar.favorites.map((f) => f.title);
 }
-// お気に入りの一覧の高さと、1 件の高さ（Electron 版の #favlist の clientHeight と li.memo の高さ）。
-//   1 件の高さは、アプリの論理ピクセルの値（状態の sidebar.row_h）。描いた枠は画面の画素にそろえる（125% の画面で 30px の行が 30.4px）ので、
-//   描いた行の高さに 5 を掛けると、そろえた誤差も 5 倍になる
-async function favMetrics(app) {
-  await favRows(app);
-  const list = await box(app, 'fav-list');
-  // 中身の高さ（Electron 版の scrollHeight）は、描いた行の上端から下端まで（欄の中でスクロールする要素の枠は、欄そのものの大きさ）
-  const rows = await favRowsAll(app);
-  const scroll = rows.length ? rows.at(-1).bounds[1] + rows.at(-1).bounds[3] - rows[0].bounds[1] : 0;
-  return { row: (await app.state()).sidebar.row_h, height: list.visible?.[3] ?? 0, scroll };
-}
-
 // ツリー（#list）の行（見えているもの）
 async function treeRows(app) {
   return (await app.elements('')).filter((e) => /^(tree-memo|dir)-\d+$/.test(e.id) && e.visible).sort((a, b) => a.visible[1] - b.visible[1]);
@@ -101,39 +73,13 @@ async function launchWithFavorites(prefs = null, uiState = {}) {
   return app;
 }
 
-// ウィンドウを最小の高さ（480px。Electron 版の main/window.js）にして、サイドバーの欄の縮み方を確かめる:
-//   ツリーは 3 行が切れずに見える・お気に入りの一覧は残る・見出しはほかと重ならない・タグの欄はサイドバーの下端からはみ出さない
-async function checkLowWindow(app) {
-  await resizeView(app, 1000, 480);
-  try {
-    const rows = await treeRows(app);
-    const list = await box(app, 'list-box');
-    const memoList = await box(app, 'memo-list');
-    const favList = await box(app, 'fav-list');
-    const favHead = await box(app, 'fav-head');
-    const favPane = await box(app, 'fav-pane');
-    const tagPane = await box(app, 'tag-pane');
-    const side = await box(app, 'side-splitter');
-    const m = {
-      thirdRowBottom: rows[2] ? rows[2].visible[1] + rows[2].visible[3] : null,
-      // ツリーの中身の下端（行を並べる所の下端）
-      contentBottom: memoList.visible ? memoList.visible[1] + memoList.visible[3] : null,
-      fav: favList?.visible?.[3] ?? 0,
-      favHeadBottom: favHead.bottom,
-      favBottom: favPane.bottom,
-      listTop: list.top,
-      tagBottom: tagPane.bottom,
-      sideBottom: side.bottom,
-      statusShown: await shownBox(app, 'status-head'),
-    };
-    assert.ok(m.statusShown, 'ステータスの欄が出ていません（テストの前提）');
-    assert.ok(m.thirdRowBottom !== null && m.thirdRowBottom <= m.contentBottom + X(0.5, -1000), `ツリーの 3 行目が切れています: ${JSON.stringify(m)}`);
-    assert.ok(m.fav > 0, `お気に入りの一覧が消えています: ${JSON.stringify(m)}`);
-    assert.ok(m.favHeadBottom <= m.favBottom + 0.5 && m.favBottom <= m.listTop + 0.5, `お気に入りの見出しがツリーに重なっています: ${JSON.stringify(m)}`);
-    assert.ok(m.tagBottom <= m.sideBottom + 0.5, `タグの欄がサイドバーの下からはみ出しています: ${JSON.stringify(m)}`);
-  } finally {
-    await resetView(app);
-  }
+// 見えている行（上の行・見出し・ツリーの行）が、上から重ならずに並ぶか。重なっている組を返す
+async function overlaps(app) {
+  const rows = (await app.elements(''))
+    .filter((e) => /^(new-memo|status-head|tag-head|tag-more|fav-head|(status|tag|fav|dir|tree-memo)-\d+)$/.test(e.id) && e.visible)
+    .sort((a, b) => a.bounds[1] - b.bounds[1]);
+  assert.ok(rows.length > 5, '行が見えていません（テストの前提）');
+  return rows.slice(1).flatMap((r, i) => (r.bounds[1] + X(0.5, -1000) >= rows[i].bounds[1] + rows[i].bounds[3] ? [] : [`${rows[i].id} と ${r.id}`]));
 }
 
 // ---------- お気に入り ----------
@@ -166,7 +112,7 @@ describe('お気に入り', () => {
       await waitUntil(() => shownBox(app, 'fav-head'), { message: 'お気に入りの欄が出ません' });
       assert.deepEqual(await favTitles(app), ['メモ']);
       // 欄は一覧（ツリー）の上（Electron 版は #favpane を #list の前に置く）
-      assert.ok((await box(app, 'fav-pane')).bottom <= (await box(app, 'list-box')).top + X(0.5, -1000), 'お気に入りの欄が一覧の上にありません');
+      assert.ok((await box(app, 'fav-head')).bottom <= (await app.target('row:dir:vault')).y + X(0.5, -1000), 'お気に入りがフォルダの上にありません');
     },
   );
 
@@ -176,15 +122,6 @@ describe('お気に入り', () => {
     await app.waitFor((s) => s.sidebar.favorites.length === 2, { message: '欄に増えません' });
     assert.deepEqual(await favTitles(app), X(['メモ', '手順'], ['手順', 'メモ']));
   });
-
-  // 件数が少なくても、欄は 5 件分の高さを取っておく（足すたびに下のツリーがずれないように）
-  it(
-    '2 件でも、欄は 5 件分の高さを取る',
-    async () => {
-      const m = await favMetrics(app);
-      assert.ok(near(m.height, m.row * X(5, 6) + 1), `欄の高さが 5 件分ではありません（高さ ${m.height}px・1 件 ${m.row}px）`);
-    },
-  );
 
   it('検索している間は、欄を出さない', async () => {
     await app.area('search', 'set', { q: '本文' });
@@ -213,13 +150,12 @@ describe('お気に入り', () => {
   it('外すと欄から消え、1 つも無くなれば欄ごと消える', async () => {
     await memoMenu('メモ', 'お気に入りから外す');
     await memoMenu('手順書', 'お気に入りから外す');
-    await waitUntil(async () => (await shownBox(app, 'fav-pane')) === X(false, true), { message: '欄が消えません' });
+    await waitUntil(async () => (await shownBox(app, 'fav-head')) === X(false, true), { message: '欄が消えません' });
   });
 });
 
-// ---------- お気に入りの欄の大きさ ----------
+// ---------- お気に入りの行 ----------
 
-// お気に入りの欄は、一覧（ツリー）とは別に置く。既定は 5 件分の高さで、6 件以上は欄の中でスクロールする
 describe('お気に入りの欄の大きさ', () => {
   let app;
   before(async () => {
@@ -227,38 +163,22 @@ describe('お気に入りの欄の大きさ', () => {
   });
   after(() => app?.kill());
 
-  it(
-    '6 件以上は、5 件分の高さで止まり、欄の中でスクロールする',
-    async () => {
-      const m = await favMetrics(app);
-      assert.ok(near(m.height, m.row * X(5, 6) + 1), `欄の高さが 5 件分ではありません（高さ ${m.height}px・1 件 ${m.row}px）`);
-      assert.ok(m.scroll > m.height, '欄の中でスクロールできません');
-      // 欄の中でスクロールすると、最後の 1 件まで見える
-      await app.scroll('#fav-list', 10_000);
-      const list = await box(app, 'fav-list');
-      const last = (await favRowsAll(app)).at(-1);
-      const inside = !!last.visible && last.visible[1] >= list.visible[1] - 0.5 && last.visible[1] + last.visible[3] <= list.visible[1] + list.visible[3] + 0.5;
-      assert.deepEqual({ last: (await app.state()).sidebar.favorites.at(-1).title, inside }, { last: '好き12', inside: true });
-    },
-  );
-
-  it('一覧（ツリー）をスクロールしても、欄はその場に残る', async () => {
-    const before = (await box(app, 'fav-pane')).top;
-    const firstBefore = (await treeRows(app))[0].id;
-    await app.scroll('#memo-list', 10_000);
-    await app.send('frame');
-    const firstAfter = (await treeRows(app))[0].id;
-    assert.notEqual(firstAfter, firstBefore, '一覧がスクロールしません（メモが少なすぎる）');
-    const after = { top: (await box(app, 'fav-pane')).top, rows: (await favRowsAll(app)).length };
-    assert.deepEqual(after, { top: X(before, before + 1), rows: 12 });
+  it('（jade-rs）12 件とも 1 本の一覧に並び、ツリーと一緒に送られる', async () => {
+    assert.deepEqual((await heads(app)).filter((h) => h.startsWith('fav:')), X(FAVS, []).map((t) => `fav:vault/${t}.md`));
+    const top = (await favRows(app))[0].bounds[1];
+    await scrollList(app, 100);
+    assert.ok(near((await favRows(app))[0].bounds[1], top - X(100, 0), 2), 'お気に入りが一覧と一緒に送られません');
+    // 一番下まで送ると、ツリーの最後のメモが見え、お気に入りは上に隠れる
+    await scrollList(app, 10_000);
+    assert.ok(await app.shown(await lastMemo(app)), '一番下まで送れません');
+    assert.equal((await favRowsAll(app)).filter((e) => e.visible).length, 0);
+    await scrollList(app, -10_000);
+    assert.equal((await app.state()).sidebar.top, 0);
   });
 
   it(
     '欄のメモをクリックすると開き、右クリックで外せる',
     async () => {
-      // 前のケースで欄を下までスクロールしたので、先頭（好き01）が見える所に戻す（Electron 版は見えていない行も押せる）
-      await app.scroll('#fav-list', -10_000);
-      await app.send('frame');
       const [first] = await favRows(app);
       await app.click(`#${first.id}`);
       await app.waitFor((s) => s.doc?.title === '好き01', { message: '欄のメモをクリックしても開きません' });
@@ -294,8 +214,7 @@ describe('お気に入りの欄の大きさ', () => {
   it(
     '欄のメモの上にファイルを持ってくると、そのメモのフォルダへの取り込みとして受け付ける',
     async () => {
-      // 取り込み先の印は、一覧に描いているフォルダの行に付く（前のケースで一覧を下までスクロールしたので、先頭に戻す）
-      await app.scroll('#memo-list', -10_000);
+      // 取り込み先の印は、見えているフォルダの見出しに付く
       await app.target('row:dir:vault');
       const [first] = await favRows(app);
       await remember(`#${first.id}`, 'row:dir:vault');
@@ -316,355 +235,393 @@ describe('お気に入りの欄の大きさ', () => {
   // 一覧は見える行しか描かないので、取り込み先のフォルダの行が描かれていないことがある。そのときは、
   //   一覧全体の印ではなく、持ってきたお気に入りの行に印を付ける
   it('取り込み先のフォルダの行が一覧に描かれていなければ、お気に入りの行に印を付ける', async () => {
-    await app.scroll('#memo-list', 10_000);
+    // お気に入りの下にある「フォルダ」の見出しが、窓の下に隠れる高さにする
+    await resizeView(app, 1000, 300);
     await app.send('frame');
     const [first] = await favRows(app);
-    await remember(`#${first.id}`, '#side-blank');
+    const side = await box(app, 'side-blank');
+    await remember(`#${first.id}`);
     await app.area('sidebar', 'file_drag', { kind: 'enter', target: `#${first.id}`, paths: [dropFile(app)] });
     await app.area('sidebar', 'file_drag', { kind: 'move', target: `#${first.id}` });
     await app.send('frame');
     const out = {
-      folderDrawn: (await app.state()).targets['row:dir:vault'] !== undefined,
+      folderDrawn: await app.shown('row:dir:vault'),
       rowMarked: await marked(`#${first.id}`),
-      // サイドバー全体（一覧の箱）には印を付けない。お気に入りの行の印は一覧の箱の外なので、増えれば一覧全体の印
-      wholeList: await marked('#side-blank'),
+      // 一覧全体には印を付けない（一覧と同じ幅の枠が無い）
+      wholeList: (await app.painted('#side-blank')).quads.some((q) => q.border_widths.every((w) => w >= 1) && !q.border_color.endsWith('00') && q.bounds[2] >= side.w - 2),
     };
     await app.area('sidebar', 'file_drag', { kind: 'leave' });
     await app.send('frame');
     out.cleared = !(await marked(`#${first.id}`));
+    await resetView(app);
     assert.deepEqual(out, { folderDrawn: false, rowMarked: X(true, false), wholeList: false, cleared: true });
   });
 
-  // ウィンドウが低いときは欄（お気に入り・ステータス・タグ）のほうを縮め（中でスクロールする）、ツリーは 3 行分を残す。
-  //   縮めても、欄の見出しはほかと重ならず、サイドバーの下端からはみ出さない
-  it(
-    'ウィンドウが低くても、ツリーが潰れずに 3 行分は見え、欄が重ならず、はみ出さない',
-    () => checkLowWindow(app),
-  );
-
-  it(
-    'サイドバーを閉じたまま起動し、あとで開いても 5 件分の高さで止まる',
-    async () => {
-      const n = (await app.state()).sidebar.favorites.length;
-      await app.click('#rail-sidebar');
-      await app.waitFor((s) => s.sidebar.shown === false, { message: 'サイドバーが閉じません' });
-      await app.restart();
-      await app.waitFor((s) => s.sidebar?.shown === false && s.sidebar.favorites.length === n, { timeout: 8000, message: '閉じたまま起動できません' });
-      await app.click('#rail-sidebar');
-      await app.waitFor((s) => s.sidebar.shown, { message: 'サイドバーが開きません' });
-      const m = await favMetrics(app);
-      assert.ok(near(m.height, m.row * X(5, 6) + 1), `欄の高さが 5 件分ではありません（高さ ${m.height}px・1 件 ${m.row}px）`);
-    },
-  );
-});
-
-// ---------- サイドバーの欄の高さ（仕切りのドラッグ） ----------
-
-// 欄の高さ: 既定はお気に入り 5 件分・ステータス 4 行分・タグはお任せ・ツリーは残り。
-//   欄の間の仕切りをドラッグすると高さが変わり、再起動しても残る。ダブルクリックで既定に戻る
-describe('サイドバーの欄の高さ（仕切りのドラッグ）', () => {
-  let app;
-  before(async () => {
-    app = await launchWithFavorites();
-  });
-  after(() => app?.kill());
-
-  // 欄の中身・ツリーの高さ（Electron 版の #favlist・#list・#statuspane-body・#tagpane-body）
-  const heights = async () => {
-    const h = async (id) => (await box(app, id))?.visible?.[3] ?? 0;
-    return { fav: await h('fav-list'), list: await h('list-box'), status: await h('status-body'), tag: await h('tag-rows') };
-  };
-
-  it(
-    '既定は、お気に入り 5 件分・ステータス 4 行分（4 つの状態が全部見える）',
-    async () => {
-      await favRows(app);
-      const fav = await box(app, 'fav-list');
-      const st = await box(app, 'status-body');
-      const rows = (await app.elements('status-')).filter((e) => /^status-\d$/.test(e.id)).sort((a, b) => a.bounds[1] - b.bounds[1]);
-      const m = {
-        favRow: (await app.state()).sidebar.row_h,
-        fav: fav.visible?.[3] ?? 0,
-        statusRows: rows.length,
-        statusRow: rows[0].bounds[3],
-        status: st.h,
-        allVisible: rows.every((r) => r.bounds[1] + r.bounds[3] <= st.bottom + 0.5),
-        // 中身（4 行と下の余白 6px）より欄が低いと、スクロールバーが出る
-        shortBy: rows.at(-1).bounds[1] + rows.at(-1).bounds[3] + 6 - st.bottom,
-      };
-      assert.ok(near(m.fav, m.favRow * X(5, 6) + 1), `お気に入りが 5 件分ではありません: ${JSON.stringify(m)}`);
-      assert.equal(m.statusRows, 4);
-      assert.ok(near(m.status, m.statusRow * 4 + 7), `ステータスが 4 行分ではありません: ${JSON.stringify(m)}`);
-      assert.ok(m.allVisible, `ステータスの行が欄に収まっていません: ${JSON.stringify(m)}`);
-      assert.ok(m.shortBy <= 0, `ステータスの欄が中身より低く、スクロールバーが出ます: ${JSON.stringify(m)}`);
-    },
-  );
-
-  // ツリーとタグの欄は、残りの高さを 2:1 で分ける（ツリーを優先する）。画面を高くしても 2:1 のまま広がる
-  it(
-    '既定は、ツリーとタグの欄が残りの高さを 2:1 で分ける（画面を高くしても同じ）',
-    async () => {
-    // 分け合うのは、上下の余白と線を除いた高さ（Electron 版と同じ測り方。flex-basis: 0 でも、余白と線のぶんは先に取る）。
-    //   一覧の箱（#list-box）も、タグの欄の箱（#tag-box。外の余白を含まない）も、padding と上下の線が無い
-    //   （2026-12-21 に形を角丸の 1 つにしてから。前の窓枠は padding の上 8px・下 4px と線 2px。shapes.css 69 行）
-    const LIST_EDGE = 0;
-    const ratio = async () => ({ list: (await box(app, 'list-box')).h - LIST_EDGE, tag: (await box(app, 'tag-box')).h });
-    const check = (m, label) => assert.ok(Math.abs(m.list - m.tag * X(2, 3)) <= 2, `${label}: ツリーとタグの欄が 2:1 ではありません: ${JSON.stringify(m)}`);
-    check(await ratio(), '既定のウィンドウ');
-    await resizeView(app, 1100, 1000);
+  it('（jade-rs）ウィンドウが低くても、行が重ならず、送れば最後のメモまで見える', async () => {
+    await resizeView(app, 1000, 480);
     try {
-      check(await ratio(), '高いウィンドウ');
+      assert.deepEqual(await overlaps(app), []);
+      await scrollList(app, 10_000);
+      const last = await app.target(await lastMemo(app));
+      const list = await box(app, 'list-box');
+      assert.ok(last.y + last.h <= list.bottom + 0.5, '最後のメモが下に切れています');
+      await scrollList(app, -10_000);
     } finally {
       await resetView(app);
     }
-  },
-  );
-
-  // ステータスとタグの間の仕切りは、2 つの欄で高さを取り合う（ツリーは変わらない）
-  it(
-    'タグの上の仕切りを下へ引くと、ステータスが大きくなり、タグが同じだけ小さくなる',
-    async () => {
-      const a = await heights();
-      await dragSplit(app, 'tag', 20);
-      await waitUntil(async () => near((await heights()).status, a.status + 20), { timeout: 2000, message: 'ステータスの欄が大きくなりません' });
-      const b = await heights();
-      assert.ok(near(b.tag, a.tag - X(20, 40)), `タグの欄の高さ: ${a.tag} → ${b.tag}`);
-      assert.ok(near(b.list, a.list), `ツリーの高さが変わりました: ${a.list} → ${b.list}`);
-    },
-  );
-
-  // 広げた分は、ツリーとタグの欄から取る
-  it(
-    'お気に入りの下の仕切りを下へ引くと、お気に入りが大きくなり、ツリーとタグの欄が同じだけ小さくなる',
-    async () => {
-      const a = await heights();
-      await dragSplit(app, 'fav', 60);
-      await waitUntil(async () => near((await heights()).fav, a.fav + 60), { message: 'お気に入りの欄が大きくなりません' });
-      const b = await heights();
-      assert.ok(near(b.list + b.tag, a.list + a.tag - X(60, 0)), `ツリーとタグの欄の高さ: ${JSON.stringify({ a, b })}`);
-      assert.ok(near(b.status, a.status), `ステータスの欄が変わりました: ${JSON.stringify({ a, b })}`);
-    },
-  );
-
-  it(
-    'ステータスの上の仕切りを上へ引くと、ステータスが大きくなる',
-    async () => {
-      const a = await heights();
-      await dragSplit(app, 'status', -40);
-      await waitUntil(async () => near((await heights()).status, a.status + 40), { message: 'ステータスの欄が大きくなりません' });
-      const b = await heights();
-      assert.ok(near(b.list + b.tag, a.list + a.tag - X(40, 0)), `ツリーとタグの欄の高さ: ${JSON.stringify({ a, b })}`);
-      assert.ok(near(b.fav, a.fav), `お気に入りの欄が変わりました: ${JSON.stringify({ a, b })}`);
-    },
-  );
-
-  // タグの欄の高さを仕切りで決めたあと（上のケースで決めた）は、2:1 で分けず、残りは全部ツリーが使う。
-  //   画面を高くして、ツリーに余りを作ってから確かめる
-  it(
-    'タグの欄の高さを決めたあとは、広げた分はツリーから取る（タグの欄は変えない）',
-    async () => {
-      await resizeView(app, 1100, 1200);
-      try {
-        // ツリーの最小の高さは 3 行分（app/sidebar.rs）。それより 30px 以上高ければ余りがある
-        const [row] = await treeRows(app);
-        await waitUntil(async () => (await box(app, 'list-box')).h > row.bounds[3] * 3 + 30, { message: '画面を高くしても、ツリーに余りができません' });
-        const a = await heights();
-        await dragSplit(app, 'fav', 20);
-        await waitUntil(async () => near((await heights()).fav, a.fav + 20), { message: 'お気に入りの欄が大きくなりません' });
-        const b = await heights();
-        assert.ok(near(b.list, a.list - X(20, 0)) && near(b.tag, a.tag), `ツリーから取っていません: ${JSON.stringify({ a, b })}`);
-      } finally {
-        await resetView(app);
-      }
-    },
-  );
-
-  it('アプリを開き直しても、変えた高さが残る', async () => {
-    const a = await heights();
-    await app.restart();
-    await app.waitFor((s) => s.sidebar?.favorites.length === 12, { timeout: 8000, message: '欄が出ません' });
-    await waitUntil(() => shownBox(app, 'status-head'), { message: '欄が出ません' });
-    await favRows(app);
-    const b = await heights();
-    assert.ok(near(a.fav, b.fav) && near(a.status, b.status) && near(a.tag, X(b.tag, b.tag + 50)), `高さが戻りました: ${JSON.stringify({ a, b })}`);
   });
 
-  it(
-    '仕切りのダブルクリックで、既定の高さに戻る',
-    async () => {
-      await dblclickSplit(app, 'fav');
-      await waitUntil(async () => {
-        const m = await favMetrics(app);
-        return near(m.height, m.row * X(5, 6) + 1);
-      }, { message: 'お気に入りが 5 件分に戻りません' });
-    },
-  );
-
-  // タグの上の仕切りは、ステータスと高さを取り合うが、ダブルクリックで戻すのはタグの欄だけ
-  it(
-    'タグの上の仕切りのダブルクリックで、タグの欄だけが既定に戻り、ステータスの高さは残る',
-    async () => {
-      // jade-rs はステータスの欄の高さを持たない（状態の sidebar に status_height が無い）
-      const before = (await app.state()).sidebar.status_height;
-      assert.ok(before, 'ステータスの高さが決まっていません（テストの前提）');
-      await dblclickSplit(app, 'tag');
-      await app.waitFor((s) => s.sidebar.tag_height === null, { message: 'タグの欄が既定に戻りません' });
-      assert.equal((await app.state()).sidebar.status_height, X(before, null), 'ステータスの高さまで戻りました');
-    },
-  );
-
-  it(
-    'お気に入りを畳むと、その仕切りは出さない',
-    async () => {
-      await app.click('#fav-head');
-      await waitUntil(async () => !(await splitAt(app, 'fav')), { message: '畳んでも仕切りが出ています' });
-      await app.click('#fav-head');
-      await waitUntil(async () => !!(await splitAt(app, 'fav')) === X(true, false), { timeout: 2000, message: '開いても仕切りが出ません' });
-    },
-  );
+  it('（jade-rs）サイドバーを閉じたまま起動し、あとで開いても、先頭から全部並ぶ', async () => {
+    const n = (await app.state()).sidebar.favorites.length;
+    await app.click('#rail-sidebar');
+    await app.waitFor((s) => s.sidebar.shown === false, { message: 'サイドバーが閉じません' });
+    await app.restart();
+    await app.waitFor((s) => s.sidebar?.shown === false && s.sidebar.favorites.length === n, { timeout: 8000, message: '閉じたまま起動できません' });
+    await app.click('#rail-sidebar');
+    await app.waitFor((s) => s.sidebar.shown, { message: 'サイドバーが開きません' });
+    assert.equal((await favRows(app)).length, X(n, 0));
+    assert.equal((await app.state()).sidebar.top, 0);
+  });
 });
 
-// ---------- 検索している間のステータス・タグの欄 ----------
+// ---------- 検索している間の、ステータス・タグの行 ----------
 
-// 語で検索している間は、ステータスの欄・タグの欄を（見出しごと）出さず、ツリーに回す。検索を消すと、覚えている開閉・高さのまま戻る。
-//   覚えている値（ui-state.json）は書き換えない。欄の行のクリックで絞り込んだとき（status:・tag: だけの条件）は両方とも出したまま。
-//   語と組み合わせたときは、条件に入っている欄だけを出す
 describe('検索している間のステータス・タグの欄', () => {
   let app;
-  // ステータスの欄は高さを決めて開き、タグの欄は高さを決めて畳んだ状態で起動する
-  const UI = { statusPaneOpen: true, tagPaneOpen: false, sidePaneHeights: { status: 70, tag: 90 } };
+  // ステータスは開き、タグは畳んだ形で起動する。前の版の開閉・高さの鍵も入れておく
+  const OLD = { statusPaneOpen: false, tagPaneOpen: true, sidePaneHeights: { status: 70, tag: 90 } };
   before(async () => {
-    app = await launchWithFavorites(null, UI);
+    app = await launchWithFavorites(null, { sideStatusOpen: true, sideTagsOpen: false, ...OLD });
   });
   after(() => app?.kill());
 
   const search = (q) => app.area('search', 'set', { q });
-  // 欄（見出しの行も含めて）と、その上の仕切りが、高さを取っているか
-  const shown = async () => ({
-    status: await takes(app, 'status-head'),
-    tag: await takes(app, 'tag-head'),
-    statusSplit: await takes(app, 'status-splitter'),
-    tagSplit: await takes(app, 'tag-splitter'),
+  // お気に入りより上の行
+  const nav = async () => (await heads(app)).filter((h) => !h.startsWith('fav'));
+  const STATUS = ['status:active', 'status:on-hold', 'status:done', 'status:dropped'];
+  const USUAL = ['new', 'status-head', ...STATUS, 'tag-head'];
+  const is = (want, message) => waitUntil(async () => JSON.stringify(await nav()) === JSON.stringify(want), { message }).catch(async (e) => assert.deepEqual(await nav(), want, e.message));
+
+  it('はじめは、覚えている開閉・高さで出ている（テストの前提）', () => is(X(USUAL, []), '覚えた開閉になりません'));
+
+  it('（jade-rs）語で検索すると、ステータスもタグも見出しごと出さない。消すと元の開閉に戻り、覚えた値も前の版の鍵も変わらない', async () => {
+    await search('本文');
+    await is(X(['new'], USUAL), '検索中もステータスかタグが出ています');
+    await search('');
+    await is(USUAL, '元の開閉に戻りません');
+    await app.click('#tag-head');
+    await app.click('#tag-head');
+    const u = await waitUntil(() => app.appFile('ui-state.json'));
+    assert.deepEqual({ statusPaneOpen: u.statusPaneOpen, tagPaneOpen: u.tagPaneOpen, sidePaneHeights: u.sidePaneHeights }, OLD);
   });
-  const savedUi = () => {
-    const u = app.appFile('ui-state.json');
-    return { statusPaneOpen: u.statusPaneOpen, tagPaneOpen: u.tagPaneOpen, sidePaneHeights: u.sidePaneHeights };
-  };
-  const listHeight = async () => (await box(app, 'list-box')).h;
-  // 覚えている開閉・高さ（ステータスは開いて 70px・タグは畳んでいる）で出ている
-  const restored = () =>
-    waitUntil(
-      async () => {
-        const s = (await app.state()).sidebar;
-        const st = await box(app, 'status-body');
-        return (await takes(app, 'status-head')) && s.open.status && near(st?.h ?? 0, X(70, 0)) && (await takes(app, 'tag-head')) && !s.open.tag;
-      },
-      // jade-rs では戻らない（印のあるケース）ので、待ちは短くする
-      { timeout: 2000, message: '元の開閉・高さに戻りません' },
-    );
-  const gone = (id) => waitUntil(async () => !(await takes(app, id)), { message: `${id} が出ています` });
 
-  it(
-    'はじめは、覚えている開閉・高さで出ている（テストの前提）',
-    () => restored(),
-  );
+  it('ステータスの欄の行のクリックで絞り込むと、ステータスもタグも欄は出たまま', async () => {
+    const id = (await app.state()).sidebar.status.find((r) => r.key === 'active').id;
+    await app.click(`#${id}`);
+    await app.waitFor((s) => s.search === 'status:active', { message: '絞り込めません' });
+    await is(X(USUAL, []), '絞り込むと行が消えます');
+    await app.click(`#${id}`);
+    await app.waitFor((s) => s.search === '', { message: '絞り込みが外れません' });
+  });
 
-  it(
-    '語で検索すると、ステータスの欄・タグの欄を見出しごと出さず、ツリーが広くなる。消すと元の開閉・高さに戻る',
-    async () => {
-      const before = await listHeight();
-      await search('本文');
-      await gone('status-head');
-      await gone('tag-head');
-      assert.deepEqual(await shown(), { status: false, tag: false, statusSplit: false, tagSplit: false });
-      const during = await listHeight();
-      assert.ok(during > before + 100, `ツリーが広くなっていません: ${JSON.stringify({ before, during })}`);
-      await search('');
-      await restored();
-      assert.ok(near(await listHeight(), before), 'ツリーの高さが元に戻りません');
-      assert.deepEqual(savedUi(), UI, '覚えている開閉・高さが書き換わりました');
-    },
-  );
+  it('タグの欄の行のクリックで絞り込むと、ステータスもタグも欄は出たまま', async () => {
+    await app.click('#tag-head');
+    const id = (await app.state()).sidebar.tags.find((t) => t.tag === 'タグ01').id;
+    await app.click(`#${id}`);
+    await app.waitFor((s) => s.search === 'tag:タグ01', { message: '絞り込めません' });
+    // 畳んでも、絞り込み中のタグだけは残る（押して外せる）
+    await app.click('#tag-head');
+    await is(X([...USUAL, 'tag:タグ01'], USUAL), '畳むと、絞り込み中のタグが見えません');
+    await app.click(`#${id}`);
+    await app.waitFor((s) => s.search === '', { message: '絞り込みが外れません' });
+    await is(USUAL, '外したタグが残っています');
+  });
 
-  it(
-    'ステータスの欄の行のクリックで絞り込むと、ステータスもタグも欄は出たまま',
-    async () => {
-      const id = (await app.state()).sidebar.status.find((r) => r.key === 'active').id;
-      await app.click(`#${id}`);
-      await app.waitFor((s) => s.search === 'status:active', { message: '絞り込めません' });
-      // タグの欄は畳んでいるので、その上の仕切りは出さない（検索していないときと同じ）
-      assert.deepEqual(await shown(), { status: true, tag: true, statusSplit: true, tagSplit: false }, '欄と仕切りの出方が違います');
-      // もう一度押して外せる（欄を使って絞り込み直せる）
-      await app.click(`#${id}`);
-      await app.waitFor((s) => s.search === '', { message: '絞り込みが外れません' });
-      await restored();
-    },
-  );
+  it('語と組み合わせると、条件に入っている欄だけを出す', async () => {
+    await search('本文 status:active');
+    await is(['new', 'status-head', ...X(STATUS, [])], '条件に入っている方だけになりません');
+    await search('本文 tag:タグ20');
+    await is(['new', 'tag-head', 'tag:タグ20'], '条件に入っている方だけになりません');
+    await search('');
+    await is(USUAL, '元の開閉に戻りません');
+  });
 
-  it(
-    'タグの欄の行のクリックで絞り込むと、ステータスもタグも欄は出たまま',
-    async () => {
-      // 前のケースが途中で落ちて、絞り込みが残っている（印のあるケース）ことがあるので、外してから始める
-      await search('');
-      await app.click('#tag-head');
-      const s = await app.waitFor((s) => s.sidebar.tags.some((t) => t.tag === 'タグ01'), { message: 'タグの欄が開きません' });
-      const id = s.sidebar.tags.find((t) => t.tag === 'タグ01').id;
-      try {
-        await waitUntil(() => shownBox(app, id), { timeout: 2000, message: 'タグの欄の行が見えません' });
-        await app.click(`#${id}`);
-        await app.waitFor((s) => s.search === 'tag:タグ01', { message: '絞り込めません' });
-        assert.deepEqual(await shown(), { status: true, tag: true, statusSplit: true, tagSplit: true }, '欄と仕切りの出方が違います');
-        await app.click(`#${id}`);
-        await app.waitFor((s) => s.search === '', { message: '絞り込みが外れません' });
-      } finally {
-        // 畳んだ状態に戻す（落ちても、次のケースが同じ所から始まるように）
-        await search('');
-        await app.click('#tag-head');
-        await app.waitFor((s) => !s.sidebar.open.tag, { message: 'タグの欄が畳めません' });
-      }
-      await restored();
-    },
-  );
-
-  it(
-    '語と組み合わせると、条件に入っている欄だけを出す',
-    async () => {
-      await search('本文 status:active');
-      await gone('tag-head');
-      assert.deepEqual(await shown(), { status: true, tag: false, statusSplit: true, tagSplit: false }, '欄と仕切りの出方が違います');
-      await search('本文 tag:タグ01');
-      await gone('status-head');
-      assert.deepEqual(await shown(), { status: false, tag: true, statusSplit: false, tagSplit: false }); // タグの欄は畳んでいるので仕切りは出さない
-      await search('');
-      await restored();
-    },
-  );
-
-  it(
-    '検索したまま開き直しても、覚えている開閉・高さは変わらない',
-    async () => {
-      await search('本文');
-      await gone('status-head');
-      await app.restart();
-      await app.waitFor((s) => s.sidebar?.favorites.length === 12, { timeout: 8000, message: '開き直せません' });
-      await restored();
-      assert.deepEqual(savedUi(), UI, '覚えている開閉・高さが書き換わりました');
-    },
-  );
+  it('検索したまま開き直しても、覚えている開閉・高さは変わらない', async () => {
+    await search('本文');
+    await is(['new'], '検索中もステータスかタグが出ています');
+    await app.restart();
+    await app.waitFor((s) => s.sidebar?.favorites.length === 12, { timeout: 8000, message: '開き直せません' });
+    await is(X(USUAL, []), '開閉が変わりました');
+  });
 });
 
+// ---------- 1 本の一覧 ----------
+
+describe('（jade-rs）1 本の一覧', () => {
+  const TAGS = Array.from({ length: 12 }, (_, i) => `印${pad(i + 1)}`);
+  const FILES = { 'a.md': `---\nstatus: active\n---\n${TAGS.map((t) => `#${t}`).join(' ')}\n`, 'sub/b.md': 'b\n' };
+
+  it('（jade-rs）初めはステータスもタグも畳み、お気に入りが無ければ見出しも出さない。前の版の開閉の値は使わない', () =>
+    withApp({ files: FILES, uiState: { statusPaneOpen: true, tagPaneOpen: true } }, async (app) => {
+      assert.deepEqual(await heads(app), X(['new', 'status-head', 'tag-head'], []));
+    }));
+
+  it('（jade-rs）タグは初めの 8 個と「ほか N 個を表示」。押すと全部出て、畳んで開くと 8 個に戻る。絞り込み中のタグは 9 個目より後でも出る', () =>
+    withApp({ files: FILES }, async (app) => {
+      const tags = async () => (await heads(app)).filter((h) => h.startsWith('tag:') || h.startsWith('tag-more'));
+      const of = (list) => list.map((t) => `tag:${t}`);
+      const first = [...of(TAGS.slice(0, 8)), X('tag-more:4', 'tag-more:3')];
+      await app.click('#tag-head');
+      assert.deepEqual(await tags(), first);
+      await app.area('search', 'set', { q: 'tag:印12' });
+      await app.waitFor((s) => s.search === 'tag:印12');
+      assert.deepEqual(await tags(), [...of(TAGS.slice(0, 8)), 'tag:印12', 'tag-more:3']);
+      await app.area('search', 'set', { q: '' });
+      await app.click('#tag-more');
+      assert.deepEqual(await tags(), of(TAGS));
+      await app.click('#tag-head');
+      assert.deepEqual(await tags(), []);
+      await app.click('#tag-head');
+      assert.deepEqual(await tags(), first);
+      // 開閉は覚える
+      await app.restart();
+      assert.deepEqual(await tags(), first);
+    }));
+
+  // 画面に出ている文字（1 行につないだ物）
+  const textOf = async (app, name) => (await app.painted(name)).glyphs.filter((g) => g.font && !g.color.endsWith('00')).sort((a, b) => a.bounds[0] - b.bounds[0]).map((g) => g.font.text).join('');
+
+  it('（jade-rs）ルートが 1 つなら見出しは「フォルダ」、2 つなら名前。どちらも、押して開閉・置き先・右クリックのメニューが効く', async () => {
+    for (const names of [['仕事'], ['仕事', '私用']]) {
+      await withApp({ roots: names.map((name) => ({ name, files: { '甲.md': 'a\n' } })) }, async (app) => {
+        for (const n of names) assert.equal(await textOf(app, `row:dir:${n}`), X(names.length > 1 ? n : 'フォルダ', ''));
+        const last = names.at(-1);
+        const memo = `row:memo:${last}/甲.md`;
+        assert.ok(await app.shown(memo));
+        await app.click(`row:dir:${last}`);
+        await waitUntil(async () => !(await app.shown(memo)), { message: '見出しを押しても畳めません' });
+        assert.equal((await app.state()).focus_folder, X(last, null), '置き先になりません');
+        await app.click(`row:dir:${last}`);
+        await waitUntil(() => app.shown(memo), { message: '見出しを押しても開きません' });
+        await app.rightClick(`row:dir:${last}`);
+        await app.waitFor((s) => s.targets['menu:サイドバーから外す'], { message: '見出しの右クリックに、ルートのメニューが出ません' });
+        await app.key('Escape');
+        // 新規メモの名前の欄は、置き先のルートの中に出る
+        await app.click('#new-memo');
+        const input = await app.target('#tree-input');
+        const root = await app.target(`row:dir:${last}`);
+        assert.ok(near(input.y, root.y + root.h, 3), '名前の欄が、置き先のルートのすぐ下に出ません');
+        await app.key('Escape');
+      });
+    }
+  });
+
+  it('（jade-rs）見出しの上にファイルを持ってくると、そのルートへの取り込みとして受け付ける', () =>
+    withApp({ files: FILES }, async (app) => {
+      const dashed = async () => (await app.painted('row:dir:vault')).quads.filter((q) => q.border_widths.every((w) => w >= 1) && !q.border_color.endsWith('00')).length;
+      const before = await dashed();
+      await app.area('sidebar', 'file_drag', { kind: 'enter', target: 'row:dir:vault', paths: [app.path('a.md')] });
+      await app.area('sidebar', 'file_drag', { kind: 'move', target: 'row:dir:vault' });
+      await app.send('frame');
+      const during = await dashed();
+      await app.area('sidebar', 'file_drag', { kind: 'leave' });
+      assert.ok(during > before + X(0, 100), '見出しに取り込み先の印が付きません');
+    }));
+
+  it('（jade-rs）件数は、マウスを乗せた行にだけ出る', () =>
+    withApp({ files: FILES }, async (app) => {
+      const row = 'row:dir:vault/sub';
+      await app.mouse('move', 700, 400);
+      await app.send('frame');
+      assert.equal(await textOf(app, row), 'sub');
+      const b = await app.target(row);
+      await app.mouse('move', b.x + 40, b.y + b.h / 2);
+      await app.send('frame');
+      assert.equal(await textOf(app, row), X('sub1', 'sub'));
+    }));
+
+  it('（jade-rs）上の行（新規メモ・タグなど）を押しても置き先は変わらず、右クリックで一覧のメニューは出ない', () =>
+    withApp({ files: FILES }, async (app) => {
+      await app.click('row:dir:vault/sub');
+      for (const id of ['#tag-head', '#status-head']) {
+        await app.click(id);
+        assert.equal((await app.state()).focus_folder, X('vault/sub', null));
+        await app.rightClick(id);
+        await app.send('frame');
+        assert.deepEqual(Object.keys((await app.state()).targets).filter((t) => t.startsWith('menu:')), []);
+      }
+    }));
+
+  it('（jade-rs）行の左右の余白を押しても、その高さのメモが開く。↓ で選んだメモは、見える所まで送られる', () => {
+    const files = Object.fromEntries(Array.from({ length: 60 }, (_, i) => [`m${pad(i)}.md`, `${i}\n`]));
+    return withApp({ files }, async (app) => {
+      const list = await box(app, 'list-box');
+      const row = await app.target('row:memo:vault/m03.md');
+      await app.clickAt(list.x + 2, row.y + row.h / 2);
+      await app.waitFor((s) => s.doc?.title === X('m03', 'm04'), { message: '左の余白を押しても開きません' });
+      await app.key('Ctrl+Shift+F');
+      await app.key('ArrowDown', 45);
+      const s = await app.waitFor((s) => Number(s.doc?.title.slice(1)) > 30, { message: '↓ でメモが開きません' });
+      const b = await app.target(`row:memo:vault/${s.doc.title}.md`);
+      assert.ok(b.y >= list.y && b.y + b.h <= list.bottom, '開いたメモの行が見えていません');
+    });
+  });
+
+  it('（jade-rs）送った後でフォルダを開閉しても、見えている所は動かない', () => {
+    const files = Object.fromEntries(Array.from({ length: 80 }, (_, i) => [`d${pad(i >> 2)}/m${pad(i)}.md`, `${i}\n`]));
+    return withApp({ files }, async (app) => {
+      await scrollList(app, 1200);
+      const list = await box(app, 'list-box');
+      const [first, dir] = [(await treeRows(app))[1], (await treeRows(app)).filter((e) => e.id.startsWith('dir-') && e.visible[1] > list.y + 200)[0]];
+      await app.click(`#${dir.id}`);
+      await app.send('frame');
+      const after = await box(app, first.id);
+      assert.ok(near(after.y, first.bounds[1] + X(0, 50), 1), `${first.bounds[1]} → ${after.y}`);
+    });
+  });
+});
+
+// タグ・ステータスの行を押して絞り込んだとき、押した行を同じ高さに残し、結果も見せる（side_list.rs の keep_pressed_row）。
+//   前は、検索が変わるたびに一覧を先頭へ戻していて、下の方のタグを押すと、押した行も結果も見えなくなった（2026-12-22 のレビュー）
+describe('（jade-rs）行を押して絞り込んだときの、一覧の送り方', () => {
+  const FILES = Object.fromEntries(Array.from({ length: 80 }, (_, i) => [`m${pad(i)}.md`, `---\nstatus: ${['active', 'on-hold', 'done', 'dropped'][i % 4]}\n---\n#札${pad(i % 40)}${i < 40 ? ' #札05' : ''}\n`]));
+  // （札05 は 40 件に付ける。結果が短くて一覧が送れなくなる場合と分けるため）
+  const tagId = async (app, tag) => `#${(await app.state()).sidebar.tags.find((t) => t.tag === tag).id}`;
+  // 押して、絞り込みが変わるのを待ち、描き終える
+  const press = async (app, id, want) => {
+    const y = (await app.target(id)).y;
+    await app.click(id);
+    await app.waitFor((s) => s.search === want, { message: `検索が「${want}」にならない` });
+    await app.send('frame');
+    await app.send('frame');
+    return y;
+  };
+  const inView = async (app, name) => {
+    const list = await box(app, 'list-box');
+    const b = (await app.bounds(name))?.bounds;
+    return !!b && b[1] >= list.y - 0.5 && b[1] + b[3] <= list.bottom + 0.5;
+  };
+  const open = { sideStatusOpen: true, sideTagsOpen: true };
+
+  it('（jade-rs）全部出したタグの下の方を押すと、8 個と押したタグに畳み直し、押した行も最初の結果も見える', () =>
+    withApp({ files: FILES, uiState: { sideTagsOpen: true } }, async (app) => {
+      await app.click('#tag-more');
+      await scrollList(app, 700);
+      const id = await tagId(app, '札35');
+      await press(app, id, 'tag:札35');
+      assert.deepEqual((await heads(app)).filter((h) => h.startsWith('tag')), ['tag-head', ...Array.from({ length: 8 }, (_, i) => `tag:札${pad(i)}`), X('tag:札35', ''), 'tag-more:31']);
+      assert.ok(await inView(app, id), '押したタグが見えない');
+      assert.ok(await inView(app, 'row:memo:vault/m35.md'), '最初の結果が見えない');
+    }));
+
+  for (const h of [800, 420]) {
+    it(`（jade-rs）窓の高さ ${h}px: 押したタグは同じ高さに残り、もう一度押して外しても、一覧は先頭へ飛ばない`, () =>
+      withApp({ files: FILES, uiState: open }, async (app) => {
+        await app.resize(1000, h);
+        await scrollList(app, 130);
+        const id = await tagId(app, '札05');
+        const y = await press(app, id, 'tag:札05');
+        const at = (await app.target(id)).y;
+        // 結果を見せるために上へ送ることはあるが、下へはずれない
+        assert.ok(at <= y + X(1, -1000), `押した行が ${y} → ${at}`);
+        assert.ok(await inView(app, id), '押したタグが見えない');
+        assert.ok(await inView(app, 'row:memo:vault/m00.md'), '最初の結果が見えない');
+        const top = (await app.state()).sidebar.top;
+        assert.ok(top > 0, '先頭へ戻っている');
+        const before = await press(app, id, '');
+        assert.ok(near((await app.target(id)).y, before + X(0, 50), 1), '外すと、押した行の高さが変わる');
+        assert.equal((await app.state()).sidebar.top, top);
+      }));
+
+    it(`（jade-rs）窓の高さ ${h}px: ステータスの行を押しても、外しても、押した行は見えたまま`, () =>
+      withApp({ files: FILES, uiState: { sideStatusOpen: true } }, async (app) => {
+        await app.resize(1000, h);
+        await scrollList(app, 40);
+        const id = '#status-2';
+        const y = await press(app, id, 'status:done');
+        assert.ok((await app.target(id)).y <= y + X(1, -1000));
+        assert.ok(await inView(app, id), '押した行が見えない');
+        assert.ok(await inView(app, 'row:memo:vault/m02.md'), '最初の結果が見えない');
+        assert.ok((await app.state()).sidebar.top > 0, '先頭へ戻っている');
+        const before = await press(app, id, '');
+        assert.ok(near((await app.target(id)).y, before, 1), '外すと、押した行の高さが変わる');
+      }));
+  }
+
+  it('（jade-rs）右クリックの「#タグ で絞り込む」でも、押したタグが見える。検索欄に字を打ったときは先頭へ戻る', () =>
+    withApp({ files: FILES, uiState: { sideTagsOpen: true } }, async (app) => {
+      await app.click('#tag-more');
+      await scrollList(app, 700);
+      const id = await tagId(app, '札35');
+      await app.rightClick(id);
+      const s = await app.waitFor((s) => Object.keys(s.targets).some((t) => /^menu:.*絞り込む/.test(t)), { message: 'メニューが出ない' });
+      await app.click(Object.keys(s.targets).find((t) => /^menu:.*絞り込む/.test(t)));
+      await app.waitFor((s) => s.search === 'tag:札35', { message: '絞り込まない' });
+      await app.send('frame');
+      assert.ok(await inView(app, id), '押したタグが見えない');
+      await app.area('search', 'set', { q: '' });
+      await scrollList(app, 900);
+      assert.ok((await app.state()).sidebar.top > 0);
+      await app.key('Ctrl+Shift+F');
+      await app.type('m');
+      await app.waitFor((s) => s.search === 'm');
+      await app.send('frame');
+      assert.equal((await app.state()).sidebar.top, X(0, 1));
+    }));
+});
+
+describe('（jade-rs）お気に入りの並べ替え', () => {
+  it('（jade-rs）行を下へ・上へドラッグすると、その順に並び、開き直しても残る', async () => {
+    const names = ['甲', '乙', '丙', '丁'];
+    const files = Object.fromEntries(names.map((n) => [`${n}.md`, `${n}\n`]));
+    await withApp({ files, uiState: { favorites: names.map((n) => `vault/${n}.md`) } }, async (app) => {
+      const drag = async (from, to) => {
+        const mid = (b) => [b.x + 60, b.y + b.h / 2];
+        const [a, b] = [mid(await app.target(`fav-row:${from}`)), mid(await app.target(`fav-row:${to}`))];
+        await app.mouse('move', ...a);
+        await app.mouse('down', ...a);
+        for (let i = 1; i <= 4; i++) await app.mouse('move', a[0], a[1] + ((b[1] - a[1]) * i) / 4);
+        await app.mouse('up', ...b);
+        await app.send('frame');
+      };
+      const order = async () => (await heads(app)).filter((h) => h.startsWith('fav:')).map((h) => h.slice(-4, -3)).join('');
+      assert.equal(await order(), '甲乙丙丁');
+      await drag(0, 2);
+      assert.equal(await order(), X('乙丙甲丁', '甲乙丙丁'));
+      await drag(3, 0);
+      assert.equal(await order(), '丁乙丙甲');
+      await app.restart();
+      assert.equal(await order(), '丁乙丙甲');
+    });
+  });
+});
+
+describe('（jade-rs）字の大きさを変えた後の一覧', () => {
+  it('（jade-rs）送った後に字を大きくしても、1 回の大きなホイールで一番下まで届く', () => {
+    const files = Object.fromEntries(Array.from({ length: 150 }, (_, i) => [`m${String(i).padStart(3, '0')}.md`, 'x\n']));
+    return withApp({ files }, async (app) => {
+      for (const size of [17, 12]) {
+        await scrollList(app, 20_000);
+        await scrollList(app, -20_000);
+        await app.setPrefs({ uiSize: size });
+        await app.send('frame');
+        await scrollList(app, X(20_000, 20));
+        assert.ok(await app.shown('row:memo:vault/m149.md'), `${size}px: 一番下に届かない`);
+        await scrollList(app, -20_000);
+      }
+    });
+  });
+});
 
 describe('お気に入りの欄の大きさ（文字サイズ 17px）', () => {
-  let app;
-  before(async () => {
-    app = await launchWithFavorites({ uiSize: 17 });
+  it('（jade-rs）文字を大きくしても、行が重ならない', async () => {
+    const app = await launchWithFavorites({ uiSize: 17 }, { sideStatusOpen: true, sideTagsOpen: true });
+    try {
+      assert.deepEqual(await overlaps(app), []);
+    } finally {
+      await app.kill();
+    }
   });
-  after(() => app?.kill());
-
-  it(
-    'ウィンドウが低くても、ツリーの 3 行が切れずに見え、欄が重ならず、はみ出さない',
-    () => checkLowWindow(app),
-  );
 });
 
 // ---------- 起動時の読み込み ----------
@@ -718,7 +675,7 @@ describe('一覧のクリック', () => {
     await app.mouse('move', x, y);
     await app.mouse('down', x, y);
     // 押している間に、一覧の描き直しを起こす（スクロールの出来事と、描き直しを 2 回）
-    await app.send('scroll', { target: '#memo-list', dx: 0, dy: 0 });
+    await app.send('scroll', { target: '#list-box', dx: 0, dy: 0 });
     await app.send('frame');
     await app.send('frame');
     await app.mouse('up', x, y);
@@ -738,6 +695,7 @@ describe('タグの一覧', () => {
         'b.md': '#日報 #todo\n',
         'c.md': '#日報 #db/mysql\n',
       },
+      uiState: { sideTagsOpen: true },
     });
     await app.waitFor((s) => s.sidebar?.tags.length > 0, { message: 'タグの欄に行がありません' });
   });
@@ -761,18 +719,6 @@ describe('タグの一覧', () => {
     await drawn();
     assert.deepEqual(await rows(), ['A社 1', 'db 2', 'db/mysql 1', 'db/postgres 1', 'todo 1', X('日報 3', '日報 2')]);
     assert.equal((await app.state()).sidebar.tag_kinds, 5);
-  });
-
-  // タグが少なければ、タグの欄は中身の高さで止め（下に空きを作らない）、余りはツリーが使う
-  it('タグが少ないと、タグの欄は中身の高さで止まり、残りはツリーが使う', async () => {
-    const body = await box(app, 'tag-rows');
-    const tagRows = (await app.elements('tag-')).filter((e) => /^tag-\d+$/.test(e.id)).sort((a, b) => a.bounds[1] - b.bounds[1]);
-    const last = tagRows.at(-1);
-    const pane = await box(app, 'tag-pane');
-    // 最後の行の下の空き（下の余白だけ。窓枠は 4px、ほかは 6px。app/side_panes.rs の tag_pane）
-    const m = { blank: body.bottom - (last.bounds[1] + last.bounds[3]), scrolls: !body.visible || body.visible[3] + 0.5 < body.h, list: (await box(app, 'list-box')).h, tag: pane.h };
-    assert.ok(m.blank >= 0 && m.blank <= 6.5 && !m.scrolls, `タグの欄が中身の高さではありません: ${JSON.stringify(m)}`);
-    assert.ok(m.list > m.tag * X(2, 20) + 10, `余りがツリーに回っていません: ${JSON.stringify(m)}`);
   });
 
   it('名前をクリックすると絞り込み、もう一度クリックすると外す。親で絞り込むと子のタグのメモも出る', async () => {

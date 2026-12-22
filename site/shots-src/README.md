@@ -64,9 +64,8 @@ powershell -NoProfile -File site\shots-src\take.ps1 -Names hero,vars
 - `fig-*` は、`fig` と同じ画面から 1 手だけ動かした所。押す所は、2 つ目の手順（`steps-fig-*.2.txt`）の `cclick`（拡大率 1.25 の画像の px）。動く画面の同じ操作（`site/demo/control.js` の `jadeDemo.run`）と、押す物を合わせてある。
 - `fig-panel` は、押した後 3 秒待つ。情報パネルが開くと、本文の欄が狭くなり、表を組み直すため。待っても、表の字は語の途中で折れたまま（「/back up/pr od」）。Rust 版の不具合として報告した（Electron 版は `renderer/style.css` 783〜800 行で、折らずに横に送る）。
 - `vars-filled` は、`vars` と同じく変数の値を `user=backup`・`db=app` にしておく（`varValues`。Rust 版は、名前ごとに前の値を覚える。`apps/jade-gpui/src/ui_state.rs` 62 行）。図 3 の手順 3（コピーされた文字）と、値を合わせるため。
-- `phone-*` は、窓 784 にする。Rust 版の窓は、幅 760px より狭くできない。サイドバーを 340px にして、本文の欄だけを切り抜く。`phone-side` は、高さを 744 にして、歯車からタグの欄の下までが、窓に収まるようにした。
+- `phone-*` は、窓 784 にする。Rust 版の窓は、幅 760px より狭くできない。サイドバーを 340px にして、本文の欄だけを切り抜く。`phone-side` は、高さを 744 にして、歯車から一覧の終わりまでが、窓に収まるようにした。
 
-- `wide-short` は、ステータスの欄を 104px にする（`sidePaneHeights.status`）。既定の高さでは、一覧の欄の下の端に、次の行の上半分がのぞく。
 - `phone` と `phone-steps` は、サイドバーを 340px にする（`sidebarWidth`）。本文の欄が、窓の 351〜747px に来て、スマホの幅の切り抜き（396px）がちょうど入る。
 - `vars` は、変数の値を `user=backup`・`db=app` にしておく（`varValues`）。`host` は、メモに書いてある既定値（`db01.example.com`）のまま。
 - `vars` の 2 つ目の手順（`steps-vars.2.txt`）は、コピーのボタンを位置で押す（`cclick 1180 478`。拡大率 1.25 の画像の px）。`take.ps1` は、押す前に、1 つ目の手順の最後の画像の大きさが、`ui-vars.json` の窓の大きさと合うかを確かめる。

@@ -17,7 +17,8 @@ const app = await App.launch({
   fixture: join(HERE, '..', 'visual', 'vault'),
   prefs: { appearance: 'light', windowGlass: false, hotkey: '' },
   // Electron 版の初めの状態（情報パネルは閉じている）にそろえる
-  uiState: { showPanel: false },
+  //   ステータスとタグも、Electron 版と同じく開いておく（jade-rs は畳んだ形から始まる）
+  uiState: { showPanel: false, sideStatusOpen: true, sideTagsOpen: true },
   beforeStart: (a) => stampTimes(a.vault),
   // 画面の拡大率によらず、決めた拡大率で描かせる（common.cjs の SCALE）
   env: { JADE_E2E_SCALE: String(SCALE) },

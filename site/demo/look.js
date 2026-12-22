@@ -257,15 +257,14 @@
   }
   watchTabs();
 
-  // 一覧・タグ・ステータスの行の高さ（--tree-row-h・--tag-row-h）。Rust 版（GPUI）は、行の高さを物理ピクセルに丸めて並べる
-  //   （125% では 30 → 30.4、26 → 26.4。半分は上へ）。動く画面は、ホームページで Rust 版の絵（125% で撮る。site/shots-src/README.md）
+  // サイドバーの行の高さ（--tree-row-h）。Rust 版（GPUI）は、行の高さを物理ピクセルに丸めて並べる
+  //   （125% では 30 → 30.4。半分は上へ）。動く画面は、ホームページで Rust 版の絵（125% で撮る。site/shots-src/README.md）
   //   と入れ替えて見せるので、見る人の倍率ではなく、絵と同じ 125% で丸める（見る人の倍率で丸めると、100% では 30px になり、図 1 で
   //   絵から替わるときに、一覧の下の方の行が 5px 上へ動いた。2026-12-08）。CSS の round() は、0.8px のような刻みで半分を下へ丸める
   //   ことがある（2 進で割り切れない）ので、ここで数える
   const SHOT_SCALE = 1.25;
   const snap = (v) => Math.round(v * SHOT_SCALE) / SHOT_SCALE + 'px';
   style.setProperty('--tree-row-h', snap(30));
-  style.setProperty('--tag-row-h', snap(26));
 
   // スクロールバーの幅（--doc-bar。重ねて出すブラウザーでは 0）。look.css の「本文のスクロールバー」が使う
   const probe = Object.assign(document.createElement('div'), { style: 'position:absolute;visibility:hidden;width:60px;height:60px;overflow-y:scroll' });
@@ -277,6 +276,61 @@
   //   Rust 版の絵は、どれも起動して Ctrl+P で同じメモを開き直した所から撮る（site/shots-src/steps-fig*.txt。本文にフォーカスがあり、
   //   カーソルは本文の先頭）ので、その絵と同じになる。前は Rust 版の起動したままの所（検索欄）に移していて、図 1 で絵から動く画面に
   //   替わるときに、フォーカスが本文から検索欄へ動いて見えた（2026-12-08）
+
+  // サイドバー: 検索の欄の下を 1 本の列にする（apps/jade-gpui/src/app/side_list.rs・side_panes.rs。2026-12-22 から）。Electron 版の 4 つの欄は、
+  //   描く仕組み（list.js・tags.js）をそのまま使い、置き場所だけを列の中へ移す。形は look.css
+  const byId = (id) => document.getElementById(id);
+  const side = Object.assign(document.createElement('div'), { id: 'demo-side' });
+  const folders = Object.assign(document.createElement('div'), { id: 'demo-folders' });
+  folders.innerHTML = '<span class="fname">フォルダ</span><span class="sp"></span>';
+  folders.append(byId('btn-sort'), byId('btn-new-folder'));
+  byId('list').before(side);
+  side.append(byId('btn-new-memo'), byId('statuspane'), byId('tagpane'), byId('favpane'), folders, byId('list'));
+  // 見出しを押すと、出していないルートの行を押したことにする（開閉は list.js）
+  folders.addEventListener('click', (e) => e.target.closest('button') || byId('list').querySelector(':scope > li.rootdir')?.click());
+  // 検索欄に字を打ったら、列の先頭へ戻す（loading.rs の apply_search）
+  byId('search').addEventListener('input', () => (side.scrollTop = 0));
+  import(new URL('icons.js', document.baseURI).href).then(({ icon }) => {
+    const add = (parent, name) => {
+      parent.insertAdjacentHTML('afterbegin', icon(name, 15));
+      parent.firstElementChild.classList.add('demo-nav-icon');
+    };
+    const newMemo = byId('btn-new-memo');
+    newMemo.classList.remove('iconbtn');
+    newMemo.textContent = '新規メモ';
+    add(newMemo, 'plus');
+    add(byId('statuspane'), 'status-active');
+    add(byId('tagpane'), 'hash');
+    add(byId('searchrow'), 'search');
+  });
+  // タグは 8 個まで（絞り込み中のタグはいつも）出し、残りは「ほか N 個を表示」（side_list.rs の head_rows）。欄は描くたびに中身を
+  //   入れ替えるので、描き直しのたびに隠し直す。タグの行・見出しを押したら、初めの数に畳み直す
+  const TAGS_FIRST = 8;
+  const tagBody = byId('tagpane-body');
+  let allTags = false;
+  function fewTags() {
+    tagBody.querySelector('.demo-more-tags')?.remove();
+    const rest = [...tagBody.querySelectorAll(':scope > .tag-row')].filter((row, i) => {
+      row.hidden = !allTags && i >= TAGS_FIRST && !row.classList.contains('active');
+      return row.hidden;
+    });
+    if (rest.length) {
+      const more = Object.assign(document.createElement('div'), { className: 'demo-more-tags', textContent: `ほか ${rest.length} 個を表示` });
+      more.addEventListener('click', (e) => {
+        e.stopPropagation();
+        allTags = true;
+        fewTags();
+      });
+      tagBody.append(more);
+    }
+    tagRows.takeRecords(); // 今の書き換えで、もう 1 度呼ばれないように
+  }
+  const tagRows = new MutationObserver(fewTags);
+  tagRows.observe(tagBody, { childList: true });
+  const foldTags = (e) => {
+    if (e.target.closest('.tag-row, #tagpane-head') && !e.target.closest('[data-tag-toggle]')) allTags = false;
+  };
+  for (const id of ['tagpane-body', 'tagpane-head']) byId(id).addEventListener('click', foldTags, true);
 
   // 検索の結果の印（look.css の「検索の結果のメモ」）: 検索している間は #list に demo-search、tag: の条件なら demo-tag-search を付け、
   //   メモの行に場所（フォルダ）を data-folder で持たせる。一覧は描き直すたびに中身を入れ替えるので、描き直しのたびに付ける
@@ -452,6 +506,7 @@
   //   札（#タグ）の幅は、Rust 版は字体で測るが、ここでは描いた札の幅を使う
   const TABLE_LONG = 16; // table.rs 115 行 LONG_CELL
   const TABLE_COPY_PAD = 64; // table.rs 77 行 COPY_PAD
+  const TABLE_ROUND_SLACK = 1; // table.rs の ROUND_SLACK
   const TABLE_PAD = 12; // table_view.rs の pad_x
   const TABLE_MD_SPACE = 128; // table_view.rs 10 行 MD_SPACE
   const LINE_PAD_L = 6; // style.rs 384 行（look.css の「本文の表」の左の余白）
@@ -515,7 +570,7 @@
     const natural = [];
     const min = [];
     for (const c of info) {
-      const pads = TABLE_PAD + (c.copy && !c.long ? Math.max(TABLE_COPY_PAD, TABLE_PAD) : TABLE_PAD);
+      const pads = TABLE_PAD + (c.copy && !c.long ? Math.max(TABLE_COPY_PAD, TABLE_PAD) : TABLE_PAD) + TABLE_ROUND_SLACK;
       const low = Math.max(3 * em, c.long ? 12 * em : 0, c.head * unit, c.tag) + pads;
       min.push(low);
       natural.push(Math.max(c.width * unit + pads, low));

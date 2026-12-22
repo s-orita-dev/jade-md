@@ -1,5 +1,6 @@
 //! サイドバー（検索欄・一覧のツリー・検索結果・下のフルパス）の描画
 
+use super::side_panes::{ROW_GROUP, chevron, current_folder, heading, row_count, row_name};
 use super::*;
 use crate::i18n::{n_, tf, tr};
 
@@ -73,12 +74,12 @@ pub(super) fn tree_row_h() -> Pixels {
     px(crate::shape::TREE_ROW_H).max(crate::style::fs_ui() * 1.6 + px(6.))
 }
 
-/// サイドバーの線画だけのボタン（#sidebar .iconbtn。`pad` は左右・上下の余白）
+/// 「フォルダ」の見出しの右の、線画だけのボタン（`pad` は左右・上下の余白）
 fn side_icon_button(id: &'static str, name: Icon, pad: (f32, f32)) -> gpui::Stateful<gpui::Div> {
     div()
         .id(id)
         .flex_none()
-        // 頭の行（つかんで動かす所）の上に置くので、後ろの行を隠す
+        // 見出しの上に置くので、押しても見出しの開閉にしない
         .occlude()
         .px(px(pad.0))
         .py(px(pad.1))
@@ -91,17 +92,7 @@ fn side_icon_button(id: &'static str, name: Icon, pad: (f32, f32)) -> gpui::Stat
                 s.text_color(theme::side_text())
             })
         })
-        .child(icon(name, 16.))
-}
-
-/// 新規作成の場所のフォルダの印（li.folder.focus）: 行を囲む細い線（style.css 132 行）
-fn folder_focus_mark() -> gpui::Div {
-    div()
-        .absolute()
-        .inset_0()
-        .border_1()
-        .border_color(theme::tint(theme::side_muted(), 30.))
-        .rounded(crate::shape::radius())
+        .child(icon(name, 14.))
 }
 
 impl JadeApp {
@@ -213,7 +204,7 @@ impl JadeApp {
                     tree::SortKey::Name => Icon::SortName,
                     tree::SortKey::Updated => Icon::Clock,
                 },
-                (6., 4.),
+                (5., 4.),
             )
             .tooltip(crate::tooltip::tip(tf!(
                 "並び順: {key}（クリックで切り替え）",
@@ -221,17 +212,9 @@ impl JadeApp {
             )))
             .on_click(cx.listener(|this, _, _, cx| this.toggle_sort(cx)))
             .into_any_element(),
-            // 新規メモ・新規フォルダ（index.html の #btn-new-memo・#btn-new-folder。list.js の startNewMemo・startNewFolder）:
-            // 一覧の中に名前の欄を出す（app/folder_ops.rs）。フォルダを開くのは、一覧の何も無い所の右クリックとコマンドパレット
-            side_icon_button("new-memo", Icon::FilePlus, (7., 5.))
-                .tooltip(crate::tooltip::tip(tr(
-                    "新規メモ（選択中のフォルダに、名前を決めて作る）",
-                )))
-                .on_click(
-                    cx.listener(|this, _, window, cx| this.start_new_named(false, window, cx)),
-                )
-                .into_any_element(),
-            side_icon_button("new-folder", Icon::FolderPlus, (7., 5.))
+            // 新規フォルダ（index.html の #btn-new-folder。list.js の startNewFolder）: 一覧の中に名前の欄を出す（app/folder_ops.rs）。
+            //   フォルダを開くのは、一覧の何も無い所の右クリックとコマンドパレット
+            side_icon_button("new-folder", Icon::FolderPlus, (5., 4.))
                 .tooltip(crate::tooltip::tip(tr(
                     "新規フォルダ（選択中のフォルダの中に作る）",
                 )))
@@ -246,57 +229,20 @@ impl JadeApp {
         cx: &mut Context<Self>,
     ) -> impl IntoElement {
         let side_w = self.side_width(window);
-        let tree_mode = !self.tree_rows.is_empty();
-        let rows = if tree_mode {
-            self.tree_rows.len()
-        } else {
-            self.search_rows.len()
-        };
+        self.sync_side_list(cx);
         let list_el: AnyElement = if self.vault.is_none() {
             div().flex_1().into_any_element()
-        } else if let Some(text) = empty_list_text(true, rows) {
-            // 0 件: 行の高さ 30px・余白 3px 12px の 1 行に、補助の色で真ん中に（style.css 117〜119・160 行の li.none）
-            div()
-                .flex_1()
-                .child(
-                    div()
-                        .min_h(px(30.))
-                        .py(px(3.))
-                        .px(px(12.))
-                        .flex()
-                        .items_center()
-                        .justify_center()
-                        .text_color(theme::side_muted())
-                        .child(crate::ellipsis::ellipsis(text)),
-                )
-                .into_any_element()
-        } else if tree_mode {
-            // 乗せている間だけ細いスクロールバー（scrollbar.rs）
-            crate::scrollbar::scroll_handle(
-                "memo-list-sb",
-                uniform_list(
-                    "memo-list",
-                    rows,
-                    cx.processor(|this, range: Range<usize>, _window, cx| {
-                        this.tree_row_elements(range, cx)
-                    }),
-                )
-                .track_scroll(self.list_scroll.clone())
-                .flex_1(),
-                self.list_scroll.0.borrow().base_handle.clone(),
-                crate::scrollbar::Base::Side,
-            )
-            .into_any_element()
         } else {
-            // 検索中は、一致した行を出すぶん高さが項目ごとに違うので、可変の高さの list を使う
+            // 乗せている間だけ細いスクロールバー（scrollbar.rs）
             crate::scrollbar::scroll_list(
-                "result-list-sb",
+                "memo-list-sb",
                 list(
-                    self.result_list.clone(),
-                    cx.processor(|this, pos: usize, _window, cx| this.search_row(pos, cx)),
+                    self.side_list.state.clone(),
+                    cx.processor(|this, ix: usize, _window, cx| this.side_row(ix, cx)),
                 )
+                .pb(px(8.))
                 .flex_1(),
-                self.result_list.clone(),
+                self.side_list.state.clone(),
                 crate::scrollbar::Base::Side,
             )
             .into_any_element()
@@ -331,14 +277,20 @@ impl JadeApp {
             .on_mouse_down(
                 MouseButton::Right,
                 cx.listener(|this, ev: &gpui::MouseDownEvent, _, cx| {
-                    this.open_blank_menu(ev.position, cx)
+                    if !this.head_row_at(ev.position) {
+                        this.open_blank_menu(ev.position, cx)
+                    }
                 }),
             )
             // 何も無い所を押したら、フォルダの選択を外す（Electron 版 list.js 1150 行）。
             //   行を押したときは、この後で行の側がそのフォルダ・メモのフォルダを選び直す
             .on_mouse_down(
                 MouseButton::Left,
-                cx.listener(|this, _, _, cx| {
+                cx.listener(|this, ev: &gpui::MouseDownEvent, _, cx| {
+                    // ツリーより上の行（新規メモ・タグなど）を押しても、選択は変えない
+                    if this.head_row_at(ev.position) {
+                        return;
+                    }
                     let file_row = std::mem::take(&mut this.pressed_file_row);
                     // ファイル以外を押したら、ファイルの選択を外す（Electron 版の list.js 1127 行の clickElsewhere）
                     if !file_row && this.picked_file.take().is_some() {
@@ -353,26 +305,6 @@ impl JadeApp {
             .child(list_el)
             .into_any_element();
         let list_el = self.list_box(list_el, cx);
-        // 一覧はタグの欄と残りを 2:1 で分け合い、ツリーの 3 行分より低くはしない（style.css 90・116 行の #list）
-        self.pane_sizes.clear();
-        let list_el = div()
-            .relative()
-            .flex_basis(px(0.))
-            .min_h(tree_min_h())
-            .flex()
-            .flex_col()
-            .map(|mut d| {
-                d.style().flex_grow = Some(2.);
-                d
-            })
-            .child(list_el)
-            .child(super::side_panes::measure(
-                self.pane_sizes.clone(),
-                |s| &s.list,
-                px(0.),
-            ));
-        let (panes_above, panes_below) = self.render_panes(cx);
-
         div()
             .w(px(side_w))
             .h_full()
@@ -412,15 +344,14 @@ impl JadeApp {
                         })),
                     ),
             )
-            // 検索欄と、右の線画のボタン（#searchrow。style.css 76 行の gap 6px）。
-            //   上の余白は、上の頭の行があるので取らない
+            // 検索欄（幅いっぱい。左に虫めがね）。上の余白は、上の頭の行があるので取らない
             .child(
                 div()
-                    .px(px(12.))
-                    .pb(px(8.))
+                    .px(px(super::side_list::GUTTER))
+                    .pt(px(2.))
+                    .pb(px(4.))
                     .flex()
                     .items_center()
-                    .gap(px(6.))
                     // 吹き出しは Electron 版の index.html 46 行の title と同じ（検索の書き方）
                     .child(
                         div()
@@ -430,6 +361,16 @@ impl JadeApp {
                             .tooltip(crate::tooltip::tip(tr(SEARCH_TIP)))
                             .relative()
                             .child(self.search.clone())
+                            .child(
+                                div()
+                                    .absolute()
+                                    .left(px(10.))
+                                    .top_0()
+                                    .h_full()
+                                    .flex()
+                                    .items_center()
+                                    .child(icon(Icon::Search, 15.).text_color(theme::side_muted())),
+                            )
                             // 条件にできない語があれば、枠を --danger にする（style.css 78 行の #search.invalid）。
                             // 欄の枠の上に、同じ形の赤い枠を重ねる
                             .when(!self.query_errors.is_empty(), |d| {
@@ -442,17 +383,15 @@ impl JadeApp {
                                         .rounded(crate::shape::radius()),
                                 )
                             }),
-                    )
-                    .children(self.side_buttons(cx)),
+                    ),
             )
             // 検索の条件にできなかった語（#search-error）。1 行に並べ、詳しい理由は乗せたときの吹き出しに出す（list.js 610 行）
             .when_some(search_error_text(&self.query_errors), |d, (line, tip)| {
                 d.child(
                     div()
                         .id("search-error")
-                        .mt(px(-4.))
-                        .mx(px(12.))
-                        .mb(px(8.))
+                        .mx(px(18.))
+                        .mb(px(4.))
                         .truncate()
                         .text_size(crate::style::fs_xs())
                         .text_color(theme::error())
@@ -460,10 +399,7 @@ impl JadeApp {
                         .child(crate::ellipsis::ellipsis(line)),
                 )
             })
-            // お気に入りの欄はツリーの上、ステータス・タグの欄はツリーの下（index.html 56〜80 行）
-            .children(panes_above)
             .child(list_el)
-            .children(panes_below)
             // サイドバーの一番下のフルパス。長いパスは切らずに折り返す（Electron 版の #sidepath と同じ。末尾のフォルダ・ファイル名が見えるように）。
             //   空でも 1 行分の高さを取る
             .when(side_path, |d| {
@@ -482,11 +418,8 @@ impl JadeApp {
             .id("sidebar")
     }
 
-    /// 一覧（ツリー・検索結果）を囲む箱（style.css 91 行の #list）: 上に薄い線
+    /// 一覧を囲む箱（style.css 91 行の #list）
     fn list_box(&self, list_el: AnyElement, cx: &mut Context<Self>) -> AnyElement {
-        // ツリーの先頭のルートの行の上の余白（li.folder.rootdir の margin-top 4px）。行の高さをそろえる uniform_list の中では
-        // 行ごとに変えられないので、箱の上の余白に足す（2 つ目以降のルートの上の区切りの線と余白は無い）
-        let root_gap = if self.tree_rows.is_empty() { 0. } else { 4. };
         // id は E2E が一覧の箱（Electron 版の #list）を探すため（tools/e2e）
         let base = div()
             .id("list-box")
@@ -522,17 +455,16 @@ impl JadeApp {
             .on_mouse_down(
                 MouseButton::Right,
                 cx.listener(|this, ev: &gpui::MouseDownEvent, _, cx| {
+                    if crate::scrollbar::right_on_bar(ev) {
+                        return;
+                    }
                     if let Some(pos) = this.tree_row_in_gutter(ev.position) {
                         this.menu_tree_row(pos, ev.position, cx)
                     }
                 }),
             );
 
-        let list = base.pt(px(4. + root_gap)).px(px(6.)).pb(px(4.));
-        list.border_t_1()
-            .border_color(theme::side_line_soft())
-            .child(list_el)
-            .into_any_element()
+        base.child(list_el).into_any_element()
     }
 
     /// サイドバー下に出すパス。カーソルを当てた行のもの、なければ開いているメモのもの（保存前のメモは空）
@@ -645,21 +577,6 @@ impl JadeApp {
         cx.notify();
     }
 
-    /// 一覧の左右の余白（行の角丸を見せるために、行を左右から離している所）の、押した高さの行（Electron 版 list.js 1105〜1116 行の rowTarget）
-    fn tree_row_in_gutter(&self, at: Point<Pixels>) -> Option<usize> {
-        if self.tree_rows.is_empty() {
-            return None;
-        }
-        let handle = self.list_scroll.0.borrow().base_handle.clone();
-        gutter_row(
-            at,
-            handle.bounds(),
-            handle.offset().y,
-            tree_row_h(),
-            self.tree_rows.len(),
-        )
-    }
-
     pub(super) fn tree_row_elements(
         &self,
         range: Range<usize>,
@@ -680,14 +597,17 @@ impl JadeApp {
         };
         let current = self.doc_memo();
         let side_path = crate::prefs::side_path();
-        let current_folder = self.focus_folder.get();
-        self.tree_drawn.set((range.start, range.end));
+        let new_memo_dir = self.focus_folder.get();
         // お気に入りの行にファイルを重ねている間は、その取り込み先のフォルダの行に印を付ける（importer.js 164 行）
         let fav_drop = self
             .fav_drop
             .as_ref()
             .filter(|_| cx.has_active_drag())
             .map(|(_, f)| f.clone());
+        // 並べ替えと新規フォルダのボタンは、一番上の見出しにだけ置く
+        let first_root = rows
+            .iter()
+            .position(|r| matches!(r, TreeRow::Dir { depth: 0, .. }));
         range
             .filter_map(|pos| {
                 let row = rows.get(pos)?;
@@ -695,10 +615,10 @@ impl JadeApp {
                     .relative()
                     .w_full()
                     .h(tree_row_h())
-                    .pr(px(12.))
+                    .pr(px(10.))
                     .flex()
                     .items_center()
-                    .gap(px(6.))
+                    .gap(px(7.))
                     .rounded(crate::shape::radius())
                     .cursor_pointer()
                     // E2E テストのときだけ、行の枠を覚える（tools/e2e がクリックする）
@@ -714,8 +634,6 @@ impl JadeApp {
                             .map_or("row:file".to_owned(), |f| format!("row:file:{}", f.file)),
                         _ => "row:file".to_owned(),
                     }));
-                // 字下げ（--d × 16px）
-                let indent = |depth: usize| crate::shape::TREE_INDENT * depth as f32;
                 let el = match row {
                     TreeRow::Dir {
                         path,
@@ -724,91 +642,59 @@ impl JadeApp {
                         open,
                         count,
                     } => {
-                        let is_root = *depth == 0;
                         let drop_to = path.clone();
                         let hover_to = path.clone();
                         // 新規作成の場所（選択中のフォルダ。list.js の state.focusFolder）
-                        let focus = current_folder == Some(path.as_str());
-                        base.id(("dir", stable_id(path)))
-                            .when(fav_drop.as_deref() == Some(path.as_str()), |d| {
-                                d.border_1()
-                                    .border_dashed()
-                                    .border_color(theme::border_strong())
-                            })
-                            .when(side_path, |d| d.on_hover(Self::side_hover_on(cx, hover_to)))
-                            // 2 つ目以降のルートの上の区切りの線。行の高さはそろえる（uniform_list）ので、Electron 版の
-                            // 上の余白（padding-top 8px・margin-top 6px）は付けない
-                            .when(root_separator(pos, *depth), |d| d.child(separator_line()))
-                            .drag_over::<gpui::ExternalPaths>(|s, _, _, _| drop_mark(s))
-                            .on_drop(cx.listener(
-                                move |this, paths: &gpui::ExternalPaths, _, cx| {
-                                    this.start_import(
-                                        paths.paths().to_vec(),
-                                        Some(drop_to.clone()),
-                                        cx,
-                                    )
-                                },
-                            ))
-                            // フォルダの右クリック: 隠す・再表示（ルートはサイドバーから外す）
-                            .on_mouse_down(
-                                MouseButton::Right,
-                                cx.listener(move |this, ev: &gpui::MouseDownEvent, _, cx| {
-                                    if !crate::scrollbar::right_on_bar(ev) {
-                                        this.menu_tree_row(pos, ev.position, cx)
-                                    }
-                                }),
-                            )
-                            .pl(px(12. + indent(*depth)))
-                            .hover(|s| s.bg(theme::side_hover()))
-                            .on_click(cx.listener(
-                                move |this, ev: &gpui::ClickEvent, window, cx| {
-                                    this.press_tree_row(pos, ev.click_count(), window, cx)
-                                },
-                            ))
-                            .when(focus, |d| d.child(folder_focus_mark()))
-                            .child(
-                                div()
-                                    .w(px(14.))
-                                    .flex_none()
-                                    .text_color(theme::side_muted())
-                                    .child(icon(
-                                        if *open {
-                                            Icon::ChevronDown
-                                        } else {
-                                            Icon::ChevronRight
-                                        },
-                                        14.,
-                                    )),
-                            )
-                            .child(
-                                icon(
-                                    if is_root {
-                                        Icon::FolderOpen
-                                    } else {
-                                        Icon::Folder
-                                    },
-                                    16.,
+                        let focus = new_memo_dir == Some(path.as_str());
+                        let row = if *depth == 0 {
+                            self.root_heading(path, name, *open, focus)
+                        } else {
+                            base.id(("dir", stable_id(path)))
+                                .group(ROW_GROUP)
+                                .pl(px(dir_indent(*depth)))
+                                .when(focus, current_folder)
+                                .hover(|s| s.bg(theme::side_hover()))
+                                .child(chevron(*open))
+                                .child(
+                                    row_name(name.clone())
+                                        .font_weight(crate::style::weight_folder()),
                                 )
-                                .text_color(theme::side_muted()),
-                            )
-                            .child(
-                                div()
-                                    .flex_1()
-                                    .min_w_0()
-                                    .truncate()
-                                    .font_weight(crate::style::weight_folder())
-                                    .child(crate::ellipsis::ellipsis(name.clone())),
-                            )
-                            .child(
-                                div()
-                                    .id("tree-n")
-                                    .flex_none()
-                                    .text_size(crate::style::fs_xs())
-                                    .font_weight(folder_count_weight(is_root))
-                                    .text_color(theme::side_muted())
-                                    .child(count.to_string()),
-                            )
-                            .into_any_element()
+                        };
+                        row.when(fav_drop.as_deref() == Some(path.as_str()), |d| {
+                            d.border_1()
+                                .border_dashed()
+                                .border_color(theme::border_strong())
+                        })
+                        .when(side_path, |d| d.on_hover(Self::side_hover_on(cx, hover_to)))
+                        .drag_over::<gpui::ExternalPaths>(|s, _, _, _| drop_mark(s))
+                        .on_drop(
+                            cx.listener(move |this, paths: &gpui::ExternalPaths, _, cx| {
+                                this.start_import(paths.paths().to_vec(), Some(drop_to.clone()), cx)
+                            }),
+                        )
+                        // フォルダの右クリック: 隠す・再表示（ルートはサイドバーから外す）
+                        .on_mouse_down(
+                            MouseButton::Right,
+                            cx.listener(move |this, ev: &gpui::MouseDownEvent, _, cx| {
+                                if !crate::scrollbar::right_on_bar(ev) {
+                                    this.menu_tree_row(pos, ev.position, cx)
+                                }
+                            }),
+                        )
+                        .on_click(cx.listener(move |this, ev: &gpui::ClickEvent, window, cx| {
+                            this.press_tree_row(pos, ev.click_count(), window, cx)
+                        }))
+                        // 絵と件数を出さない代わりに、吹き出しに場所と件数を出す
+                        .tooltip(crate::tooltip::tip(tf!(
+                            "{what}（{n} メモ）",
+                            what = path,
+                            n = count
+                        )))
+                        .child(row_count(*count))
+                        .when(first_root == Some(pos), |d| {
+                            d.children(self.side_buttons(cx))
+                        })
+                        .into_any_element()
                     }
                     TreeRow::Memo { idx, depth } => {
                         let idx = *idx;
@@ -840,13 +726,7 @@ impl JadeApp {
                                     }
                                 }),
                             )
-                            // ステータスの印は、ファイルのアイコンの左（フォルダの矢印と同じ列）に出す（li.memo .st の margin-left -20px）
-                            .pl(px(if status.is_some() {
-                                // 印の幅とすき間 6px の分だけ左へ出す
-                                26. - STATUS_MARK_W
-                            } else {
-                                32.
-                            } + indent(*depth)))
+                            .pl(px(memo_indent(*depth)))
                             .when(selected, crate::shape::side_selected)
                             // 乗せたときの地の色は 0.09 秒かけて移す（設定「動き」。motion.css の --mo-colors）
                             .when(!selected, |d| {
@@ -862,25 +742,12 @@ impl JadeApp {
                                     this.press_tree_row(pos, ev.click_count(), window, cx)
                                 },
                             ))
-                            .when_some(status, |d, s| {
-                                // id は E2E が印の位置を測るため（tools/e2e/cases/status.test.mjs）
-                                d.child(status_mark_on(s, crate::shape::Place::Side).id("row-st"))
-                            })
-                            // 選んだメモのアイコンは、行の文字の色のまま
                             .child(
-                                icon(Icon::File, 14.)
-                                    .id("row-ico")
-                                    .when(!selected, |i| i.text_color(theme::side_muted())),
-                            )
-                            .child(
-                                div()
+                                row_name(m.title.clone())
                                     .id("row-t")
-                                    .flex_1()
-                                    .min_w_0()
-                                    .truncate()
-                                    .when(dim, |d| d.opacity(0.55))
-                                    .child(crate::ellipsis::ellipsis(m.title.clone())),
+                                    .when(dim, |d| d.opacity(0.55)),
                             )
+                            .when_some(status, |d, s| d.child(row_status(s)))
                             .into_any_element()
                     }
                     // メモ以外のファイル: 画像はクリックでタブに開く。それ以外はダブルクリックか「開く」で既定のアプリで開く
@@ -916,7 +783,7 @@ impl JadeApp {
                                     }
                                 }),
                             )
-                            .pl(px(32. + indent(*depth)))
+                            .pl(px(memo_indent(*depth)))
                             .when(selected, crate::shape::side_selected)
                             // 画像以外は、既定のアプリで開くことを吹き出しで知らせる（fileviewer/index.js 67 行の tip）
                             .when(!image, |d| {
@@ -944,23 +811,14 @@ impl JadeApp {
                                 },
                             ))
                             // 開いている途中のマウスカーソルの待ちの形（style.css 721 行の cursor: progress）は、GPUI に無いので出さない
-                            .child(if opening {
-                                // 開いている途中は、くるくる回る印（fileviewer/index.js 65 行・style.css 720 行）
-                                crate::icons::spinner(("tree-file-spin", idx), theme::side_muted())
-                                    .into_any_element()
-                            } else {
-                                // 画像は種類の印、それ以外は「外へ出る」矢印の印（fileviewer/index.js 64〜65 行）
-                                icon(if image { Icon::Image } else { Icon::Open }, 14.)
-                                    .text_color(theme::side_muted())
-                                    .into_any_element()
+                            .child(row_name(f.name.clone()).text_color(theme::side_muted()))
+                            // 開いている途中は、くるくる回る印（fileviewer/index.js 65 行・style.css 720 行）
+                            .when(opening, |d| {
+                                d.child(crate::icons::spinner(
+                                    ("tree-file-spin", idx),
+                                    theme::side_muted(),
+                                ))
                             })
-                            .child(
-                                div()
-                                    .flex_1()
-                                    .truncate()
-                                    .text_color(theme::side_muted())
-                                    .child(crate::ellipsis::ellipsis(f.name.clone())),
-                            )
                             // 開いている途中は「開く」を出さない（style.css 717 行）
                             .when(!image && !opening, |d| {
                                 d.child(
@@ -989,14 +847,10 @@ impl JadeApp {
                             .into_any_element()
                     }
                     // 新しいメモ・フォルダの名前、フォルダの新しい名前の欄（app/folder_ops.rs。list.js の inputRow）
-                    TreeRow::Input { depth, folder } => {
+                    TreeRow::Input { depth, .. } => {
                         let input = self.tree_input.as_ref()?.input.clone();
                         base.id("tree-input")
-                            .pl(px(32. + indent(*depth)))
-                            .child(
-                                icon(if *folder { Icon::Folder } else { Icon::File }, 14.)
-                                    .text_color(theme::side_muted()),
-                            )
+                            .pl(px(memo_indent(*depth) - 9.))
                             // Esc でやめる割り当て（QuickOpen > TextInput）を使う
                             .child(
                                 div()
@@ -1016,96 +870,106 @@ impl JadeApp {
     /// 検索結果 1 件ぶんのブロック（題名・一致した行を 3 行まで・「他 N 行」・フォルダ）。
     /// 一覧（gpui::list）は見えている項目だけ描くので、一致した行の検索もそのときだけ行う
     /// 検索している間の一覧の pos 行目（一致したメモのブロックか、そのフォルダの行）
-    fn search_row(&self, pos: usize, cx: &mut Context<Self>) -> AnyElement {
-        match self.search_rows.get(pos) {
+    pub(super) fn search_row(&self, pos: usize, cx: &mut Context<Self>) -> Option<AnyElement> {
+        let row = match self.search_rows.get(pos) {
             Some(TreeRow::Memo { idx, depth }) => self.memo_block(*idx, *depth, cx),
             // 名前が一致したメモ以外のファイル（ツリーと同じ行。list.js 640 行）
             Some(row @ TreeRow::File { .. }) => self
                 .rows_elements(Rc::new(vec![row.clone()]), 0..1, cx)
-                .pop()
-                .unwrap_or_else(|| div().into_any_element()),
+                .pop()?,
             Some(TreeRow::Dir {
                 path,
                 name,
                 depth,
                 count,
                 ..
-            }) => self.search_dir_row(pos, path, name, *depth, *count, cx),
-            _ => div().into_any_element(),
-        }
+            }) => self.search_dir_row(pos == 0, path, name, *depth, *count, cx),
+            // 一覧の終わりの 1 行: 0 件の案内（style.css 117〜119・160 行の li.none）
+            _ => {
+                let text = empty_list_text(true, self.search_rows.len())?;
+                div()
+                    .min_h(px(30.))
+                    .py(px(3.))
+                    .px(px(12.))
+                    .mt(px(14.))
+                    .flex()
+                    .items_center()
+                    .justify_center()
+                    .text_color(theme::side_muted())
+                    .child(crate::ellipsis::ellipsis(text))
+                    .into_any_element()
+            }
+        };
+        Some(row)
     }
 
     /// 検索している間のフォルダの行（list.js 462〜486 行。検索の間は、どのフォルダも開いて出す。数は一致したメモの数）。
     /// 押すと、そのフォルダを新規作成の場所にする
     fn search_dir_row(
         &self,
-        pos: usize,
+        first: bool,
         path: &str,
         name: &str,
         depth: usize,
         count: usize,
         cx: &mut Context<Self>,
     ) -> AnyElement {
-        let is_root = depth == 0;
         let focus = self.focus_folder.get() == Some(path);
         let select = path.to_owned();
-        div()
-            .id(("dir", stable_id(path)))
-            .relative()
-            .w_full()
-            .h(tree_row_h())
-            .pl(px(12. + crate::shape::TREE_INDENT * depth as f32))
-            .pr(px(12.))
-            .flex()
-            .items_center()
-            .gap(px(6.))
-            .rounded(crate::shape::radius())
-            .cursor_pointer()
+        let row = if depth == 0 {
+            self.root_heading(path, name, true, focus)
+        } else {
+            div()
+                .id(("dir", stable_id(path)))
+                .group(ROW_GROUP)
+                .relative()
+                .w_full()
+                .h(tree_row_h())
+                .pl(px(dir_indent(depth)))
+                .pr(px(10.))
+                .flex()
+                .items_center()
+                .gap(px(7.))
+                .rounded(crate::shape::radius())
+                .cursor_pointer()
+                // E2E テストのときだけ、行の枠を覚える（tools/e2e がクリックする）
+                .children(super::e2e::target(|| format!("row:dir:{path}")))
+                .when(focus, current_folder)
+                .hover(|s| s.bg(theme::side_hover()))
+                .child(chevron(true))
+                .child(row_name(name.to_owned()).font_weight(crate::style::weight_folder()))
+        };
+        row.on_click(cx.listener(move |this, _, _, cx| {
+            this.focus_folder.select(&select);
+            cx.notify();
+        }))
+        .tooltip(crate::tooltip::tip(tf!(
+            "{what}（{n} メモ）",
+            what = path,
+            n = count
+        )))
+        .child(row_count(count))
+        .when(first, |d| d.children(self.side_buttons(cx)))
+        .into_any_element()
+    }
+
+    /// 開いているフォルダ（ルート）の見出し。1 つだけなら「フォルダ」、2 つ以上ならそれぞれの名前を出す。
+    /// 押したとき・右クリック・ファイルを落としたときの動きは、呼ぶ側がフォルダの行と同じに付ける
+    fn root_heading(
+        &self,
+        path: &str,
+        name: &str,
+        open: bool,
+        current: bool,
+    ) -> gpui::Stateful<gpui::Div> {
+        let label = if self.roots.len() == 1 {
+            tr("フォルダ").to_owned()
+        } else {
+            name.to_owned()
+        };
+        heading(("dir", stable_id(path)).into(), label, open, current)
             // E2E テストのときだけ、行の枠を覚える（tools/e2e がクリックする）
             .children(super::e2e::target(|| format!("row:dir:{path}")))
-            // 2 つ目以降のルートの上の区切りの線（ツリーと同じ）
-            .when(root_separator(pos, depth), |d| d.child(separator_line()))
-            .hover(|s| s.bg(theme::side_hover()))
-            .on_click(cx.listener(move |this, _, _, cx| {
-                this.focus_folder.select(&select);
-                cx.notify();
-            }))
-            .when(focus, |d| d.child(folder_focus_mark()))
-            .child(
-                div()
-                    .w(px(14.))
-                    .flex_none()
-                    .text_color(theme::side_muted())
-                    .child(icon(Icon::ChevronDown, 14.)),
-            )
-            .child(
-                icon(
-                    if is_root {
-                        Icon::FolderOpen
-                    } else {
-                        Icon::Folder
-                    },
-                    16.,
-                )
-                .text_color(theme::side_muted()),
-            )
-            .child(
-                div()
-                    .flex_1()
-                    .min_w_0()
-                    .truncate()
-                    .font_weight(crate::style::weight_folder())
-                    .child(crate::ellipsis::ellipsis(name.to_owned())),
-            )
-            .child(
-                div()
-                    .flex_none()
-                    .text_size(crate::style::fs_xs())
-                    .font_weight(folder_count_weight(is_root))
-                    .text_color(theme::side_muted())
-                    .child(count.to_string()),
-            )
-            .into_any_element()
     }
 
     /// 検索の結果の、一致したメモのブロック（題と一致した行）。`depth` はツリーの深さで、フォルダの行と同じく字下げする
@@ -1178,9 +1042,9 @@ impl JadeApp {
                 }),
             )
             .w_full()
-            // フォルダの行と同じく、深さで字下げする（style.css 134 行の --d × 16px）
-            .pr_3()
-            .pl(px(12. + crate::shape::TREE_INDENT * depth as f32))
+            // ツリーのメモの行と同じ所にそろえる
+            .pr(px(10.))
+            .pl(px(memo_indent(depth)))
             .py_1()
             .flex()
             .flex_col()
@@ -1203,15 +1067,10 @@ impl JadeApp {
                     // ステータスの印を、題の字の真ん中の高さにそろえる
                     .items_center()
                     .gap_1()
-                    .when_some(status, |d, s| {
-                        d.child(
-                            div()
-                                .text_color(theme::side_accent())
-                                .child(status_mark_on(s, crate::shape::Place::Side)),
-                        )
-                    })
                     .child(
                         div()
+                            .flex_1()
+                            .min_w_0()
                             .truncate()
                             .when(dim, |d| d.text_color(theme::side_muted()))
                             // 題の中の一致した語にも印を付ける（list.js 405 行の highlight(m.title, ts)）
@@ -1219,7 +1078,8 @@ impl JadeApp {
                                 crate::ellipsis::ellipsis(m.title.clone())
                                     .with_highlights(search_marks(&m.title, &terms)),
                             ),
-                    ),
+                    )
+                    .when_some(status, |d, s| d.child(row_status(s))),
             )
             // tag: で絞ったとき、frontmatter の tags で付いたタグの行（list.js 412〜416 行。押すとメモを開く）
             .children(meta_tag_line(&m.meta, &self.query).map(|text| {
@@ -1268,36 +1128,23 @@ fn empty_list_text(has_vault: bool, rows: usize) -> Option<&'static str> {
     (has_vault && rows == 0).then_some(tr("該当するメモがありません"))
 }
 
-/// ツリー（一覧の欄）の最小の高さ: 3 行分と、先頭のルートの行の上の余白 4px・一覧の上下の余白 8px・線 1px（style.css 116 行）
-pub(super) fn tree_min_h() -> Pixels {
-    tree_row_h() * 3. + px(13.)
+/// フォルダの行の左の余白。`depth` はツリーの深さで、見出しにしたルートのすぐ中が 1
+fn dir_indent(depth: usize) -> f32 {
+    10. + crate::shape::TREE_INDENT * depth.saturating_sub(1) as f32
 }
 
-/// フォルダの行の件数の太さ。ルートは 600（style.css 164 行の li.folder.rootdir を件数の .n が受け継ぐ。名前の .fname
-/// だけは 125 行の --weight-folder）、ほかは普通の太さ（V18）
-fn folder_count_weight(is_root: bool) -> FontWeight {
-    if is_root {
-        FontWeight::SEMIBOLD
-    } else {
-        FontWeight::NORMAL
-    }
+/// メモ・ファイルの行の左の余白（名前が、同じ深さのフォルダの名前の下に来る）
+fn memo_indent(depth: usize) -> f32 {
+    18. + dir_indent(depth)
 }
 
-/// 2 つ目以降のルートの上に区切りの線を引くか（style.css 165 行の li.folder.rootdir.sep）。
-/// `ix` はツリーの行の番号、`depth` はルートが 0
-fn root_separator(ix: usize, depth: usize) -> bool {
-    ix > 0 && depth == 0
-}
-
-/// ルートの上の区切りの線（1px の --side-line-soft）
-fn separator_line() -> gpui::Div {
-    div()
-        .absolute()
-        .top_0()
-        .left_0()
-        .right_0()
-        .border_t_1()
-        .border_color(theme::side_line_soft())
+/// 行の右端のステータスの印。形だけでは分からないので、吹き出しに名前を出す
+fn row_status(s: Status) -> gpui::Stateful<gpui::Div> {
+    // id は E2E が印の位置を測るため（tools/e2e/cases/status.test.mjs）
+    status_mark_on(s, crate::shape::Place::Side)
+        .flex_none()
+        .id("row-st")
+        .tooltip(crate::tooltip::tip(s.display()))
 }
 
 /// 検索の語に一致した所の印（Electron 版の <mark>。style.css 36 行: --mark-bg の地に --mark-text の字）。選んだメモの行の中でも同じ色。
@@ -1387,57 +1234,6 @@ pub(super) fn search_error_text(
         .collect::<Vec<_>>()
         .join("\n");
     Some((line, tip))
-}
-
-/// 一覧の左右の余白を押した所（at）から、同じ高さの行の番号を出す（Electron 版 list.js 1105〜1116 行の rowTarget）。
-///   list は行を並べた箱（スクロールの窓）の枠、offset_y はスクロールの量（下へ送ると負）。
-///   箱の中（行とスクロールバー）を押したときは None（行・スクロールバーの側が受ける。スクロールバーの右クリックで、
-///   その高さのメモのメニューを出さないため）。箱の上下の外も None
-fn gutter_row(
-    at: Point<Pixels>,
-    list: gpui::Bounds<Pixels>,
-    offset_y: Pixels,
-    row_h: Pixels,
-    rows: usize,
-) -> Option<usize> {
-    if at.x >= list.left() && at.x < list.right() {
-        return None;
-    }
-    if at.y < list.top() || at.y >= list.bottom() {
-        return None;
-    }
-    let pos = ((at.y - list.top() - offset_y) / row_h).floor();
-    (pos >= 0. && (pos as usize) < rows).then_some(pos as usize)
-}
-
-#[cfg(test)]
-mod gutter_tests {
-    use super::gutter_row;
-    use gpui::{Bounds, point, px, size};
-
-    #[test]
-    fn gutter_press_maps_to_the_row_at_the_same_height() {
-        // 行を並べた箱: 左 10・上 100・幅 200・高さ 300。行の高さ 30、10 行
-        let list = Bounds::new(point(px(10.), px(100.)), size(px(200.), px(300.)));
-        let at = |x: f32, y: f32| point(px(x), px(y));
-        // 左の余白の、2 行目（番号 1）の高さ
-        assert_eq!(gutter_row(at(8., 145.), list, px(0.), px(30.), 10), Some(1));
-        // 右の余白も同じ
-        assert_eq!(
-            gutter_row(at(212., 145.), list, px(0.), px(30.), 10),
-            Some(1)
-        );
-        // 下へ 60 送ると、同じ高さに 2 行先が来る
-        assert_eq!(
-            gutter_row(at(8., 145.), list, px(-60.), px(30.), 10),
-            Some(3)
-        );
-        // 箱の中は行の側が受ける
-        assert_eq!(gutter_row(at(50., 145.), list, px(0.), px(30.), 10), None);
-        // 箱の上下の外、行の無い所
-        assert_eq!(gutter_row(at(8., 90.), list, px(0.), px(30.), 10), None);
-        assert_eq!(gutter_row(at(8., 395.), list, px(0.), px(30.), 3), None);
-    }
 }
 
 #[cfg(test)]
@@ -1541,21 +1337,6 @@ mod tests {
         assert_eq!(empty_list_text(true, 3), None);
         // 読み込む前は出さない
         assert_eq!(empty_list_text(false, 0), None);
-    }
-
-    #[test]
-    fn root_count_is_semibold() {
-        assert_eq!(folder_count_weight(true), FontWeight::SEMIBOLD);
-        assert_eq!(folder_count_weight(false), FontWeight::NORMAL);
-    }
-
-    #[test]
-    fn separator_above_second_and_later_roots() {
-        // 先頭のルート・ルートでないフォルダには引かない
-        assert!(!root_separator(0, 0));
-        assert!(!root_separator(5, 1));
-        // 2 つ目以降のルートは引く
-        assert!(root_separator(5, 0));
     }
 
     /// 一致した行の箱を作っても落ちない（hover を 2 回付けると debug 版で止まる）。選んだ行とそうでない行
