@@ -19,6 +19,7 @@ use gpui::{
 };
 
 use crate::editor::{Editor, EditorEvent, EditorInit};
+use crate::i18n::{n_, tf, tr};
 use crate::resident;
 
 actions!(capture, [Save, Hide]);
@@ -27,7 +28,7 @@ actions!(capture, [Save, Hide]);
 pub const TITLE: &str = "Jade 書き留め";
 
 /// 窓の下に出す操作の案内
-const HINT: &str = "Ctrl+Enter で保存 ・ Esc で隠す";
+const HINT: &str = n_("Ctrl+Enter で保存 ・ Esc で隠す");
 
 /// 保存先（Vault の一番上のフォルダ）。仮想パスの先頭の名前と、実際のフォルダ
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -55,9 +56,11 @@ pub fn bind_keys(cx: &mut App) {
 /// 保存できるか。できなければ、窓の下に出す理由
 fn check(body: &str, target: Option<&Target>) -> Result<(), &'static str> {
     if body.trim().is_empty() {
-        Err("空のメモは保存しません")
+        Err(tr("空のメモは保存しません"))
     } else if target.is_none() {
-        Err("フォルダを開いていないため保存できません（本体でフォルダを開いてください）")
+        Err(tr(
+            "フォルダを開いていないため保存できません（本体でフォルダを開いてください）",
+        ))
     } else {
         Ok(())
     }
@@ -69,7 +72,7 @@ fn saved_message(path: &Path) -> String {
         .file_stem()
         .map(|s| s.to_string_lossy().into_owned())
         .unwrap_or_default();
-    format!("「{name}」を保存しました")
+    tf!("「{name}」を保存しました", name = name)
 }
 
 pub struct CaptureView {
@@ -95,7 +98,7 @@ impl CaptureView {
             let this = cx.weak_entity();
             cx.defer(move |cx| {
                 let _ = this.update(cx, |this, cx| {
-                    this.status = Some("前回の書きかけを戻しました".into());
+                    this.status = Some(tr("前回の書きかけを戻しました").into());
                     cx.notify();
                 });
             });
@@ -251,7 +254,7 @@ impl Focusable for CaptureView {
 
 impl Render for CaptureView {
     fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let status = self.status.clone().unwrap_or_else(|| HINT.into());
+        let status = self.status.clone().unwrap_or_else(|| tr(HINT).into());
         div()
             .key_context("Capture")
             .on_action(cx.listener(Self::save))

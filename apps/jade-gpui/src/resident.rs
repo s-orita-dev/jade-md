@@ -7,6 +7,7 @@
 //! - 知らせは `Cmd` にしてチャネルへ送る。窓を隠す・出す・終わる処理は、受け取る側（main.rs）が行う
 //! - サインアウト・シャットダウンでは WM_CLOSE が窓に来ないので、隠さずに終わる（Electron 版の query-session-end の手当ては要らない）
 
+use crate::i18n::{tf, tr};
 use futures::channel::mpsc::UnboundedSender;
 
 /// トレイ・ホットキーからの知らせ
@@ -55,30 +56,36 @@ pub fn hotkey_label(key: &str) -> String {
 /// 呼び出しのキーを登録できなかったときの知らせ（Electron 版の文と同じ）
 #[cfg_attr(not(windows), allow(dead_code))]
 fn conflict_message(key: &str) -> String {
-    format!(
-        "「{}」は、他のアプリが使っているため登録できませんでした。\n別のキーを選んでください。",
-        hotkey_label(key)
+    tf!(
+        "「{key}」は、他のアプリが使っているため登録できませんでした。\n別のキーを選んでください。",
+        key = hotkey_label(key)
     )
 }
 
 /// 呼び出しのキーとして読めなかったときの知らせ
 #[cfg_attr(not(windows), allow(dead_code))]
 fn unusable_message(key: &str) -> String {
-    format!(
-        "「{}」は、呼び出しのキーに使えません。別のキーを選んでください。",
-        hotkey_label(key)
+    tf!(
+        "「{key}」は、呼び出しのキーに使えません。別のキーを選んでください。",
+        key = hotkey_label(key)
     )
 }
 
 /// 初めてトレイに隠したときの知らせ（題, 本文）。Electron 版 main/window.js の hintTray と同じ文
 fn tray_hint_text(hotkey: Option<&str>) -> (&'static str, String) {
     let call = match hotkey {
-        Some(k) => format!("{} かトレイのアイコンで呼び出せます。", hotkey_label(k)),
-        None => "トレイのアイコンから開けます。".to_owned(),
+        Some(k) => tf!(
+            "{key} かトレイのアイコンで呼び出せます。",
+            key = hotkey_label(k)
+        ),
+        None => tr("トレイのアイコンから開けます。").to_owned(),
     };
     (
-        "Jade はトレイに残っています",
-        format!("{call}\n× で終了するように、設定 → ウィンドウ → 常駐 で変えられます"),
+        tr("Jade はトレイに残っています"),
+        tf!(
+            "{call}\n× で終了するように、設定 → ウィンドウ → 常駐 で変えられます",
+            call = call
+        ),
     )
 }
 
@@ -118,6 +125,7 @@ mod imp {
     use std::sync::{Arc, Mutex};
 
     use super::{Cmd, Hotkey, Tx, conflict_message, unusable_message};
+    use crate::i18n::{tf, tr};
 
     /// トレイのアイコン（Electron 版の build/icon.png を 32x32 に縮めたもの）
     const ICON_PNG: &[u8] = include_bytes!("../assets/tray-icon.png");
@@ -144,12 +152,12 @@ mod imp {
     impl Resident {
         /// トレイのアイコンとメニューを作り、知らせを `tx` へ送るようにする。呼び出しのキーは `apply_hotkey` で入れる
         pub fn start(tx: Tx) -> Result<Resident, String> {
-            let open = MenuItem::new("開く", true, None);
-            let capture = MenuItem::new("書き留める", true, None);
-            let quit = MenuItem::new("終了", true, None);
+            let open = MenuItem::new(tr("開く"), true, None);
+            let capture = MenuItem::new(tr("書き留める"), true, None);
+            let quit = MenuItem::new(tr("終了"), true, None);
             let menu = Menu::new();
             menu.append_items(&[&open, &capture, &quit])
-                .map_err(|e| format!("トレイのメニューを作れません: {e}"))?;
+                .map_err(|e| tf!("トレイのメニューを作れません: {e}", e = e))?;
             let (open_id, capture_id, quit_id) =
                 (open.id().clone(), capture.id().clone(), quit.id().clone());
 
@@ -159,9 +167,9 @@ mod imp {
                 .with_menu(Box::new(menu))
                 .with_menu_on_left_click(false)
                 .build()
-                .map_err(|e| format!("トレイのアイコンを作れません: {e}"))?;
+                .map_err(|e| tf!("トレイのアイコンを作れません: {e}", e = e))?;
             let hotkeys = GlobalHotKeyManager::new()
-                .map_err(|e| format!("呼び出しのキーの管理を作れません: {e}"))?;
+                .map_err(|e| tf!("呼び出しのキーの管理を作れません: {e}", e = e))?;
 
             // 送り先が無くなった後（終わる途中）に届いた知らせは捨てる
             let t = tx.clone();
@@ -261,7 +269,7 @@ mod imp {
                     return Ok(());
                 }
             }
-            Err("トレイのアイコンが見つかりません（Shell_NotifyIconW が失敗しました）".into())
+            Err(tr("トレイのアイコンが見つかりません（Shell_NotifyIconW が失敗しました）").into())
         }
 
         /// `which` の枠のキーを登録し直す（`None` は使わない）。同じキーを続けて渡しても何も起きない。
@@ -298,11 +306,11 @@ mod imp {
 
     fn icon() -> Result<Icon, String> {
         let img = image::load_from_memory_with_format(ICON_PNG, image::ImageFormat::Png)
-            .map_err(|e| format!("トレイのアイコンを読めません: {e}"))?
+            .map_err(|e| tf!("トレイのアイコンを読めません: {e}", e = e))?
             .into_rgba8();
         let (w, h) = img.dimensions();
         Icon::from_rgba(img.into_raw(), w, h)
-            .map_err(|e| format!("トレイのアイコンを作れません: {e}"))
+            .map_err(|e| tf!("トレイのアイコンを作れません: {e}", e = e))
     }
 
     /// GPUI の窓の HWND（GPUI 0.2.2 には窓を隠す・出す API が無いので、Win32 を直接呼ぶ）
@@ -409,12 +417,13 @@ mod imp {
 #[cfg(not(windows))]
 mod stub {
     use super::Tx;
+    use crate::i18n::tr;
 
     pub struct Resident;
 
     impl Resident {
         pub fn start(_tx: Tx) -> Result<Resident, String> {
-            Err("トレイへの常駐は Windows でのみ使えます".into())
+            Err(tr("トレイへの常駐は Windows でのみ使えます").into())
         }
 
         pub fn apply_hotkey(

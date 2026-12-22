@@ -1,5 +1,5 @@
 //! 線のアイコン（Electron 版の icons.js）と、アプリのロゴ。
-//! アイコンの表は icons_gen.rs と assets/icons/（tools/gen-themes.mjs）、ロゴは titlebar_gen.rs（tools/gen-titlebar.mjs）
+//! アイコンの表は icons_gen.rs と assets/icons/（tools/gen-icons.mjs）、ロゴは titlebar_dims.rs
 //!
 //! 形は SVG を画面の倍率で描き、色は文字の色で塗る（icons.js の stroke="currentColor" と同じ）。
 //! テーマを替えても描き直すだけで色が追従する。SVG の中身は AssetSource として GPUI に渡す（`icons/<名前>.svg`）
@@ -14,7 +14,7 @@ use gpui::{
 
 use crate::icons_gen::ICONS;
 pub use crate::icons_gen::Icon;
-use crate::titlebar_gen::LOGO_SVG;
+use crate::titlebar_dims::LOGO_SVG;
 
 const PREFIX: &str = "icons/";
 
@@ -34,10 +34,7 @@ impl AssetSource for Icons {
         if let Some(svg) = spinner_asset(path) {
             return Ok(Some(Cow::Borrowed(svg.as_bytes())));
         }
-        // 帳面の傾けた角印（ledger.rs の seal_done）
-        if let Some(svg) = crate::ledger::seal_asset(path) {
-            return Ok(Some(Cow::Borrowed(svg.as_bytes())));
-        }
+
         Ok(path
             .strip_prefix(PREFIX)
             .and_then(|p| p.strip_suffix(".svg"))
@@ -193,7 +190,7 @@ mod tests {
 
     #[test]
     fn icon_names_follow_icons_js() {
-        // icons.js の 70 個と、jade-rs だけの 1 個（gen-themes.mjs の JADE_RS_ICONS）
+        // icons.js の 70 個と、jade-rs だけの 1 個（gen-icons.mjs の JADE_RS_ICONS）
         assert_eq!(ICONS.len(), 71);
         assert_eq!(Icon::RefreshCw.name(), "refresh-cw");
         assert_eq!(Icon::Folder.name(), "folder");

@@ -6,18 +6,10 @@
 use super::*;
 use crate::i18n::{tf, tr};
 use crate::pref_items::{self, Item, Kind, Page};
-use crate::shapes_gen::{DEFAULT_SHAPE, SHAPES, STANDARD_SHAPES};
 use crate::style::JadeStyled;
-use crate::themes_gen::{MD_KEYS, PRESET_SCHEMES, THEMES};
+use crate::theme_table::{MD_KEYS, PRESET_SCHEMES};
 use gpui::{Bounds, ElementId, Stateful, relative};
 use serde_json::{Map, Value};
-
-/// 窓枠のダイアログ: 線の箱の、箱の縁からの距離（shapes.css 315 行の --dlg-line）
-const DLG_LINE: f32 = 8.0;
-/// 窓枠のダイアログ: 中身の、箱の縁からの距離（枠 1px と余白 8px。shapes.css 348 行）
-const DLG_PAD: f32 = 9.0;
-/// 窓枠のダイアログ: 題の左の端の、箱の縁からの距離（線の箱の左の端から 10px。shapes.css 336 行）
-const DLG_TITLE_X: f32 = DLG_LINE + 10.0;
 
 impl SettingsBox {
     /// 設定画面のフォーカス（中の入力欄も、この下にある。app/focus.rs）
@@ -223,6 +215,9 @@ impl JadeApp {
         };
         let input = cx.new(|cx| {
             let mut input = TextInput::new(placeholder, cx);
+            if !placeholder.is_empty() {
+                input.set_placeholder_key(placeholder);
+            }
             input.set_text(text, cx);
             input.set_tab_stop();
             // 文字の欄・数の欄の字は --fs-sm（style.css 1050・1055・1056 行）。文字の欄の等幅は、置く側（render_pref_row）で付ける
@@ -445,27 +440,24 @@ impl JadeApp {
         cx.notify();
     }
 
-    /// テーマを変える（設定画面・画面下のボタン・コマンドパレット）: 設定に入れて、色を決め直して、描き直す
-    pub(super) fn apply_theme(&mut self, key: &str, cx: &mut Context<Self>) {
-        crate::prefs::set("theme", Some(Value::String(key.to_owned())));
-        activate_theme();
-        self.save_ui(cx);
-        self.redraw_editors(cx);
-        cx.notify();
+    /// Windows の明暗が変わったとき（main.rs の observe_window_appearance）。覚えておき、
+    /// 「システムに合わせる」のときだけ、テーマを決め直して描き直す
+    pub fn follow_system_appearance(
+        &mut self,
+        appearance: gpui::WindowAppearance,
+        cx: &mut Context<Self>,
+    ) {
+        crate::prefs::set_system_dark(is_dark_appearance(appearance));
+        if crate::prefs::appearance() == crate::prefs::Appearance::System {
+            activate_theme();
+            self.redraw_editors(cx);
+            cx.notify();
+        }
     }
 
-    /// （jade-rs）強調の色を変える: 設定に入れて、色を決め直して、描き直す
-    pub(super) fn apply_accent(&mut self, key: &str, cx: &mut Context<Self>) {
-        crate::prefs::set("accentColor", Some(Value::String(key.to_owned())));
-        activate_theme();
-        self.save_ui(cx);
-        self.redraw_editors(cx);
-        cx.notify();
-    }
-
-    /// 形を変える（窓枠・ブロック）: 設定に入れて、形を決め直して、描き直す
-    pub(super) fn apply_shape(&mut self, key: &str, cx: &mut Context<Self>) {
-        crate::prefs::set("shape", Some(Value::String(key.to_owned())));
+    /// 明暗を変える（設定画面・画面下のボタン・コマンドパレット）: 設定に入れて、色を決め直して、描き直す
+    pub(super) fn apply_appearance(&mut self, key: &str, cx: &mut Context<Self>) {
+        crate::prefs::set("appearance", Some(Value::String(key.to_owned())));
         activate_theme();
         self.save_ui(cx);
         self.redraw_editors(cx);
@@ -585,7 +577,7 @@ impl JadeApp {
             })
             .unwrap_or_default();
         let input = cx.new(|cx| {
-            let mut i = TextInput::new(tr("配色の名前（例: 宵月）"), cx);
+            let mut i = TextInput::new(tr("配色の名前（例: Dusk）"), cx);
             i.set_tab_stop();
             // 字は --fs-sm・等幅（mdcolors.js 120 行の class="pref-line"。等幅は置く側の name_row で付ける）
             i.set_small_text();
@@ -720,11 +712,7 @@ impl JadeApp {
 
     pub(super) fn render_settings(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
         let b = self.settings.as_ref()?;
-        let head = crate::shape::current().head;
-        let frame = head == crate::shape::Head::Line;
-        let block = head == crate::shape::Head::Cut;
-        // ページの切り替え: 同じ幅の箱を横に並べる。現在地は薄い背景と名前の前の丸（style.css 1003〜1008 行）。
-        // ブロックは面の箱で、現在地は強調色のベタ塗り（shapes.css 674〜677 行）
+        // ページの切り替え: 同じ幅の箱を横に並べる。現在地は控えめな選択の地と、名前の前の丸
         let nav = Page::ALL
             .iter()
             .map(|&p| {
@@ -748,58 +736,14 @@ impl JadeApp {
                 .overflow_hidden()
                 .whitespace_nowrap()
                 .rounded(crate::shape::radius())
-                .border_1()
                 .cursor_pointer()
-                .map(|d| match (block, on) {
-                    (true, true) => d
-                        .bg(crate::shape::accent_fill())
-                        .border_color(gpui::transparent_black())
-                        .text_color(theme::on_accent())
-                        .font_weight(FontWeight::BOLD),
-                    (true, false) => d
-                        .bg(crate::shape::blk())
-                        .border_color(gpui::transparent_black())
-                        .text_color(theme::muted())
-                        .hover(|s| {
-                            s.bg(theme::tint(crate::shape::accent_fill(), 14.0))
-                                .text_color(theme::text())
-                        }),
-                    (false, true) => d
-                        .bg(theme::tint(theme::accent(), 16.0))
-                        .border_color(theme::mix(theme::accent(), theme::border(), 55.0))
-                        .text_color(theme::text()),
-                    (false, false) => d
-                        .border_color(theme::border())
-                        .text_color(theme::muted())
-                        .hover(|s| {
-                            // 帳面は墨の 5%（themes.css 572 行。現在地の黒地と同じ色合いの薄い版）。ほかは強調色の 7%
-                            s.bg(if crate::ledger::on() {
-                                theme::tint(theme::text_strong(), 5.0)
-                            } else {
-                                theme::tint(theme::accent(), 7.0)
-                            })
-                            .border_color(theme::accent())
-                            .text_color(theme::text())
-                        }),
-                })
-                // 帳面: 現在地は黒地に白、ほかはずらした影の箱（themes.css 569〜571 行）
-                .map(|d| crate::ledger::pick(d, on))
-                .when(!on, crate::ledger::raised)
-                .when(on, |d| {
-                    // 現在地の丸（どのテーマでも丸）
-                    // id は E2E が印の有る箱を見るため（tools/e2e/cases/settings.test.mjs）
-                    d.child(
-                        div()
-                            .id("set-page-mark")
-                            .flex_none()
-                            .size(px(7.))
-                            .rounded_full()
-                            .bg(if block {
-                                theme::on_accent()
-                            } else {
-                                theme::here()
-                            }),
-                    )
+                .map(|d| {
+                    if on {
+                        d.bg(theme::selected_bg()).text_color(theme::text_strong())
+                    } else {
+                        d.text_color(theme::muted())
+                            .hover(|s| s.bg(theme::hover_bg()).text_color(theme::text()))
+                    }
                 })
                 .child(tr(p.label()))
                 .on_click(cx.listener(move |this, _, _, cx| {
@@ -856,7 +800,6 @@ impl JadeApp {
                             }))
                             .into_any_element(),
                         tr("操作方法とショートカットの一覧（F1）"),
-                        false,
                     ))
                     .into_any_element(),
             ),
@@ -864,14 +807,13 @@ impl JadeApp {
         };
         let mut first = extra_first.is_none();
         body = body.children(extra_first);
-        // ブロックは行を 1 行おきに塗る（shapes.css 685 行）。数えるのはページの中の項目の行
-        for (i, it) in pref_items::items_of(b.page).enumerate() {
+        for it in pref_items::items_of(b.page) {
             if it.group != group {
                 group = it.group;
                 body = body.child(section_head(tr(group), first));
                 first = false;
             }
-            body = body.child(self.render_pref_row(it, b, i % 2 == 1, cx));
+            body = body.child(self.render_pref_row(it, b, cx));
         }
         body = match b.page {
             // 外観の最後（Electron 版の index.html 224 行）
@@ -893,7 +835,6 @@ impl JadeApp {
                     }))
                     .into_any_element(),
                 tr("外観と本文のページの設定（テーマ・書式の色・フォント・文字サイズ・行間など）を、最初の状態に戻します。保存した配色と、ほかのページの設定はそのままです"),
-                false,
             )),
             Page::List => body.child(self.render_hidden_rows(b, cx)),
             Page::Info => body.child(self.render_info_rows(b, cx)),
@@ -901,50 +842,19 @@ impl JadeApp {
         };
         // 本文の見本を出すのは本文のページ（Electron 版の index.html 249 行。pane-editor の最後）
         let preview = b.page == Page::Editor;
-        let pad = if frame { px(16.) } else { px(20.) };
-        // 区切りの線（ページの切り替えの下・下の帯の上）。ブロックは引かない（shapes.css 662 行）
-        let rule = (!block).then(theme::border);
-        // 題（設定）。窓枠は、線の箱の上の線に乗せる小さい文字（shapes.css 355〜358 行）。
-        // ブロックは斜めに切った札（661 行）。帳面は大きい文字（style.css 890 行）
-        let title = match head {
-            // 箱（card）の子にして、箱の上の端から置く（中の段から -9px で置くと、段の位置の丸めで箱の上へ 1px はみ出した）
-            crate::shape::Head::Line => div()
-                .absolute()
-                .top_0()
-                .left(px(DLG_TITLE_X))
-                .h(px(DLG_LINE * 2.))
-                .px(px(5.))
-                .flex()
-                .items_center()
-                .bg(theme::panel())
-                .text_size(crate::style::fs_xs())
-                .child(tr("設定")),
-            crate::shape::Head::Cut => div().flex().child(cut_tag(
-                tr("設定"),
-                theme::mix(theme::text(), theme::panel(), 26.0),
-                crate::style::fs_ui() + px(3.),
-                1.7,
-                crate::style::weight_title(),
-            )),
-            // 帳面は、上の端の幅いっぱいの黒い帯（ledger.rs）。余白（上 14px・左右 20px）を打ち消して端まで伸ばす
-            _ if crate::ledger::on() => crate::ledger::dialog_title(tr("設定"), 14., 20.),
-            _ => div()
-                .text_size(crate::style::fs_ui() + px(3.))
-                .mb(px(2.))
-                .font_weight(FontWeight::BOLD)
-                .child(tr("設定")),
-        };
-        // E2E テストのときだけ、題の枠を覚える（tools/e2e/cases/textstyle.test.mjs）。窓枠の題は absolute なので、そのまま子に置く
+        let pad = px(20.);
+        // 区切りの線（ページの切り替えの下・下の帯の上）
+        let rule = theme::border();
+        // 題（設定）
+        let title = div()
+            .text_size(crate::style::fs_ui() + px(3.))
+            .mb(px(2.))
+            .font_weight(FontWeight::BOLD)
+            .child(tr("設定"));
+        // E2E テストのときだけ、題の枠を覚える（tools/e2e/cases/textstyle.test.mjs）
         let title = match super::e2e::target(|| "set-title".into()) {
-            Some(t) if head == crate::shape::Head::Line => title.child(t),
             Some(t) => title.relative().child(t),
             None => title,
-        };
-        // 窓枠の題は箱の子、ほかは上の段の子
-        let (inner_title, card_title) = if frame {
-            (None, Some(title))
-        } else {
-            (Some(title), None)
         };
         let card = div()
             .key_context("SettingsBox")
@@ -978,54 +888,25 @@ impl JadeApp {
             .text_color(theme::text())
             .text_size(crate::style::fs_ui())
             .float_shadow()
-            .map(|d| {
-                if frame {
-                    // 窓枠: 地は縁まで塗り、線の箱は縁から 8px 内に引く（shapes.css 315〜350 行）
-                    d.rounded(px(crate::shape::FRAME_BOX_RADIUS))
-                        .p(px(DLG_PAD))
-                        .child(
-                            div()
-                                .absolute()
-                                .top(px(DLG_LINE))
-                                .left(px(DLG_LINE))
-                                .right(px(DLG_LINE))
-                                .bottom(px(DLG_LINE))
-                                .border_1()
-                                .border_color(crate::shape::fr_rest())
-                                .rounded(px(crate::shape::FRAME_BOX_RADIUS)),
-                        )
-                } else {
-                    // ブロックは枠の線を引かない（shapes.css 642 行）
-                    d.rounded(crate::shape::radius_lg())
-                        .border_1()
-                        .border_color(if block {
-                            gpui::transparent_black().into()
-                        } else {
-                            theme::border()
-                        })
-                }
-            })
+            .rounded(crate::shape::radius_lg())
+            .border_1()
+            .border_color(theme::border())
+            .overflow_hidden()
             .child(
                 div()
                     .relative()
                     .flex_none()
                     .flex()
                     .flex_col()
-                    .map(|d| {
-                        if frame {
-                            // 題（高さ 16px）の下に 8px の余白と 8px のすき間（style.css 1003 行の grid の gap）
-                            d.pt(px(DLG_LINE * 2. + 16. - DLG_PAD)).px_4()
-                        } else {
-                            d.pt(px(14.)).px(px(20.)).bg(theme::bar_bg())
-                        }
-                    })
+                    .pt(px(14.))
+                    .px(px(20.))
                     .gap(px(8.))
                     .pb(px(12.))
-                    .when_some(rule, |d, c| d.border_b_1().border_color(c))
-                    .children(inner_title)
+                    .border_b_1()
+                    .border_color(rule)
+                    .child(title)
                     .child(div().flex().gap(px(8.)).children(nav)),
             )
-            .children(card_title)
             // 乗せている間だけ細いスクロールバー（scrollbar.rs）
             .child(crate::scrollbar::scroll_handle(
                 "set-body-sb",
@@ -1086,7 +967,8 @@ impl JadeApp {
                     .justify_end()
                     .py(px(10.))
                     .px_4()
-                    .when_some(rule, |d, c| d.border_t_1().border_color(c))
+                    .border_t_1()
+                    .border_color(rule)
                     .child(
                         tab_btn(button("set-close", tr("閉じる")), b, "set-close", cx).on_click(
                             cx.listener(|this, _, window, cx| {
@@ -1116,7 +998,6 @@ impl JadeApp {
         &self,
         it: &'static Item,
         b: &SettingsBox,
-        even: bool,
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let key = it.key;
@@ -1375,7 +1256,7 @@ impl JadeApp {
                     .into_any_element()
             }
         };
-        let row = pref_row_tip(tr(it.label), tr(it.tip), field, tr(it.hint), even);
+        let row = pref_row_tip(tr(it.label), tr(it.tip), field, tr(it.hint));
         // E2E テストのときだけ、項目の行を設定の名前で覚える（tools/e2e/cases/settings.test.mjs）
         let row = match super::e2e::target(|| format!("item:{key}")) {
             Some(t) => div().relative().child(row).child(t).into_any_element(),
@@ -1604,20 +1485,14 @@ impl JadeApp {
         )
         .absolute()
         .size_full();
-        let block = crate::shape::is_block();
         div()
             .pt(px(6.))
             .px(px(14.))
             .pb(px(8.))
             .rounded(crate::shape::radius_lg())
-            .map(|d| {
-                // ブロックは枠の線を引かず、面の地（shapes.css 700 行）
-                if block {
-                    d.bg(crate::shape::blk())
-                } else {
-                    d.border_1().border_color(theme::border()).bg(theme::bg())
-                }
-            })
+            .border_1()
+            .border_color(theme::border())
+            .bg(theme::bg())
             .child(
                 div()
                     .mb(px(2.))
@@ -1676,15 +1551,12 @@ impl JadeApp {
                     .max_h(px(SELECT_LIST_MAX_H))
                     .overflow_y_scroll()
                     .track_scroll(&b.select_scroll)
-                    .border_1()
-                    .border_color(theme::border())
-                    .rounded(crate::shape::radius())
                     .children(choices.into_iter().enumerate().map(|(i, (v, l))| {
                         // 見出しの行（フォントの系統など。選べない）
                         if v.starts_with(GROUP_HEAD) {
                             return div()
                                 .id(("set-choice", i))
-                                .px_2()
+                                .px(px(10.))
                                 .pt_1()
                                 .text_size(crate::style::fs_xs())
                                 .font_weight(FontWeight::SEMIBOLD)
@@ -1703,12 +1575,10 @@ impl JadeApp {
                                 super::e2e::target(|| format!("choice:{key}:{l}")),
                                 |d, t| d.relative().child(t),
                             )
-                            .px_2()
-                            .cursor_pointer()
+                            .map(crate::shape::menu_row)
                             .when_some(font, |d, f| crate::style::with_fonts(d, &f))
                             .when(on, |d| d.bg(theme::selected_bg()))
                             .when(at_cursor && !on, |d| d.bg(theme::hover_bg()))
-                            .hover(|s| s.bg(theme::hover_bg()))
                             .child(crate::ellipsis::ellipsis(l))
                             .on_click(cx.listener(move |this, _, _, cx| {
                                 if let Some(b) = &mut this.settings {
@@ -1738,10 +1608,11 @@ impl JadeApp {
             deferred(
                 anchored().anchor(corner).position(at).child(
                     div()
+                        .map(crate::shape::menu_box)
+                        // id は E2E が箱の枠を読むため（cases/floats.test.mjs）
+                        .id("set-select-box")
                         .occlude()
                         .w(face.size.width)
-                        .bg(theme::input_bg())
-                        .rounded(crate::shape::radius())
                         .child(list),
                 ),
             )
@@ -1767,7 +1638,11 @@ impl JadeApp {
                             |_, _, _, _| {},
                         )
                         .absolute()
-                        .size_full(),
+                        // 位置が無いと、欄の余白の内側から始まり、一覧が右にずれる。1px は欄の枠の線の分
+                        .top(px(-1.))
+                        .left(px(-1.))
+                        .right(px(-1.))
+                        .bottom(px(-1.)),
                     )
                     // E2E テストのときだけ、選択欄を「設定の名前:選んでいる名前」で覚える
                     .when_some(
@@ -1778,7 +1653,7 @@ impl JadeApp {
                     // 選択欄ごとにフォーカスを持ち、フォーカスのある間はキーを受ける（Electron 版の <select>。select_keys.rs）
                     .key_context("SettingsSelect")
                     .map(|d| tabbed(d, &b.tabs, &face_focus, &face_tab, b.kb_focus))
-                    .focus(|s| s.border_color(theme::accent()))
+                    .focus(|s| s.border_color(theme::border_strong()))
                     .on_click(cx.listener(move |this, ev: &gpui::ClickEvent, window, cx| {
                         // Enter・Space は、GPUI がキーでのクリックとしても送る。キーは on_key_down が受けるので、ここでは使わない
                         //   （使うと、キーで開いた一覧をクリックがもう一度切り替えて閉じる）
@@ -1855,210 +1730,11 @@ impl JadeApp {
             .into_any_element()
     }
 
-    /// 外観: テーマの表（Electron 版と同じ並び）と形とすりガラスと、書式の色の配色
-    /// （項目ごとの色は、まだ選べない）
+    /// 外観: 明暗（システムに合わせる・ライト・ダーク）とすりガラスと、書式の色の配色
     fn render_theme_rows(&self, b: &SettingsBox, cx: &mut Context<Self>) -> AnyElement {
         let current = theme::current().key;
-        let shape_row = self.render_shape_row(current, b, cx);
-        let accent_row = self.render_accent_row(current, b, cx);
-        let glass_row = self.render_pref_row(&pref_items::GLASS, b, true, cx);
-        let block = crate::shape::current().head == crate::shape::Head::Cut;
-        let soft = theme::line_soft();
-        // テーマの表の 1 つの欄。列の幅は 番号 88・名前（残り）・明暗 56・見本 96・操作 104（style.css 1037〜1040 行）。
-        // 列の間は薄い線。ブロックは線を引かない
-        let cell = move |w: Option<f32>, first: bool| {
-            div()
-                .flex()
-                .items_center()
-                .px(px(8.))
-                .map(|d| match w {
-                    Some(w) => d.w(px(w)).flex_none(),
-                    None => d.flex_1().min_w(px(0.)),
-                })
-                .when(!first && !block, |d| d.border_l_1().border_color(soft))
-        };
-        const COLS: [Option<f32>; 5] = [Some(88.), None, Some(56.), Some(96.), Some(104.)];
-        let heads: [&str; 5] = [tr("番号"), tr("名前"), tr("明暗"), tr("見本"), ""];
-        let header = div()
-            .flex()
-            // E2E テストのときだけ、見出しの文字で覚える
-            .when_some(
-                super::e2e::target(|| format!("theme-head:{}", heads.join("|"))),
-                |d, t| d.relative().child(t),
-            )
-            .text_size(crate::style::fs_xs())
-            .font_weight(FontWeight::SEMIBOLD)
-            // 見出しの字は --sub（style.css 1028 行）。帳面は墨の --text-strong（themes.css 580 行）
-            .text_color(if crate::ledger::on() {
-                theme::text_strong()
-            } else {
-                theme::muted()
-            })
-            .map(|d| {
-                if block {
-                    d.bg(crate::shape::blk())
-                } else {
-                    d.border_b_1().border_color(theme::border())
-                }
-            })
-            .children(
-                heads
-                    .into_iter()
-                    .zip(COLS)
-                    .enumerate()
-                    .map(|(i, (t, w))| cell(w, i == 0).py(px(4.)).child(t)),
-            );
-        // 1 テーマ 1 行（prefs.js 436〜459 行）。行のどこを押しても選ぶ。いまのテーマの行は薄い背景と太字
-        let rows = THEMES.iter().enumerate().map(|(i, t)| {
-            let on = t.key == current;
-            let key = t.key;
-            // 番号の札（style.css 1042 行）
-            let no = div()
-                .px(px(6.))
-                .border_1()
-                .rounded(crate::shape::radius().min(px(4.)))
-                .font_mono()
-                .text_size(crate::style::fs_xs())
-                .line_height(relative(1.5))
-                .font_weight(FontWeight::NORMAL)
-                .map(|d| match (block, on) {
-                    (true, true) => d
-                        .border_color(gpui::transparent_black())
-                        .bg(theme::tint(theme::on_accent(), 16.0)),
-                    (true, false) => d
-                        .border_color(gpui::transparent_black())
-                        .bg(crate::shape::blk())
-                        .text_color(theme::muted()),
-                    (false, _) => d.border_color(soft).text_color(theme::muted()),
-                })
-                // 帳面は点線の枠と薄い黄の札（themes.css 583 行）
-                .map(|d| crate::ledger::chip(d, true))
-                .child(format!("TH-{:02}", i + 1));
-            // 色の見本（サイドバー・本文・強調色の 3 色の箱）。ブロックは枠の代わりに、文字の色を薄く混ぜた輪郭
-            let sws = div()
-                .flex()
-                .border_1()
-                .border_color(if block {
-                    theme::tint(theme::text(), 30.0)
-                } else {
-                    theme::border()
-                })
-                .children(
-                    t.swatch
-                        .map(|c| div().w(px(18.)).h(px(14.)).bg(gpui::rgba(c))),
-                );
-            let act = if on {
-                div()
-                    .flex()
-                    .items_center()
-                    .gap(px(6.))
-                    .px(px(2.))
-                    // 「使用中」も「選ぶ」と同じ --fs-xs（style.css 1042 行の .th-pick。表の --fs-sm を継がない）
-                    .text_size(crate::style::fs_xs())
-                    .child(div().flex_none().size(px(8.)).rounded_full().bg(if block {
-                        theme::on_accent()
-                    } else {
-                        theme::here()
-                    }))
-                    .child(tr("使用中"))
-            } else {
-                // 見た目だけのボタン（押したときは行が選ぶ）
-                div().child(
-                    button(("set-theme-pick", i), tr("選ぶ"))
-                        .h(px(24.))
-                        .py_0()
-                        .text_size(crate::style::fs_xs()),
-                )
-            };
-            // 操作の列は、どの行も Tab で移れ、Enter・Space で選ぶ（Electron 版の button.th-pick。prefs.js 446 行）。
-            //   マウスで押したときは行が選ぶので、ここはキーで押したときだけ
-            let act = div().child(
-                tab_btn(
-                    div().id(("set-theme-act", i)).child(act),
-                    b,
-                    &format!("theme:{key}"),
-                    cx,
-                )
-                .on_click(cx.listener(
-                    move |this, ev: &gpui::ClickEvent, _, cx| {
-                        if matches!(ev, gpui::ClickEvent::Keyboard(_)) && !on {
-                            this.apply_theme(key, cx)
-                        }
-                    },
-                )),
-            );
-            let cells: [gpui::Div; 5] = [
-                no,
-                div().truncate().child(crate::ellipsis::ellipsis(t.name)),
-                div().child(if is_light(t.swatch[1]) {
-                    tr("明")
-                } else {
-                    tr("暗")
-                }),
-                sws,
-                act,
-            ];
-            // E2E テストのときだけ、行の中身（番号|名前|明暗|見本の色の数|操作）で覚える
-            let e2e_row = super::e2e::target(|| {
-                format!(
-                    "theme:{key}:TH-{:02}|{}|{}|{}|{}",
-                    i + 1,
-                    t.name,
-                    if is_light(t.swatch[1]) {
-                        tr("明")
-                    } else {
-                        tr("暗")
-                    },
-                    t.swatch.len(),
-                    if on { tr("使用中") } else { tr("選ぶ") }
-                )
-            });
-            div()
-                .id(("set-theme", i))
-                .when_some(e2e_row, |d, t| d.relative().child(t))
-                .flex()
-                .h(px(34.))
-                .cursor_pointer()
-                .map(|d| match (block, on) {
-                    (true, true) => d
-                        .bg(crate::shape::accent_fill())
-                        .text_color(theme::on_accent())
-                        .font_weight(FontWeight::BOLD),
-                    (true, false) => d
-                        .when(i % 2 == 1, |d| d.bg(theme::tint(theme::text(), 4.0)))
-                        .hover(|s| s.bg(theme::tint(crate::shape::accent_fill(), 14.0))),
-                    (false, true) => d
-                        .bg(theme::tint(theme::accent(), 16.0))
-                        .font_weight(FontWeight::SEMIBOLD),
-                    (false, false) => d.hover(|s| s.bg(theme::tint(theme::accent(), 7.0))),
-                })
-                // 帳面の使用中の行は、墨を薄く敷いた灰と太字（themes.css 582 行）
-                .when(on && crate::ledger::on(), |d| {
-                    d.bg(theme::tint(theme::text(), 5.0))
-                        .font_weight(FontWeight::BOLD)
-                })
-                .when(!block, |d| d.border_b_1().border_color(soft))
-                .children(
-                    cells
-                        .into_iter()
-                        .zip(COLS)
-                        .enumerate()
-                        .map(|(c, (inner, w))| cell(w, c == 0).py(px(2.)).child(inner)),
-                )
-                .on_click(cx.listener(move |this, _, _, cx| {
-                    if !on {
-                        this.apply_theme(key, cx)
-                    }
-                }))
-        });
-        let table = div()
-            .flex()
-            .flex_col()
-            .text_size(crate::style::fs_sm())
-            .child(header)
-            .children(rows)
-            // 帳面は灰の枠と左の太い罫、ずらした影（ledger.rs）
-            .map(crate::ledger::theme_table);
+        let appearance_row = self.render_appearance_row(b, cx);
+        let glass_row = self.render_pref_row(&pref_items::GLASS, b, cx);
         // 配色: 「テーマの色」・標準の配色・保存した配色。いまのテーマに当てた配色を選んだ状態にする
         let saved = crate::prefs::saved_schemes();
         let chosen = crate::prefs::md_scheme_of(current);
@@ -2087,9 +1763,7 @@ impl JadeApp {
             .flex()
             .flex_col()
             .child(section_head(tr("テーマ"), true))
-            .child(table)
-            .child(shape_row)
-            .child(accent_row)
+            .child(appearance_row)
             .child(glass_row)
             .child(section_head(tr("書式の色"), false))
             // 書式の色はテーマごとに覚える、という案内（Electron 版の mdcolors.js 132 行。style.css 1015 行）
@@ -2235,7 +1909,7 @@ impl JadeApp {
                     .on_click(cx.listener(|this, _, w, cx| this.close_scheme_name(w, cx))),
                 )
                 .into_any_element();
-            pref_row_wide(tr("名前"), field, true)
+            pref_row_wide(tr("名前"), field)
         });
         let field = div()
             .flex_1()
@@ -2255,7 +1929,7 @@ impl JadeApp {
         div()
             .flex()
             .flex_col()
-            .child(pref_row_wide(tr("配色"), field, false))
+            .child(pref_row_wide(tr("配色"), field))
             .children(name_row)
             .into_any_element()
     }
@@ -2284,7 +1958,7 @@ impl JadeApp {
                     .border_color(theme::border())
                     .bg(theme::input_bg())
                     .cursor_pointer()
-                    .hover(|s| s.border_color(theme::accent()))
+                    .hover(|s| s.border_color(theme::border_strong()))
                     .child(div().size_full().bg(gpui::rgb(shown)))
                     .on_click(cx.listener(move |this, ev: &gpui::ClickEvent, w, cx| {
                         // 箱は色の四角の左下に出す（Electron 版の色選びと同じ所）。四角の大きさは決まっているので、押した所から求める
@@ -2317,7 +1991,7 @@ impl JadeApp {
                         .on_click(cx.listener(move |this, _, _, cx| this.reset_md_color(key, cx))),
                     )
                     .into_any_element();
-                let ratio = contrast(shown, bg);
+                let ratio = crate::color::contrast(shown, bg);
                 let field = div()
                     .flex_1()
                     .min_w(px(0.))
@@ -2344,7 +2018,7 @@ impl JadeApp {
                     )
                     .into_any_element();
                 // 説明の列は作らない（style.css の .md-color-row）。「戻す」を配色の「削除」と同じ右端の列にそろえる
-                pref_row_wide(tr(label), field, i % 2 == 1)
+                pref_row_wide(tr(label), field)
             })
             .collect();
         rows.push(pref_row(
@@ -2359,153 +2033,33 @@ impl JadeApp {
             .on_click(cx.listener(|this, _, _, cx| this.use_scheme("", cx)))
             .into_any_element(),
             "",
-            false,
         ));
         rows
     }
 
     /// 形の行（Electron 版の prefs.js 466〜476 行）。標準テーマは窓枠・ブロックから選ぶ。
     /// 形を決めているテーマ（Ledger）の間は選べず、選んでいた形は覚えたまま（ほかのテーマに戻すとその形）
-    fn render_shape_row(
-        &self,
-        theme_key: &str,
-        b: &SettingsBox,
-        cx: &mut Context<Self>,
-    ) -> AnyElement {
-        let chosen = crate::prefs::shape_key();
-        let def_of = |k: &str| SHAPES.iter().find(|s| s.key == k);
-        let theme_name = THEMES
+    fn render_appearance_row(&self, b: &SettingsBox, cx: &mut Context<Self>) -> AnyElement {
+        let choices = crate::prefs::Appearance::ALL
             .iter()
-            .find(|t| t.key == theme_key)
-            .map_or(theme_key, |t| t.name);
-        let (field, hint) = match crate::shape::fixed_by(theme_key) {
-            // 選択肢が 1 つで押せない選択欄（prefs.js 470〜472 行の sel.disabled。style.css 23 行の opacity .45）
-            Some(fixed) => (
-                div()
-                    .flex_1()
-                    .min_w(px(0.))
-                    .max_w(px(300.))
-                    .child({
-                        let label = tf!(
-                            "{shape}（{theme_name} で固定）",
-                            shape = tr(fixed.name),
-                            theme_name = theme_name
-                        );
-                        select_face("shape", label.clone(), false)
-                            .opacity(DISABLED_OPACITY)
-                            // E2E テストのときだけ、押せない選択欄を「設定の名前:出ている名前」で覚える
-                            .when_some(
-                                super::e2e::target(|| format!("select:shape:{label}")),
-                                |d, t| d.relative().child(t),
-                            )
-                    })
-                    .into_any_element(),
-                tf!(
-                    "{theme_name} を選んでいる間は、{shape}の形で固定です。ほかのテーマに戻すと、選んでいた形（{chosen}）に戻ります",
-                    theme_name = theme_name,
-                    shape = tr(fixed.name),
-                    chosen = tr(def_of(chosen).map_or(chosen, |s| s.name))
-                ),
+            .map(|a| (a.key().to_owned(), tr(a.label()).to_owned()))
+            .collect();
+        let field = self.render_select(
+            "appearance",
+            crate::prefs::appearance().key(),
+            choices,
+            300.,
+            |this, _, v, cx| this.apply_appearance(&v, cx),
+            b,
+            cx,
+        );
+        pref_row(
+            tr("明暗"),
+            field,
+            tr(
+                "「システムに合わせる」は、Windows の明暗の設定に合わせて Stone Light と Stone Dark を切り替えます",
             ),
-            None => {
-                let choices = STANDARD_SHAPES
-                    .iter()
-                    .map(|&k| {
-                        let name = tr(def_of(k).map_or(k, |s| s.name));
-                        let label = if k == DEFAULT_SHAPE {
-                            tf!("{name}（既定）", name = name)
-                        } else {
-                            name.to_owned()
-                        };
-                        (k.to_owned(), label)
-                    })
-                    .collect();
-                (
-                    // 形の選択欄は幅 300px まで（style.css 1048 行）
-                    self.render_select(
-                        "shape",
-                        chosen,
-                        choices,
-                        300.,
-                        |this, _, v, cx| this.apply_shape(&v, cx),
-                        b,
-                        cx,
-                    ),
-                    tr(def_of(chosen).map_or("", |s| s.desc)).to_owned(),
-                )
-            }
-        };
-        pref_row(tr("形"), field, &hint, false)
-    }
-
-    /// （jade-rs）強調の色の行（Electron 版に無い。2026-12-01 のユーザーの決め）。Light・Dark は、翡翠（既定）と
-    /// accents.css の候補から選ぶ。ほかのテーマの間は選べず（形の行の「固定」と同じ見せ方）、選んでいた色は覚えたまま
-    fn render_accent_row(
-        &self,
-        theme_key: &str,
-        b: &SettingsBox,
-        cx: &mut Context<Self>,
-    ) -> AnyElement {
-        // 候補に無い値（手で書いた・前の版の値）は、既定の翡翠として出す（色も theme::set_accent が翡翠にする）
-        let chosen = Some(crate::prefs::accent_color())
-            .filter(|c| crate::themes_gen::ACCENTS.iter().any(|(k, _)| k == c))
-            .unwrap_or_else(|| crate::theme::DEFAULT_ACCENT.to_owned());
-        let label_of = |k: &str| {
-            crate::themes_gen::ACCENTS
-                .iter()
-                .find(|(key, _)| *key == k)
-                .map_or_else(
-                    || tr("翡翠（既定）").to_owned(),
-                    |(_, name)| (*name).to_owned(),
-                )
-        };
-        let theme_name = THEMES
-            .iter()
-            .find(|t| t.key == theme_key)
-            .map_or(theme_key, |t| t.name);
-        let (field, hint) = if crate::theme::accent_selectable(theme_key) {
-            let choices = std::iter::once(crate::theme::DEFAULT_ACCENT)
-                .chain(crate::themes_gen::ACCENTS.iter().map(|(k, _)| *k))
-                .map(|k| (k.to_owned(), label_of(k)))
-                .collect();
-            (
-                self.render_select(
-                    "accent",
-                    &chosen,
-                    choices,
-                    300.,
-                    |this, _, v, cx| this.apply_accent(&v, cx),
-                    b,
-                    cx,
-                ),
-                tr("リンク・タグ・選んだ行とタブの塗り・ボタンなどの色です。Light・Dark で選べます")
-                    .to_owned(),
-            )
-        } else {
-            // 選択肢が 1 つで押せない選択欄（形の行の固定と同じ。prefs.js 470〜472 行の sel.disabled）
-            let label = tf!("{theme_name} の色（固定）", theme_name = theme_name);
-            (
-                div()
-                    .flex_1()
-                    .min_w(px(0.))
-                    .max_w(px(300.))
-                    .child(
-                        select_face("accent", label.clone(), false)
-                            .opacity(DISABLED_OPACITY)
-                            .when_some(
-                                super::e2e::target(|| format!("select:accent:{label}")),
-                                |d, t| d.relative().child(t),
-                            ),
-                    )
-                    .into_any_element(),
-                tf!(
-                    "{theme_name} は色が決まっているので、強調の色は選べません。Light・Dark に戻すと、選んでいた色（{color}）に戻ります",
-                    theme_name = theme_name,
-                    color = label_of(&chosen)
-                ),
-            )
-        };
-        pref_row(tr("強調の色"), field, &hint, false)
+        )
     }
 
     /// 一覧: 隠したフォルダ（再表示できる。Electron 版の設定画面と同じ）
@@ -2623,7 +2177,7 @@ impl JadeApp {
                     .text_color(theme::muted())
                     .child(status),
             )
-            .child(pref_row("", update_buttons.into_any_element(), "", false))
+            .child(pref_row("", update_buttons.into_any_element(), ""))
             .child(section_head(tr("このアプリについて"), false))
             .child(pref_row(
                 tr("版"),
@@ -2631,7 +2185,6 @@ impl JadeApp {
                     .child(format!("Jade {}", env!("CARGO_PKG_VERSION")))
                     .into_any_element(),
                 "",
-                false,
             ))
             .child(section_head(tr("アプリのデータの保存先"), false))
             // 説明は見出しの下の文、その下にパス（index.html 278・279 行の p.hint と .set-info。D30）
@@ -2667,24 +2220,28 @@ impl JadeApp {
                     .children(open)
                     .into_any_element(),
                 "",
-                true,
             ))
             .into_any_element()
     }
 }
 
 /// 設定のテーマと書式の色を、使う色にする（起動時と、設定を変えたとき）
+/// 窓の明暗が暗いか
+pub fn is_dark_appearance(appearance: gpui::WindowAppearance) -> bool {
+    matches!(
+        appearance,
+        gpui::WindowAppearance::Dark | gpui::WindowAppearance::VibrantDark
+    )
+}
+
 pub(super) fn activate_theme() {
     let key = crate::prefs::theme_key();
-    crate::theme::set_accent(&crate::prefs::accent_color());
     crate::theme::activate(
         &key,
         crate::prefs::window_glass(),
         &crate::prefs::md_overrides(&key),
         crate::prefs::always_show_marks(),
     );
-    // 形はテーマで決まることがある（Ledger は帳面）ので、テーマと一緒に決める
-    crate::shape::activate(&key, crate::prefs::shape_key());
 }
 
 /// ダイアログのボタン（style.css 14〜18 行の button。ブロックは枠を消して面の地。shapes.css 433〜435 行）。
@@ -2740,17 +2297,6 @@ fn button_look(
     label: impl Into<gpui::SharedString>,
     primary: Option<(gpui::Rgba, gpui::Rgba)>,
 ) -> Stateful<gpui::Div> {
-    button_look_in(id, label, primary, crate::ledger::on())
-}
-
-/// `button_look` を、帳面かどうか（`ledger`）を渡して作る
-fn button_look_in(
-    id: impl Into<ElementId>,
-    label: impl Into<gpui::SharedString>,
-    primary: Option<(gpui::Rgba, gpui::Rgba)>,
-    ledger: bool,
-) -> Stateful<gpui::Div> {
-    let block = crate::shape::current().head == crate::shape::Head::Cut;
     let id: ElementId = id.into();
     let key = id.to_string();
     div()
@@ -2763,9 +2309,6 @@ fn button_look_in(
         .rounded(crate::shape::radius())
         .border_1()
         .cursor_pointer()
-        // 帳面はずらした影（ledger.rs）。影を隠す地（ふつうのボタンの地）は、下の色の指定より先に塗る
-        //   （後に塗ると、主のボタンの塗りを上書きして、白地に白い字になった。themes.css 367 行は影を足すだけ）
-        .map(|d| crate::ledger::raised_when(d, ledger))
         .map(|d| {
             if let Some((fill, text)) = primary {
                 let bright = theme::brighten(fill, 1.08);
@@ -2778,23 +2321,14 @@ fn button_look_in(
                     },
                     move |s| s.border_color(bright),
                 )
-            } else if block {
-                // 乗せたときの色は 0.09 秒かけて移す（設定「動き」。motion.css の button）
-                let rest = crate::shape::blk();
-                let hover = theme::mix(theme::accent(), rest, 18.0);
-                crate::motion::hover_fade(
-                    d.border_color(gpui::transparent_black()),
-                    key,
-                    crate::motion::Fade::BgFrom { rest, hover },
-                    |s| s,
-                )
             } else {
+                // 乗せたときの色は 0.09 秒かけて移す（設定「動き」。motion.css の button）
                 crate::motion::hover_fade(
                     d.bg(theme::btn_bg()),
                     key,
                     crate::motion::Fade::Border {
                         rest: theme::border(),
-                        hover: theme::accent(),
+                        hover: theme::border_strong(),
                     },
                     |s| s,
                 )
@@ -2808,52 +2342,37 @@ fn set_choice(this: &mut JadeApp, key: &'static str, v: String, cx: &mut Context
     this.set_pref(key, Some(Value::String(v)), cx)
 }
 
-/// 入力欄の形の箱（選択の欄・数の欄。style.css 26 行の input・select）。
-/// ブロックは枠を消して面の地（shapes.css 441・445 行。ダイアログの選択の欄はボタンと同じ --blk）
+/// 入力欄の形の箱（選択の欄・数の欄。style.css 26 行の input・select）
 fn field_box() -> gpui::Div {
-    let block = crate::shape::current().head == crate::shape::Head::Cut;
     div()
         .flex()
         .items_center()
         .rounded(crate::shape::radius())
         .border_1()
-        .map(|d| {
-            if block {
-                d.border_color(gpui::transparent_black())
-                    .bg(crate::shape::blk())
-            } else {
-                d.border_color(theme::border()).bg(theme::input_bg())
-            }
-        })
+        .border_color(theme::border())
+        .bg(theme::input_bg())
 }
 
 /// チェックボックス（16px の角丸の枠。オンは強調色で塗り、強調色の上の文字の色でチェックの印。style.css 1093〜1101 行）
 /// スライダーのつまみ（style.css 1089〜1095 行）: 強調色の丸に、地の色の 3px の縁と、その外に強調色の 1px の線。
-/// `ring` はフォーカスの印（標準は強調色の 24% の 2px の帯、窓枠はすき間を空けた強調色の線。shapes.css 368 行）。
-/// 帳面・ブロックは角のつまみ（--radius-dot が 0。shapes.css 699 行）で、印は 1px の線のまま（帳面の --focus-ring は
-/// その線と重なり、ブロックの内側の帯はつまみの強調色に隠れる）。GPUI はぼかし 0 の影を描かないので、輪は重ねた箱で描く
+/// `ring` はフォーカスの印（強調色の 24% の 2px の帯。shapes.css 368 行）。GPUI はぼかし 0 の影を描かないので、輪は重ねた箱で描く
 fn slider_thumb(ring: bool) -> gpui::Div {
-    let round = !(crate::shape::is_block() || crate::ledger::on());
     let layer = |out: f32, color: gpui::Rgba| {
         div()
             .absolute()
             .top(px(-out))
             .left(px(-out))
             .size(px(THUMB + 2. * out))
-            .when(round, |d| d.rounded_full())
+            .rounded_full()
             .bg(color)
     };
-    let rings: Vec<(f32, gpui::Rgba)> = match (ring, crate::shape::is_frame()) {
-        (true, true) => vec![
-            (4., theme::accent()),
-            (3., theme::panel()),
-            (1., theme::accent()),
-        ],
-        (true, false) if round => vec![
+    let rings: Vec<(f32, gpui::Rgba)> = if ring {
+        vec![
             (3., theme::tint(theme::accent(), 24.)),
             (1., theme::accent()),
-        ],
-        _ => vec![(1., theme::accent())],
+        ]
+    } else {
+        vec![(1., theme::accent())]
     };
     div()
         .size(px(THUMB))
@@ -2887,7 +2406,7 @@ pub(super) fn checkbox(on: bool) -> gpui::Div {
 }
 
 /// ページの中の見出し（表の見出しの行）。上を大きく空け、下に外枠の線（style.css 1013 行）。
-/// ブロックは、端を斜めに切った札（shapes.css 681 行）。`first` はページの最初の見出し（上を空けない）
+/// `first` はページの最初の見出し（上を空けない）
 fn section_head(text: &str, first: bool) -> gpui::Div {
     let size = crate::style::fs_sm() + px(0.5);
     let d = div()
@@ -2896,25 +2415,6 @@ fn section_head(text: &str, first: bool) -> gpui::Div {
         .when_some(super::e2e::target(|| format!("head:{text}")), |d, t| {
             d.relative().child(t)
         });
-    if crate::shape::current().head == crate::shape::Head::Cut {
-        return d.flex().child(cut_tag(
-            text,
-            crate::shape::tag(),
-            size,
-            1.8,
-            FontWeight::SEMIBOLD,
-        ));
-    }
-    // 帳面は線の代わりに点の帯（themes.css 574〜578 行）
-    if crate::ledger::on() {
-        return crate::ledger::band_under(
-            d.text_size(size)
-                .font_weight(FontWeight::SEMIBOLD)
-                .child(text.to_owned()),
-            12.,
-            0.,
-        );
-    }
     d.pb(px(5.))
         .border_b_1()
         .border_color(theme::border())
@@ -2923,81 +2423,32 @@ fn section_head(text: &str, first: bool) -> gpui::Div {
         .child(text.to_owned())
 }
 
-/// 端を斜めに切った札（ブロックの見出し・ダイアログの題）。`size` は文字の大きさ、`lh` は行の高さの倍率。
-/// `weight` は札の元の字の太さ（shapes.css 661・681 行は太さを変えない。ダイアログの題は style.css 890 行の
-/// --weight-title、設定の節の見出しは 1003 行の 600）
-pub(super) fn cut_tag(
-    text: &str,
-    fill: gpui::Rgba,
-    size: Pixels,
-    lh: f32,
-    weight: FontWeight,
-) -> gpui::Div {
-    div()
-        .flex()
-        .text_size(size)
-        .line_height(relative(lh))
-        // 高さを決めておく（斜めの切り口 shape::cut_end は親の高さいっぱいに描くので、高さが決まっていないと 0 になり、
-        //   右端が四角に見えていた。shapes.css 451 行の題の札は、右端を斜めに切る）
-        .h(size * lh)
-        .child(
-            div()
-                .pl(px(10.))
-                .pr(px(6.))
-                .bg(fill)
-                .text_color(theme::text_strong())
-                .font_weight(weight)
-                .child(text.to_owned()),
-        )
-        // 切り口は本体に 1px 重ねる（札の幅が画素の途中で終わると、本体の右の縁と切り口の左の縁がそれぞれぼけ、
-        //   継ぎ目に地の色の縦線が透けた）
-        .child(
-            div()
-                .ml(px(-1.))
-                .h_full()
-                .child(crate::shape::cut_end(fill)),
-        )
-}
-
 /// 項目の行（表の 1 行。左から 名前の列・操作の列・説明の列。style.css 1017〜1024 行）。
-/// 行と列は薄い線（--line-soft）で区切る。説明の無い行も、空の説明の列を描いて線をそろえる。
-/// ブロックは線を引かず、`even` の行を薄く塗る（shapes.css 682〜685 行）
-fn pref_row(label: &str, field: AnyElement, hint: &str, even: bool) -> AnyElement {
-    pref_row_tip(label, "", field, hint, even)
+/// 行は薄い線（--line-soft）で区切る。列の間には線を引かない（2026-12-21。余白で分かる）。
+fn pref_row(label: &str, field: AnyElement, hint: &str) -> AnyElement {
+    pref_row_tip(label, "", field, hint)
 }
 
 /// 項目の行に、項目名の横の ⓘ（マウスを乗せると `tip` を出す。Electron 版の .pref-tip。style.css 1066 行）を付けたもの
-fn pref_row_tip(label: &str, tip: &str, field: AnyElement, hint: &str, even: bool) -> AnyElement {
-    pref_row_in(label, tip, field, Some(hint), even)
+fn pref_row_tip(label: &str, tip: &str, field: AnyElement, hint: &str) -> AnyElement {
+    pref_row_in(label, tip, field, Some(hint))
 }
 
 /// 右の説明の列を空けない項目の行（配色の行。Electron 版 style.css 1012〜1015 行の .md-scheme-row は説明の列を作らない）
-fn pref_row_wide(label: &str, field: AnyElement, even: bool) -> AnyElement {
-    pref_row_in(label, "", field, None, even)
+fn pref_row_wide(label: &str, field: AnyElement) -> AnyElement {
+    pref_row_in(label, "", field, None)
 }
 
 /// 項目の行。`hint` が None なら、右の説明の列を作らず、欄を右端まで伸ばす
-fn pref_row_in(
-    label: &str,
-    tip: &str,
-    field: AnyElement,
-    hint: Option<&str>,
-    even: bool,
-) -> AnyElement {
-    let block = crate::shape::current().head == crate::shape::Head::Cut;
+fn pref_row_in(label: &str, tip: &str, field: AnyElement, hint: Option<&str>) -> AnyElement {
     let soft = theme::line_soft();
     div()
         .flex()
         .gap(px(12.))
         .min_h(px(40.))
         .py(px(5.))
-        .map(|d| {
-            if block {
-                d.when(even, |d| d.bg(theme::tint(theme::text(), 4.0)))
-            } else {
-                d.border_b_1().border_color(soft)
-            }
-        })
+        .border_b_1()
+        .border_color(soft)
         .child(
             div()
                 .w(px(150.))
@@ -3005,7 +2456,6 @@ fn pref_row_in(
                 .flex()
                 .items_center()
                 .pr(px(8.))
-                .when(!block, |d| d.border_r_1().border_color(soft))
                 .text_size(crate::style::fs_sm())
                 // E2E テストのときだけ、項目名の欄を「label:項目名」で覚える（空の項目名も label: で覚える）
                 .when_some(super::e2e::target(|| format!("label:{label}")), |d, t| {
@@ -3052,7 +2502,6 @@ fn pref_row_in(
                     .items_center()
                     .py(px(2.))
                     .pl(px(12.))
-                    .when(!block, |d| d.border_l_1().border_color(soft))
                     .text_size(crate::style::fs_xs())
                     .line_height(relative(1.5))
                     .text_color(theme::muted())
@@ -3066,12 +2515,6 @@ fn pref_row_in(
             )
         })
         .into_any_element()
-}
-
-/// 色（0xRRGGBBAA）が明るいか（Electron 版の prefs.js の isLightColor。テーマの表の「明暗」は本文の地の色で決める）
-fn is_light(c: u32) -> bool {
-    let [r, g, b, _] = c.to_be_bytes().map(f32::from);
-    0.2126 * r + 0.7152 * g + 0.0722 * b > 128.0
 }
 
 /// ページの箱の上のキーで移る先（← → は隣、端から先は反対の端。Home End は端。ほかのキーは None）
@@ -3202,24 +2645,6 @@ fn over_bg(c: u32, bg: u32) -> u32 {
     (mix(r, br) << 16) | (mix(g, bgc) << 8) | mix(b, bb)
 }
 
-/// 2 色（0xRRGGBB）の明るさの比（WCAG のコントラスト比。1〜21。Electron 版の contrast）
-fn contrast(a: u32, b: u32) -> f32 {
-    let lum = |c: u32| {
-        let [_, r, g, b] = c.to_be_bytes();
-        let ch = |v: u8| {
-            let v = f32::from(v) / 255.0;
-            if v <= 0.03928 {
-                v / 12.92
-            } else {
-                ((v + 0.055) / 1.055).powf(2.4)
-            }
-        };
-        0.2126 * ch(r) + 0.7152 * ch(g) + 0.0722 * ch(b)
-    };
-    let (x, y) = (lum(a), lum(b));
-    (x.max(y) + 0.05) / (x.min(y) + 0.05)
-}
-
 /// 押せない欄の薄さ（style.css 23 行の :disabled { opacity: .45 }）
 const DISABLED_OPACITY: f32 = 0.45;
 
@@ -3319,6 +2744,8 @@ impl TabStops {
             |_, _, _, _| {},
         )
         .absolute()
+        .top_0()
+        .left_0()
         .size_full()
         .into_any_element();
         std::iter::once(mark)
@@ -3368,12 +2795,13 @@ fn tabbed(
         .relative()
         .children(tabs.marks(name))
         .when(kb, |d| {
+            // キーで動かしたフォーカスの在りかは、ほかのダイアログと同じ灰色の細い線（dialog_box::focus_ring）
             d.focus(|s| {
                 s.shadow(vec![gpui::BoxShadow {
-                    color: theme::accent().into(),
+                    color: theme::focus_border().into(),
                     offset: gpui::point(px(0.), px(0.)),
                     blur_radius: px(0.),
-                    spread_radius: px(2.),
+                    spread_radius: px(1.),
                 }])
             })
         })
@@ -3417,7 +2845,7 @@ fn select_face(
 ) -> gpui::Stateful<gpui::Div> {
     field_box()
         .id(id)
-        .when(open, |d| d.border_color(theme::accent()))
+        .when(open, |d| d.border_color(theme::border_strong()))
         .py(px(5.))
         .pl(px(10.))
         .pr(px(10.))
@@ -3451,20 +2879,15 @@ impl SettingsBox {
 mod tests {
     use super::*;
 
-    /// 選択欄の矢印は、線の「⌄」ではなく、Electron 版と同じ幅 10px・高さ 5px の塗りの三角
-    /// 帳面でも、主のボタンは主の塗りのまま（ずらした影を付けるときに、ふつうのボタンの地で塗りつぶさない。
-    /// 塗りつぶすと、白地に白い字で「この版に戻す」が見えなかった。themes.css 367 行は影を足すだけ）
+    /// 主のボタンは主の塗りのまま（ふつうのボタンの地で塗りつぶさない）
     #[test]
-    fn ledger_primary_button_keeps_its_fill() {
+    fn primary_button_keeps_its_fill() {
         let fill = gpui::rgba(0x00794cff);
-        let mut b = button_look_in(
-            "t",
-            "この版に戻す",
-            Some((fill, gpui::rgba(0xffffffff))),
-            true,
-        );
+        let mut b = button_look("t", "この版に戻す", Some((fill, gpui::rgba(0xffffffff))));
         assert_eq!(b.style().background, Some(gpui::Fill::from(fill)));
     }
+
+    /// 選択欄の矢印は、線の「⌄」ではなく、Electron 版と同じ幅 10px・高さ 5px の塗りの三角
 
     #[test]
     fn select_arrow_is_a_10_by_5_triangle() {
@@ -3499,24 +2922,11 @@ mod tests {
 
     #[test]
     fn contrast_and_blend() {
-        assert!((contrast(0x000000, 0xffffff) - 21.0).abs() < 0.01);
-        assert!((contrast(0x777777, 0x777777) - 1.0).abs() < 0.01);
+        assert!((crate::color::contrast(0x000000, 0xffffff) - 21.0).abs() < 0.01);
+        assert!((crate::color::contrast(0x777777, 0x777777) - 1.0).abs() < 0.01);
         // 白の地に、半分だけ透けた黒
         assert_eq!(over_bg(0x0000_0080, 0xffffff), 0x7f7f7f);
         assert_eq!(over_bg(0x1234_56ff, 0xffffff), 0x123456);
-    }
-
-    /// テーマの表の「明暗」は Electron 版と同じく本文の地の色で決まる
-    #[test]
-    fn theme_tone_follows_main_color() {
-        let tone = |key: &str| {
-            let t = THEMES.iter().find(|t| t.key == key).expect("テーマがある");
-            is_light(t.swatch[1])
-        };
-        assert!(tone("light"));
-        assert!(tone("ledger"));
-        assert!(!tone("dark"));
-        assert!(!tone("solarized-osaka"));
     }
 }
 

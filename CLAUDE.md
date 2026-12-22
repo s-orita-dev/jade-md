@@ -1,6 +1,6 @@
 # jade-rs
 
-Electron 版の Markdown メモアプリ Jade（`C:\projects\Jade`）を、Rust と GPUI に移したものです。目的は、Electron 版より劣る所が無く、それ以上に使えることです。見た目と文言は Electron 版に合わせます。
+Electron 版の Markdown メモアプリ Jade（`C:\projects\Jade`）を、Rust と GPUI に移したものです。目的は、Electron 版より劣る所が無く、それ以上に使えることです。文言と動きは Electron 版に合わせます。見た目の手本は、今の主なデスクトップアプリとブラウザに共通する作り（角丸、明暗だけの面、強調色はほぼ無し）です。前の見た目はタグ `design/before-stone` にあります。
 
 ## 守ること
 
@@ -20,7 +20,7 @@ Electron 版の Markdown メモアプリ Jade（`C:\projects\Jade`）を、Rust 
 | ① | コミットの前 | フォーマット、取り込みのぶつかりの印、clippy（警告 0）、単体テストの全部（`%TEMP%` に物を残さないかも見る）、突き合わせの道具、道具のテスト（同じく） | `powershell -NoProfile -File tools\gate.ps1 -Stage commit` |
 | ② | レビューに出す前 | ① と、release ビルド、SVG の描き方の突き合わせ（release で図ごとに 200 通り）、E2E テスト、CodeMirror 6 との突き合わせ（短い表。Electron 版が無い PC では飛ばす） | `powershell -NoProfile -File tools\gate.ps1 -Stage review` |
 | ③ | レビュー | 別のセッションが、② の通ったコミットを見る | [REVIEW.md](REVIEW.md) |
-| ④ | 取り込んだ後 | ② と同じもの。続けて Electron 版との撮り比べ | `powershell -NoProfile -File tools\gate.ps1 -Stage merge` |
+| ④ | 取り込んだ後 | ② と、字の突き合わせ（Electron 版が出す文字が、jade-rs にも出ているか。`tools\parity-text`）。続けて Light・Dark を撮って目で見る | `powershell -NoProfile -File tools\gate.ps1 -Stage merge` |
 
 - 書いている間は、触っている所のテストだけを回します（`cargo test -p jade-gpui <名前>`）。
 - 同じ関門で 3 回落ちたら、止めてユーザーに知らせます。
@@ -34,7 +34,7 @@ Electron 版の Markdown メモアプリ Jade（`C:\projects\Jade`）を、Rust 
 
 - `.claude\skills\verify\` の `drive.ps1` で、release 版を起動し、キーとクリックを送り、画像を撮ります。機能ごとの手順は `features\` にあります。
 - 画面は 1 つしかありません。鍵は `drive.ps1` が取ります。ユーザーが操作している間は待ち、ウィンドウを前に出せなければキーを送りません。
-- 見た目の崩れは、荒いデータで撮って比べます（`tools\visual\stress.ps1`）。ふつうの撮り比べは `tools\visual\run.ps1` です。
+- 見た目の崩れは、荒いデータで Light・Dark を撮って目で見ます（`tools\visual\stress.ps1`）。ふつうの画面は `tools\visual\run.ps1` です。どちらも Electron 版と並べて撮りますが、見た目の差は合否にしません。
 
 ## 書き方
 

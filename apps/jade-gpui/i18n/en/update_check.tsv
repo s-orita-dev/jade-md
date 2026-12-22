@@ -1,0 +1,5 @@
+日本語	英語
+{LATEST} に version（文字列）がありません	{LATEST} has no version (string).
+{LATEST} を読めません: {e}	Couldn’t read {LATEST}: {e}
+{dir} に {LATEST} が見つかりません（共有フォルダにつながっていないか、まだリリースしていません）	{LATEST} wasn’t found in {dir}. The shared folder may be unreachable, or nothing has been released yet.
+新しい版があります（{current} → {latest}）。共有フォルダから入れ替えてください	A new version is available ({current} → {latest}). Update from the shared folder.

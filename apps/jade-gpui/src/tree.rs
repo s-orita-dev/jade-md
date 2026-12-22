@@ -4,6 +4,7 @@
 //! 閉じたフォルダの中は出さない。隠したフォルダ（中のメモ・下のフォルダごと）も出さない。
 //! 名前は日本語の読み順で比べ、数字は数として比べる（Electron 版の Intl.Collator('ja', { numeric: true }) と同じ）。
 
+use crate::i18n::tr;
 use std::cmp::Ordering;
 use std::collections::{BTreeMap, HashSet};
 
@@ -45,8 +46,8 @@ pub enum SortKey {
 impl SortKey {
     pub fn label(self) -> &'static str {
         match self {
-            SortKey::Name => "名前順",
-            SortKey::Updated => "更新日時（新しい順）",
+            SortKey::Name => tr("名前順"),
+            SortKey::Updated => tr("更新日時（新しい順）"),
         }
     }
 

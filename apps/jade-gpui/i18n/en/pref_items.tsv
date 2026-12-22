@@ -24,11 +24,12 @@ Windows の設定で「アニメーション効果」をオフにしていると
 システムに合わせる: 今は日本語で表示します。英語への訳が済んだら、Windows の表示言語に合わせます	Match system: Japanese for now. Once the English translation is complete, Jade will follow the Windows display language.
 タイトルの文字サイズ	Title font size
 タブと保存	Tabs and saving
+タブの下に表示する	Show below the tabs
 ツリー	Tree
 ツリーに出す拡張子	File types in tree
 テンプレートフォルダ	Template folder
 テーマ	Theme
-トレイに隠すと、呼び出しのキーやトレイのアイコンですぐ開き直せます（終了するときは、トレイのアイコンを右クリック →「終了」）。\n「終了する」にすると、× で終了し、常駐しません	When hidden in the tray, reopen Jade quickly with the shortcut or the tray icon. To quit, right-click the tray icon and choose Quit.\nWith “Quit”, closing the window quits Jade instead of keeping it in the background.
+トレイに隠すと、呼び出しのキーやトレイのアイコンですぐ開き直せます（終了するときは、トレイのアイコンを右クリック →「終了」）。\n「終了する」にすると、× で終了し、常駐しません	When hidden in the tray, reopen Jade quickly with the shortcut or the tray icon. To quit, right-click the tray icon and choose Exit.\nWith “Quit”, closing the window quits Jade instead of keeping it in the background.
 トレイに隠す（常駐する）	Hide in tray (keep running)
 フォント（日本語）	Font (Japanese)
 フォント（英字）	Font (Latin)
@@ -38,7 +39,7 @@ Windows の設定で「アニメーション効果」をオフにしていると
 メイリオ	Meiryo
 メニュー・ダイアログ・サイドバーを出し入れするとき	When menus, dialogs, and the sidebar open and close.
 メモとタブ	Notes & tabs
-メモ以外のファイルもツリーに出します。空白・カンマで区切ります（閉じると読み直します）	Also show files other than notes in the tree. Separate with spaces or commas. Reloads when you close settings.
+メモ（.md）のほかに出すもの。空白で区切ります	Files to show besides notes (.md). Separate with spaces.
 リリースを置いている共有フォルダです。起動したときに、新しい版があれば知らせます。\n空なら確認しません	The shared folder that holds releases. Jade checks it at startup and tells you about a new version.\nLeave empty to skip the check.
 リンクのプレビュー	Link preview
 レイアウト	Layout
@@ -51,6 +52,7 @@ Windows の設定で「アニメーション効果」をオフにしていると
 他のアプリを使っているときでも、このキーで Jade を前に出します（もう一度押すと隠れます）。\n他のアプリが同じキーを使っていると登録できないので、そのときは別のキーを選んでください	Brings Jade to the front even while you use other apps. Press it again to hide Jade.\nIf another app already uses these keys, Jade can’t register them. Choose different keys.
 仮開き	Preview tabs
 使わない	None
+例: svg png pdf xlsx	e.g. svg png pdf xlsx
 保存の状態・文字数を、下の帯に表示する	Show save status and character count in a bar at the bottom
 保存先	Location
 倍	×
@@ -83,7 +85,6 @@ Windows の設定で「アニメーション効果」をオフにしていると
 最初に開くもの	On startup, open
 本文	Editor
 本文だけ編集できる	Allow editing the body
-本文の上に書式ツールバーを表示する	Show the formatting toolbar above the body
 本文の幅	Body width
 本文の領域	Body area
 欧文（日本語はゴシック体）	Latin (Japanese in sans-serif)

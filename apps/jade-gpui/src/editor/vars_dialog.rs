@@ -263,7 +263,7 @@ impl Editor {
                 .id(id)
                 .px_3()
                 .py_1()
-                .rounded_sm()
+                .rounded(crate::shape::radius())
                 .cursor_pointer()
                 .border_1()
                 .border_color(if primary {
@@ -282,10 +282,7 @@ impl Editor {
                     .flex_1()
                     .min_w(px(0.))
                     .font_mono()
-                    .px_1()
-                    .rounded_sm()
-                    .border_1()
-                    .border_color(theme::border())
+                    // 枠と地は TextInput が描く（ここにも枠を付けると 2 本になる）
                     .child(input.clone())
                     .into_any_element(),
                 // 選択肢は札で選ぶ。欄にフォーカスがあれば、枠を強調色にする
@@ -295,7 +292,7 @@ impl Editor {
                     .flex_wrap()
                     .gap_1()
                     .p(px(2.))
-                    .rounded_sm()
+                    .rounded(crate::shape::radius())
                     .border_1()
                     .border_color(gpui::transparent_black())
                     .when_some(d.choice_focus[i].as_ref(), |el, f| {
@@ -313,7 +310,7 @@ impl Editor {
                         div()
                             .id(("var-choice", i * 1000 + c))
                             .px_2()
-                            .rounded_sm()
+                            .rounded(crate::shape::radius())
                             .cursor_pointer()
                             .border_1()
                             .border_color(if on { theme::accent() } else { theme::border() })
@@ -347,38 +344,22 @@ impl Editor {
                 .child(field)
         });
         // 中身（題・欄・見本・ボタン）。箱が窓より高くなると、箱の中でスクロールする（下の card）
-        let head = crate::shape::current().head;
-        let frame = head == crate::shape::Head::Line;
-        let block = head == crate::shape::Head::Cut;
         // 見出しは Electron 版の index.html 288 行と同じ
         const TITLE: &str = n_("変数を入れてコピー");
         let body = div()
             .flex()
             .flex_col()
             .gap_2()
-            // 余白: 窓枠は線の内側から 16px（題の下は 24px）、ほかは 16px 20px（style.css 888 行の dialog。shapes.css 315 行）
-            .map(|d| {
-                if frame {
-                    d.pt(px(24.)).px(px(16.)).pb(px(16.))
-                } else {
-                    d.py(px(16.)).px(px(20.))
-                }
-            })
-            // 題（dialog h2）。窓枠は線の上に乗せる（下の card）、帳面は上の端の幅いっぱいの黒い帯（ledger.rs）
-            .map(|d| {
-                if frame {
-                    d
-                } else if crate::ledger::on() {
-                    d.child(crate::ledger::dialog_title(tr(TITLE), 16., 20.).mb(px(6.)))
-                } else {
-                    d.child(
-                        div()
-                            .text_size(style::fs_ui() + px(3.))
-                            .font_weight(gpui::FontWeight::SEMIBOLD)
-                            .child(tr(TITLE)),
-                    )
-                }
-            })
+            // 余白: 16px 20px（style.css 888 行の dialog）
+            .py(px(16.))
+            .px(px(20.))
+            // 題（dialog h2）
+            .child(
+                div()
+                    .text_size(style::fs_ui() + px(3.))
+                    .font_weight(gpui::FontWeight::SEMIBOLD)
+                    .child(tr(TITLE)),
+            )
             .children(rows)
             .child(
                 div()
@@ -443,11 +424,10 @@ impl Editor {
                     ),
             );
         // 箱（Electron 版の #vars-dialog）: 地はパネルの色で箱の縁まで（style.css 888 行の dialog）。
-        //   窓枠は、透明な 9px の枠の内側を中身にし、線の箱を縁から 8px 内に引いて、題をその上の線に乗せる（shapes.css 315〜331 行）。
-        //   ブロックは枠の線を引かない（shapes.css 642 行）。ほかはテーマの線の色の 1px の枠
         // 箱は窓の高さまで。欄が多くて超えたら、中身をスクロールする（Electron 版は <dialog> の既定の max-height と overflow: auto）。
         //   地・線の箱・題はスクロールする中身の外に置くので、中身と一緒に流れず、見えている範囲を覆う
-        let inset = if frame { 9. } else { 1. };
+        // 枠の線 1px の内側を中身にする
+        let inset = 1.;
         let scroll = crate::scrollbar::scroll_y(
             "vars-dialog-sb",
             div()
@@ -467,47 +447,10 @@ impl Editor {
             .text_color(theme::text())
             .text_size(px(13.))
             .float_shadow()
-            .map(|d| {
-                if frame {
-                    d.rounded(px(crate::shape::FRAME_BOX_RADIUS)).p(px(inset))
-                } else {
-                    d.rounded(crate::shape::radius_lg())
-                        .border_1()
-                        .border_color(if block {
-                            gpui::transparent_black().into()
-                        } else {
-                            theme::border()
-                        })
-                }
-            })
-            .child(scroll)
-            .when(frame, |d| {
-                d.child(
-                    div()
-                        .absolute()
-                        .top(px(8.))
-                        .left(px(8.))
-                        .right(px(8.))
-                        .bottom(px(8.))
-                        .border_1()
-                        .border_color(crate::shape::fr_rest())
-                        .rounded(px(crate::shape::FRAME_BOX_RADIUS)),
-                )
-                // 題: 上の線（縁から 8px）に、真ん中が乗る高さ 16px の札（地で線を切る。app/rename.rs と同じ）
-                .child(
-                    div()
-                        .absolute()
-                        .top_0()
-                        .left(px(18.))
-                        .h(px(16.))
-                        .px(px(5.))
-                        .flex()
-                        .items_center()
-                        .bg(theme::panel())
-                        .text_size(style::fs_xs())
-                        .child(tr(TITLE)),
-                )
-            });
+            .rounded(crate::shape::radius_lg())
+            .border_1()
+            .border_color(theme::border())
+            .child(scroll);
 
         let root = div()
             .w(vp.width)

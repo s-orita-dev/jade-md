@@ -28,12 +28,12 @@ export interface Part {
   mshot?: { shot: Shot; rect: Rect; alt: string; slim?: boolean }
 }
 
-/** 幅の狭い画面の体験版の絵: phone-fig.png の本文の欄（画像 440〜962.5 × 47.5〜975。枠の線（画像 x 435・y 45）と右のスクロールの印（x 968〜971）の内側。
- *  表（画像 y 1011 から）の手前で切る） */
-export const PHONE_RECT: Rect = { x: 352, y: 38, w: 418, h: 742 }
+/** 幅の狭い画面の体験版の絵: phone-fig.png の本文の欄（画像 434〜970 × 47.5〜965。サイドバー（画像 x 425 まで）の右、
+ *  表（画像 y 1002 から）の手前で切る） */
+export const PHONE_RECT: Rect = { x: 347.2, y: 38, w: 428.8, h: 734 }
 
-/** 幅の狭い画面の「画面の見方」のサイドバーの絵: phone-side.png（幅 784px・高さ 744px の窓）のサイドバー（幅 340px）の全部。歯車の段から、タグの欄まで */
-export const SIDE_RECT: Rect = { x: 0, y: 0, w: 340, h: 744 }
+/** 幅の狭い画面の「画面の見方」のサイドバーの絵: phone-side.png（幅 784px・高さ 744px の窓）のサイドバー（幅 340px）。歯車の段から、タグの欄の「infra」の行まで（画像 y 920。次の行の上で切る） */
+export const SIDE_RECT: Rect = { x: 0, y: 0, w: 340, h: 736 }
 
 export const PARTS: Part[] = [
   {
@@ -64,9 +64,8 @@ export const PARTS: Part[] = [
     shot: SHOTS.figPanel,
     shotAlt: "Jade の画面。右に情報パネルが開き、アウトライン・バックリンク・タグが並んでいる",
     area: "main",
-    // 情報パネルの、アウトラインから、タグの欄の下の線（画像 y 690）まで（fig-panel.png の画像 1097.5〜1410 × 66〜696）。
-    // 2026-12-08 まで「このメモ」のタグ（画像 y 510）で切っていて、タグの欄の枠に下の線が無かった（初見の審査役の指摘）
-    mshot: { shot: SHOTS.figPanel, rect: { x: 878, y: 53, w: 250, h: 504 }, alt: "情報パネル。アウトライン、バックリンク、タグ", slim: true },
+    // 情報パネルの、アウトラインから、タグの欄の終わり（画像 y 617）まで（fig-panel.png の画像 1100〜1410 × 60〜632。下の「リンク」の節の手前で切る）
+    mshot: { shot: SHOTS.figPanel, rect: { x: 880, y: 48, w: 248, h: 457.6 }, alt: "情報パネル。アウトライン、バックリンク、タグ", slim: true },
   },
   {
     op: "find",
@@ -83,10 +82,10 @@ export const PARTS: Part[] = [
     shot: SHOTS.figFind,
     shotAlt: "Jade の画面。本文の上に、メモを名前で探す窓が開いている。「手順」と打つと、名前に「手順」を含むメモが 2 件出る",
     area: "main",
-    // 探す窓（phone-find.png。入力の欄の上の線 y 61 から、結果の枠の下の線 y 244 まで。画像 440〜965 × 48〜256）
+    // 探す窓（phone-find.png。入力の欄の上の線 y 55 から、結果の箱の下の線 y 217 まで。画像 434〜970 × 48〜222）
     mshot: {
       shot: SHOTS.phoneFind,
-      rect: { x: 352, y: 38.4, w: 420, h: 166.4 },
+      rect: { x: 347.2, y: 38.4, w: 428.8, h: 139.2 },
       alt: "メモを名前で探す窓。「手順」と打つと、名前に「手順」を含むメモが 2 件出る",
     },
   },
@@ -95,7 +94,7 @@ export const PARTS: Part[] = [
     try: "設定",
     tryLabel: "設定を開く",
     name: "設定",
-    body: <>左上の歯車から、テーマと形（窓枠・ブロック）を選べます。</>,
+    body: <>左上の歯車から、明暗（ライト・ダーク・<span className="ph">Windows に合わせる</span>）を選べます。</>,
     shot: SHOTS.figSettings,
     shotAlt: "Jade の画面。設定の窓が開いている",
     area: "side",
@@ -161,4 +160,4 @@ export const SCRIPT: { scene: Scene; hold: number }[] = [
 
 /** 体験版の初めの絵の説明 */
 export const FIG_ALT =
-  "Jade の画面（テーマ「Solarized Osaka」）。左に一覧・ステータス・タグ、右に、リンクとタグ・コールアウト・チェックリスト・コードブロック・表のあるメモ「DB のバックアップ手順」"
+  "Jade の画面（テーマ「Stone Dark」）。左に一覧・ステータス・タグ、右に、リンクとタグ・コールアウト・チェックリスト・コードブロック・表のあるメモ「DB のバックアップ手順」"

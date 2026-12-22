@@ -2,10 +2,9 @@
 
 use super::*;
 use crate::i18n::{tf, tr};
-use crate::shape::{self, TabLook};
-use crate::style::JadeStyled;
+use crate::shape;
 use crate::tooltip::tip;
-use gpui::{Div, MouseDownEvent, MouseMoveEvent, MouseUpEvent, Stateful};
+use gpui::{Div, Stateful};
 
 /// もう一方のペインへ移るキーを押したときの動き
 #[derive(Debug, PartialEq, Eq)]
@@ -349,7 +348,6 @@ impl JadeApp {
         if crate::share::is_sharing() {
             return None;
         }
-        let look = shape::current().tab;
         let active = pane_tabs.active();
         // 左右どちらのペインか（操作中のペインは、押した瞬間に入れ替わるので、ドラッグの行き先は左右で決める）
         let left = inactive != self.active_left;
@@ -374,6 +372,8 @@ impl JadeApp {
                 end_drop_mark(over_bar, over_strip, items.len())
             })
             .flatten();
+        // タブの幅の上限（下で、道具をたたむ数を決めた後に入れる。タブはこの後の .children(tabs) で作る）
+        let tab_cap = std::cell::Cell::new(TAB_MAX_W);
         let tabs = items.iter().enumerate().map(|(i, t)| {
             let title: gpui::SharedString = titles[i].clone().into();
             let hint = hints[i].clone();
@@ -381,20 +381,21 @@ impl JadeApp {
             let (dirty, locked) = (e.is_dirty(), e.is_locked());
             let tab_tip = tab_tip(&e.file, dirty, locked, t.preview);
             let on = active == Some(&t.id);
-            // ブロックの、操作中のペインの選択中のタブは強調色のベタ塗りなので、鍵と閉じるボタンは文字の色に従う（shapes.css 561・562 行）
-            let on_fill = look == TabLook::Fill && on && !inactive;
             let (open, close) = (t.id.clone(), t.id.clone());
             div()
                 .id((if left { "tab-l" } else { "tab-r" }, i))
                 .flex()
+                // 入りきらないときは、どのタブも上限（tab_cap。TAB_MIN_W まで）で題を「…」で切る。それでも入らない分は、
+                //   帯を横に流し、「⋯」のタブの一覧から選ぶ。flex の縮みには任せない（横にスクロールする並びの中では、
+                //   taffy が縮める前の幅を最小の幅で計り、広い窓でもタブが下限まで縮んだ）
                 .flex_none()
                 .items_center()
-                .max_w(px(280.))
+                .max_w(px(tab_cap.get()))
                 .text_size(style::fs_sm())
                 .cursor_pointer()
                 .map(|d| {
                     let key = format!("{}-{i}", if left { "tab-l" } else { "tab-r" });
-                    tab_look(d, key, on, inactive, split, i == 0)
+                    tab_look(d, key, on, inactive)
                 })
                 // 右クリックのメニューを出している間は、説明を出さない（メニューの 1 行目に重なるため）
                 .when(self.tab_menu.is_none(), |d| d.tooltip(tip(tab_tip)))
@@ -456,8 +457,6 @@ impl JadeApp {
                         }
                     }),
                 )
-                // 帳面は、左に通し番号の箱（themes.css 340 行）
-                .children(shape::tab_number(i + 1, on))
                 // 閲覧専用のタブは、名前の前に鍵（style.css 333 行。名前との間は 2px）。
                 // 仮開きは斜体（Electron 版と同じ）
                 // 名前は縮めて「…」で切り、閉じるボタンをタブの中に残す（.tab .name）
@@ -468,10 +467,7 @@ impl JadeApp {
                         .items_center()
                         .gap(px(2.))
                         .when(locked, |d| {
-                            d.child(
-                                icon(Icon::Lock, 12.)
-                                    .when(!on_fill, |d| d.text_color(theme::accent_text())),
-                            )
+                            d.child(icon(Icon::Lock, 12.).text_color(theme::accent_text()))
                         })
                         .child(
                             div()
@@ -496,12 +492,14 @@ impl JadeApp {
                         .max_w(px(120.))
                         .text_size(style::fs_xs())
                         // ブロックの強調色のタブの上では、字の色に従う（shapes.css 561 行。鍵と同じ。R124）
-                        .when(!on_fill, |d| d.text_color(theme::muted()))
+                        .text_color(theme::muted())
                         .truncate()
                         .child(crate::ellipsis::ellipsis(h))
                 }))
+                // 閉じるボタンはタブの右の端に寄せる（下限の幅 TAB_MIN_W で広げた題の短いタブで、真ん中を押すと閉じていた）
+                .child(div().flex_1().min_w_0())
                 .child(
-                    tab_close_button(t.pinned, dirty, on_fill)
+                    tab_close_button(t.pinned, dirty)
                         .id((if left { "tab-close-l" } else { "tab-close-r" }, i))
                         .tooltip(tip(if t.pinned {
                             tr("ピン留めを外す")
@@ -544,23 +542,51 @@ impl JadeApp {
                 let (title, enabled) = lock_button(help, broken, locked)?;
                 Some((title, enabled, locked))
             });
-        // ＋の幅（タブが無いときは、ブロック・帳面の左の外の余白 4px を消す。下の new_tab）
-        let new_tab_w = topbar_button_w(look, false)
-            - if items.is_empty() && look != TabLook::Outline {
-                4.
-            } else {
-                0.
-            };
-        let fold = self.top_row_folds(
-            look,
+        // ＋の幅（タブが無いときは、左の外の余白 4px を消す。下の new_tab）
+        let new_tab_w = topbar_button_w(false) - if items.is_empty() { 4. } else { 0. };
+        // 入りきらないタブがあるか（前のコマのタブの並びの中身の幅と、見える幅）
+        let tabs_hidden = {
+            let content = STRIP_W.with(|c| c.get()[side].0);
+            let view = STRIP_VIEW_W.with(|c| c.get()[side]);
+            view > 0. && content > view + 0.5
+        };
+        // たためる道具を、使う頻度の低い順（閲覧専用 → 分割を閉じる → ＋）に並べ、足りない分だけ前から「⋯」に入れる
+        let order: Vec<(Tool, f32)> = [
+            lock_info
+                .is_some()
+                .then_some((Tool::Lock, topbar_button_w(true) + TOOLS_GAP)),
+            split.then_some((Tool::Unsplit, topbar_button_w(false) + TOOLS_GAP)),
+            Some((Tool::NewTab, new_tab_w)),
+        ]
+        .into_iter()
+        .flatten()
+        .collect();
+        let n = self.top_row_fold_count(
             left,
             split,
             TAB_BAR_W.with(|c| c.get()[side].0),
             keep,
-            (new_tab_w, lock_info.is_some()),
+            &order.iter().map(|&(_, w)| w).collect::<Vec<_>>(),
+            tabs_hidden,
         );
-        let new_tab = (!fold).then(|| {
-            topbar_button(id("tab-new"), Icon::Plus, look)
+        let is_folded = |t: Tool| order[..n].iter().any(|&(o, _)| o == t);
+        let folded = Folded {
+            new_tab: is_folded(Tool::NewTab),
+            lock: is_folded(Tool::Lock),
+            unsplit: is_folded(Tool::Unsplit),
+            tabs: tabs_hidden,
+        };
+        let fold = folded.any();
+        // 帯に残る道具の幅を引いた並びの幅を、タブの数で分けた幅を上限にする（前のコマの帯の幅で決める）
+        let bar_w = TAB_BAR_W.with(|c| c.get()[side].0);
+        if bar_w > 0. && !items.is_empty() {
+            let tools_left: f32 = order[n..].iter().map(|&(_, w)| w).sum::<f32>()
+                + if fold { topbar_button_w(false) } else { 0. };
+            let room = self.top_row_room(left, split, bar_w, 4.) - SPACER_MIN - tools_left;
+            tab_cap.set(tab_cap_of(room, items.len()));
+        }
+        let new_tab = (!folded.new_tab).then(|| {
+            topbar_button(id("tab-new"), Icon::Plus)
                 // タブが無いときは、＋の箱の左の端を、最初のタブが始まる所にそろえる（ブロック・帳面のボタンは左に 4px の外の余白を
                 //   持つので消す。2026-12-02 のユーザーの決め「＋は普通ここ」）
                 .when(items.is_empty(), |d| d.ml(px(0.)))
@@ -570,36 +596,42 @@ impl JadeApp {
                 )
         });
         // たたんだ間は、閲覧専用のときだけ鍵の印を出す
-        let lock =
-            lock_info
-                .filter(|&(_, _, locked)| !fold || locked)
-                .map(|(title, enabled, locked)| {
-                    topbar_button(
-                        id(if fold { "tab-lock-mark" } else { "tab-lock" }),
-                        if locked { Icon::Lock } else { Icon::LockOpen },
-                        look,
-                    )
-                    .when(locked, |d| d.text_color(theme::accent_text()))
-                    .tooltip(tip(title))
-                    .on_click(cx.listener(move |this, _, window, cx| {
-                        if enabled {
-                            this.toggle_lock(&ToggleLock, window, cx)
-                        }
-                    }))
-                });
+        let lock = lock_info
+            .filter(|&(_, _, locked)| !folded.lock || locked)
+            .map(|(title, enabled, locked)| {
+                topbar_button(
+                    id(if folded.lock {
+                        "tab-lock-mark"
+                    } else {
+                        "tab-lock"
+                    }),
+                    if locked { Icon::Lock } else { Icon::LockOpen },
+                )
+                .when(locked, |d| d.text_color(theme::accent_text()))
+                .tooltip(tip(title))
+                .on_click(cx.listener(move |this, _, window, cx| {
+                    if enabled {
+                        this.toggle_lock(&ToggleLock, window, cx)
+                    }
+                }))
+            });
         // 分割を閉じる（分割しているときだけ。タブはもう一方のペインへ移る）
-        let close_pane = (split && !fold).then(|| {
-            topbar_button(id("tab-close-pane"), Icon::ClosePane, look)
+        let close_pane = (split && !folded.unsplit).then(|| {
+            topbar_button(id("tab-close-pane"), Icon::ClosePane)
                 .tooltip(tip(tr("分割を閉じる（タブはもう一方のペインへ移ります）")))
                 .on_click(cx.listener(|this, _, _, cx| this.close_split(cx)))
         });
-        // たたんだ「…」: 押すと、新規メモ・閲覧専用・分割を閉じる のメニュー（menus.rs の more_entries）
+        // 「⋯」: たたんだ道具と、入りきらないタブの一覧のメニュー（menus.rs の more_entries）
         let more = fold.then(|| {
-            topbar_button_el(id("tab-more"), more_dots(), look, false)
+            topbar_button_el(id("tab-more"), more_dots(), false)
                 .tooltip(tip(tr("その他の操作")))
-                .on_click(cx.listener(|this, ev: &gpui::ClickEvent, _, cx| {
+                .on_click(cx.listener(move |this, ev: &gpui::ClickEvent, _, cx| {
                     this.pane_menu = Some(ev.position());
-                    this.pane_more = true;
+                    this.pane_more = Some(folded);
+                    // タブの一覧が長くてスクロールするときは、選んでいるタブ（印の付いた行）まで送って開く
+                    let entries = this.more_menu_entries(folded, cx);
+                    let y = super::ctx_menu::checked_scroll(&entries);
+                    this.ctx_scroll.set_offset(gpui::point(px(0.), px(-y)));
                     cx.notify();
                 }))
         });
@@ -659,30 +691,9 @@ impl JadeApp {
         //   並びの幅が 0 になってタブが見えなかった（帳面・ブロック）。包む箱の幅は中身の幅で、狭ければ縮む
         let wrap =
             |strip: gpui::Stateful<Div>| div().flex().min_w(px(0.)).h_full().child(strip.h_full());
-        let strip_el = match look {
-            // 窓枠: 22px のタブを段の縦の真ん中に並べる（2026-12-02 のユーザーの決め「窓枠も上にそろえてブロック型と統一」。
-            //   Electron 版は帯の真ん中を編集欄の枠の上の線に重ね、線を切る地を敷く。shapes.css 186〜197 行。わざと違える）
-            TabLook::Outline => wrap(strip.items_center().gap(px(2.))).into_any_element(),
-            TabLook::Fill => wrap(strip).into_any_element(),
-            TabLook::Ledger => wrap(strip).pt(px(4.)).into_any_element(),
-        };
-        let shell = match look {
-            // 窓枠: 地を塗らない帯（後ろの #main がバーの色。塗ると、すりガラスの間に地が重なる。R92）
-            TabLook::Outline => bar.h(px(TOPBAR_H)),
-            // ブロック: 線を引かない帯（shapes.css 424 行）
-            TabLook::Fill => bar.h(px(TOPBAR_H)).bg(theme::bar_bg()),
-            // 帳面: 罫の箱を下の罫に並べる（themes.css 334・335 行）。下の罫は帯の枠線ではなく、タブの後ろに敷く 1px の線で描き、
-            //   帯の下の端まで伸びた選択中のタブの紙の地が、その罫を消す（本文の紙とつながる）
-            TabLook::Ledger => bar.h(px(TOPBAR_H)).bg(theme::bar_bg()).pl(px(8.)).child(
-                div()
-                    .absolute()
-                    .left_0()
-                    .right_0()
-                    .bottom_0()
-                    .h(px(1.))
-                    .bg(theme::border()),
-            ),
-        };
+        let strip_el = wrap(strip).into_any_element();
+        // 線を引かない帯
+        let shell = bar.h(px(TOPBAR_H)).bg(theme::bar_bg());
         // 帯の幅が変わったとき（窓を狭めた・サイドバーや情報パネルを開いた・分割の比を変えた）に、選んだタブが帯の外へ押し出されたら
         //   流し直す（R185。選んだとき・開いたときだけだと、狭めた帯の外に選んだタブが残った）。流すのは「幅が変わる前は欠けずに
         //   見えていて、幅の変化で見えなくなった」ときだけ。自分で帯を流して選んだタブを外へ出した後は、幅が変わっても流した位置のまま
@@ -788,7 +799,6 @@ impl JadeApp {
         let lock_last = close_pane.is_none() && more.is_none() && lock.is_some();
         let fixed = new_tab.as_ref().map_or(0., |_| new_tab_w)
             + tools_w(
-                look,
                 usize::from(lock.is_some()),
                 usize::from(close_pane.is_some()) + usize::from(more.is_some()),
             );
@@ -799,12 +809,12 @@ impl JadeApp {
             .map(|d| d.capture_any_mouse_down(Self::to_side(left, cx)))
             .collect();
         let new_tab = new_tab.map(|d| d.capture_any_mouse_down(Self::to_side(left, cx)));
-        let trail = match look {
-            // 窓枠のボタンは外の余白を持たない
-            TabLook::Outline => 0.,
-            _ if tools.is_empty() => 0.,
-            _ if lock_last => 2.,
-            _ => 4.,
+        let trail = if tools.is_empty() {
+            0.
+        } else if lock_last {
+            2.
+        } else {
+            4.
         };
         Some(self.top_row_bar(
             TopRowParts {
@@ -817,7 +827,6 @@ impl JadeApp {
                 fixed,
                 keep,
             },
-            look,
             left,
             split,
         ))
@@ -830,13 +839,7 @@ impl JadeApp {
     ///   部品は内の箱に入れて、はみ出したら箱で切る（窓の持ち場・掴み代・左の持ち場へは、どの幅でも出ない）。足りなければタブの並びが
     ///   先に縮んで流れ、＋と道具は大きさを保つ。どの形も、帯は一番上の段にあり（窓枠も。2026-12-02 のユーザーの決め）、本文の枠の
     ///   上の線はその下を通るので、線を切る地も枠の引っ込みも無い
-    fn top_row_bar(
-        &self,
-        parts: TopRowParts,
-        look: TabLook,
-        left: bool,
-        split: bool,
-    ) -> AnyElement {
+    fn top_row_bar(&self, parts: TopRowParts, left: bool, split: bool) -> AnyElement {
         let TopRowParts {
             shell,
             strip,
@@ -847,18 +850,15 @@ impl JadeApp {
             fixed,
             keep,
         } = parts;
-        let res_l = self.top_left_reserve(look, left, split);
-        let res_r = self.top_right_reserve(look, left, split, trail);
+        let res_l = self.top_left_reserve(left, split);
+        let res_r = self.top_right_reserve(left, split, trail);
         let spacer = self.top_row_spacer(left, split);
         // 足りないときの縮み方（3 段。fold_mins）: タブの並びは選んだタブ 1 枚まで、空き（掴み代）は SPACER_MIN まで。幅は前のコマの帯の幅と
         //   タブの並びの幅で決める（まだ測っていなければ、どちらも 0 まで縮める）
         let side = usize::from(!left);
         let bar_w = TAB_BAR_W.with(|c| c.get()[side].0);
         let (strip_min, spacer_min) = if bar_w > 0. {
-            fold_mins(
-                self.top_row_room(look, left, split, bar_w, trail) - fixed,
-                keep,
-            )
+            fold_mins(self.top_row_room(left, split, bar_w, trail) - fixed, keep)
         } else {
             (0., 0.)
         };
@@ -936,13 +936,12 @@ impl JadeApp {
 
     /// 右の空き: 窓の持ち場に接するなら、道具の組の最後のボタンが窓の持ち場の ZONE_GAP 左に来る分（`trail` は道具の組の右の端の
     ///   外の余白。top_row_bar）。でなければ、右端の道具を帯の右の端から 8px 内側に置く分
-    fn top_right_reserve(&self, look: TabLook, left: bool, split: bool, trail: f32) -> f32 {
+    fn top_right_reserve(&self, left: bool, split: bool, trail: f32) -> f32 {
         use super::titlebar::{ZONE_GAP, zone_w};
-        let (edge, _, pad_r) = top_row_edges(look);
         if self.top_row_open(left, split).1 {
-            (zone_w() + ZONE_GAP - edge - pad_r - trail).max(0.)
+            (zone_w() + ZONE_GAP - trail).max(0.)
         } else {
-            (8. - pad_r).max(0.)
+            8.
         }
     }
 
@@ -956,51 +955,33 @@ impl JadeApp {
     }
 
     /// 帯の中の、タブの並び・＋・空き・道具を並べられる幅（帯の幅 `bar_w` から、帯の余白と左右の持ち場の分の空きを引く）
-    fn top_row_room(&self, look: TabLook, left: bool, split: bool, bar_w: f32, trail: f32) -> f32 {
-        let (_, pad_l, pad_r) = top_row_edges(look);
-        bar_w
-            - pad_l
-            - pad_r
-            - self.top_left_reserve(look, left, split)
-            - self.top_right_reserve(look, left, split, trail)
+    fn top_row_room(&self, left: bool, split: bool, bar_w: f32, trail: f32) -> f32 {
+        bar_w - self.top_left_reserve(left, split) - self.top_right_reserve(left, split, trail)
     }
 
-    /// 帯の幅 `bar_w`（前のコマ。0 ならまだ測っていない）と、タブの並びの（中身の幅, 選んだタブの幅）`strip` で、
-    ///   ＋・鍵・分割を「…」にたたむか。足りないときは 3 段で縮む（2026-12-02 のユーザーの決め「もうちょっとギリギリまで」と親の頼み）:
-    ///   ① タブの並びが選んだタブ 1 枚まで縮む → ② 空き（掴み代）が SPACER_MIN まで縮む → ③ それでも入らないときだけたたむ。
-    ///   なので、たたむかは、空きを SPACER_MIN と数えて、選んだタブ 1 枚（`keep`。strip_keep。タブが無ければ 0）が入るかで決める
-    fn top_row_folds(
+    /// 帯の幅 `bar_w`（前のコマ。0 ならまだ測っていない）で、たためる道具（`widths`。使う頻度の低い順の幅）のうち、いくつを
+    ///   「⋯」に入れるか。足りないときの縮み方: ① タブが TAB_MIN_W まで縮む → ② 空き（掴み代）が SPACER_MIN まで縮む →
+    ///   ③ 道具を頻度の低い順にたたむ → ④ 入らないタブは帯を流し、「⋯」のタブの一覧から選ぶ
+    fn top_row_fold_count(
         &self,
-        look: TabLook,
         left: bool,
         split: bool,
         bar_w: f32,
         keep: f32,
-        (new_tab_w, has_lock): (f32, bool),
-    ) -> bool {
+        widths: &[f32],
+        tabs_hidden: bool,
+    ) -> usize {
         if bar_w <= 0. {
-            return false;
+            return 0;
         }
-        // たたまないときの道具の組（閲覧専用の切り替えは、出る画面のときだけ数える）と、組の右の端の外の余白（窓枠のボタンは外の
-        //   余白を持たない。ほかは、最後のボタンが分割していれば分割を閉じる、でなければ閲覧専用。ボタンの外の余白は
-        //   topbar_button_w に入っている）。new_tab_w は＋の幅（タブが無いときは左の外の余白の分だけ狭い）
-        let trail = match (look, split, has_lock) {
-            (TabLook::Outline, _, _) => 0.,
-            (_, true, _) => 4.,
-            (_, false, true) => 2.,
-            _ => 0.,
-        };
-        let room = self.top_row_room(look, left, split, bar_w, trail);
-        let tools = tools_w(look, usize::from(has_lock), usize::from(split));
-        let need = new_tab_w + SPACER_MIN + tools;
-        room - need < keep - 0.5
+        let room = self.top_row_room(left, split, bar_w, 4.) - SPACER_MIN - keep;
+        fold_count(room, widths, topbar_button_w(false), tabs_hidden)
     }
 
     /// 左の持ち場の分の空き（サイドバーを閉じたとき、トグルの後 12px から最初のタブが始まる）
-    fn top_left_reserve(&self, look: TabLook, left: bool, split: bool) -> f32 {
-        let (edge, pad_l, _) = top_row_edges(look);
+    fn top_left_reserve(&self, left: bool, split: bool) -> f32 {
         if self.top_row_open(left, split).0 {
-            (super::titlebar::corner_w() - edge - pad_l).max(0.)
+            super::titlebar::corner_w()
         } else {
             0.
         }
@@ -1012,7 +993,7 @@ impl JadeApp {
     ) -> impl Fn(&gpui::MouseDownEvent, &mut Window, &mut App) + 'static {
         cx.listener(|this, ev: &gpui::MouseDownEvent, _, cx| {
             this.pane_menu = Some(ev.position);
-            this.pane_more = false;
+            this.pane_more = None;
             cx.notify();
         })
     }
@@ -1035,6 +1016,13 @@ impl JadeApp {
         }
         // 移したタブが今のタブにならないよう、出していたタブへ戻す
         if let Some(shown) = shown {
+            // 覚える選択（ui-state.json の recent の先頭。再起動で選ぶメモ）も、画面で選ぶタブに合わせる。
+            //   右のペインを操作中に閉じると、先頭は右のペインのメモのまま残り、再起動でそれを選んでいた（R112）。
+            //   Electron 版はペインごとに選択を書くので、残るペインの選択が覚えられる（panes.js 57 行 removePane・nav.js 305 行）
+            let file = shown.read(cx).file.clone();
+            if !file.is_empty() {
+                quick_open::touch(&mut self.recent, &file);
+            }
             rest.tabs.open(shown, true);
         }
         if keep_rest {
@@ -1055,11 +1043,9 @@ impl JadeApp {
         doc: Option<&OpenDoc>,
         pane_tabs: &crate::tabs::Tabs<Entity<Editor>>,
         inactive: bool,
-        focus_aside: bool,
         window: &Window,
         cx: &mut Context<Self>,
     ) -> AnyElement {
-        let framed = shape::current().pane_frame;
         let topbar = self.render_tabs(doc, pane_tabs, inactive, cx);
         div()
             .id(if inactive != self.active_left {
@@ -1093,10 +1079,7 @@ impl JadeApp {
             //   ブロック型と統一」。前の窓枠は、帯の真ん中を枠の上の線に重ねていた）。窓枠は枠と同じだけ内に寄せる
             //   共有中はタブの帯を出さない。窓枠は一番上の段を空けておく（枠の上の線を窓のボタンの下に通さず、検索の欄の上の端の高さの
             //   まま）。ブロック・帳面は前と同じく本文を一番上から始める（Electron 版の共有中と同じ並び）
-            .children(match topbar {
-                Some(bar) => Some(div().when(framed, |d| d.mx(px(PANE_MX))).child(bar)),
-                None => framed.then(|| div().flex_none().h(px(TOPBAR_H))),
-            })
+            .children(topbar)
             .child(pane_frame(
                 div()
                     .flex_1()
@@ -1128,30 +1111,15 @@ impl JadeApp {
                     )
                     .relative()
                     .children(self.render_drop_zones(pane_tabs, inactive, cx)),
-                frame_accent(inactive, focus_aside),
             ))
-            // 印は枠の右の線の上に乗るので、枠の切り抜きの外（ペイン）に置く
-            .when(framed, |d| {
-                d.children(
-                    doc.map(|d| scroll_mark(d.editor.read(cx).list_state(), inactive, focus_aside)),
-                )
-            })
-            // 右下の表示は、窓枠では枠の下の線に乗るので、枠の切り抜きの外（ペイン）に置く
-            .children(doc.and_then(|d| {
-                let st = self
-                    .memo_idx(d)
-                    .and_then(|i| self.vault.as_ref()?.status_of(i));
-                render_doc_footer(d, (self.cur_zoom(), self.default_zoom()), st, cx)
-            }))
+            // 右下の表示
+            .children(
+                doc.and_then(|d| render_doc_footer(d, (self.cur_zoom(), self.default_zoom()), cx)),
+            )
             // パレットは、本文より後に、場所の行の所へ前のタイトルバーと同じ高さで重ねる（app/titlebar.rs の render_pane_palette）。
-            //   タブの段の下。窓枠は枠の中（上の線の下）
+            //   タブの段の下
             .when(!inactive, |d| {
-                let (top, inset) = if framed {
-                    (TOPBAR_H + 1., PANE_MX + 1.)
-                } else {
-                    (TOPBAR_H, 0.)
-                };
-                d.children(self.render_pane_palette(top, inset, window, cx))
+                d.children(self.render_pane_palette(TOPBAR_H, 0., window, cx))
             })
             .into_any_element()
     }
@@ -1203,7 +1171,7 @@ impl JadeApp {
                         return s;
                     }
                     s.bg(theme::tint(theme::accent(), 18.))
-                        .border_color(theme::tint(theme::accent(), 55.))
+                        .border_color(theme::border_strong())
                 })
                 .on_drop(cx.listener(move |this, d: &DraggedTab, _, cx| {
                     // ペインの on_drop（タブの帯の空き所に落としたときの、最後へ移す）に渡さない
@@ -1299,47 +1267,23 @@ impl JadeApp {
     }
 
     /// 本文の場所。分割していれば左右に 2 つのペインを並べる。
-    /// 窓枠は並びの左右に 4px 空け、そこもバーの色にする（shapes.css 152 行の #panes）
-    /// `focus_aside` は、フォーカスがサイドバー・情報パネル・パレットの中にあるか（focus_aside。窓枠の枠の色に使う）
-    pub(super) fn render_panes_area(
-        &self,
-        focus_aside: bool,
-        window: &Window,
-        cx: &mut Context<Self>,
-    ) -> AnyElement {
+    pub(super) fn render_panes_area(&self, window: &Window, cx: &mut Context<Self>) -> AnyElement {
         let area = div()
             // E2E が枠を読む（Electron 版の #main）
             .id("main")
             .flex_1()
             .min_w(px(0.))
             .h_full()
-            .flex()
-            .when(shape::current().pane_frame, |d| {
-                d.px(px(PANES_PX)).bg(theme::bar_bg())
-            });
+            .flex();
         // サイドバーの仕切りは、本文の場所の左端に重ねる（サイドバーと本文の両方の上に描くため、本文の後に置く）
         let area = area.relative();
         let splitter = self.render_side_splitter(cx);
-        let active = self.render_pane(
-            self.doc.as_ref(),
-            &self.tabs,
-            false,
-            focus_aside,
-            window,
-            cx,
-        );
+        let active = self.render_pane(self.doc.as_ref(), &self.tabs, false, window, cx);
         // 共有モード中は、操作中のペインだけを出す（もう一方に、範囲の外のメモが出ていることがある）
         let Some(other) = self.other.as_ref().filter(|_| !crate::share::is_sharing()) else {
             return area.child(active).children(splitter).into_any_element();
         };
-        let other = self.render_pane(
-            other.doc.as_ref(),
-            &other.tabs,
-            true,
-            focus_aside,
-            window,
-            cx,
-        );
+        let other = self.render_pane(other.doc.as_ref(), &other.tabs, true, window, cx);
         let (left, right) = if self.active_left {
             (active, other)
         } else {
@@ -1666,7 +1610,6 @@ fn render_doc_footer(
     doc: &OpenDoc,
     // （今の倍率, 既定の倍率）
     zoom: (f32, f32),
-    memo_status: Option<Status>,
     cx: &mut Context<JadeApp>,
 ) -> Option<AnyElement> {
     use crate::doc_stats::{Tone, save_status};
@@ -1681,14 +1624,12 @@ fn render_doc_footer(
         crate::doc_stats::save_status_tip(e.is_new, e.is_dirty(), e.last_save.as_ref());
     if crate::prefs::status_bar() {
         let locked = e.is_locked();
-        let pairs = block_pairs(memo_status, &e.list_state());
         return Some(render_status_bar(
             locked,
             status,
             status_tip,
             zoom_badge(zoom, cx),
-            stats_view(chars, lines, selected, pairs.hide_lines),
-            pairs,
+            stats_view(chars, lines, selected),
         ));
     }
     // 閲覧専用のタブは「閲覧専用 ・ 状態」にする（帯では添えない。帯の左端の札に出す）
@@ -1711,7 +1652,7 @@ fn render_doc_footer(
         })
         .into_iter()
         .chain(zoom_badge(zoom, cx))
-        .chain([stats_view(chars, lines, selected, false)]);
+        .chain([stats_view(chars, lines, selected)]);
     let bar = div()
         .absolute()
         .flex()
@@ -1719,69 +1660,39 @@ fn render_doc_footer(
         .gap(px(12.))
         .text_size(style::fs_xs())
         .text_color(theme::muted());
-    let bar = match shape::current().tab {
-        // 窓枠: 枠の下の線の上に、右から 14px で乗せる。後ろに、線を切る地（上の半分が本文の地、下の半分がバーの色）を敷く
-        // （shapes.css 30・31・208 行。帯の高さは --st-h で、上下 4px は塗らない）
-        TabLook::Outline => bar
-            .bottom_0()
-            .right(px(PANE_MX + 1. + 14.))
-            .h(style::fs_calc(shape::STATUS_BAR_H))
-            .px(px(6.))
-            .child(line_cut(4., theme::ground(), theme::bar_bg())),
-        // ブロック: 右下の角に、面の色の札。左の端を斜めに切る（shapes.css 565・566 行）
-        TabLook::Fill => bar
-            .bottom_0()
-            .right_0()
-            .h(style::fs_calc(shape::STATUS_BAR_H))
-            .pl(px(6.))
-            .pr(px(10.))
-            .bg(shape::blk())
-            .child(cut_start(shape::blk())),
-        // 帳面: 右下から 14px・6px に、罫の小さな箱で、等幅の字（style.css 459 行、themes.css 370 行）
-        TabLook::Ledger => bar
-            .bottom(px(6.))
-            .right(px(14.))
-            .px(px(8.))
-            .py(px(1.))
-            .rounded(shape::radius())
-            .border_1()
-            .border_color(theme::line_soft())
-            .bg(theme::tint(theme::bg(), 85.))
-            .font_mono(),
-    };
+    // 右下から 14px・6px に、薄い線の小さな箱
+    let bar = bar
+        .bottom(px(6.))
+        .right(px(14.))
+        .px(px(8.))
+        .py(px(1.))
+        .rounded(shape::radius())
+        .border_1()
+        .border_color(theme::border())
+        .bg(theme::panel());
     // id は E2E が右下の札を測るため（tools/e2e。Electron 版の .e-status）
     Some(bar.id("e-status").children(items).into_any_element())
 }
 
-/// 状態の帯が編集欄の中に入る高さ（帯を出さないなら None）。帯はペインの下の端に置くので、
-/// 窓枠は枠の下の線より上の分（帯の半分）、ほかの形は帯の高さそのもの
+/// 状態の帯が編集欄の中に入る高さ（帯を出さないなら None）
 fn status_bar_room(doc: &OpenDoc, cx: &App) -> Option<Pixels> {
     if !crate::prefs::status_bar() || doc.editor.read(cx).is_image_tab() {
         return None;
     }
-    // 帳面は上の子持ち罫の分だけ高い（ledger.rs）
-    let h = style::fs_calc(shape::STATUS_BAR_H) + crate::ledger::status_bar_extra();
-    Some(if shape::current().pane_frame {
-        h / 2. + px(0.5)
-    } else {
-        h
-    })
+    Some(style::fs_calc(shape::STATUS_BAR_H))
 }
 
 /// 状態の帯（設定「状態の帯」。Electron 版の :root[data-status-bar] .e-status。style.css 474〜489 行）:
 /// ペインの下の端の帯の、左に編集できるか（編集・閲覧専用）と保存の状態（無ければ「保存済み」）、右に倍率と文字数・行数。
-/// 窓枠は枠の下の線の上に、項目ごとに線を切る地を敷いて乗せる（shapes.css 209〜211 行）。
-/// ブロックは、左の札を強調色のベタ塗り（閲覧専用は注意の色）、右の札を面の色にし、端を斜めに切る（shapes.css 568〜580 行）
+/// 上に薄い線を引いた、地がバーの色の帯
 fn render_status_bar(
     locked: bool,
     status: Option<(String, crate::doc_stats::Tone)>,
     status_tip: Option<String>,
     zoom: Option<Div>,
     stats: Div,
-    pairs: BarPairs,
 ) -> AnyElement {
     use crate::doc_stats::Tone;
-    let look = shape::current().tab;
     let (text, tone) = status.unwrap_or_else(|| (tr("保存済み").into(), Tone::Saved));
     let save = div()
         .relative()
@@ -1808,223 +1719,44 @@ fn render_status_bar(
     } else {
         tr("編集")
     };
-    let h = style::fs_calc(shape::STATUS_BAR_H);
-    // 窓枠: 項目ごとに、枠の下の線を切る地（上の半分が本文の地、下の半分がバーの色）を敷く
-    let on_line = |d: Div| {
-        div()
-            .relative()
-            .flex()
-            .items_center()
-            .h_full()
-            .px(px(8.))
-            .child(line_cut(4., theme::ground(), theme::bar_bg()))
-            .child(d.relative())
-    };
     let bar = div()
         .absolute()
         .bottom_0()
+        .left_0()
+        .right_0()
         .flex()
         .items_center()
-        .h(h)
+        .gap(px(12.))
+        .px(px(12.))
+        .h(style::fs_calc(shape::STATUS_BAR_H))
         .whitespace_nowrap()
         .overflow_hidden()
+        .bg(theme::bar_bg())
+        .border_t_1()
+        .border_color(theme::border())
         .text_size(style::fs_xs())
-        .text_color(theme::muted());
-    let bar = match look {
-        TabLook::Outline => bar
-            .left(px(PANE_MX + 1. + 12.))
-            .right(px(PANE_MX + 1. + 12.))
-            .child(
-                on_line(
-                    div()
-                        .text_color(if locked {
-                            theme::accent_text()
-                        } else {
-                            theme::text()
-                        })
-                        .child(mode_text),
-                )
-                .id("e-mode"),
-            )
-            .child(on_line(save).flex_shrink().min_w(px(0.)).id("e-save"))
-            .child(div().flex_1())
-            .children(zoom.map(|z| on_line(z).id("e-zoom")))
-            .child(on_line(stats).id("e-count")),
-        TabLook::Fill => {
-            let mode_fill = if locked {
-                shape::warn_fill()
-            } else {
-                shape::accent_fill()
-            };
-            bar.left_0()
-                .right_0()
-                .bg(theme::bar_bg())
-                .child(
-                    div()
-                        .flex()
-                        .h_full()
-                        .child(
-                            div()
-                                // id は E2E が札の色を測るため（tools/e2e。Electron 版の .e-mode）
-                                .id("e-mode")
-                                .flex()
-                                .items_center()
-                                .pl(px(10.))
-                                .pr(px(8.))
-                                .bg(mode_fill)
-                                .text_color(theme::on_accent())
-                                .font_weight(FontWeight::BOLD)
-                                .child(mode_text)
-                                .id("e-mode"),
-                        )
-                        .child(shape::cut_end(mode_fill)),
-                )
-                .child(save.px(px(8.)).id("e-save"))
-                .child(div().flex_1())
-                .children(zoom.map(|z| z.px(px(8.)).id("e-zoom")))
-                .children(pairs.st)
-                // 帯の文字数の札は左の余白なし（四角を切り口に付ける。shapes.css 597 行）
-                .child(
-                    div()
-                        // id は E2E が文字数の組を測るため（tools/e2e。Electron 版の .e-count）
-                        .id("e-count")
-                        .relative()
-                        .flex()
-                        .items_center()
-                        .h_full()
-                        .ml(px(shape::CUT))
-                        .pr(px(10.))
-                        .bg(shape::blk())
-                        .child(cut_start(shape::blk()))
-                        .child(stats.id("e-count")),
-                )
-                .children(pairs.pct)
-        }
-        // 帳面は子持ち罫・項目の間の罫・編と閲の角印（ledger.rs）
-        TabLook::Ledger => crate::ledger::status_bar(bar, locked, mode_text, save, zoom, stats),
-    };
-    // 帯と中の項目の id（e-status・e-mode・e-save・e-zoom・e-count）は、E2E が枠を読むため（Electron 版の .e-status の中の要素）
+        .text_color(theme::muted())
+        .child(
+            div()
+                .id("e-mode")
+                .when(locked, |d| d.text_color(theme::accent_text()))
+                .child(mode_text),
+        )
+        .child(save.id("e-save"))
+        .child(div().flex_1())
+        .children(zoom.map(|z| z.id("e-zoom")))
+        .child(stats.id("e-count"));
     bar.id("e-status").into_any_element()
 }
 
-/// 文字数・行数（選んでいれば選んだ文字数も）。組の間は全角の空白の幅。
-/// ブロックは、組ごとに強調色の四角いアイコンを前に付ける（docstats.js の pair、shapes.css 583〜589 行）
-/// `hide_lines`: 狭い帯では行数を省く（shapes.css 608 行）
-fn stats_view(chars: usize, lines: usize, selected: usize, hide_lines: bool) -> Div {
-    use crate::doc_stats::{Stat, stats_parts, stats_text};
-    if !shape::is_block() {
-        return div().child(stats_text(chars, lines, selected));
-    }
-    div().flex().h_full().gap(style::fs_xs()).children(
-        stats_parts(chars, lines, selected)
-            .into_iter()
-            .filter(|(kind, _)| !(hide_lines && matches!(kind, Stat::Lines)))
-            .map(|(kind, text)| {
-                let name = match kind {
-                    Stat::Selected => Icon::CheckSquare,
-                    Stat::Chars => Icon::Edit,
-                    Stat::Lines => Icon::List,
-                };
-                div()
-                    .flex()
-                    .items_center()
-                    .h_full()
-                    .gap(px(6.))
-                    .child(shape::bar_square(
-                        shape::accent_fill(),
-                        theme::on_accent(),
-                        name,
-                    ))
-                    .child(text)
-            }),
-    )
-}
-
-/// ブロックの状態の帯にだけ出す、メモのステータスの組と本文の位置の組（ほかの形は空）
-struct BarPairs {
-    st: Option<Div>,
-    pct: Option<Div>,
-    /// 編集画面が 400px 以下: 行数を省く
-    hide_lines: bool,
-}
-
-/// 組は面の札に並べ、組の間は帯の地のすき間（tagfield.js の renderBarStatus、docstats.js の renderPos。
-/// shapes.css 583〜608 行）。編集画面が 680px 以下なら、位置を省き、ステータスは四角だけにする
-fn block_pairs(status: Option<Status>, list: &gpui::ListState) -> BarPairs {
-    if !shape::is_block() {
-        return BarPairs {
-            st: None,
-            pct: None,
-            hide_lines: false,
-        };
-    }
-    let fit = BarFit::of(f32::from(list.viewport_bounds().size.width));
-    let pair = |sq: Div, text: Option<String>| {
-        div()
-            .flex()
-            .items_center()
-            .h_full()
-            .gap(px(6.))
-            .ml(px(6.))
-            .when(text.is_some(), |d| d.pr(px(10.)))
-            .bg(shape::blk())
-            .child(sq)
-            .children(text)
-    };
-    let st = status.map(|s| {
-        // 保留は注意の色、完了・中止は面の札の色（shapes.css 590・591 行）
-        let (bg, fg) = match s {
-            Status::Active => (shape::accent_fill(), theme::on_accent()),
-            Status::OnHold => (shape::warn_fill(), theme::on_accent()),
-            Status::Done | Status::Dropped => (shape::blk(), theme::muted()),
-        };
-        let label = fit.status_name.then(|| s.display().to_owned());
-        pair(shape::bar_square(bg, fg, status_icon(s)), label)
-    });
-    let (_, max, top) = crate::scrollbar::list_metrics(list);
-    let pct = crate::doc_stats::scroll_position(top, max)
-        .filter(|_| fit.pos)
-        .map(|text| {
-            pair(
-                shape::bar_square(shape::accent_fill(), theme::on_accent(), Icon::Eye),
-                Some(text),
-            )
-        });
-    BarPairs {
-        st,
-        pct,
-        hide_lines: !fit.lines,
-    }
-}
-
-/// 状態の帯の幅に合わせて出すもの（shapes.css 600〜608 行のコンテナークエリ）。
-/// 編集画面が 680px 以下なら位置とステータスの名前を、400px 以下なら行数も省く
-#[derive(Debug, PartialEq)]
-struct BarFit {
-    pos: bool,
-    status_name: bool,
-    lines: bool,
-}
-
-impl BarFit {
-    fn of(width: f32) -> Self {
-        // 測る前（最初の描画）は幅 0 なので、広いものとして扱う
-        let wider = |max: f32| width <= 0. || width > max;
-        Self {
-            pos: wider(680.),
-            status_name: wider(680.),
-            lines: wider(400.),
-        }
-    }
+/// 文字数・行数（選んでいれば選んだ文字数も）。組の間は全角の空白の幅
+fn stats_view(chars: usize, lines: usize, selected: usize) -> Div {
+    div().child(crate::doc_stats::stats_text(chars, lines, selected))
 }
 
 /// タブの段の高さ（どの形も。Electron 版の窓枠は 28px の帯の真ん中を編集欄の枠の上の線に重ねる。shapes.css 186 行。わざと違える）。サイドバーの頭の行と同じ（窓枠の本文の枠の上の線が、タブの段の下＝サイドバーの検索の欄の上の端を通る。
 ///   2026-12-02 のユーザーの決め「検索窓の上部線と高さを一致」。片方だけ動いてずれないように、同じ値から出す）
 const TOPBAR_H: f32 = super::titlebar::SIDE_HEAD_H;
-/// 窓枠: 編集欄の枠とタブの帯の、ペインの左右の端からの離れ（shapes.css 153・186 行の margin）
-const PANE_MX: f32 = 4.;
-/// 窓枠: ペインの並びの左右の余白（shapes.css 152 行）。ペインの離れと合わせて、枠は窓の端・隣の枠から 8px
-const PANES_PX: f32 = 4.;
 
 /// タブに出す名前（Electron 版 nav.js 193〜202 行の tabTitle）。`typed` は題の欄の文字、`untitled` は保存前のメモの通し番号
 pub(super) fn tab_title(file: &str, typed: &str, untitled: usize) -> String {
@@ -2125,104 +1857,26 @@ fn tab_tip(file: &str, dirty: bool, locked: bool, preview: bool) -> String {
     s
 }
 
-/// 帳面の、分割表示で操作中のペインの選択中のタブの上の線の太さ（themes.css 349 行）
-const LEDGER_ACTIVE_MARK_H: f32 = 3.;
-
-/// タブ 1 つの形。`on` は選択中、`other_pane` は操作中でない方のペイン、`split` は分割表示中、`first` は並びの先頭
+/// タブ 1 つの形（ブラウザーのタブと同じ作り）。`on` は選択中、`other_pane` は操作中でない方のペイン。
+/// 選択中は本文の地で上の角を丸め、下の本文の欄とつなげる。もう一方のペインの選択中は、乗せたときの地。
 /// `key` は乗せたときの色の移り変わりで、タブを見分ける名前
-fn tab_look(
-    d: Stateful<Div>,
-    key: String,
-    on: bool,
-    other_pane: bool,
-    split: bool,
-    first: bool,
-) -> Stateful<Div> {
-    match shape::current().tab {
-        // 窓枠: 選択中は線で囲んだ小さな箱。操作中のペインは強調色、もう一方は操作していない枠の線（shapes.css 193〜197 行）。
-        // Electron 版の線は内側の影で幅を取らないので、線の 1px を左右の余白（9px・4px）から引く。
-        // 線の幅で字がずれないよう、選んでいないタブにも透明の線を引く
-        TabLook::Outline => {
-            let d = d
-                .h(px(22.))
-                .pl(px(8.))
-                .pr(px(3.))
-                .gap(px(6.))
-                .rounded(shape::radius())
-                .border_1();
-            match (on, other_pane) {
-                (true, false) => d
-                    .bg(theme::bar_bg())
-                    .text_color(theme::text_strong())
-                    .border_color(theme::accent()),
-                (true, true) => d
-                    .bg(theme::bar_bg())
-                    .text_color(theme::text())
-                    .border_color(shape::fr_rest()),
-                // 乗せたときの色は 0.09 秒かけて移す（設定「動き」。motion.css の .tab）
-                _ => crate::motion::hover_bg(
-                    d.border_color(gpui::transparent_black())
-                        .text_color(theme::muted()),
-                    key,
-                    theme::hover_bg(),
-                ),
-            }
-        }
-        // ブロック: 選択中は強調色のベタ塗りに太字。もう一方のペインは本文とバーの間の色（559・563 行）
-        TabLook::Fill => {
-            let d = d.h_full().pl(px(18.)).pr(px(10.)).gap(px(8.));
-            match (on, other_pane) {
-                (true, false) => d
-                    .bg(shape::accent_fill())
-                    .text_color(theme::on_accent())
-                    .font_weight(FontWeight::BOLD),
-                (true, true) => d.bg(shape::tab_off_fill()).text_color(theme::text()),
-                _ => crate::motion::hover_bg(d.text_color(theme::muted()), key, theme::hover_bg()),
-            }
-        }
-        // 帳面: 1px の罫の箱を、隣と罫を重ねて並べる。ほかは薄い灰、選択中は紙の色で 4px 高く、下の罫を開ける（themes.css 336〜339 行）。
-        //   Electron 版は左の罫を -1px ずらして隣と重ねるが、横にスクロールする並びの中で負の余白を付けると、タブが見えなくなった。
-        //   そこで、左の罫は先頭のタブだけが引き、ほかは右の罫を隣との境にする（見た目は同じ 1 本）。
-        //   左の余白は 0（番号の箱が端に付く。themes.css 336 行）。高さは帯いっぱい（並びの上の余白 4px の下から）
-        TabLook::Ledger => {
-            let d = d
-                .h_full()
-                .pr(px(10.))
-                .gap(px(8.))
-                .border_t_1()
-                .border_r_1()
-                .border_b_1()
-                .when(first, |d| d.border_l_1())
-                .border_color(theme::border());
-            if on {
-                d.border_b_0()
-                    .bg(theme::bg())
-                    .text_color(theme::text_strong())
-                    // 分割表示では、操作中のペインの選択中のタブの上に強調色の線を引く（themes.css 349 行の inset 0 3px 0）。
-                    // 下線を引かないので、これが無いと両方のペインの選択中のタブが同じ見た目になる
-                    .when(split && !other_pane, |d| {
-                        d.relative().child(
-                            div()
-                                .absolute()
-                                .top_0()
-                                .left_0()
-                                .right_0()
-                                .h(px(LEDGER_ACTIVE_MARK_H))
-                                .bg(theme::accent()),
-                        )
-                    })
-            } else {
-                d.mt(px(4.))
-                    .bg(theme::hover_bg())
-                    .text_color(theme::muted())
-            }
-        }
+fn tab_look(d: Stateful<Div>, key: String, on: bool, other_pane: bool) -> Stateful<Div> {
+    let d = d
+        .h_full()
+        .pl(px(14.))
+        .pr(px(8.))
+        .gap(px(8.))
+        .rounded_t(shape::radius());
+    match (on, other_pane) {
+        (true, false) => d.bg(theme::ground()).text_color(theme::text_strong()),
+        (true, true) => d.bg(theme::hover_bg()).text_color(theme::text()),
+        // 乗せたときの色は 0.09 秒かけて移す（設定「動き」。motion.css の .tab）
+        _ => crate::motion::hover_bg(d.text_color(theme::muted()), key, theme::hover_bg()),
     }
 }
 
 /// タブの閉じるボタン（style.css 362〜372 行）。ピン留めはピン（押すと外す）、未保存は点（マウスを乗せると閉じる・ピンに戻る）。
-/// `on_fill` はブロックの強調色のタブの上（地を白く混ぜ、文字の色のまま。shapes.css 562 行）
-fn tab_close_button(pinned: bool, dirty: bool, on_fill: bool) -> Div {
+fn tab_close_button(pinned: bool, dirty: bool) -> Div {
     const GROUP: &str = "tab-x";
     div()
         .group(GROUP)
@@ -2238,16 +1892,11 @@ fn tab_close_button(pinned: bool, dirty: bool, on_fill: bool) -> Div {
             0.7
         })
         .hover(move |s| {
-            let s = s.opacity(1.);
-            if on_fill {
-                s.bg(theme::tint(theme::on_accent(), 20.))
+            s.opacity(1.).bg(theme::hover_bg()).text_color(if pinned {
+                theme::accent_text()
             } else {
-                s.bg(theme::hover_bg()).text_color(if pinned {
-                    theme::accent_text()
-                } else {
-                    theme::error()
-                })
-            }
+                theme::error()
+            })
         })
         .child(
             icon(if pinned { Icon::Pin } else { Icon::X }, 14.).when(dirty, |d| {
@@ -2266,36 +1915,75 @@ fn tab_close_button(pinned: bool, dirty: bool, on_fill: bool) -> Div {
 }
 
 /// タブの帯の上のボタン（＋・閲覧専用・分割を閉じる。style.css 53・54 行の .iconbtn）。
-/// 窓枠は 22px の箱で、後ろに線を切る地を敷き、マウスを乗せたときだけ箱いっぱいを塗る（shapes.css 201・202 行）
-fn topbar_button(id: (&'static str, usize), name: Icon, look: TabLook) -> Stateful<Div> {
+fn topbar_button(id: (&'static str, usize), name: Icon) -> Stateful<Div> {
     topbar_button_el(
         id,
         icon(name, 16.),
-        look,
         name == Icon::Lock || name == Icon::LockOpen,
     )
 }
 
 /// 帯のボタンの幅（topbar_button の外の余白も入れる）。`lock` は閲覧専用の切り替え（外の余白が狭い）
-fn topbar_button_w(look: TabLook, lock: bool) -> f32 {
-    match look {
-        TabLook::Outline => 16. + 5. * 2.,
-        _ => 16. + 6. * 2. + if lock { 2. } else { 4. } * 2.,
-    }
+fn topbar_button_w(lock: bool) -> f32 {
+    16. + 6. * 2. + if lock { 2. } else { 4. } * 2.
 }
 
-/// たたまずに並べるとき、タブの並びに残す幅（タブ 1 枚分の目安。まだ測っていないときだけ使う）
-const TAB_ROOM: f32 = 120.;
-
 /// 帯が足りないときにも、タブの並びに残す幅（選んだタブ 1 枚。タブを全部並べてもそれより狭ければ、全部の幅）。
-///   `strip` は前のコマの（タブの並びの中身の幅, 選んだタブの幅）。まだ測っていなければ TAB_ROOM
+///   `strip` は前のコマの（タブの並びの中身の幅, 選んだタブの幅）。まだ測っていなければ TAB_MIN_W
 fn strip_keep(strip: (f32, f32)) -> f32 {
     let (content, active) = strip;
     match (content > 0., active > 0.) {
         (true, true) => content.min(active),
-        (true, false) => content.min(TAB_ROOM),
-        _ => TAB_ROOM,
+        (true, false) => content.min(TAB_MIN_W),
+        _ => TAB_MIN_W,
     }
+}
+
+/// タブの幅の下限（題は「…」で切る）
+const TAB_MIN_W: f32 = 96.;
+/// タブの幅の上限
+const TAB_MAX_W: f32 = 240.;
+
+/// 並びの幅 `room` に `n` 枚のタブを並べるときの、1 枚の幅の上限（TAB_MIN_W〜TAB_MAX_W）
+fn tab_cap_of(room: f32, n: usize) -> f32 {
+    (room / n.max(1) as f32).clamp(TAB_MIN_W, TAB_MAX_W)
+}
+
+/// 帯のたためる道具
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+enum Tool {
+    NewTab,
+    Lock,
+    Unsplit,
+}
+
+/// 帯の「⋯」に入れた物（menus.rs の more_entries がメニューにする）
+#[derive(Clone, Copy, Default, PartialEq, Eq, Debug)]
+pub(super) struct Folded {
+    pub new_tab: bool,
+    pub lock: bool,
+    pub unsplit: bool,
+    /// 入りきらないタブがある（メニューにタブの一覧を出す）
+    pub tabs: bool,
+}
+
+impl Folded {
+    fn any(self) -> bool {
+        self.new_tab || self.lock || self.unsplit || self.tabs
+    }
+}
+
+/// 道具に使える幅 `room` で、たためる道具（`widths`。たたむ順の幅）のうち、前からいくつを「⋯」に入れるか。
+/// 全部が入れば 0。入らない、またはタブが入りきらず「⋯」を出す（`tabs_hidden`）ときは、「⋯」の幅 `more_w` も取って、
+/// 残りが入るまで前から入れる
+fn fold_count(room: f32, widths: &[f32], more_w: f32, tabs_hidden: bool) -> usize {
+    let rest = |k: usize| widths[k..].iter().sum::<f32>();
+    if !tabs_hidden && rest(0) <= room + 0.5 {
+        return 0;
+    }
+    (0..=widths.len())
+        .find(|&k| rest(k) + more_w <= room + 0.5)
+        .unwrap_or(widths.len())
 }
 
 /// タブの並びと空き（掴み代）の下限（3 段の縮み方の ①・②。top_row_folds が ③）。`avail` は帯の中の幅から＋と道具の組を引いた幅、
@@ -2308,10 +1996,10 @@ fn fold_mins(avail: f32, keep: f32) -> (f32, f32) {
 }
 
 /// 帯の道具の組の幅（`lock` は閲覧専用の切り替え・鍵の印の数、`other` は分割を閉じる・「…」の数）
-fn tools_w(look: TabLook, lock: usize, other: usize) -> f32 {
+fn tools_w(lock: usize, other: usize) -> f32 {
     let n = lock + other;
     let gaps = n.saturating_sub(1) as f32 * TOOLS_GAP;
-    lock as f32 * topbar_button_w(look, true) + other as f32 * topbar_button_w(look, false) + gaps
+    lock as f32 * topbar_button_w(true) + other as f32 * topbar_button_w(false) + gaps
 }
 /// 右端の道具の間
 const TOOLS_GAP: f32 = 4.;
@@ -2331,11 +2019,10 @@ fn more_dots() -> Div {
 fn topbar_button_el(
     id: (&'static str, usize),
     content: impl IntoElement,
-    look: TabLook,
     narrow: bool,
 ) -> Stateful<Div> {
     const GROUP: &str = "topbar-btn";
-    let d = div()
+    div()
         .id(id)
         .group(GROUP)
         .relative()
@@ -2344,277 +2031,28 @@ fn topbar_button_el(
         .items_center()
         .cursor_pointer()
         .text_color(theme::muted())
-        .hover(|s| s.bg(theme::hover_bg()).text_color(theme::text()));
-    match look {
-        TabLook::Outline => d
-            .h(px(22.))
-            .px(px(5.))
-            .rounded(shape::radius())
-            .child(content),
+        .hover(|s| s.bg(theme::hover_bg()).text_color(theme::text()))
         // 帯の右端の 3 つの余白（style.css 323・327・184 行。＋と分割を閉じるは左右 4px、閲覧専用は 2px）
-        _ => d
-            .mx(px(if narrow { 2. } else { 4. }))
-            .px(px(6.))
-            .py(px(4.))
-            .rounded(shape::radius())
-            .child(content),
-    }
-}
-
-/// 窓枠: 枠の線を切る地（shapes.css 166〜168 行の --fr-cut-top・--fr-cut-bottom）。置いた箱の上下 `inset` px を空けた帯で、
-/// 上の半分を `upper`、下の半分を `lower` で塗る（帯の真ん中が枠の線の位置）
-fn line_cut(inset: f32, upper: gpui::Rgba, lower: gpui::Rgba) -> Div {
-    div()
-        .absolute()
-        .top(px(inset))
-        .bottom(px(inset))
-        .left_0()
-        .right_0()
-        .flex()
-        .flex_col()
-        .child(div().flex_1().bg(upper))
-        .child(div().flex_1().bg(lower))
-}
-
-/// ブロック: 札の左の、斜めの切り口（札と同じ色の三角。shapes.css 566 行の clip-path: polygon(calc(100% - 1px) 0, 100% 0, 100% 100%, 0 100%)）。
-/// 札の左の外に、1px 重ねて置く
-fn cut_start(color: gpui::Rgba) -> impl IntoElement {
-    gpui::canvas(
-        |_, _, _| (),
-        move |bounds, _, window, _| {
-            let o = bounds.origin;
-            let (w, h) = (bounds.size.width, bounds.size.height);
-            let mut b = gpui::PathBuilder::fill();
-            b.add_polygon(
-                &[
-                    gpui::point(o.x + w - px(1.), o.y),
-                    gpui::point(o.x + w, o.y),
-                    gpui::point(o.x + w, o.y + h),
-                    gpui::point(o.x, o.y + h),
-                ],
-                true,
-            );
-            if let Ok(path) = b.build() {
-                window.paint_path(path, color);
-            }
-        },
-    )
-    .absolute()
-    .top_0()
-    .bottom_0()
-    .left(px(-shape::CUT))
-    .w(px(shape::CUT + 1.))
-}
-
-/// 窓枠の本文の枠を強調色にするか（shapes.css 155 行）: 操作中のペインで、フォーカスがサイドバー・情報パネル・
-/// パレットの中に無いとき（`body:not(:has(:is(#sidebar, #infopanel, #cmd):focus-within)) .pane.active > .content`）。
-/// ほかは操作していない枠の線（--fr-rest）
-fn frame_accent(other_pane: bool, focus_aside: bool) -> bool {
-    !other_pane && !focus_aside
-}
-
-/// スクロールの印を強調色にするか（shapes.css 170・171 行）: 枠と同じく操作中のペインでフォーカスが脇に無い間（frame_accent）と、
-/// マウスを乗せた間・つかんでいる間。ほかは補助の文字の色（shapes.css 169 行の --sub）
-fn mark_accent(other_pane: bool, focus_aside: bool, hover: bool, dragging: bool) -> bool {
-    frame_accent(other_pane, focus_aside) || hover || dragging
-}
-
-impl JadeApp {
-    /// フォーカスがサイドバー・情報パネル・パレットの中にあるか（shapes.css 155 行の :focus-within）。
-    /// GPUI 版でそこに入るフォーカスは、検索欄・ツリーの名前の欄・パレット（開いている間は入力欄にある）。
-    /// 情報パネルには、フォーカスを取る欄が無い
-    pub(super) fn focus_aside(&self, window: &Window, cx: &App) -> bool {
-        self.quick.is_some()
-            || self.search.focus_handle(cx).contains_focused(window, cx)
-            || self
-                .tree_input
-                .as_ref()
-                .is_some_and(|t| t.input.focus_handle(cx).contains_focused(window, cx))
-    }
-}
-
-/// 編集欄（知らせの帯・本文・下の帯）。窓枠では 1px の線の枠で囲み、枠の外はバーの色（shapes.css 151〜155 行）。
-/// `accent` なら枠は強調色（frame_accent）、でなければ操作していない枠の線。
-/// 枠はタブの段のすぐ下から始まり、枠の上の線は一番上の段の下の端（＝サイドバーの検索の欄の上の端）を通る（2026-12-02 のユーザーの
-///   決め。Electron 版は帯の真ん中を枠の上の線に重ね、中身を 12px 下げる。shapes.css 153・186 行。帯を一番上の段へ上げたので、
-///   重ねる分の下げは要らない。わざと違える。docs/PARITY.md）
-fn pane_frame(body: Div, accent: bool) -> Div {
-    // 窓枠でない形（ブロック・帳面）: 本文の欄（タブの帯の下）にだけ本文の地を塗る（themes.css の .content）
-    if !shape::current().pane_frame {
-        return body.bg(theme::ground());
-    }
-    body.mx(px(PANE_MX))
-        .mb(style::fs_calc(shape::STATUS_BAR_H) / 2. - px(0.5))
+        .mx(px(if narrow { 2. } else { 4. }))
+        .px(px(6.))
+        .py(px(4.))
         .rounded(shape::radius())
-        .border_1()
-        .border_color(if accent {
-            theme::accent()
-        } else {
-            shape::fr_rest()
-        })
-        .bg(theme::ground())
-        .overflow_hidden()
+        .child(content)
 }
 
-/// 印の太さと、つかめる幅（shapes.css 168・169 行の 3px と 9px）
-const MARK_W: f32 = 3.;
-const MARK_HIT_W: f32 = 9.;
-
-/// 印をつかんでいる間の状態（つかんだときの見積もり。ペインごとに、描くたびに引き継ぐ。scrollbar.rs の Grip）
-#[derive(Default)]
-struct MarkDrag(Option<crate::scrollbar::Grip>);
-
-/// 窓枠の、本文のスクロールの印（Electron 版の scrollmark.js）。枠の右の線の上に、今見えている範囲を太さ 3px で乗せる。
-/// 本文の縦の範囲（行の並びの見えている所）を線の長さとし、スクロールしない長さなら出さない。
-/// 色は mark_accent（操作中のペインでフォーカスが脇に無い間・マウスを乗せた間・つかんでいる間は強調色、ほかは補助の文字の色）。
-/// 印をつかんで動かすとその分だけスクロールし、印の外の線を押すと、押した側へ 1 画面の 9 割スクロールする
-fn scroll_mark(list: gpui::ListState, other_pane: bool, focus_aside: bool) -> impl IntoElement {
-    gpui::canvas(
-        {
-            let list = list.clone();
-            // 本文の行の並びは枠の中（先に描く兄弟）なので、この時点で今の見えている範囲が分かる
-            move |bounds: gpui::Bounds<Pixels>, window: &mut Window, cx: &mut App| {
-                let drag = window.use_keyed_state("scroll-mark", cx, |_, _| MarkDrag::default());
-                let view = list.viewport_bounds();
-                let scrollable =
-                    list.max_offset_for_scrollbar().height > px(1.) && view.size.height > px(0.);
-                let hitbox = scrollable.then(|| {
-                    let hit = gpui::Bounds::new(
-                        gpui::point(bounds.left(), view.top()),
-                        gpui::size(bounds.size.width, view.size.height),
-                    );
-                    window.insert_hitbox(hit, gpui::HitboxBehavior::Normal)
-                });
-                (drag, hitbox)
-            }
-        },
-        move |bounds, (drag, hitbox), window, cx| {
-            let Some(hitbox) = hitbox else {
-                return;
-            };
-            let view = list.viewport_bounds();
-            // まだ描いていない行も数えて見積もる（scrollbar.rs の list_metrics）
-            let (_, max, offset) = crate::scrollbar::list_metrics(&list);
-            let (max, offset) = (px(max), px(offset));
-            let track = view.size.height;
-            // つかんでいる間は、つかんだときの見積もりで描く（動かすたびの見積もりで描くと、印がマウスから跳ぶ。R216）
-            let grip = drag.read(cx).0;
-            let (top, h) = match grip {
-                Some(g) => g.thumb(),
-                None => crate::scrollbar::thumb(
-                    f32::from(track),
-                    f32::from(track),
-                    f32::from(max),
-                    f32::from(offset),
-                    crate::scrollbar::MIN_THUMB,
-                ),
-            };
-            let hit = hitbox.bounds;
-            // 本文の I の形のカーソルにしない（scrollmark.js の cursor: default）
-            window.set_cursor_style(gpui::CursorStyle::Arrow, &hitbox);
-            let thumb_hit = gpui::Bounds::new(
-                gpui::point(bounds.left(), view.top() + px(top)),
-                gpui::size(bounds.size.width, px(h)),
-            );
-            let dragging = grip.is_some();
-            let hover = hitbox.is_hovered(window);
-            let color = if mark_accent(other_pane, focus_aside, hover, dragging) {
-                theme::accent()
-            } else {
-                theme::muted()
-            };
-            let thumb = gpui::Bounds::new(
-                gpui::point(bounds.center().x - px(MARK_W / 2.), thumb_hit.top()),
-                gpui::size(px(MARK_W), px(h)),
-            );
-            window.paint_quad(gpui::fill(thumb, color).corner_radii(px(2.)));
-
-            window.on_mouse_event({
-                let (list, drag) = (list.clone(), drag.clone());
-                move |e: &MouseDownEvent, phase, window, cx| {
-                    if phase != DispatchPhase::Bubble
-                        || e.button != MouseButton::Left
-                        || !hitbox.is_hovered(window)
-                    {
-                        return;
-                    }
-                    cx.stop_propagation();
-                    if thumb_hit.contains(&e.position) {
-                        let grip = crate::scrollbar::Grip::new(
-                            f32::from(e.position.y),
-                            f32::from(offset),
-                            f32::from(track),
-                            h,
-                            f32::from(max),
-                            crate::scrollbar::list_row(&list),
-                        );
-                        drag.update(cx, |d, _| d.0 = Some(grip));
-                    } else {
-                        let dir = if e.position.y < thumb_hit.top() {
-                            -1.
-                        } else {
-                            1.
-                        };
-                        list.scroll_by(track * 0.9 * dir);
-                    }
-                    window.refresh();
-                }
-            });
-            window.on_mouse_event({
-                let (list, drag) = (list.clone(), drag.clone());
-                move |e: &MouseMoveEvent, phase, window, cx| {
-                    if phase != DispatchPhase::Bubble {
-                        return;
-                    }
-                    let Some(mut grip) = drag.read(cx).0 else {
-                        // 乗せた・外したときに色を変える
-                        if hit.contains(&e.position) != hover {
-                            window.refresh();
-                        }
-                        return;
-                    };
-                    grip.drag(f32::from(e.position.y));
-                    crate::scrollbar::list_drag(&list, &grip);
-                    drag.update(cx, |d, _| d.0 = Some(grip));
-                    window.refresh();
-                }
-            });
-            window.on_mouse_event(move |_: &MouseUpEvent, phase, window, cx| {
-                if phase != DispatchPhase::Bubble || drag.read(cx).0.is_none() {
-                    return;
-                }
-                drag.update(cx, |d, _| d.0 = None);
-                window.refresh();
-            });
-        },
-    )
-    .absolute()
-    .top_0()
-    .bottom_0()
-    // つかめる幅の真ん中を、枠の右の線（ペインの右の端から PANE_MX 内側の 1px）の真ん中にそろえる
-    .right(px(PANE_MX + 0.5 - MARK_HIT_W / 2.))
-    .w(px(MARK_HIT_W))
+/// 編集欄（知らせの帯・本文・下の帯）の地: 本文の地（themes.css の .content）
+fn pane_frame(body: Div) -> Div {
+    body.bg(theme::ground())
 }
 
-/// ペインの仕切りの線: 窓枠は枠の間のすき間なので引かない（shapes.css 173 行）。ブロックはバーの色（431 行）、帳面は罫（style.css 175 行）
+/// ペインの仕切りの線（style.css 175 行）
 fn divider_color() -> gpui::Rgba {
-    let s = shape::current();
-    if s.pane_frame {
-        gpui::Rgba::default()
-    } else if shape::outer_lines() {
-        theme::border()
-    } else {
-        theme::bar_bg()
-    }
+    theme::border()
 }
 
-/// マウスを乗せた仕切りの線: 窓枠は強調色、ほかは強調色を 6 割の濃さで（shapes.css 174 行、style.css 176 行）
+/// マウスを乗せた仕切りの線（style.css 176 行）
 fn divider_hover_color() -> gpui::Rgba {
-    if shape::current().pane_frame {
-        theme::accent()
-    } else {
-        theme::tint(theme::accent(), 60.)
-    }
+    theme::muted()
 }
 
 /// 本文の上の、タブを落とす先の面の出し方
@@ -2693,17 +2131,6 @@ struct TopRowParts {
     fixed: f32,
     /// 足りないときにも、タブの並びに残す幅（strip_keep。タブが 1 枚も無ければ 0 で、＋は段の左の端に来る）
     keep: f32,
-}
-
-/// 帯の左の端・右の端の、窓の端からの離れと、帯の中の左右の余白（形ごと）
-fn top_row_edges(look: TabLook) -> (f32, f32, f32) {
-    match look {
-        // 窓枠は、帯がペインの並びの余白 4px とペインの離れ 4px だけ内に寄る（枠の左右の線と同じ所。帯の中の余白は無く、最初のタブは
-        //   枠の左の線の所から始まる。2026-12-02 に帯を一番上の段へ上げてから）
-        TabLook::Outline => (PANES_PX + PANE_MX, 0., 0.),
-        TabLook::Ledger => (0., 8., 0.),
-        TabLook::Fill => (0., 0., 0.),
-    }
 }
 
 thread_local! {
@@ -2844,7 +2271,7 @@ UTF-8 で保存し直してから開いてください。"
 
 #[cfg(test)]
 mod fold_tests {
-    use super::{SPACER_MIN, TAB_ROOM, fold_mins, strip_keep};
+    use super::{SPACER_MIN, TAB_MAX_W, TAB_MIN_W, fold_count, fold_mins, strip_keep, tab_cap_of};
 
     #[test]
     fn 足りないときは_タブの並びを選んだタブ_1_枚まで縮めてから_空きを縮める() {
@@ -2858,11 +2285,36 @@ mod fold_tests {
     }
 
     #[test]
-    fn 並びに残す幅は_選んだタブ_1_枚か全部の幅の狭い方_測っていなければ決め打ち() {
+    fn 並びに残す幅は_選んだタブ_1_枚か全部の幅の狭い方_測っていなければ下限のタブ_1_枚() {
         assert_eq!(strip_keep((400., 108.)), 108.);
+        assert_eq!(strip_keep((400., 0.)), TAB_MIN_W);
         assert_eq!(strip_keep((90., 108.)), 90.);
-        assert_eq!(strip_keep((400., 0.)), TAB_ROOM);
-        assert_eq!(strip_keep((0., 0.)), TAB_ROOM);
+        assert_eq!(strip_keep((0., 0.)), TAB_MIN_W);
+    }
+
+    #[test]
+    fn タブの幅の上限は_並びの幅をタブの数で分けた幅_下限と上限の間() {
+        assert_eq!(tab_cap_of(1000., 2), TAB_MAX_W);
+        assert_eq!(tab_cap_of(600., 5), 120.);
+        assert_eq!(tab_cap_of(300., 20), TAB_MIN_W);
+    }
+
+    #[test]
+    fn 道具は使う頻度の低い順に_足りない分だけ_たたむ() {
+        // 閲覧専用 30・分割を閉じる 32・＋ 28、「⋯」28
+        let w = [30., 32., 28.];
+        // 全部入る
+        assert_eq!(fold_count(90., &w, 28., false), 0);
+        // 1 つ足りない: 閲覧専用を「⋯」へ（残り 60 + ⋯ 28 = 88）
+        assert_eq!(fold_count(89., &w, 28., false), 1);
+        // もっと狭い: 分割を閉じるも
+        assert_eq!(fold_count(60., &w, 28., false), 2);
+        // ⋯ だけしか入らない
+        assert_eq!(fold_count(30., &w, 28., false), 3);
+        assert_eq!(fold_count(0., &w, 28., false), 3);
+        // タブが入りきらないときは、道具が入っていても ⋯ を出すので、その分だけたたむ
+        assert_eq!(fold_count(90., &w, 28., true), 1);
+        assert_eq!(fold_count(200., &w, 28., true), 0);
     }
 }
 
@@ -2919,28 +2371,6 @@ mod tests {
         assert_eq!(end_drop_mark(true, false, 0), None);
     }
 
-    /// 窓枠の本文の枠は、操作中のペインで、フォーカスがサイドバー・情報パネル・パレットの中に無いときだけ強調色（shapes.css 155 行）
-    #[test]
-    fn frame_accent_only_when_focus_is_not_aside() {
-        assert!(frame_accent(false, false));
-        // 検索欄などにフォーカスがある間は、線の色に戻す
-        assert!(!frame_accent(false, true));
-        // 操作中でない方のペインは、いつも線の色
-        assert!(!frame_accent(true, false));
-        assert!(!frame_accent(true, true));
-    }
-
-    #[test]
-    fn scroll_mark_rests_while_focus_is_aside() {
-        // パレットを開いている間も、枠の右の線の印が強調色のままだった（V22。shapes.css 170・171 行）
-        assert!(!mark_accent(false, true, false, false));
-        assert!(mark_accent(false, false, false, false));
-        assert!(!mark_accent(true, false, false, false));
-        // 乗せている間・つかんでいる間は、どのペインでも強調色
-        assert!(mark_accent(true, true, true, false));
-        assert!(mark_accent(true, true, false, true));
-    }
-
     #[test]
     fn 共有モード中はほかのペインに移らずに知らせる() {
         // 共有モード中は、もう一方のペインを隠しているので移らない（panes.js 111 行。レビューの文言の突き合わせ）
@@ -2966,23 +2396,6 @@ mod tests {
         assert_eq!(tab_title("V/a.md", "別の題", 0), "a");
         assert_eq!(tab_title("V/図.png", "", 0), "図.png");
         assert_eq!(tab_title(crate::editor::HELP_KEY, "", 0), "ヘルプ");
-    }
-
-    #[test]
-    fn status_bar_drops_pairs_when_narrow() {
-        let all = BarFit {
-            pos: true,
-            status_name: true,
-            lines: true,
-        };
-        // 測る前（幅 0）と広いときは全部出す
-        assert_eq!(BarFit::of(0.), all);
-        assert_eq!(BarFit::of(681.), all);
-        // 680px 以下は位置とステータスの名前を、400px 以下は行数も省く
-        let mid = BarFit::of(680.);
-        assert!(!mid.pos && !mid.status_name && mid.lines);
-        let small = BarFit::of(400.);
-        assert!(!small.pos && !small.status_name && !small.lines);
     }
 
     #[test]

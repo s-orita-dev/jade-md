@@ -4,6 +4,7 @@
 //!   `overwrite` でなければ、既にあるときは書かない
 //! - `CLAUDE.md` … 「AGENTS.md を読む」だけの数行。利用者が書いたものかもしれないので、既にあれば書かない
 
+use crate::i18n::tf;
 use std::path::Path;
 
 /// ガイドの本文（改行は LF）
@@ -28,7 +29,7 @@ pub fn place(dir: &Path, overwrite: bool) -> Result<Placed, String> {
             return Ok(false);
         }
         std::fs::write(&file, text.replace("\r\n", "\n"))
-            .map_err(|e| format!("{name} を書けません: {e}"))?;
+            .map_err(|e| tf!("{name} を書けません: {e}", name = name, e = e))?;
         Ok(true)
     };
     Ok(Placed {

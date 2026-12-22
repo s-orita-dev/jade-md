@@ -1,0 +1,5 @@
+日本語	英語
+図を描けませんでした: {why}\n\n{code}	Couldn’t draw the diagram: {why}\n\n{code}
+描けませんでした	Couldn’t draw it.
+画像が見つかりません: {name}	Image not found: {name}
+（脚注「{label}」の説明がありません）	(No text for footnote “{label}”)

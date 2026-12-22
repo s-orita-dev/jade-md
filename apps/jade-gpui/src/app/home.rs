@@ -25,7 +25,7 @@ impl JadeApp {
                         d.bg(theme::btn_bg())
                             .border_color(theme::border())
                             .text_color(theme::text())
-                            .hover(|s| s.border_color(theme::accent()))
+                            .hover(|s| s.border_color(theme::border_strong()))
                     }
                 })
                 .child(label)
@@ -377,37 +377,7 @@ fn home_section_head(title: &'static str, count: Option<String>) -> gpui::Div {
         .line_height(style::fs_xs() * 1.6)
         .font_weight(FontWeight::SEMIBOLD)
         .text_color(theme::muted());
-    if crate::shape::is_block() {
-        let fill = crate::shape::tag();
-        return head
-            .items_center()
-            .child(
-                div()
-                    .flex()
-                    .child(
-                        div()
-                            // id は E2E が札の色を測るため（tools/e2e。Electron 版の .hs-head > :first-child）
-                            .id("hs-head")
-                            .pl(px(10.))
-                            .pr(px(6.))
-                            .bg(fill)
-                            .line_height(style::fs_xs() * 1.8)
-                            .font_weight(FontWeight::BOLD)
-                            .text_color(theme::text_strong())
-                            .child(title),
-                    )
-                    .child(crate::shape::cut_end(fill)),
-            )
-            .children(count);
-    }
-    let head = head.px(px(6.)).child(title).children(count);
-    if crate::shape::is_frame() {
-        head.items_center()
-            .child(div().flex_1().h(px(1.)).bg(theme::border()))
-    } else {
-        // 帳面は下に点の帯（themes.css 360 行）
-        crate::ledger::band_under(head.items_baseline(), 11., 6.)
-    }
+    head.px(px(6.)).items_center().child(title).children(count)
 }
 
 /// 行に乗せたときの吹き出し（home.js 105 行）: フォルダの仮想パスと題を「/」でつなぐ。フォルダが無ければ題だけ

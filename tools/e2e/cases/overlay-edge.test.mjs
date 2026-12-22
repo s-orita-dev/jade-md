@@ -9,9 +9,13 @@ const FILES = { '色の見本.md': '# 色の見本\n\n本文\n\n## 見出し\n',
 // すき間（入力欄の下から結果の箱の上の端まで）の、名前の札と角の丸みを除いた所に、濃い画素（後ろの字）があるか
 async function darkInGap(app) {
   const box = await app.target('#quick-results');
-  const gap = 14;
+  // すき間は、入力欄の下の端から結果の箱の上の端まで（形を角丸の 1 つにしてから、論理 14px より狭い。2026-12-21）。
+  //   入力欄の下の線（フォーカスの線）を拾わないよう、入力欄の下の端から 1px 空ける
+  const input = await app.target('#quick-input');
+  const gap = box.y - (input.y + input.h) - 1;
+  assert.ok(gap >= 2, `テストの前提: 入力欄と結果の箱のすき間が ${gap}px しかない`);
   // 左は名前の札（「結果 · N 件」）の分、右は角の丸みの分を除く
-  const r = { x: box.x + 100, y: box.y - gap + 3, w: box.w - 120, h: gap - 3 };
+  const r = { x: box.x + 100, y: box.y - gap, w: box.w - 120, h: gap };
   const px = await app.pixels(r);
   const dark = [];
   for (let y = 0; y < px.h; y++) {
@@ -31,7 +35,7 @@ describe('重ねた窓の縁', () => {
   for (const theme of ['light', 'dark']) {
     for (const scale of ['1.25', '1.5']) {
       it(`（jade-rs）窓枠のコマンドパレットの、結果の箱の上のすき間に後ろのタブの字が透けない（${theme}・倍率 ${scale}）`, async () => {
-        const app = await App.launch({ files: FILES, prefs: { theme, shape: 'frame' }, env: { JADE_E2E_SCALE: scale } });
+        const app = await App.launch({ files: FILES, prefs: { appearance: theme }, env: { JADE_E2E_SCALE: scale } });
         apps.push(app);
         await app.resize(1100, 760);
         // タブを 2 つにして、結果の箱の上の端の後ろに、タブの字が来るようにする

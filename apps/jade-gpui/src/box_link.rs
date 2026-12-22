@@ -7,6 +7,7 @@
 //!   （書きかけの sync.db-wal と一緒に）コピーしてから読む。元が変わっていなければ、前にコピーしたものを使う
 //! - いずれも Box Drive の内部の形式なので、Box Drive の更新で変わったら、見つからない旨を知らせるだけにする
 
+use crate::i18n::{tf, tr};
 use std::path::{Component, Path, PathBuf};
 use std::sync::{Condvar, Mutex};
 use std::time::{Instant, SystemTime};
@@ -144,7 +145,7 @@ fn copy_db(src: &Path, dest: &Path) -> Result<PathBuf, String> {
     let mut copied = COPIED.lock().unwrap_or_else(|e| e.into_inner());
     let stamps: Vec<Stamp> = DB_FILES.iter().map(|f| stamp(&src.join(f))).collect();
     if stamps[0].is_none() {
-        return Err("Box Drive の情報（sync.db）が見つかりません".into());
+        return Err(tr("Box Drive の情報（sync.db）が見つかりません").into());
     }
     let db = dest.join(DB_FILES[0]);
     if copied.as_ref() == Some(&(dest.to_path_buf(), stamps.clone())) && db.is_file() {
@@ -205,20 +206,20 @@ pub fn lookup(db: &Path, rel: &[String]) -> rusqlite::Result<Option<(String, &'s
 
 /// フォルダ・ファイル（実際のパス）の Box.com の URL。見つからなければ、理由を書いたエラーにする
 pub fn box_url(full: &Path) -> Result<String, String> {
-    let data = data_dir().ok_or("Box Drive が見つかりません")?;
+    let data = data_dir().ok_or(tr("Box Drive が見つかりません"))?;
     let rel = box_root(&data)
         .and_then(|root| rel_to_box(&root, full))
-        .ok_or("Box Drive のフォルダの外にあります")?;
-    let cache = cache_dir().ok_or("キャッシュの場所が分かりません")?;
+        .ok_or(tr("Box Drive のフォルダの外にあります"))?;
+    let cache = cache_dir().ok_or(tr("キャッシュの場所が分かりません"))?;
     let hit = copy_db(&data, &cache)
         .and_then(|db| lookup(&db, &rel).map_err(|e| e.to_string()))
         .map_err(|e| {
             // コピーが途中の内容だったかもしれないので、次は取り直す
             *COPIED.lock().unwrap_or_else(|e| e.into_inner()) = None;
-            format!("Box Drive の情報を読めませんでした（{e}）")
+            tf!("Box Drive の情報を読めませんでした（{e}）", e = e)
         })?;
     let (id, kind) = hit.ok_or(
-        "Box 上の場所が見つかりません。作ったばかりで、まだ Box に上がっていない可能性があります（少し待ってから試してください）",
+        tr("Box 上の場所が見つかりません。作ったばかりで、まだ Box に上がっていない可能性があります（少し待ってから試してください）"),
     )?;
     // ルートは「すべてのファイル」の画面（ID は 0）
     Ok(format!("{WEB}/{kind}/{id}"))

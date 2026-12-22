@@ -1,10 +1,11 @@
-﻿# Electron 版 Jade と jade-gpui を、同じ見本の Vault・同じ窓の大きさ・同じテーマと形で起動し、scenes.json の場面を撮って並べる。
+﻿# Electron 版 Jade と jade-gpui を、同じ見本の Vault・同じ窓の大きさ・同じ明暗で起動し、scenes.json の場面を撮って並べる。
+# jade-gpui は Stone Light・Stone Dark（設定の「ライト・ダーク」）、Electron 版は Light・Dark の窓枠の形で撮る。
+# 見た目は jade-rs で持つ（2026-12-21 から）ので、並べるのは文言と動きを見比べるため
 #
-#   powershell -NoProfile -File tools\visual\run.ps1                      … 5 組（Light・Dark × 窓枠・ブロックと、帳面）を撮る
-#   帳面（ledger）は形をテーマが決める（Electron 版の themelist.js の shapeKeyOf）ので、形の設定は窓枠のまま 1 組だけ撮る
-#   powershell -NoProfile -File tools\visual\run.ps1 -Configs light:frame … 1 組だけ撮る
+#   powershell -NoProfile -File tools\visual\run.ps1                 … 2 組（ライト・ダーク）を撮る
+#   powershell -NoProfile -File tools\visual\run.ps1 -Configs dark  … 1 組だけ撮る
 #
-# 出力: <リポジトリ>\.audit\visual\<時刻>\<テーマ>-<形>\
+# 出力: <リポジトリ>\.audit\visual\<時刻>\<明暗>\
 #   electron\<場面>.png  Electron 版（capturePage。隠したウィンドウを撮る）
 #   gpui\<場面>.png      jade-gpui（drive.ps1 の cshot。ウィンドウの中身）
 #   side\<場面>.png      左に Electron 版、右に jade-gpui
@@ -15,7 +16,7 @@
 # 画面の鍵（%TEMP%\jade-verify-screen.lock）は drive.ps1 の launch で取り、Electron 版を撮る間も持ったまま、stop で返す。
 param(
     [string]$Jade = 'C:\projects\Jade',
-    [string[]]$Configs = @('light:frame', 'dark:frame', 'light:block', 'dark:block', 'ledger:frame'),
+    [string[]]$Configs = @('light', 'dark'),
     # 窓の大きさ（論理ピクセル）。jade-gpui の既定と同じ
     [int]$Width = 1280,
     [int]$Height = 800,
@@ -100,20 +101,21 @@ $lines = foreach ($s in $steps) {
 [IO.File]::WriteAllLines($runFile, [string[]]$lines, (New-Object Text.UTF8Encoding $false))
 
 foreach ($cfg in $Configs) {
-    $theme, $shape = $cfg -split ':'
-    $dir = Join-Path $Out "$theme-$shape"
+    # light・dark。Electron 版は同じ名前のテーマを窓枠の形で撮る
+    $theme = $cfg
+    $shape = 'frame'
+    $dir = Join-Path $Out $theme
     $eDir = Join-Path $dir 'electron'
     $gDir = Join-Path $dir 'gpui'
     New-Item -ItemType Directory -Force $eDir, $gDir | Out-Null
-    Write-Output "== $theme・$shape"
+    Write-Output "== $theme"
 
     # jade-gpui の設定と窓の大きさ（ui-state.json。項目名は Electron 版の prefs と同じ）
     # ・情報パネルは閉じて始める（Electron 版の初回と同じ。jade-gpui の初回は開いている）
     # ・呼び出しのキーは使わない（ユーザーがふだん使う Jade が同じキーを持っていて、下の帯に登録の失敗が出るため）
     $ui = @{
-        prefs     = @{ theme = $theme; shape = $shape; windowGlass = $false; hotkey = '' }
+        prefs     = @{ appearance = $theme; windowGlass = $false; hotkey = '' }
         showPanel = $false
-        # 前の版の項目 dark は書かない（書くと jade-gpui が明暗を引き継ぎ、帳面など明るいテーマが dark に置き換わる）
         window = @{ x = 40; y = 40; w = $Width; h = $Height; maximized = $false }
     }
     if ($sceneRoots.Count) { $ui.roots = @($sceneRoots | ForEach-Object { @{ name = $_; dir = (Join-Path $vault $_) } }) }

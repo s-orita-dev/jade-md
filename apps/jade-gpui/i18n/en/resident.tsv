@@ -1,0 +1,16 @@
+日本語	英語
+Jade はトレイに残っています	Jade is still running in the system tray
+{call}\n× で終了するように、設定 → ウィンドウ → 常駐 で変えられます	{call}\nTo make × quit Jade instead, go to Settings → Window → Background.
+{key} かトレイのアイコンで呼び出せます。	Open it with {key} or the tray icon.
+「{key}」は、他のアプリが使っているため登録できませんでした。\n別のキーを選んでください。	“{key}” couldn’t be registered because another app is using it.\nChoose a different key.
+「{key}」は、呼び出しのキーに使えません。別のキーを選んでください。	“{key}” can’t be used as the shortcut. Choose a different key.
+トレイのアイコンから開けます。	Open it from the tray icon.
+トレイのアイコンが見つかりません（Shell_NotifyIconW が失敗しました）	Couldn’t find the tray icon (Shell_NotifyIconW failed).
+トレイのアイコンを作れません: {e}	Couldn’t create the tray icon: {e}
+トレイのアイコンを読めません: {e}	Couldn’t load the tray icon: {e}
+トレイのメニューを作れません: {e}	Couldn’t create the tray menu: {e}
+トレイへの常駐は Windows でのみ使えます	Running in the system tray is available only on Windows.
+呼び出しのキーの管理を作れません: {e}	Couldn’t set up the global shortcut: {e}
+書き留める	Quick note
+終了	Exit
+開く	Open

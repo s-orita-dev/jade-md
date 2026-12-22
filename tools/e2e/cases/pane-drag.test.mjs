@@ -31,7 +31,7 @@ for (const width of [1280, 760]) {
   describe(`（jade-rs）無題のタブをもう一方のペインへ運ぶ（幅 ${width}）`, () => {
     let app;
     before(async () => {
-      app = await App.launch({ prefs: { theme: 'dark', shape: 'frame' }, uiState: { tabs: [], rightTabs: [], showPanel: false } });
+      app = await App.launch({ prefs: { appearance: 'dark' }, uiState: { tabs: [], rightTabs: [], showPanel: false } });
       await app.resize(width, 800);
     });
     after(() => app?.kill());
@@ -132,7 +132,7 @@ for (const width of [1280, 760]) {
 describe('（jade-rs）もう一方のペインの無題のタブを開く', () => {
   let app;
   before(async () => {
-    app = await App.launch({ prefs: { theme: 'dark', shape: 'frame' }, uiState: { tabs: [], rightTabs: [], showPanel: false } });
+    app = await App.launch({ prefs: { appearance: 'dark' }, uiState: { tabs: [], rightTabs: [], showPanel: false } });
   });
   after(() => app?.kill());
 
@@ -162,7 +162,7 @@ describe('（jade-rs）操作中でないペインの無題のタブを押す', 
   let app;
   // 無題 3 つで分割したアプリ
   beforeEach(async () => {
-    app = await App.launch({ prefs: { theme: 'dark', shape: 'frame' }, uiState: { tabs: [], rightTabs: [], showPanel: false } });
+    app = await App.launch({ prefs: { appearance: 'dark' }, uiState: { tabs: [], rightTabs: [], showPanel: false } });
     for (let i = 0; i < 3; i++) {
       const n = (await app.state()).tabs.length;
       await app.key('Ctrl+N');

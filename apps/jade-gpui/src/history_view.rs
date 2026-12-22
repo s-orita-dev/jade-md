@@ -1,11 +1,13 @@
 //! 「このメモの履歴」の画面の、GPUI に依存しない部分
 
+use crate::i18n::{tf, tr};
+
 /// 版に戻したときの知らせ。`t_ms` は版を保存した時刻（UNIX 時刻のミリ秒）、`offset_min` はローカル時刻との差
 ///   文は Electron 版の history.js 64 行と同じ
 pub fn restored_text(t_ms: u64, offset_min: i64) -> String {
-    format!(
-        "{} の内容に戻しました（保存すると確定します。Ctrl+Z で取り消せます）",
-        crate::clock::full_time(t_ms as f64, offset_min)
+    tf!(
+        "{time} の内容に戻しました（保存すると確定します。Ctrl+Z で取り消せます）",
+        time = crate::clock::full_time(t_ms as f64, offset_min)
     )
 }
 
@@ -13,11 +15,11 @@ pub fn restored_text(t_ms: u64, offset_min: i64) -> String {
 pub fn ago(now_ms: u64, t_ms: u64) -> String {
     let s = now_ms.saturating_sub(t_ms) / 1000;
     match s {
-        0..60 => "たった今".into(),
+        0..60 => tr("たった今").into(),
         // Electron 版の history.js 17〜24 行と同じ言い方
-        60..3600 => format!("{}分前", s / 60),
-        3600..86_400 => format!("{}時間前", s / 3600),
-        _ => format!("{}日前", s / 86_400),
+        60..3600 => tf!("{min}分前", min = s / 60),
+        3600..86_400 => tf!("{h}時間前", h = s / 3600),
+        _ => tf!("{days}日前", days = s / 86_400),
     }
 }
 

@@ -84,7 +84,7 @@ export const SCENES = {
 };
 
 // Rust 版のテーマの名前（設定の theme）。動く画面の jadeDemo.setTheme も同じ名前を受ける
-export const THEMES = ['solarized-osaka', 'dark', 'light'];
+export const THEMES = ['stone-dark', 'stone-light'];
 
 // theme のアプリを、初めの画面で起動する。初めの画面は、ホームページの絵（site/shots-src/steps-fig*.txt。どの絵も、起動して
 //   Ctrl+P で「DB のバックアップ」を開き直してから 1 手動かす）と同じく、同じメモを Ctrl+P で開き直した所。起動したままでは、
@@ -97,7 +97,8 @@ export async function launchAt(theme) {
     // 情報パネルは閉じて始める（動く画面の初めと同じ）。呼び出しのキーは使わない（ほかの Jade とぶつかって知らせが出ないように）
     //   タブを戻したうえで、最近開いたメモの先頭を開く（app/loading.rs）ので、recent にも入れる
     uiState: { tabs: [FIRST_MEMO], recent: [FIRST_MEMO], rightTabs: [], showPanel: false },
-    prefs: { theme, shape: 'frame', windowGlass: false, hotkey: '', captureHotkey: '' },
+    // 明暗は Windows の設定に合わせず、撮るテーマの方に決める
+    prefs: { appearance: theme === 'stone-light' ? 'light' : 'dark', windowGlass: false, hotkey: '', captureHotkey: '' },
   });
   try {
     await app.waitFor((s) => s.doc?.file === FIRST_MEMO, { message: '初めのメモが開く' });

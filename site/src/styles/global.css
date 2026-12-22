@@ -1,5 +1,5 @@
 /* Jade のホームページの土台: 書体・色・shadcn/ui の変数。
-   色と書体は、下絵 C（site/design/c.html 48〜66 行）の値。色は、Jade のテーマ「Solarized Osaka」から取った物で、このファイルの :root だけで決める。
+   書体は、下絵 C（site/design/c.html 63〜65 行）の値。色は、Jade のテーマ「Stone Dark」（apps/jade-gpui/src/theme_table.rs）から取った物で、このファイルの :root だけで決める。
    ページの組み方（列・余白・図の印・切り抜き）は page.css、部品の形は components/ui/ の各ファイル */
 @import "tailwindcss";
 /* shadcn/ui の部品が前提にする決まり（data-horizontal: が data-orientation="horizontal" に効く、など）。読まないと、区切りの線が高さ 0 で消える */
@@ -18,21 +18,22 @@
 @import "@fontsource/biz-udgothic/400.css";
 
 :root {
-  /* ---- C 案の色（site/design/c.html 48〜62 行） ---- */
-  --bg: #00141a;      /* ページの地（アプリの地より 1 段暗い） */
-  --screen: #001c24;  /* アプリの本文の地。Rust 版の画面から測った値と同じ（切り抜きの絵を、継ぎ目なく乗せる） */
-  --chip: #062b35;    /* キーとコードの地、ホバーの地 */
-  --line: #0f3b46;    /* 罫線 */
-  --line2: #1d5a69;   /* 図の枠 */
-  --fg: #c9d2d3;      /* 文 */
-  --strong: #f1ebd9;  /* 見出しと、印 */
-  --sub: #94a9ad;     /* 注 */
-  --teal: #2aa298;    /* 入手のボタン */
-  --teal-h: #48beb3;  /* 入手のボタン（ホバー） */
-  --mint: #7fd3c8;    /* リンク、フォーカスの枠 */
-  --yellow: #e0c46a;  /* コード */
-  --warn: #d9a514;    /* 注意 */
-  --lead: rgba(241, 235, 217, .58); /* 印と部品を結ぶ線 */
+  /* ---- 色（右は、theme_table.rs の Stone Dark の項目の名前） ---- */
+  --bg: #141413;      /* ページの地（code_bg・rail_bg。アプリの地より 1 段暗い） */
+  --screen: #181715;  /* アプリの本文の地（bg。切り抜きの絵を、継ぎ目なく乗せる） */
+  --chip: #252320;    /* キーとコードの地、ホバーの地（code_inline_bg・panel） */
+  --line: #302e2a;    /* 罫線（line） */
+  --line2: #5e5c57;   /* 図の枠と、押せる物の縁（theme.rs の border_strong: line に字の色を 25% 混ぜる） */
+  --fg: #e8e6dc;      /* 文（text） */
+  --strong: #faf9f5;  /* 見出しと、印（text_strong） */
+  --sub: #a09d96;     /* 注（sub） */
+  --btn: #faf9f5;     /* 入手のボタン（accent。字は --bg） */
+  --btn-h: #e8e6dc;   /* 入手のボタン（ホバー。text） */
+  --link: #faf9f5;    /* リンク（accent_text。下線で見分ける） */
+  --focus: #8c8a83;   /* フォーカスの枠（theme.rs の focus_border: line に字の色を 50% 混ぜる） */
+  --code: #e8e6dc;    /* コード（code_inline_text） */
+  --warn: #e8b84a;    /* 注意（warn） */
+  --logo: #3fb58c;    /* ロゴ（アプリのアイコンの色。public/favicon.svg） */
 
   /* ---- 書体（c.html 63〜65 行） ---- */
   --sans: "Barlow", "M PLUS 2", "Yu Gothic UI", "Hiragino Sans", "Noto Sans JP", sans-serif;
@@ -46,7 +47,7 @@
   --card-foreground: var(--fg);
   --popover: var(--screen);
   --popover-foreground: var(--fg);
-  --primary: var(--teal);
+  --primary: var(--btn);
   --primary-foreground: var(--bg);
   --secondary: var(--chip);
   --secondary-foreground: var(--strong);
@@ -57,9 +58,9 @@
   --destructive: var(--warn);
   --border: var(--line);
   --input: var(--line2);
-  --ring: var(--mint);
-  /* 角は、ボタン 5px・図の枠 6px・キー 4px（c.html の値）。shadcn/ui の既定（10px 前後）は使わない */
-  --radius: 5px;
+  --ring: var(--focus);
+  /* 角は、アプリの形（shape.rs）と同じ: ボタン・欄 8px、図の枠 12px、キーと札 6px */
+  --radius: 8px;
   color-scheme: dark;
 }
 
@@ -84,17 +85,16 @@
   --color-ring: var(--ring);
   --color-strong: var(--strong);
   --color-sub: var(--sub);
-  --color-teal: var(--teal);
-  --color-teal-h: var(--teal-h);
-  --color-mint: var(--mint);
-  --color-yellow: var(--yellow);
+  --color-btn: var(--btn);
+  --color-btn-h: var(--btn-h);
+  --color-focus: var(--focus);
   --color-chip: var(--chip);
   --color-line: var(--line);
   --color-line2: var(--line2);
   --font-sans: var(--sans);
   --font-num: var(--num);
   --font-mono: var(--mono);
-  --radius-sm: 4px;
+  --radius-sm: 6px;
   --radius-md: var(--radius);
-  --radius-lg: 6px;
+  --radius-lg: 12px;
 }

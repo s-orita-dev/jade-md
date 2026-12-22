@@ -49,7 +49,6 @@ mod image_store;
 mod import_plan;
 mod inline;
 mod jank;
-mod ledger;
 mod link_preview;
 mod memo_ref;
 mod migrate;
@@ -69,7 +68,6 @@ mod scrollbar;
 mod secrets;
 mod self_update;
 mod shape;
-mod shapes_gen;
 mod share;
 mod single;
 mod style;
@@ -79,10 +77,9 @@ mod tag_rename;
 mod templates;
 mod text_input;
 mod theme;
-mod themes_gen;
-// Electron 版のタイトルバーの寸法の表（tools/gen-titlebar.mjs が作る）。アプリバーを無くした後は、窓のボタン・パレットの寸法だけを使い、
-// ロゴ・題箋・左端の列の値は、Electron 版の出典の表として残す（突き合わせの道具が照らす。docs/PARITY.md）
-mod titlebar_gen;
+mod theme_table;
+// タイトルバーまわりの寸法とロゴ
+mod titlebar_dims;
 mod tooltip;
 mod tree;
 mod ui_state;
@@ -299,7 +296,9 @@ fn main() {
                     focus: !e2e,
                     ..Default::default()
                 },
-                |_, cx| {
+                |window, cx| {
+                    // 「システムに合わせる」のテーマを、最初の画から Windows の明暗にする（JadeApp::new がテーマを決める前に入れる）
+                    prefs::set_system_dark(app::is_dark_appearance(window.appearance()));
                     trace_startup("jade_app");
                     let app = cx.new(|cx| app::JadeApp::new(roots, from_args, cx));
                     trace_startup("jade_app_done");
@@ -313,6 +312,11 @@ fn main() {
                 view.focus_search_input(window, cx);
                 view.restore_focus_when_lost(window, cx);
                 glass::follow_prefs(window, cx);
+                // Windows の明暗が変わったら、「システムに合わせる」のテーマを、起動し直さずに切り替える
+                cx.observe_window_appearance(window, |view, window, cx| {
+                    view.follow_system_appearance(window.appearance(), cx)
+                })
+                .detach();
                 cx.activate(true);
                 confirm_close_with_unsaved(window, cx);
                 // 動かす・大きさを変えるたびに、少しおいて位置と大きさを覚える（app/view_state.rs）

@@ -6,8 +6,11 @@
 //! その間の溝に、太さ 6px の角の丸いつまみを描く（Electron 版を動かして、拡大して測った。.audit/sb）。
 //!
 //! 使い方: 縦にスクロールする欄を [`scroll_y`]（`overflow_y_scroll` の div）・[`scroll_handle`]（uniform_list）・
-//! [`scroll_list`]（ListState の list）で包む。スクロールできるときだけ、中身の右の余白にバーの幅を足して、その上にバーを描く
-//! （Electron 版と同じく、スクロールしない欄は場所を取らない）。
+//! [`scroll_list`]（ListState の list）で包む。バーは、マウスが乗っている間だけ、
+//! 中身の右の端の上に重ねて描く。バーの場所は空けない（Electron 版は、スクロールできる欄だけ中身がバーの分だけ狭くなる）。
+//! スクロールできるかは描いてみるまで分からず、描いている最中の描き直しの頼み（window.refresh）は GPUI が無視するので、
+//! 場所を空ける作りでは、出した直後とマウスを動かした後で、中身の幅が 10px 変わった（2026-12-22。cases/floats.test.mjs）。
+//! 中身の右の端には、バーに隠れて困る物を置かない（行の余白の 8〜12px の上に乗る）。
 //! スクロールの位置（ScrollHandle）は、div のときはこの部品が要素の状態として持つので、呼び出し側は要らない。
 
 use std::cell::Cell;
@@ -17,12 +20,12 @@ use gpui::{
     AnyElement, App, Bounds, CursorStyle, DispatchPhase, Div, Element, ElementId, GlobalElementId,
     Hitbox, HitboxBehavior, InspectorElementId, IntoElement, LayoutId, ListState, MouseButton,
     MouseDownEvent, MouseMoveEvent, MouseUpEvent, Pixels, ScrollHandle, Stateful,
-    StatefulInteractiveElement, Styled, Window, point, px, size,
+    StatefulInteractiveElement, Window, point, px, size,
 };
 
 use crate::theme;
 
-/// バーの帯の幅（Chromium の細いバー。スクロールできる欄は、この分だけ中身が狭くなる）
+/// バーの帯の幅（Chromium の細いバー）
 pub const BAR_W: f32 = 10.;
 /// 上下の矢印の場所の高さ（溝はこの内側）
 const ARROW_H: f32 = 13.;
@@ -36,6 +39,17 @@ pub const MIN_THUMB: f32 = 16.;
 const ARROW_STEP: f32 = 40.;
 /// 溝を押したときに動かす割合（Chromium の 1 画面分: 見えている高さの 87.5%）
 const PAGE_FRACTION: f32 = 0.875;
+
+thread_local! {
+    /// バーの上で押した右ボタンの位置（right_on_bar が読む）
+    static RIGHT_ON_BAR: Cell<Option<gpui::Point<Pixels>>> = const { Cell::new(None) };
+}
+
+/// この右クリックは、バーの上で押したものか。バーは行の右の端の上に重ねて描くので、行の右クリックのメニューは、これが真なら出さない
+/// （一覧の空きのメニューは出る。Electron 版と同じ）。バーは中身より後に置くので、押した知らせは行より先に届く
+pub fn right_on_bar(ev: &MouseDownEvent) -> bool {
+    RIGHT_ON_BAR.get() == Some(ev.position)
+}
 
 /// --sb-base（つまみの色の元）。サイドバーと左端の列はサイドバーの文字の色、ほかは文字の色
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -371,30 +385,8 @@ pub fn list_drag(l: &ListState, grip: &Grip) {
 /// つかんでいる間の状態
 type Drag = Rc<Cell<Option<Grip>>>;
 
-/// 中身を作る（`reserve` なら右にバーの幅を空ける。div のときは、この部品が持つスクロールの位置を付ける）
-type Build = Box<dyn FnOnce(bool, &ScrollHandle) -> AnyElement>;
-
-/// バーの場所を空けているか。描くたびに出たり消えたりしないよう、続けて切り替わった回数を数える
-#[derive(Default)]
-struct Reserve {
-    on: Cell<bool>,
-    flips: Cell<u8>,
-}
-
-/// 中身の右の余白に、バーの幅を足す（Electron 版は、スクロールできる欄だけバーの分だけ中身が狭くなる）
-fn reserve_right<E: Styled>(mut el: E, on: bool) -> E {
-    if on {
-        use gpui::{AbsoluteLength as A, DefiniteLength as D};
-        let pr = &mut el.style().padding.right;
-        *pr = Some(match *pr {
-            Some(D::Absolute(A::Pixels(p))) => px(f32::from(p) + BAR_W).into(),
-            Some(D::Absolute(A::Rems(r))) => px(r.0 * 16. + BAR_W).into(),
-            Some(other) => other,
-            None => px(BAR_W).into(),
-        });
-    }
-    el
-}
+/// 中身を作る（div のときは、この部品が持つスクロールの位置を付ける）
+type Build = Box<dyn FnOnce(&ScrollHandle) -> AnyElement>;
 
 /// 欄を包んで、乗せている間だけ細いバーを重ねる要素
 pub struct Scrollbars {
@@ -408,10 +400,8 @@ pub struct Scrollbars {
 pub fn scroll_y(id: impl Into<ElementId>, child: Stateful<Div>, base: Base) -> Scrollbars {
     Scrollbars {
         id: id.into(),
-        build: Some(Box::new(move |reserve, handle| {
-            reserve_right(child, reserve)
-                .track_scroll(handle)
-                .into_any_element()
+        build: Some(Box::new(move |handle| {
+            child.track_scroll(handle).into_any_element()
         })),
         source: None,
         base,
@@ -421,15 +411,13 @@ pub fn scroll_y(id: impl Into<ElementId>, child: Stateful<Div>, base: Base) -> S
 /// スクロールの位置を自分で持つ欄（uniform_list の base_handle など）を包む
 pub fn scroll_handle(
     id: impl Into<ElementId>,
-    child: impl IntoElement + Styled + 'static,
+    child: impl IntoElement + 'static,
     handle: ScrollHandle,
     base: Base,
 ) -> Scrollbars {
     Scrollbars {
         id: id.into(),
-        build: Some(Box::new(move |reserve, _| {
-            reserve_right(child, reserve).into_any_element()
-        })),
+        build: Some(Box::new(move |_| child.into_any_element())),
         source: Some(Source::Handle(handle)),
         base,
     }
@@ -438,15 +426,13 @@ pub fn scroll_handle(
 /// ListState の list（本文・検索の結果）を包む
 pub fn scroll_list(
     id: impl Into<ElementId>,
-    child: impl IntoElement + Styled + 'static,
+    child: impl IntoElement + 'static,
     list: ListState,
     base: Base,
 ) -> Scrollbars {
     Scrollbars {
         id: id.into(),
-        build: Some(Box::new(move |reserve, _| {
-            reserve_right(child, reserve).into_any_element()
-        })),
+        build: Some(Box::new(move |_| child.into_any_element())),
         source: Some(Source::List(list)),
         base,
     }
@@ -463,7 +449,6 @@ pub struct Layout {
     child: AnyElement,
     source: Source,
     drag: Drag,
-    reserve: Rc<Reserve>,
 }
 
 pub struct Prepaint {
@@ -493,8 +478,8 @@ impl Element for Scrollbars {
     ) -> (LayoutId, Layout) {
         let id = id.expect("Scrollbars には id がある");
         // 描くたびに作り直す要素なので、スクロールの位置とつかんでいる状態は、要素の状態として引き継ぐ
-        type State = (ScrollHandle, Drag, Rc<Reserve>);
-        let (handle, drag, reserve) = window.with_element_state(id, |state: Option<State>, _| {
+        type State = (ScrollHandle, Drag);
+        let (handle, drag) = window.with_element_state(id, |state: Option<State>, _| {
             let state = state.unwrap_or_default();
             (state.clone(), state)
         });
@@ -502,7 +487,7 @@ impl Element for Scrollbars {
             .build
             .take()
             .expect("scroll_y・scroll_handle・scroll_list で作る");
-        let mut child = build(reserve.on.get(), &handle);
+        let mut child = build(&handle);
         let source = self.source.take().unwrap_or(Source::Handle(handle));
         let layout_id = child.request_layout(window, cx);
         (
@@ -511,7 +496,6 @@ impl Element for Scrollbars {
                 child,
                 source,
                 drag,
-                reserve,
             },
         )
     }
@@ -547,16 +531,6 @@ impl Element for Scrollbars {
         cx: &mut App,
     ) {
         layout.child.paint(window, cx);
-        // スクロールできるようになった・できなくなったら、次の描画で中身の右の場所を空ける・戻す
-        let scrollable = prepaint.bar.is_some();
-        let r = &layout.reserve;
-        if r.on.get() == scrollable {
-            r.flips.set(0);
-        } else if r.flips.get() < 4 {
-            r.on.set(scrollable);
-            r.flips.set(r.flips.get() + 1);
-            window.refresh();
-        }
         let Some(bar) = prepaint.bar.clone() else {
             // つまみをつかんでいる間に中身が縮み、スクロールできなくなった: つかみを終える。
             //   バーが無いとボタンを放したときの受け口を置かないので、つかんだまま残り、
@@ -626,10 +600,13 @@ impl Element for Scrollbars {
         window.on_mouse_event({
             let (drag, source) = (drag.clone(), source.clone());
             move |e: &MouseDownEvent, phase, window, cx| {
-                if phase != DispatchPhase::Bubble
-                    || e.button != MouseButton::Left
-                    || !bar.is_hovered(window)
-                {
+                if phase != DispatchPhase::Bubble || !bar.is_hovered(window) {
+                    return;
+                }
+                if e.button == MouseButton::Right {
+                    RIGHT_ON_BAR.set(Some(e.position));
+                }
+                if e.button != MouseButton::Left {
                     return;
                 }
                 cx.stop_propagation();
@@ -653,6 +630,8 @@ impl Element for Scrollbars {
             }
         });
         window.on_mouse_event(move |_: &MouseUpEvent, phase, window, _| {
+            // 放したら忘れる（残すと、一覧が縮んでバーが無くなった後、同じ位置の行のメニューが出ない）
+            RIGHT_ON_BAR.set(None);
             if phase != DispatchPhase::Bubble || drag.get().is_none() {
                 return;
             }
@@ -662,12 +641,9 @@ impl Element for Scrollbars {
     }
 }
 
-/// メモの紙（題・タグ欄・本文）。Electron 版は題も本文と一緒にスクロールする欄（.e-scroll）なので、バーとその場所は紙全体に取り、
-/// つまみの比は本文の行の一覧から求める。窓枠の形は枠の線の上の印（app/panes.rs の scroll_mark。shapes.css 156〜171 行）なので包まない
+/// メモの紙（題・タグ欄・本文）。Electron 版は題も本文と一緒にスクロールする欄（.e-scroll）なので、バーは紙全体に取り、
+/// つまみの比は本文の行の一覧から求める
 pub fn page(page: gpui::Div, editor: &gpui::Entity<crate::editor::Editor>, cx: &App) -> AnyElement {
-    if crate::shape::current().pane_frame {
-        return page.into_any_element();
-    }
     let list = editor.read(cx).list_state();
     scroll_list("page-sb", page, list, Base::Main).into_any_element()
 }
@@ -742,22 +718,6 @@ mod tests {
         ));
         assert_eq!(b.left(), px(210. - BAR_W));
         assert_eq!(b.size.height, px(300.));
-    }
-
-    /// スクロールできる欄だけ、中身の右の余白にバーの幅を足す（Electron 版は、スクロールできる欄だけバーの分だけ狭くなる）
-    #[test]
-    fn reserve_adds_bar_width_to_right_padding() {
-        use gpui::{AbsoluteLength as A, DefiniteLength as D, Styled};
-        let pr = |mut d: gpui::Div| d.style().padding.right;
-        assert_eq!(pr(reserve_right(gpui::div(), false)), None);
-        assert_eq!(
-            pr(reserve_right(gpui::div(), true)),
-            Some(D::Absolute(A::Pixels(px(BAR_W))))
-        );
-        assert_eq!(
-            pr(reserve_right(gpui::div().pr(px(8.)), true)),
-            Some(D::Absolute(A::Pixels(px(8. + BAR_W))))
-        );
     }
 
     /// 位置は「行の番号 ＋ 行の中の割合」で数える。行の中の割合は、その行の本当の高さで割る（高い行でも 1 行を超えない。

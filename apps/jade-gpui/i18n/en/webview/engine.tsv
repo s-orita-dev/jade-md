@@ -1,0 +1,18 @@
+日本語	英語
+COM を初期化できません: {e}	Couldn’t initialize COM: {e}
+JS の例外	JavaScript exception
+PDF を作れませんでした	Couldn’t create the PDF.
+WebView2 を起こせません: {e}	Couldn’t start WebView2: {e}
+controller が空です	The WebView2 controller is empty.
+environment が空です	The WebView2 environment is empty.
+{k} がありません	{k} is missing.
+{path} へ書けません: {e}	Couldn’t write to {path}: {e}
+{path} を作れません: {e}	Couldn’t create {path}: {e}
+スレッドが起きる前に終わりました	The thread ended before it started.
+スレッドを起こせません: {e}	Couldn’t start the thread: {e}
+出力の HTML を書けません: {e}	Couldn’t write the HTML for export: {e}
+出力中に異常が起きました	Something went wrong while exporting.
+式の SVG がありません	The equation has no SVG.
+描画中に異常が起きました	Something went wrong while drawing.
+撮った画像がありません	The captured image is missing.
+撮った画像を読めません: {e}	Couldn’t read the captured image: {e}

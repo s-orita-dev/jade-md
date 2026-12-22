@@ -25,7 +25,6 @@ import { encodeRgbaPng } from '../../bench-image-lib.mjs';
 import { rng } from './rng.mjs';
 import { hoverLink } from './hover.mjs';
 import { tabStripProblems } from '../tabstrip.mjs';
-import { DROPPED_THEMES } from '../../theme-css.mjs';
 import { findProblems, searchListProblems } from '../searchlist.mjs';
 
 // 最初のメモ（Electron 版の soak と同じ。記法をひととおり含む）と、フォルダの中のメモ
@@ -50,7 +49,6 @@ const MEMOS = {
 const START_TABS = ['vault/箱/Memo.md', 'vault/棚/memo.md'];
 const TEXTS = ['あ', 'abc', '**', '`', '[[', '#', '- ', '| x |', '$', '> ', '日本語の文', ' ', '1. ', '（'];
 const KEYS = ['Enter', 'Backspace', 'Delete', 'Tab', 'Shift+Tab', 'Ctrl+B', 'Ctrl+I', 'Ctrl+Z', 'Ctrl+Y', 'Escape', 'ArrowDown', 'ArrowUp', 'End', 'Home', 'PageDown', 'PageUp'];
-const THEMES = ['light', 'dark', 'solarized-osaka', 'solarized-okinawa', 'ledger'];
 const STATUSES = ['進行中', '完了', '保留', '中止'];
 // ステータスの名前と、frontmatter に書く値（jade_core::status の key）
 const STATUS_KEYS = { 進行中: 'active', 完了: 'done', 保留: 'on-hold', 中止: 'dropped' };
@@ -119,25 +117,24 @@ export const POPUP_OPS = [
   // 間に挟む、軽い操作（メモを替える・打つ・キー・カーソル・タブ）
   [3, 'open'], [4, 'type'], [3, 'key'], [2, 'cursor'], [1, 'tab'],
 ];
-// テーマごとの標準の配色（朝桜・若竹・翠夜・宵月。themes_gen.rs の preset-*）を、設定の mdColors の形 { theme: { 名前: '#rrggbb' } } にする。
-//   若竹（Jade 向け）・翠夜（Deep Jade 向け）は、jade-rs で出さないテーマの配色なので、読み替える先（Light・Dark）に当てる（R170）
+// テーマごとの標準の配色（Dawn・Dusk。theme_table.rs の preset-*）を、設定の mdColors の形 { theme: { 名前: '#rrggbb' } } にする。
+//   appearance は、そのテーマを出す明暗の設定（stone-light → light）
 function presetSchemes() {
-  const src = readFileSync(join(REPO, 'apps', 'jade-gpui', 'src', 'themes_gen.rs'), 'utf8');
+  const src = readFileSync(join(REPO, 'apps', 'jade-gpui', 'src', 'theme_table.rs'), 'utf8');
   const out = [];
   //   日本語の名前は、訳の印 crate::i18n::n_(…) で包んである（docs/i18n.md）
   for (const m of src.matchAll(/id: "(preset-[\w-]+)",\s*name: (?:crate::i18n::n_\()?"([^"]+)"\)?,\s*theme: "([\w-]+)",\s*colors: &\[([\s\S]*?)\]/g)) {
     const colors = Object.fromEntries([...m[4].matchAll(/\("(\w+)", 0x([0-9a-f]{6})[0-9a-f]{2}\)/g)].map((c) => [c[1], `#${c[2]}`]));
-    out.push({ id: m[1], name: m[2], theme: DROPPED_THEMES[m[3]] ?? m[3], colors });
+    out.push({ id: m[1], name: m[2], theme: m[3], appearance: m[3] === 'stone-dark' ? 'dark' : 'light', colors });
   }
   return out;
 }
 export const PRESETS = presetSchemes();
 
-// 設定の 1 項目の切り替え（[名前, 値の候補]）。ユーザーの設定の組（ブロックの形・すりガラス・記号を常に見せる・書式ツールバー・
+// 設定の 1 項目の切り替え（[名前, 値の候補]）。ユーザーの設定の組（すりガラス・記号を常に見せる・書式ツールバー・
 // 行番号・字体 Noto Sans JP と 0xProto・標準の配色）を含める。設定の組み合わせで起きる不具合が多いため
 const PREF_CHOICES = [
-  ['theme', THEMES],
-  ['shape', ['frame', 'block']],
+  ['appearance', ['light', 'dark']],
   ['windowGlass', [true, false]],
   ['alwaysShowMarks', [true, false]],
   ['lineNumbers', [true, false]],
@@ -576,13 +573,9 @@ export class Soak {
       // 右のペインのタブがどれも動いた（未保存で左へ移った）なら、右のペインが空になって分割も消える（種 13 の 143 回目）
       const otherEmptied = (before.もう一方のペインのタブ ?? []).length > 0 && (before.もう一方のペインのタブ ?? []).every((f) => movedTabs.includes(f)) && !after.もう一方のペインのタブ;
       const movedKeys = ['タブ', 'もう一方のペインのタブ', ...(movedTabs.includes(before.選択中のタブ) ? ['選択中のタブ'] : []), ...(otherEmptied ? ['分割', '操作中のペインが左'] : [])];
-      // 既知の不具合（種 21・22）: 右のペインを操作中に分割を閉じると、そのあとの再起動で、選んでいるタブが右のペインのものに戻る。
-      // 前の再起動から後に、右のペインで分割を閉じていて、違いが選んでいるタブだけなら、数えて続ける
-      const closedSplit = this.splitClosedFromRight;
-      this.splitClosedFromRight = false;
-      if (diff.length && closedSplit && diff.every((k) => k === '選択中のタブ')) {
-        this.hitKnown('右のペインで分割を閉じた後の再起動で、選んでいるタブが変わる');
-      } else if (diff.length && lost.length && !gained.length && lost.every(fresh) && diff.every((k) => paneKeys.includes(k))) {
+      // 右のペインを操作中に分割を閉じた後の再起動で、選んでいるタブが変わる不具合（種 21・22。R112）は直したので、
+      //   既知として数えるのをやめた（2026-12-21）
+      if (diff.length && lost.length && !gained.length && lost.every(fresh) && diff.every((k) => paneKeys.includes(k))) {
         this.hitKnown('この起動で作ったメモを作ってすぐ再起動すると、タブが戻らない');
       } else if (diff.length) fail(`再起動の前後で、見えている物が違う（${diff.map((k) => `${k}: ${JSON.stringify(before[k])} → ${JSON.stringify(after[k])}`).join('、')}）`);
       // 再起動の後も、Ctrl+P・Ctrl+Shift+P・Ctrl+, が開く
@@ -609,7 +602,7 @@ export class Soak {
       if (r.float() < 0.15) {
         const p = r.pick(PRESETS);
         this.log(kind, `配色 ${p.name}（${p.theme}）`);
-        return this.setPrefs({ theme: p.theme, mdColors: { [p.theme]: p.colors } });
+        return this.setPrefs({ appearance: p.appearance, mdColors: { [p.theme]: p.colors } });
       }
       const [name, values] = r.pick(PREF_CHOICES);
       const value = r.pick(values);
@@ -621,9 +614,8 @@ export class Soak {
       const p = r.pick(PRESETS);
       this.log(kind, `ユーザーの設定の組（${p.theme}・${p.name}）`);
       return this.setPrefs({
-        theme: p.theme,
+        appearance: p.appearance,
         mdColors: { [p.theme]: p.colors },
-        shape: 'block',
         windowGlass: true,
         alwaysShowMarks: true,
         formatBar: true,
@@ -708,11 +700,8 @@ export class Soak {
     if (kind === 'split') {
       const how = r.pick(['Ctrl+\\', '分割を閉じる', 'Ctrl+Alt+ArrowRight']);
       this.log(kind, `分割 ${how}`);
-      if (how === '分割を閉じる') {
-        // 右のペインを操作中に閉じたか（既知の不具合: そのあとの再起動で、選んでいるタブが右のペインのものに戻る）
-        const fromRight = s.active_left === false;
-        if ((await this.command(how, { optional: true })) && fromRight) this.splitClosedFromRight = true;
-      } else await app.key(how);
+      if (how === '分割を閉じる') await this.command(how, { optional: true });
+      else await app.key(how);
       return;
     }
     if (kind === 'search') {
@@ -992,15 +981,8 @@ export class Soak {
     this.log('move', `移動「${active}」→ ${dest}`);
     const mid = await this.maybeMidReload(active);
     this.ops[this.ops.length - 1] += mid;
-    // 未保存の変更があると、移動は「保存してから移してください」と断る（jade-rs の作り。Electron 版の editor.js 290 行の
-    // moveMemo は、保存した中身のファイルを移す。違いは親へ知らせた）。先に保存する
-    if ((await app.state()).doc?.dirty) {
-      this.ops[this.ops.length - 1] += '（先に保存）';
-      await app.key('Ctrl+S');
-      await app.waitFor((x) => !x.doc?.dirty, { message: '移す前の保存が終わらない' });
-      m.text = (await app.state()).doc.text;
-      m.disk = m.text;
-    }
+    // 未保存の変更があっても、そのまま移す。保存してある中身のファイルが移り、未保存の変更は編集欄に残る（Electron 版の
+    //   editor.js 290〜301 行の moveMemo。R110）。モデルの本文（text）とファイルの中身（disk）は変わらず、場所だけが変わる
     if (!(await this.rowInList(row))) return;
     const before = await this.allTabs();
     await app.rightClick(row);

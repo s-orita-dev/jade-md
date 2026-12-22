@@ -318,9 +318,9 @@ style.css	994	#settings-nav h2	済	app/settings.rs:665	題は --fs-ui + 3px の�
 style.css	996	#settings-nav button	済	app/settings.rs:512	高さ 30px・左右 8px・すき間 6px・補助の文字の色・はみ出しは隠す
 style.css	997	#settings-nav button:hover	済	app/settings.rs:548	乗せると強調色の 7% の地と本文の色
 style.css	998	#settings-nav button.on	済	app/settings.rs:541	現在地は強調色の 16% の地、強調色を 55% 混ぜた枠、本文の色
-style.css	999	#settings-nav button.on::before	済	app/settings.rs:557	現在地の前に 7px の丸（--here）
+style.css	999	#settings-nav button.on::before	−		現在地は選んだ地だけで示し、丸は描かない（2026-12-21。見た目は jade-rs で持つ）
 style.css	1000	.set-body	済	app/settings.rs:738	中身はスクロールし、上 14px・左右 20px・下 20px の余白
-style.css	1010	#settings-dialog .set-row > label:first-child	済	app/settings.rs:1742	名前の列は行の高さいっぱい、右に 8px、--line-soft の右の罫
+style.css	1010	#settings-dialog .set-row > label:first-child	済	app/settings.rs:1742	名前の列は行の高さいっぱい、右に 8px。列の間の罫は引かない（2026-12-21。見た目は jade-rs で持つ）
 style.css	1025	.vh	−		読み上げにだけ出す文字。GPUI 版の画面には描かない
 style.css	1028	.theme-table th	済	app/settings.rs:1104	見出しの行は --fs-xs の太字・補助の色、下に --line の線
 style.css	1029	.theme-table td	済	app/settings.rs:1190	行の高さ 34px、左右 8px、下に --line-soft の線（1213）
@@ -385,165 +385,6 @@ style.css	1143	.helpview	済	app/help.rs:19	ヘルプは本文と同じ編集欄
 style.css	1144	.helpview[hidden]	−		DOM の hidden 属性を display: none に戻すだけ
 style.css	1145	.helpview .e-page	済	editor/render.rs（ヘルプの最後の行の下に 40px）	R73 気づきにくい: ヘルプの本文の下の 40px の余白が見当たらない（要確認）
 style.css	1146	#help-body .cm-cursor	済	editor/render.rs（ヘルプではカーソルの縦線を描かない）	R73 気づきにくい: ヘルプ（閲覧専用）でも、フォーカスがあると強調色のカーソルの縦線が出る
-shapes.css	22	:root[data-theme="jade"]	−		Jade のサイドバーのベタ塗り（--side-fill・--on-side-fill）。R170 出さない: jade-rs は Jade・Deep Jade のテーマを出さない（2026-12-01 のユーザーの決め。tools/theme-css.mjs の DROPPED_THEMES。設定に残っていれば Light・Dark として読む）
-shapes.css	62	:root[data-shape="frame"] :is(#statuspane, #tagpane, #favpane, .ip-sec):focus-within	未	apps/jade-gpui/src/shape.rs:340	R63 気づきにくい: 中にフォーカスがある欄（お気に入り・ステータス・タグ・右パネルの節）の線を強調色にしない。線の色は frame_colors で固定
-shapes.css	88	:root[data-shape="frame"] #favlist	済	apps/jade-gpui/src/app/side_panes.rs:160	窓枠は 4px 6px
-shapes.css	90	:root[data-shape="frame"] #statuspane-body	済	apps/jade-gpui/src/app/side_panes.rs:269	窓枠は下 5px
-shapes.css	97	:root[data-shape="frame"] #statuspane-body:not([style*="height"]):has(> .status-row:nth-child(2):last-child)	済	apps/jade-gpui/src/app/side_panes.rs:272	窓枠は高さを決めず、出ている行の分だけ（余裕の 1px の差はある）
-shapes.css	98	:root[data-shape="frame"] #statuspane-body:not([style*="height"]):has(> .status-row:nth-child(3):last-child)	済	apps/jade-gpui/src/app/side_panes.rs:272	同上
-shapes.css	99	:root[data-shape="frame"] :is(#statuspane-head, #tagpane-head, #favhead > li)	済	apps/jade-gpui/src/shape.rs:208	窓枠の見出しの字は side_muted（frame_colors）
-shapes.css	100	:root[data-shape="frame"] :is(#statuspane-head, #tagpane-head, #favhead > li):hover	済	apps/jade-gpui/src/app/side_panes.rs:pane_label	R63 気づきにくい: 見出しに乗せても字が side_text に濃くならない（pane_label は cursor_pointer だけ）／polish-body（2026-11-28）: 直した
-shapes.css	101	:root[data-shape="frame"] #favhead > li:hover	済	apps/jade-gpui/src/shape.rs:340	見出しに乗せても地を塗らない
-shapes.css	102	:root[data-shape="frame"] #favhead > li .fname	済	apps/jade-gpui/src/shape.rs:340	窓枠の見出しの名前は太字にしない
-shapes.css	108	:root[data-shape="frame"] :is(#list, #favpane) li.folder.focus	済	apps/jade-gpui/src/app/sidebar.rs:32	矢印の左 4px の 4px の四角
-shapes.css	113	:root[data-shape="frame"] #sidebar .vsplit	済	apps/jade-gpui/src/app/side_panes.rs:443	欄の間のすき間の真ん中に仕切り
-shapes.css	114	:root[data-shape="frame"] #sidepath	済	apps/jade-gpui/src/shape.rs:618	R67 直した（2026-11-28）: 窓枠は左右 8px 内側に線、余白 4px 4px 0（side_path_box）
-shapes.css	138	:root[data-shape="frame"] #cmd:has(> #cmd-list:not([hidden]))::after	済	apps/jade-gpui/src/app/quick.rs:707	「結果 · N 件」を結果の箱の線に乗せる
-shapes.css	141	:root[data-shape="frame"] #cmd-list	済	apps/jade-gpui/src/app/quick.rs:657	すき間をタイトルバーの色で塗り（quick.rs:681）、上の余白 FRAME_CMD_LIST_PAD_TOP
-shapes.css	291	:root[data-shape="frame"] :is(.e-body, #help-body) .cm-table-view tr:last-child > :last-child	未	apps/jade-gpui/src/editor/render/table_view.rs:361	R67 表の担当（polish-table）に回した。元: 気づきにくい: 右下の角のセルを塗ったとき（検索の一致・編集中）、セルの角が丸くならず角丸の線にかぶる
-shapes.css	293	:root[data-shape="frame"] :is(.e-body, #help-body) .cm-table-view .cm-cell-input	未	apps/jade-gpui/src/editor/render/table_view.rs:361	R67 表の担当（polish-table）に回した。元: 気づきにくい: 編集中のセルの強調色の枠が、角のセルでも四角いまま
-shapes.css	296	:root:is([data-shape="frame"], [data-shape="block"]) :is(.e-body, #help-body) .cm-callout-mark	済	apps/jade-gpui/src/editor/render.rs:1509	絵文字は出さず、種類の名前の札だけ
-shapes.css	297	:root[data-always-marks]:is([data-shape="frame"], [data-shape="block"]) :is(.e-body, #help-body) .cm-callout-label::after	済	apps/jade-gpui/src/editor/render.rs:854	記号を見せているときは札を出さない（記号を隠した行だけ札）
-shapes.css	352	:root[data-shape="frame"] #settings-nav	済	apps/jade-gpui/src/app/settings.rs:722	窓枠は px_4・下 12px・バーの色で塗らない
-shapes.css	363	:root[data-shape="frame"]:is([data-theme="jade"], [data-theme="jade-deep"], [data-glass]) :is(dialog, #settings-dialog)	−		ダイアログ本体の backdrop-filter を外すだけ（本体が fixed の基準になり題が切れるのを避ける Electron 版の作りの都合）。GPUI にこの問題は無い
-shapes.css	364	:root[data-shape="frame"]:is([data-theme="jade"], [data-theme="jade-deep"], [data-glass]) dialog::before	−	apps/jade-gpui/src/glass.rs:1	R66 作れない: GPUI に backdrop-filter が無い（ぼかせるのは窓の後ろだけ）。元: 気づきにくい: Jade・Jade Deep・すりガラスで、ダイアログの後ろの画面をぼかさない（GPUI のぼかしは窓の後ろだけ）
-shapes.css	368	:root[data-shape="frame"] dialog input[type="range"]:focus-visible::-webkit-slider-thumb	済	app/settings.rs:slider_thumb	R54 直した: 窓枠: キーで動かしたとき、つまみの線の外にすき間を空けた強調色の線／polish-body（2026-11-28）: 他の会話の範囲（設定のスライダーは R54 の fix-r54-r55-settings）
-shapes.css	372	:root[data-shape="frame"] #toast .toast-item	済	apps/jade-gpui/src/shape.rs:536	R67 直した（2026-11-28）: 窓枠の通知は上 8px に名前の分の位置取り（toast_shape）
-shapes.css	373	:root[data-shape="frame"] #toast .toast-item::before	済	apps/jade-gpui/src/shape.rs:536	R67 直した（2026-11-28）: 窓枠の通知の上の線に「お知らせ」の名前
-shapes.css	377	:root[data-shape="frame"] #toast .toast-item.error::before	済	apps/jade-gpui/src/shape.rs:536	R67 直した（2026-11-28）: 失敗の通知は「エラー」を危険の色寄りの字で
-shapes.css	379	:root[data-shape="frame"] :is(.e-body, #help-body) .cm-tooltip.cm-tooltip-autocomplete	済	apps/jade-gpui/src/shape.rs:595	R67 直した（2026-11-28）: 入力候補の箱を形ごとに（窓枠は上 10px・fr_rest の線、ブロックは線なし）
-shapes.css	380	:root[data-shape="frame"] :is(.e-body, #help-body) .cm-tooltip.cm-tooltip-autocomplete::before	済	apps/jade-gpui/src/shape.rs:595	R67 直した（2026-11-28）: 窓枠の入力候補の上の線に「入力候補」の名前
-shapes.css	427	:root[data-shape="block"] :is(#list, #favpane, #statuspane, #tagpane, #sidepath, .ip-sec + .ip-sec)	済	apps/jade-gpui/src/shape.rs:618	R67 直した（2026-11-28）: ブロックはフルパスの上の線を引かない
-shapes.css	428	:root[data-shape="block"] :is(#list, #favpane) li.folder.rootdir.sep	済	apps/jade-gpui/src/app/sidebar.rs:270	2 つ目以降のルートの上の区切りの線を引かない
-shapes.css	431	:root[data-shape="block"] #pane-divider::before	済	apps/jade-gpui/src/app/panes.rs:1465	ブロックの仕切りはバーの色
-shapes.css	436	:root[data-shape="block"] button.primary	済	apps/jade-gpui/src/app/settings.rs:1972	R67 直した（2026-11-28）: ブロックの主ボタンは --accent-fill のベタ塗り（primary_colors。主のボタンは settings::primary_button に 1 つ）
-shapes.css	439	:root[data-shape="block"] button.primary.danger-primary	済	apps/jade-gpui/src/app/settings.rs:1972	R67 直した（2026-11-28）: ブロックの危険なボタンの字は --on-accent
-shapes.css	443	:root[data-shape="block"] :is(input, select, textarea):focus	済	apps/jade-gpui/src/shape.rs:input_frame	R63 気づきにくい: ブロックでもフォーカス中の入力欄に強調色の枠を出す（Electron 版は枠を透明のまま）。要確認／polish-body（2026-11-28）: 直した
-shapes.css	466	:root[data-shape="block"] :is(#statuspane-head, #tagpane-head, #favhead > li)	済	apps/jade-gpui/src/shape.rs:657	R67 直した（2026-11-28）: 欄の札を BIZ UDGothic にし、字の間を字ごとの間で写す（tag_font・head_label）
-shapes.css	469	:root[data-shape="block"] :is(#statuspane-head, #tagpane-head) > :is(svg, .h), :root[data-shape="block"] #favhead > li > :is(.arrow, svg, .fname)	済	apps/jade-gpui/src/shape.rs:247	札の地 side_tag・字 text_strong
-shapes.css	471	:root[data-shape="block"] :is(#statuspane-head, #tagpane-head) > svg	済	apps/jade-gpui/src/shape.rs:247	矢印の左 8px、名前との間 4px
-shapes.css	472	:root[data-shape="block"] #favhead > li > .arrow	済	apps/jade-gpui/src/shape.rs:247	同上
-shapes.css	473	:root[data-shape="block"] #favhead > li > svg	済	apps/jade-gpui/src/shape.rs:504	星と名前の間 4px（head_label の gap）
-shapes.css	474	:root[data-shape="block"] :is(#statuspane-head, #tagpane-head) > .h, :root[data-shape="block"] #favhead > li > .fname	済	apps/jade-gpui/src/shape.rs:247	名前の右 4px
-shapes.css	476	:root[data-shape="block"] :is(#statuspane-head, #tagpane-head, #favhead > li):hover > :is(svg, .h, .arrow, .fname)	未	apps/jade-gpui/src/shape.rs:247	R63 気づきにくい: 見出しに乗せても札の地が濃くならない／polish-body（2026-11-28）: 残し（ブロックの見出しの札の地を、乗せたときに濃くする作りが要る）
-shapes.css	477	:root[data-shape="block"] #favhead	済	apps/jade-gpui/src/shape.rs:247	見出しの外の余白なし
-shapes.css	478	:root[data-shape="block"] #favhead > li:hover	済	apps/jade-gpui/src/shape.rs:247	見出しに乗せても行の地を塗らない
-shapes.css	479	:root[data-shape="block"] #favpane	済	apps/jade-gpui/src/app/side_panes.rs:246	R67 直した（2026-11-28）: ブロックのお気に入りの欄の下に 4px
-shapes.css	481	:root[data-shape="block"] #sidebar	−		アンカーの位置指定（#list-label）の基準を作るだけ。GPUI は札を一覧の上に並べて置く（sidebar.rs:296）
-shapes.css	482	:root[data-shape="block"] #list	済	apps/jade-gpui/src/app/sidebar.rs:296	札の分 38px 空け、下 4px
-shapes.css	488	:root[data-shape="block"] :is(#list, #favpane) li:not(.vspace):not(.sep)	済	apps/jade-gpui/src/app/sidebar.rs:430	行の角丸は shape::radius（ブロックは 0）
-shapes.css	489	:root[data-shape="block"] #favlist	済	apps/jade-gpui/src/app/side_panes.rs:158	ブロックは余白なし
-shapes.css	491	:root[data-shape="block"] :is(#list, #favpane) li.memo.sel > .ico	済	apps/jade-gpui/src/app/sidebar.rs:564	選んだメモのアイコンは行の字の色のまま
-shapes.css	492	:root[data-shape="block"] :is(#list, #favpane) li.memo.sel :is(.n, .file-act)	済	apps/jade-gpui/src/app/sidebar.rs:620	メモの行に件数・操作は無く、選択になる画像の行には「開く」を出さない
-shapes.css	494	:root[data-shape="block"] :is(#list, #favpane) li.memo.sel .st	済	apps/jade-gpui/src/app/mod.rs:1040	R67 直した（2026-11-28）: 選んだメモの行の印の後ろにサイドバーの地の丸（mark_backdrop。場所を取らない）
-shapes.css	497	:root[data-shape="block"] :is(#list, #favpane) li.folder.focus	済	apps/jade-gpui/src/app/sidebar.rs:44	左の 3px の帯（side_muted）
-shapes.css	498	:root[data-shape="block"] :is(#list, #favpane) li.hit .ht	済	apps/jade-gpui/src/app/sidebar.rs:857	R67 直した（2026-11-28）: 検索の一致した行の抜粋に side_text の 6% の地
-shapes.css	502	:root[data-shape="block"] .status-row.active .st	済	apps/jade-gpui/src/app/mod.rs:1040	R67 直した（2026-11-28）: 絞り込み中のステータスの行の印の後ろにサイドバーの地の丸
-shapes.css	503	:root[data-shape="block"] .status-row.active .st .ico	済	apps/jade-gpui/src/app/mod.rs:1045	R67 直した（2026-11-28）: 絞り込み中のステータスの行の印を side_text に（status_row_mark）
-shapes.css	521	:root[data-shape="block"] .ip-sub	済	apps/jade-gpui/src/app/info_panel.rs:59	R67 直した（2026-11-28）: ブロックのタグの節の小見出しの左の余白を 12px
-shapes.css	535	:root[data-shape="block"] #cmd-list	済	apps/jade-gpui/src/app/quick.rs:651	ブロックは線も余白も無く、入力欄の直下
-shapes.css	536	:root[data-shape="block"] #cmd-list li	済	apps/jade-gpui/src/app/quick.rs:851	角なし・5px 12px
-shapes.css	537	:root[data-shape="block"] #cmd-list li.on	済	apps/jade-gpui/src/app/quick.rs:870	強調色のベタ塗り・太字
-shapes.css	553	:root[data-shape="block"] #cmd-list li.hint	済	apps/jade-gpui/src/app/quick.rs:906	線なし・面の地
-shapes.css	558	:root[data-shape="block"] .tab	済	apps/jade-gpui/src/app/panes.rs:1140	ブロックのタブに右の線は無い
-shapes.css	559	:root[data-shape="block"] .tab.on	済	apps/jade-gpui/src/app/panes.rs:1140	強調色のベタ塗り・太字
-shapes.css	590	:root[data-shape="block"] .e-status .sq.st-on-hold	済	apps/jade-gpui/src/app/panes.rs:1222	R67 直した（2026-11-28）: 保留の四角は注意の色のベタ塗り（warn_fill）
-shapes.css	591	:root[data-shape="block"] .e-status .sq:is(.st-done, .st-dropped)	済	apps/jade-gpui/src/app/panes.rs:1222	R67 直した（2026-11-28）: 完了・中止の四角は面の札の色・補助の文字の色
-shapes.css	593	:root[data-shape="block"]:not([data-status-bar]) .e-status :is(.e-st, .e-pct)	済	apps/jade-gpui/src/app/panes.rs:828	右下の札にステータス・位置を出さない
-shapes.css	594	:root[data-shape="block"]:not([data-status-bar]) .e-status	済	apps/jade-gpui/src/app/panes.rs:880	札の高さ STATUS_BAR_H、上下の余白なし
-shapes.css	596	:root[data-shape="block"][data-status-bar] .e-status > :is(.e-st, .e-pct):not([hidden])	済	apps/jade-gpui/src/app/panes.rs:1200	R67 直した（2026-11-28）: ブロックの状態の帯にステータスの組・位置の組（block_pairs）
-shapes.css	597	:root[data-shape="block"][data-status-bar] .e-status > .e-count #2	済	apps/jade-gpui/src/app/panes.rs:1136	R67 直した（2026-11-28）: 帯の文字数の札は左の余白なし
-shapes.css	600	:root[data-shape="block"][data-status-bar] .edit	−		コンテナークエリの基準を作るだけ（CSS の仕組みの都合）。狭いときの動きそのものは 603〜608 行で見る
-shapes.css	603	:root[data-shape="block"][data-status-bar] .edit > .e-status > .e-pct	済	apps/jade-gpui/src/app/panes.rs:1200	R67 直した（2026-11-28）: 位置（先頭・末尾・%）を出し、編集画面が 680px 以下なら省く
-shapes.css	604	:root[data-shape="block"] .e-status > .e-st:not([hidden])	済	apps/jade-gpui/src/app/panes.rs:1200	R67 直した（2026-11-28）: 680px 以下ではステータスの名前を省いて四角を残す
-shapes.css	605	:root[data-shape="block"] .e-status > .e-st .sq	済	apps/jade-gpui/src/app/panes.rs:1200	R67 直した（2026-11-28）: 同上
-shapes.css	608	:root[data-shape="block"] .e-status .e-count > .c-lines	済	apps/jade-gpui/src/app/panes.rs:1160	R67 直した（2026-11-28）: 編集画面が 400px 以下なら行数を省く
-shapes.css	616	:root[data-shape="block"] :is(.e-body, #help-body) .cm-codeblock-lang .cm-code-lang	済	apps/jade-gpui/src/editor/render.rs:2040	R67 直した（2026-11-28）: コードの言語の札を BIZ UDGothic に
-shapes.css	622	:root[data-shape="block"] :is(.e-body, #help-body) .cm-callout-label	済	apps/jade-gpui/src/editor/render.rs:1519	ラベルの文字は出さず札にする
-shapes.css	623	:root[data-shape="block"] :is(.e-body, #help-body) .cm-callout-label::after	済	apps/jade-gpui/src/editor/render.rs:1882	R67 直した（2026-11-28）: コールアウトの札を BIZ UDGothic に
-shapes.css	633	:root[data-shape="block"] :is(.e-body, #help-body) .cm-table-view :is(th, td)	済	apps/jade-gpui/src/editor/render/table_view.rs:295	ブロックは罫を引かない
-shapes.css	634	:root[data-shape="block"] :is(.e-body, #help-body) .cm-table-view th	済	apps/jade-gpui/src/editor/render/table_view.rs:304	見出しの行は --blk
-shapes.css	635	:root[data-shape="block"] :is(.e-body, #help-body) .cm-table-view td	−		疑似要素（td::before）の位置の基準を作るだけ。GPUI はセルの行に直接塗る
-shapes.css	636	:root[data-shape="block"] :is(.e-body, #help-body) .cm-table-view td::before	済	apps/jade-gpui/src/editor/render/table_view.rs:304	見出しと 1 行おきの塗り
-shapes.css	638	:root[data-shape="block"] :is(.e-body, #help-body) .cm-table-view.cm-sel td::before	未	apps/jade-gpui/src/editor/render/table_view.rs:295	R67 表の担当（polish-table）に回した。元: 気づきにくい: 要確認。表を選択に含めても、セルが選択の色にならない（表の描画に選択の情報を渡していない）
-shapes.css	649	:root[data-shape="block"] :is(.e-body, #help-body) .cm-tooltip-autocomplete > ul > li.cm-slash-option	済	apps/jade-gpui/src/shape.rs:573	R67 直した（2026-11-28）: ブロックの候補の行は余白 5px 12px（complete_row）
-shapes.css	650	:root[data-shape="block"] :is(.e-body, #help-body) .cm-tooltip-autocomplete > ul > li[aria-selected]	済	apps/jade-gpui/src/shape.rs:573	R67 直した（2026-11-28）: ブロックの選択中の候補は --accent-fill のベタ塗り・太字
-shapes.css	651	:root[data-shape="block"] :is(.e-body, #help-body) .cm-tooltip-autocomplete > ul > li[aria-selected] :is(.cm-slash-icon, .cm-completionDetail, .cm-completionMatchedText)	済	apps/jade-gpui/src/shape.rs:573	R67 直した（2026-11-28）: 選択中の候補の説明の字も行の字の色（complete_sub）
-shapes.css	653	:root[data-shape="block"] .tbl-picker .tp-grid span	未	apps/jade-gpui/src/editor/table_ops.rs:244	R67 表の大きさの升の担当（polish-table）に回した。元: 気づきにくい: ブロックでも表の大きさの升に線を引き、面（--blk）で塗らない
-shapes.css	654	:root[data-shape="block"] .tbl-picker .tp-grid span.head	未	apps/jade-gpui/src/editor/table_ops.rs:244	R67 表の大きさの升の担当（polish-table）に回した。元: 気づきにくい: 見出しの段の升の色（text 18%）が無い
-shapes.css	655	:root[data-shape="block"] .tbl-picker .tp-grid span.on	未	apps/jade-gpui/src/editor/table_ops.rs:250	R67 表の大きさの升の担当（polish-table）に回した。元: 気づきにくい: 選んだ升が --accent-fill でなく、選択の色と強調色の線
-shapes.css	657	:root[data-shape="block"] #toast .toast-item	済	apps/jade-gpui/src/shape.rs:536	R67 直した（2026-11-28）: ブロックの通知は線を消し、左に 4px の帯
-shapes.css	658	:root[data-shape="block"] #toast .toast-item.error	済	apps/jade-gpui/src/shape.rs:536	R67 直した（2026-11-28）: 失敗の通知は左の帯を危険の色に
-shapes.css	661	:root[data-shape="block"] :is(dialog > h2:first-child, #settings-nav h2)	済	apps/jade-gpui/src/app/settings.rs:657	ダイアログの題は斜めに切った札（ask.rs・rename.rs:537 も）
-shapes.css	663	:root[data-shape="block"] .diff-pane	済	apps/jade-gpui/src/app/history.rs:249	履歴の差分の欄に線を引いていない（ほかの差分の欄は要確認）
-shapes.css	664	:root[data-shape="block"] :is(#hist-list, #imp-list, #tr-list)	未	apps/jade-gpui/src/app/history.rs:243	R67 履歴・取り込みの担当（polish-templates）に回した。元: 気づきにくい: 履歴・取り込みの一覧が、ブロックでも線のままで薄い地（text 4%）が無い（名前の変更の一覧 rename.rs:603 は済）
-shapes.css	665	:root[data-shape="block"] .imp-row	済	apps/jade-gpui/src/app/import.rs:252	行の下の線を引かない
-shapes.css	667	:root[data-shape="block"] :is(#hist-list li, .imp-row)	未	apps/jade-gpui/src/app/import.rs:259	R67 履歴・取り込みの担当（polish-templates）に回した。元: 気づきにくい: 取り込みの行の角が丸い（rounded_sm）。履歴の行は角なし
-shapes.css	668	:root[data-shape="block"] :is(#hist-list li, .imp-row):hover	未	apps/jade-gpui/src/app/history.rs:141	R63 気づきにくい: 乗せた行が --accent-fill の 14% でなく hover_bg（import.rs:263 も）／polish-body（2026-11-28）: 後回し（app/history.rs は他の会話が大きく触る）
-shapes.css	669	:root[data-shape="block"] :is(#hist-list li.sel, .imp-row.sel)	未	apps/jade-gpui/src/app/history.rs:140	R67 履歴・取り込みの担当（polish-templates）に回した。元: 気づきにくい: 選んだ版・取り込みの行が強調色のベタ塗りでなく selected_bg（import.rs:262 も）
-shapes.css	670	:root[data-shape="block"] #hist-list li.sel .a	未	apps/jade-gpui/src/app/history.rs:140	R67 履歴・取り込みの担当（polish-templates）に回した。元: 気づきにくい: 669 行と組（ベタ塗りの上で字の色を継ぐ）
-shapes.css	672	:root[data-shape="block"] .imp-row.sel :is(.badge, select)	未	apps/jade-gpui/src/app/import.rs:262	R67 履歴・取り込みの担当（polish-templates）に回した。元: 気づきにくい: 669 行と組。今は選んだ行がベタ塗りでないので、字が読めないことは起きない
-shapes.css	678	:root[data-shape="block"] #settings-nav button.on	済	apps/jade-gpui/src/app/settings.rs:527	強調色のベタ塗り・太字・線なし
-shapes.css	679	:root[data-shape="block"] #settings-nav button.on::before	済	apps/jade-gpui/src/app/settings.rs:559	現在地の丸は on_accent
-shapes.css	686	:root[data-shape="block"] .theme-table th	済	apps/jade-gpui/src/app/settings.rs:1110	見出しの行は --blk・下の線なし
-shapes.css	687	:root[data-shape="block"] .theme-table td	済	apps/jade-gpui/src/app/settings.rs:1205	ブロックは行の下の線なし
-shapes.css	688	:root[data-shape="block"] .theme-table :is(th, td) + :is(th, td)	済	apps/jade-gpui/src/app/settings.rs:1101	ブロックは列の間の線なし
-shapes.css	689	:root[data-shape="block"] .theme-table tbody tr:nth-child(even)	済	apps/jade-gpui/src/app/settings.rs:1192	1 行おきに text 4%
-shapes.css	690	:root[data-shape="block"] .theme-table tbody tr:hover	済	apps/jade-gpui/src/app/settings.rs:1193	乗せた行は accent_fill 14%
-shapes.css	691	:root[data-shape="block"] .theme-table tbody tr.on	済	apps/jade-gpui/src/app/settings.rs:1188	使用中の行は強調色のベタ塗り・太字
-shapes.css	692	:root[data-shape="block"] .theme-table tr.on .th-no	済	apps/jade-gpui/src/app/settings.rs:1135	番号の札は on_accent 16%・線なし
-shapes.css	693	:root[data-shape="block"] .theme-table tr.on .here	済	apps/jade-gpui/src/app/settings.rs:1168	使用中の丸は on_accent
-shapes.css	694	:root[data-shape="block"] .th-no	済	apps/jade-gpui/src/app/settings.rs:1138	番号の札は --blk・線なし
-shapes.css	697	:root[data-shape="block"] .sws	済	apps/jade-gpui/src/app/settings.rs:1150	輪郭は text 30% の 1px の線（outline の代わりに枠の線）
-shapes.css	699	:root[data-shape="block"] dialog input[type="range"]::-webkit-slider-thumb	済	app/settings.rs:slider_thumb	R54 直した: ブロック・帳面は角のつまみ
-shapes.css	700	:root[data-shape="block"] .pref-preview	済	app/settings.rs:render_doc_preview	R55 直した: ブロックは枠の線を引かず面の地
-shapes.css	704	:root[data-shape="block"] .hs-head	済	apps/jade-gpui/src/app/home.rs:362	ブロックの見出しは余白なしの札
-shapes.css	705	:root[data-shape="block"] .hs-head > :first-child	済	apps/jade-gpui/src/app/home.rs:362	札 10px 6px・tag の地・太字・行の高さ 1.8
-shapes.css	706	:root[data-shape="block"] .home-row	済	apps/jade-gpui/src/app/home.rs:202	行の角丸は shape::radius（ブロックは 0）
-shapes.css	721	:root:not([data-shape="block"]) .edit > .e-status > :is(.e-st, .e-pct)	済	apps/jade-gpui/src/app/panes.rs:921	状態の帯にステータス・位置を出さない（どの形でも）
-themes.css	86	:root[data-theme="jade"]	−		Jade の色。R170 出さない: jade-rs は Jade・Deep Jade のテーマを出さない（2026-12-01 のユーザーの決め。tools/theme-css.mjs の DROPPED_THEMES。設定に残っていれば Light・Dark として読む）
-themes.css	109	:root[data-theme="jade-deep"]	−		Deep Jade の色。R170 出さない: jade-rs は Jade・Deep Jade のテーマを出さない（2026-12-01 のユーザーの決め。tools/theme-css.mjs の DROPPED_THEMES。設定に残っていれば Light・Dark として読む）
-themes.css	282	:root[data-glass] body	済	apps/jade-gpui/src/theme.rs:172	すりガラスの間は窓全体の地を塗らない（window_bg が透明）
-themes.css	288	:root[data-glass] .e-formatbar	済	apps/jade-gpui/src/editor/format_bar.rs:300	窓枠は帯に地を塗らず本文の地を見せる。ブロックは shapes.css が後に読まれて --bar-bg が勝つので bar_bg のままで同じ
-themes.css	296	:root:is([data-theme="jade"], [data-theme="jade-deep"], [data-glass]) :is(#cmd-list, dialog, #ctxmenu, .ctx-sub, .tbl-picker, #toast, #findbar), :root:is([data-theme="jade"], [data-theme="jade-deep"], [data-glass]) :is(.e-body, #help-body) .cm-tooltip.cm-tooltip-autocomplete	−	apps/jade-gpui/src/theme.rs:14	R68 作れない: GPUI に backdrop-filter が無い（不透明にしている）。元: 気づきにくい: Jade・Deep Jade・すりガラスのとき、メニュー・ダイアログ・候補一覧・お知らせ・検索欄が後ろをぼかした半透明にならず不透明のまま（GPUI に backdrop-filter が無いため意図して不透明にしている）
-themes.css	301	:root:is([data-theme="jade"], [data-theme="jade-deep"], [data-glass]) dialog::backdrop	−	apps/jade-gpui/src/theme.rs:306	R68 作れない: GPUI に backdrop-filter が無い（幕は暗くするだけ）。元: 気づきにくい: Jade・Deep Jade・すりガラスのとき、ダイアログの後ろの幕が後ろをぼかさず、暗くするだけ
-themes.css	309	:root[data-theme="jade"]:not([data-glass])	−		Jade のすりガラスがオフの色。R170 出さない: jade-rs は Jade・Deep Jade のテーマを出さない（2026-12-01 のユーザーの決め。tools/theme-css.mjs の DROPPED_THEMES。設定に残っていれば Light・Dark として読む）
-themes.css	315	:root[data-theme="jade-deep"]:not([data-glass])	−		Deep Jade のすりガラスがオフの色。R170 出さない: jade-rs は Jade・Deep Jade のテーマを出さない（2026-12-01 のユーザーの決め。tools/theme-css.mjs の DROPPED_THEMES。設定に残っていれば Light・Dark として読む）
-themes.css	322	:root[data-theme="jade"] :is(:is(#list, #favpane) li.memo, .status-row) .st-on-hold .ico	−		R170 出さない: jade-rs は Jade・Deep Jade のテーマを出さない（2026-12-01 のユーザーの決め。tools/theme-css.mjs の DROPPED_THEMES。設定に残っていれば Light・Dark として読む）。R56 で直した Jade の「保留」の印の明るい黄は、出すテーマには当たらない
-themes.css	349	:root[data-theme="ledger"] body.split .pane.active .tab.on	済	apps/jade-gpui/src/app/panes.rs:1277	R57: 帳面の分割表示で、操作中のペインの選択中のタブの上に強調色の 3px の線を引く（tab_look の split）
-themes.css	397	:root[data-theme="ledger"][data-status-bar] .e-status .e-mode	済	apps/jade-gpui/src/ledger.rs:367	R68 直した（2026-11-28）: 帳面の状態の帯に「編」「閲」の角印（status_bar）
-themes.css	398	:root[data-theme="ledger"][data-status-bar] .e-status .e-mode[hidden]	済	apps/jade-gpui/src/app/panes.rs:832	帯の左の札は開いたメモがあるときだけ出す（メモの無いペインでは帯ごと出ない）
-themes.css	417	:root[data-theme="ledger"] .ip-h::before	済	apps/jade-gpui/src/ledger.rs:102	アウトラインの番号の列（3.5em・等幅・補助の文字の色・右に 6px）
-themes.css	429	:root[data-theme="ledger"][data-status-bar] .e-status	済	apps/jade-gpui/src/ledger.rs:367	R68 直した（2026-11-28）: 帳面の状態の帯の上を子持ち罫に
-themes.css	433	:root[data-theme="ledger"][data-status-bar] .e-status > :not(.e-count)	済	apps/jade-gpui/src/ledger.rs:367	R68 直した（2026-11-28）: 帳面の状態の帯の項目の間に灰色の罫
-themes.css	484	:root[data-theme="ledger"] #favpane:not(.collapsed) > #favhead > li	済	apps/jade-gpui/src/shape.rs:476	帳面の開いたお気に入り欄の見出しは縦書きの帯そのもの（地・角丸・影を持たない）
-themes.css	485	:root[data-theme="ledger"] #favhead > li :is(.ico, .arrow)	済	apps/jade-gpui/src/app/side_panes.rs:155	R68 直した（2026-11-28）: 帳面のお気に入りの星を黒い帯の上の白に
-themes.css	486	:root[data-theme="ledger"] :is(#statuspane-head, #tagpane-head, #favhead li, .ip-head) .n	済	apps/jade-gpui/src/shape.rs:490	件数は名前から 4px 下・帯の白い字・太字でない
-themes.css	487	:root[data-theme="ledger"] .ip-sec:not(.folded) > .ip-list	済	apps/jade-gpui/src/shape.rs:566	右パネルの節の中身の上に 6px
-themes.css	489	:root[data-theme="ledger"] :is(#statuspane, #tagpane).collapsed > :is(#statuspane-head, #tagpane-head), :root[data-theme="ledger"] .ip-sec.folded > .ip-head	済	apps/jade-gpui/src/shape.rs:700	R68 直した（2026-11-28）: 帳面の畳んだステータス・タグの欄と情報パネルの節の名前を、字ごとの間で並べる（head_label。お気に入りには付けない）
-themes.css	495	:root[data-theme="ledger"] #list	済	apps/jade-gpui/src/app/sidebar.rs:328	ツリーの左に帯の幅（22px）を空けて帯を置く
-themes.css	496	:root[data-theme="ledger"] #list-label	済	apps/jade-gpui/src/app/sidebar.rs:336	縦書きの「一覧」の帯（GPUI は 1 字ずつ縦に積む。shape.rs:533）
-themes.css	506	:root[data-theme="ledger"] #splitter:hover, :root[data-theme="ledger"] body.resizing #splitter	済	apps/jade-gpui/src/app/sidebar.rs:122	R63（R49 と一緒に直した）: 帳面では朱の二重罫の上に同じ幅 7px の仕切りを重ね、乗せた間とドラッグ中は朱を 22% 混ぜた地にして罫を引き直す
-themes.css	513	:root[data-theme="ledger"]:not([data-always-marks]) :is(.e-body, #help-body) .cm-line.cm-h:not(.cm-title-echo)	済	apps/jade-gpui/src/ledger.rs:420	見出しの行の左を 6px＋1em 広げる（タイトルと同じ見出し・記号を常に表示では広げない）
-themes.css	552	:root[data-theme="ledger"] :is(.tag-chip, .e-stchip:not(.e-stchip-add), .cm-code-lang)	済	apps/jade-gpui/src/ledger.rs:128	R68 直した（2026-11-28）: 帳面の札（タグ・ステータス・コードの言語）を点線の枠・薄い黄・墨の字・BIZ UDGothic に（ledger::chip。code_lang も同じ関数）
-themes.css	553	:root[data-theme="ledger"] :is(.tag-chip, button.e-stchip:not(.e-stchip-add)):hover	未	apps/jade-gpui/src/ledger.rs:128	R68 気づきにくい: 帳面のタグ・ステータスの札に乗せても、地が濃い黄（#ffeaa0）にならない（前は ledger::chip の説明が 553 行を引いていたが、乗せたときの色は無い）
-themes.css	555	:root[data-theme="ledger"] :is(.e-body, #help-body) .cm-tag	済	apps/jade-gpui/src/editor/render.rs:1366	本文のタグは点線の墨の枠と薄い黄の地（ledger.rs:116・121）
-themes.css	558	:root[data-theme="ledger"] :is(.e-body, #help-body) .cm-line.cm-codeblock-begin.cm-codeblock-lang	済	apps/jade-gpui/src/ledger.rs:430	R68 直した（2026-11-28）: 帳面の言語付きのコードブロックに見出しの帯（code_box）
-themes.css	562	:root[data-theme="ledger"] :is(.e-body, #help-body) .cm-codeblock-lang .cm-code-lang	済	apps/jade-gpui/src/ledger.rs:451	R68 直した（2026-11-28）: 言語の札を帯の左上に
-themes.css	565	:root[data-theme="ledger"] :is(.e-body, #help-body) .cm-codeblock-lang .cm-copy	済	apps/jade-gpui/src/editor/render.rs:2099	R68 直した（2026-11-28）: 帳面の言語付き（``` の行を隠した）ブロックだけ、コピーのボタンを見出しの帯の上の端に
-themes.css	572	:root[data-theme="ledger"] #settings-nav button:hover	未	apps/jade-gpui/src/app/settings.rs:549	R63 気づきにくい: 帳面の設定の左のページの箱に乗せたとき、墨を薄く敷いた灰でなく、強調色（緑）の薄い面と緑の枠になる／polish-body（2026-11-28）: 後回し（app/settings.rs は他の会話が大きく触る）
-themes.css	573	:root[data-theme="ledger"] #settings-nav button.on	済	apps/jade-gpui/src/app/settings.rs:555	現在地は黒地に白（ledger::pick）
-themes.css	584	:root[data-theme="ledger"] .th-pick:not(.on)	済	apps/jade-gpui/src/app/settings.rs:1177	テーマの表の「選ぶ」は settings::button → ledger::raised のずらした影（2px・#c4c4c4）
-themes.css	585	:root[data-theme="ledger"] .th-pick:not(.on):active	済	apps/jade-gpui/src/ledger.rs:236	押している間は影を消し右下へ 1px ずらす
-themes.css	601	:root[data-theme="ledger"] .imp-row.sel :is(.badge, select)	−		GPUI は取り込みの選択中の行を黒地にしていない（黒地の選択は別の行 596〜599 行）ので、札や選択欄が白地に白い字になることが起きない。黒地を入れるときは一緒に要る
-themes.css	602	:root[data-theme="ledger"] :is(#hist-list li, .imp-row):hover:not(.sel)	済	apps/jade-gpui/src/app/history.rs:141	墨 7% を白に敷いた色は #ededed で hover_bg と同じ（取り込みは app/import.rs:263）
-themes.css	615	:root[data-theme="ledger"]:not([data-always-marks]) :is(.e-body, #help-body) .cm-line:is(.cm-quote, .cm-callout).cm-h:not(.cm-title-echo)	未	apps/jade-gpui/src/editor/render.rs:906	R68 残す: GPUI の本文は「> ## 見出し」を引用の行としてだけ読む。見出しの飾りには本文の読み取りの変更が要る。元: 気づきにくい: 帳面で、引用・コールアウトの中の見出し（> ## 見出し）の字下げと魚尾が無い（GPUI は引用の中の見出しを Quote の行として描き、見出しの飾りを付けない。要確認）
-themes.css	616	:root[data-theme="ledger"]:not([data-always-marks]) :is(.e-body, #help-body) .cm-line:is(.cm-quote, .cm-callout).cm-h:not(.cm-title-echo)::after	未	apps/jade-gpui/src/editor/render.rs:906	R68 残す: 615 行と同じ。元: 気づきにくい: 帳面で、引用・コールアウトの中の見出しの魚尾（内の罫より内側 17px）が無い（上と同じ理由）
-themes.css	617	:root[data-theme="ledger"] :is(.e-body, #help-body) .cm-line:is(.cm-quote, .cm-callout):is(.cm-h1:not(.cm-title-echo), .cm-h2)	未	apps/jade-gpui/src/editor/render.rs:906	R68 残す: 615 行と同じ。元: 気づきにくい: 帳面で、引用・コールアウトの中の H1・H2 の下の点の帯が無い（上と同じ理由）
-themes.css	630	:root[data-theme="ledger"][data-always-marks] :is(.e-body, #help-body) .cm-callout-label::after	済	apps/jade-gpui/src/editor/render.rs:855	記号を常に表示する間は記号を隠さない（conceal が無い）ので、種類の名前の札を出さない
-themes.css	641	:root[data-theme="ledger"] dialog > h2:first-child	済	apps/jade-gpui/src/app/rename.rs:544	R68 直した（2026-11-28）: 帳面のタグの名前の変更の題を黒い帯に（dialog_title）
-themes.css	642	:root[data-theme="ledger"] #tagrename-dialog > h2:first-child	済	apps/jade-gpui/src/app/rename.rs:544	R68 直した（2026-11-28）: 同上
-themes.css	644	:root[data-theme="ledger"] #settings-nav h2	済	apps/jade-gpui/src/app/settings.rs:664	設定の題は上端の幅いっぱいの黒い帯（ledger.rs:250）。字の間 .12em だけ無い
 motion.css	21	@keyframes mo-fade	済	apps/jade-gpui/src/motion.rs:72	R65 気づきにくい: 薄く出す動き（ダイアログの後ろの幕・画像の拡大表示・設定のページの切り替え・パレットの入力欄）が無い（Appear に Fade が無い）／ledger-look（2026-11-29）: 直した（Appear::Fade・FadeFast と fade_in。画像の拡大・設定のページ・パレットの入力欄・ダイアログの幕）
 motion.css	25	@keyframes mo-drop	済	apps/jade-gpui/src/motion.rs:16	Appear::Drop（0.14 秒・上から 4px）。右クリックのメニューで使う（検索欄・候補一覧・表のマス目に使っていないのは motion.css 42 行の行）
 motion.css	26	@keyframes mo-side	済	app/ctx_menu.rs:211	R65 気づきにくい: 右に開くサブメニューが左から 4px 寄って出る動きが無く、すぐ出る／ledger-look（2026-11-29）: 直した（Appear::Side。開く項目が替われば出し直す）
@@ -554,3 +395,33 @@ motion.css	35	:where(:root[data-motion]) :where(button, input, select, textarea,
 motion.css	39	:where(:root[data-motion]) :where(.iconbtn, button.primary, .dlg-foot button, .toast-action)	−		R65 気づきにくい: 絵だけのボタン・主ボタン・ダイアログの下のボタン・お知らせのボタンの、縮む動きの transition が無い（次の行と同じ）／ledger-look（2026-11-29）: 作れない: GPUI の要素には拡げ縮めの変形（scale）が無い（Transformation は SVG の絵だけで、ボタンの地と枠は縮められない）。押している間の縮みは付けない
 motion.css	40	:where(:root[data-motion]) :where(.iconbtn, button.primary, .dlg-foot button, .toast-action):active:not(:disabled)	未		R63 気づきにくい: 絵だけのボタン・主ボタン・ダイアログの下のボタン・お知らせのボタンを押している間 .95 に縮む見た目が無い／polish-body（2026-11-28）: 作れない（GPUI の要素には縮める scale を付けられない）
 motion.css	42	:root[data-motion]	未	apps/jade-gpui/src/motion.rs:43	R65 気づきにくい: パレット・右クリックのメニュー・お知らせ・サイドバーと情報パネルの開閉（app/mod.rs:812）は済。ダイアログ・幕・画像の拡大・設定のページ・検索欄・入力候補・表のマス目・サブメニューの出る動きが無い／ledger-look（2026-11-29）: 2026-11-29: ダイアログ・幕・画像の拡大・設定のページ・サブメニュー・パレットの入力欄は済（motion.rs の dialog・fade_in・Appear::Side）。残りは文書内検索・入力候補・表のマス目の出る動き
+style.css	37	[hidden]	−		GPUI は出さない物を描かないので、隠す規則は要らない
+style.css	68	#rail	−		見た目（余白・線・寸法）は jade-rs で持つ（2026-12-21 の作り直し。文言と動きだけ Electron 版に合わせる）
+style.css	72	#rail .iconbtn	−		見た目（余白・線・寸法）は jade-rs で持つ（2026-12-21 の作り直し。文言と動きだけ Electron 版に合わせる）
+style.css	73	#rail #btn-settings	−		見た目（余白・線・寸法）は jade-rs で持つ（2026-12-21 の作り直し。文言と動きだけ Electron 版に合わせる）
+style.css	74	#rail .iconbtn:hover	−		見た目（余白・線・寸法）は jade-rs で持つ（2026-12-21 の作り直し。文言と動きだけ Electron 版に合わせる）
+style.css	75	body:not(.sidebar-collapsed) #btn-sidebar	−		見た目（余白・線・寸法）は jade-rs で持つ（2026-12-21 の作り直し。文言と動きだけ Electron 版に合わせる）
+style.css	103	#favhead	−		見た目（余白・線・寸法）は jade-rs で持つ（2026-12-21 の作り直し。文言と動きだけ Electron 版に合わせる）
+style.css	187	#tagpane	−		見た目（余白・線・寸法）は jade-rs で持つ（2026-12-21 の作り直し。文言と動きだけ Electron 版に合わせる）
+style.css	190	#statuspane-head	−		見た目（余白・線・寸法）は jade-rs で持つ（2026-12-21 の作り直し。文言と動きだけ Electron 版に合わせる）
+style.css	198	#tagpane-head	−		見た目（余白・線・寸法）は jade-rs で持つ（2026-12-21 の作り直し。文言と動きだけ Electron 版に合わせる）
+style.css	201	#tagpane-body	−		見た目（余白・線・寸法）は jade-rs で持つ（2026-12-21 の作り直し。文言と動きだけ Electron 版に合わせる）
+style.css	343	.topbar	−		見た目（余白・線・寸法）は jade-rs で持つ（2026-12-21 の作り直し。文言と動きだけ Electron 版に合わせる）
+style.css	1003	.set-pane h3	−		見た目（余白・線・寸法）は jade-rs で持つ（2026-12-21 の作り直し。文言と動きだけ Electron 版に合わせる）
+style.css	1004	.set-pane h3:first-child, .set-pane .pref-items:first-child > h3:first-child	−		見た目（余白・線・寸法）は jade-rs で持つ（2026-12-21 の作り直し。文言と動きだけ Electron 版に合わせる）
+style.css	1005	.set-pane > .hint	−		見た目（余白・線・寸法）は jade-rs で持つ（2026-12-21 の作り直し。文言と動きだけ Electron 版に合わせる）
+style.css	1006	#settings-dialog .dlg-foot	−		見た目（余白・線・寸法）は jade-rs で持つ（2026-12-21 の作り直し。文言と動きだけ Electron 版に合わせる）
+style.css	1037	.theme-table .c-act	−		見た目（余白・線・寸法）は jade-rs で持つ（2026-12-21 の作り直し。文言と動きだけ Electron 版に合わせる）
+style.css	1039	.th-no	−		見た目（余白・線・寸法）は jade-rs で持つ（2026-12-21 の作り直し。文言と動きだけ Electron 版に合わせる）
+style.css	1040	.sws	−		見た目（余白・線・寸法）は jade-rs で持つ（2026-12-21 の作り直し。文言と動きだけ Electron 版に合わせる）
+style.css	1042	.th-pick	−		見た目（余白・線・寸法）は jade-rs で持つ（2026-12-21 の作り直し。文言と動きだけ Electron 版に合わせる）
+style.css	1048	.set-row output	−		見た目（余白・線・寸法）は jade-rs で持つ（2026-12-21 の作り直し。文言と動きだけ Electron 版に合わせる）
+style.css	319	.pane	−		見た目（色・余白・線）は jade-rs で持つ（2026-12-21。前は gen-themes.mjs がこの規則の値を読んでいた）
+style.css	336	body.split .pane:not(.active) .tab.on	−		見た目（色・余白・線）は jade-rs で持つ（2026-12-21。前は gen-themes.mjs がこの規則の値を読んでいた）
+style.css	353	.tab.on	−		見た目（色・余白・線）は jade-rs で持つ（2026-12-21。前は gen-themes.mjs がこの規則の値を読んでいた）
+style.css	374	.tab #2	−		見た目（色・余白・線）は jade-rs で持つ（2026-12-21。前は gen-themes.mjs がこの規則の値を読んでいた）
+style.css	577	:is(.e-body, #help-body) .tok-strike	−		見た目（色・余白・線）は jade-rs で持つ（2026-12-21。前は gen-themes.mjs がこの規則の値を読んでいた）
+style.css	596	:is(.e-body, #help-body) .cm-link	−		見た目（色・余白・線）は jade-rs で持つ（2026-12-21。前は gen-themes.mjs がこの規則の値を読んでいた）
+style.css	751	.e-body	−		見た目（色・余白・線）は jade-rs で持つ（2026-12-21。前は gen-themes.mjs がこの規則の値を読んでいた）
+style.css	1007	.set-row	−		見た目（色・余白・線）は jade-rs で持つ（2026-12-21。前は gen-themes.mjs がこの規則の値を読んでいた）
+style.css	1027	.theme-table	−		見た目（色・余白・線）は jade-rs で持つ（2026-12-21。前は gen-themes.mjs がこの規則の値を読んでいた）

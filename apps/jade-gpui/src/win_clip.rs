@@ -17,6 +17,8 @@ mod imp {
     };
     use windows::core::w;
 
+    use crate::i18n::tr;
+
     const CF_DIB: u32 = 8;
     const CF_UNICODETEXT: u32 = 13;
     /// ほかのプロセスがクリップボードを開いている間、開き直すまでの間と上限
@@ -69,7 +71,7 @@ mod imp {
             let ptr = GlobalLock(g) as *mut u8;
             if ptr.is_null() {
                 let _ = GlobalFree(Some(g));
-                return Err("メモリを確保できませんでした".into());
+                return Err(tr("メモリを確保できませんでした").into());
             }
             std::ptr::copy_nonoverlapping(data.as_ptr(), ptr, data.len());
             let _ = GlobalUnlock(g);
@@ -89,7 +91,7 @@ mod imp {
             while OpenClipboard(None).is_err() {
                 if Instant::now() >= end {
                     // Electron 版の main/clipboard.js 37 行と同じ文
-                    return Err("クリップボードに書き込めませんでした（ほかのアプリがクリップボードを使っている可能性があります）".into());
+                    return Err(tr("クリップボードに書き込めませんでした（ほかのアプリがクリップボードを使っている可能性があります）").into());
                 }
                 std::thread::sleep(RETRY_GAP);
             }
@@ -105,6 +107,8 @@ mod imp {
 
 #[cfg(not(windows))]
 mod imp {
+    use crate::i18n::tr;
+
     pub fn dib() -> Option<Vec<u8>> {
         None
     }
@@ -112,7 +116,7 @@ mod imp {
         None
     }
     pub fn write_image(_png: &[u8], _dib: &[u8]) -> Result<(), String> {
-        Err("この OS では画像をコピーできません".into())
+        Err(tr("この OS では画像をコピーできません").into())
     }
 }
 

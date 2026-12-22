@@ -4,11 +4,11 @@
 //   shim.js                   ← site/demo/shim.js（メイン側の代役）
 //   look.css・look.js・clear.svg・check.svg ← site/demo/（見た目を Rust 版に合わせる層）
 //   control.js                ← site/demo/（ページから動かす窓口 window.jadeDemo）
-//   rust/overrides.css・accents.css ← apps/jade-gpui/themes/（Rust 版が Electron 版の色に重ねる値。tools/gen-themes.mjs と同じ重ね方）
+//   rust/stone.css            ← apps/jade-gpui/src/theme_table.rs の THEMES（Stone Light・Stone Dark）を、Electron 版の CSS の変数の名前で書き出した物
 //   vault.json                ← docs/screenshots/vault の .md を 1 つにまとめたもの（Rust 版の確かめと同じ Vault）
 //   app/…                     ← Electron 版 Jade の画面（renderer/）。動かす仕組みは Electron 版のまま、見た目だけを Rust 版に寄せる。
-//                                index.html には上の物を読む行を足して、検索欄の autofocus を外す。themelist.js には Rust 版に無い
-//                                テーマと、見た目を合わせていないテーマ・形を外す行を、mdsyntax.js にはコードの色付けを見た目の層に
+//                                index.html には上の物を読む行を足して、検索欄の autofocus を外す。テーマ・形・配色の一覧（themelist.js・
+//                                prefs.js・mdcolors.js・palette.js）は Rust 版の物に替え、mdsyntax.js にはコードの色付けを見た目の層に
 //                                替えさせる行を足す（元のファイルは書き換えない）
 //   THIRD-PARTY-LICENSES.txt  ← app/vendor に入っている部品のライセンス
 // Electron 版の場所は JADE_ELECTRON_DIR で変えられる。Electron 版のフォルダーは読むだけ。
@@ -22,16 +22,14 @@ const jade = process.env.JADE_ELECTRON_DIR || 'C:/projects/Jade';
 const renderer = path.join(jade, 'renderer');
 const here = path.join(repo, 'site', 'demo');
 const vaultDir = path.join(repo, 'docs', 'screenshots', 'vault');
-const rustThemesDir = path.join(repo, 'apps', 'jade-gpui', 'themes');
-const themesGen = path.join(repo, 'apps', 'jade-gpui', 'src', 'themes_gen.rs');
+const themeTable = path.join(repo, 'apps', 'jade-gpui', 'src', 'theme_table.rs');
 
 // index.html の <head> の先頭に差し込む物: 代役は、画面のどのスクリプトよりも先に読む（app/index.html から見た場所）
 const HEAD_FIRST = ['<script src="../shim.js"></script>'];
 // </head> の前に差し込む物: Rust 版の色（themes.css の後ろに重ねる。同じ詳細度なので、後に読んだ方が勝つ）、見た目の層、窓口。
 //   スクリプトは defer（画面の組み立て app.js より先に動き、DOM は読み終えている）
 const HEAD_LAST = [
-  '<link rel="stylesheet" href="../rust/overrides.css">',
-  '<link rel="stylesheet" href="../rust/accents.css">',
+  '<link rel="stylesheet" href="../rust/stone.css">',
   '<link rel="stylesheet" href="../look.css">',
   '<script src="../look.js" defer></script>',
   '<script src="../control.js" defer></script>',
@@ -79,50 +77,115 @@ function appIndex() {
     .replace('</head>', '  ' + HEAD_LAST.join('\n  ') + '\n</head>');
 }
 
-// Rust 版のテーマの名前（apps/jade-gpui/src/themes_gen.rs の THEMES の並び）
-export function rustThemeKeys() {
-  const src = fs.readFileSync(themesGen, 'utf8');
-  const head = src.match(/pub const THEMES: \[Theme; (\d+)\] = \[/);
-  if (!head) throw new Error('themes_gen.rs に THEMES の表が無い: ' + themesGen);
-  const keys = [...src.slice(head.index).matchAll(/^\s*key: "([a-z0-9-]+)",$/gm)].slice(0, Number(head[1])).map((m) => m[1]);
-  if (keys.length !== Number(head[1])) throw new Error(`themes_gen.rs の THEMES から名前を ${head[1]} 個読めない（${keys.length} 個）`);
-  return keys;
+// Rust 版のテーマの表（apps/jade-gpui/src/theme_table.rs の THEMES。すりガラスの GLASS_THEMES は使わない）を読む。
+//   色は 0xRRGGBBAA → CSS の色
+const cssColor = (hex) => '#' + (hex.endsWith('ff') ? hex.slice(0, 6) : hex);
+const COLOR_FIELD = /^\s*(\w+): 0x([0-9a-f]{8}),$/gm;
+const colorsIn = (text) => Object.fromEntries([...text.matchAll(COLOR_FIELD)].map((m) => [m[1], cssColor(m[2])]));
+export function rustThemes() {
+  const src = fs.readFileSync(themeTable, 'utf8').replace(/\r\n/g, '\n');
+  const table = src.match(/pub const THEMES: \[Theme; (\d+)\] = \[\n([\s\S]*?)\n\];/);
+  if (!table) throw new Error('theme_table.rs に THEMES の表が無い: ' + themeTable);
+  const themes = table[2].split(/^    Theme \{$/m).slice(1).map((t) => {
+    const pick = (re, what) => t.match(re) ?? (() => { throw new Error('theme_table.rs の THEMES から読めない: ' + what); })();
+    const [, colors, syn] = pick(/^        c: Colors \{\n([\s\S]*?)^            syn: Syntax \{\n([\s\S]*?)^            \},$/m, 'c');
+    const swatch = pick(/swatch: \[0x(\w{8}), 0x(\w{8}), 0x(\w{8})\]/, 'swatch').slice(1).map(cssColor);
+    return {
+      key: pick(/key: "([a-z-]+)"/, 'key')[1],
+      name: pick(/name: "([^"]+)"/, 'name')[1],
+      dark: pick(/\bdark: (true|false)/, 'dark')[1] === 'true',
+      side: swatch[0],
+      main: swatch[1],
+      accent: swatch[2],
+      c: colorsIn(colors),
+      syn: colorsIn(syn),
+      md: colorsIn(pick(/^        md: MdColors \{\n([\s\S]*?)^        \},$/m, 'md')[1]),
+      shadow: [...pick(/shadow: &\[([\s\S]*?)\],$/m, 'shadow')[1].matchAll(/x: ([\d.]+),\s*y: ([\d.]+),\s*blur: ([\d.]+),\s*spread: ([\d.]+),\s*color: 0x(\w{8})/g)]
+        .map((m) => `${+m[1]}px ${+m[2]}px ${+m[3]}px ${+m[4]}px ${cssColor(m[5])}`)
+        .join(', '),
+    };
+  });
+  if (themes.length !== Number(table[1])) throw new Error(`theme_table.rs の THEMES から ${table[1]} 個読めない（${themes.length} 個）`);
+  return themes;
 }
 
-// 動く画面では選べなくするテーマと、選べる形（親の会話の決め、2026-12-08）。帳面（Ledger）のテーマとブロックの形は、Rust 版にあるが、
-//   見た目を Rust 版に合わせていない。出すと、Rust 版に無い見た目を「Rust 版の画面」として見せてしまうので、設定のテーマの表・形の欄、
-//   パレット、jadeDemo.setTheme から外す。帳面の形は、帳面のテーマの間だけ出る（Electron 版 prefs.js 467 行）ので、テーマを外せば出ない。
-//   出ていないことは、突き合わせの道具（check/parts.mjs の NOT_OFFERED）が見る
-export const HIDDEN_THEMES = ['ledger'];
-const OFFERED_SHAPES = ['frame'];
+// Rust 版の色を、Electron 版の CSS の変数（themes.css）の名前で書き出す。初めの 1 コマ（data-theme が付く前）は Stone Dark
+function stoneCss() {
+  const block = (t) => {
+    // 表の項目の名前は、変数の名前の「-」を「_」にした物（side_bg → --side-bg）。違うのは type だけ
+    const vars = { ...t.c };
+    for (const [k, v] of Object.entries(t.syn)) vars[`syn_${k === 'ty' ? 'type' : k}`] = v;
+    // 記号の色は、記号を常に見せる設定で薄くなる（style.css の --md-mark-auto）ので、テーマの色としては書かない（--sub と同じ色）
+    for (const [k, v] of Object.entries(t.md)) if (k !== 'mark') vars[`md_${k}`] = v;
+    const lines = Object.entries(vars).map(([k, v]) => `  --${k.replace(/_/g, '-')}: ${v};`);
+    const scheme = t.dark ? 'dark' : 'light';
+    return [
+      `${t.key === 'stone-dark' ? ':root, ' : ''}:root[data-theme="${t.key}"] {`,
+      `  --scheme: ${scheme}; --side-scheme: ${scheme};`,
+      ...lines,
+      `  --link: ${t.c.accent_text}; --side-btn: ${t.c.side_input}; --shadow: ${t.shadow};`,
+      '}',
+    ].join('\n');
+  };
+  return '/* site/demo/build.mjs が apps/jade-gpui/src/theme_table.rs から書き出した */\n' + rustThemes().map(block).join('\n') + '\n';
+}
 
-// themelist.js の THEMES（設定のテーマの表・パレットのテーマの一覧・設定の読み込みの確かめが使う）を Rust 版の並びにそろえ、
-//   HIDDEN_THEMES を外す行と、STANDARD_SHAPES（設定の形の欄・パレットの形の項目・設定の読み込みの確かめが使う）を OFFERED_SHAPES に
-//   絞る行を足す。どちらも export した配列なので、中身を入れ替えれば、読み込んだどのモジュールにも効く。
-//   Rust 版だけのテーマ（Electron 版に色が無い）は、動く画面では出せないので止める（黙って外さない）
+// Rust 版の標準の配色（theme_table.rs の PRESET_SCHEMES）
+function rustSchemes() {
+  const src = fs.readFileSync(themeTable, 'utf8').replace(/\r\n/g, '\n');
+  const table = src.match(/pub const PRESET_SCHEMES: \[Scheme; (\d+)\] = \[\n([\s\S]*?)\n\];/);
+  const schemes = (table?.[2] ?? '').split(/^    Scheme \{$/m).slice(1).map((t) => ({
+    id: t.match(/id: "([^"]+)"/)[1],
+    name: t.match(/name: crate::i18n::n_\("([^"]+)"\)/)[1],
+    theme: t.match(/theme: "([^"]+)"/)[1],
+    colors: Object.fromEntries([...t.matchAll(/\("(\w+)", 0x(\w{6})ff\)/g)].map((m) => [m[1], '#' + m[2]])),
+    preset: true,
+  }));
+  if (!table || schemes.length !== Number(table[1])) throw new Error('theme_table.rs の PRESET_SCHEMES を読めない: ' + themeTable);
+  return schemes;
+}
+
+// renderer の 1 ファイルを読み、決まった所を置き換える。置き換える字が無ければ止める（Electron 版が変わったのに、黙って古い見た目を配らない）
+function patched(name, swaps, tail = '') {
+  let src = fs.readFileSync(path.join(renderer, name), 'utf8').replace(/\r\n/g, '\n');
+  for (const [from, to] of swaps) {
+    if (!src.includes(from)) throw new Error(`renderer/${name} に「${from}」が無い（Rust 版の見た目に替えられない）`);
+    src = src.replace(from, () => to);
+  }
+  return tail ? `${src}\n// ---- 動く画面（site/demo/build.mjs が足した行） ----\n${tail}\n` : src;
+}
+
+// テーマは Rust 版の 2 つ（Stone Light・Stone Dark）、形は角丸の 1 つ（stone）だけにする。前のテーマ・形・配色は、設定にもパレットにも出さない。
+//   形の名前 stone は、Electron 版の形の CSS（shapes.css の窓枠・ブロック、themes.css の帳面）のどれにも当たらないので、
+//   形を足す前の土台の style.css（角丸の見た目）だけが効く。残りは look.css が合わせる
 function appThemeList() {
-  const src = fs.readFileSync(path.join(renderer, 'themelist.js'), 'utf8');
-  if (!/^export const THEMES = \[$/m.test(src)) throw new Error('renderer/themelist.js に「export const THEMES = [」が無い（テーマの一覧をそろえられない）');
-  if (!/^export const STANDARD_SHAPES = \[/m.test(src)) throw new Error('renderer/themelist.js に「export const STANDARD_SHAPES = [」が無い（選べる形を絞れない）');
-  // 設定に形が無い・知らない形のときは既定の形になる（Electron 版 prefs.js 303 行・themelist.js 50 行の shapeKeyOf）ので、既定も選べる形に要る
-  const defaultShape = src.match(/^export const DEFAULT_SHAPE = '([a-z-]+)';$/m)?.[1];
-  if (!OFFERED_SHAPES.includes(defaultShape)) throw new Error(`renderer/themelist.js の既定の形（DEFAULT_SHAPE「${defaultShape}」）が、動く画面で選べる形（${OFFERED_SHAPES.join('・')}）に無い`);
-  const keys = rustThemeKeys().filter((k) => !HIDDEN_THEMES.includes(k));
-  const missing = keys.filter((k) => !src.includes(`key: '${k}'`));
-  if (missing.length) throw new Error('Electron 版に無いテーマが Rust 版にある（動く画面に色が無い）: ' + missing.join(', '));
-  return (
-    src +
-    '\n// ---- 動く画面（site/demo/build.mjs が足した行）: テーマの一覧を Rust 版（apps/jade-gpui/src/themes_gen.rs）の並びにそろえる。' +
-    `Rust 版に無いテーマと、見た目を Rust 版に合わせていないテーマ（${HIDDEN_THEMES.join('・')}）は外す。選べる形も絞る ----\n` +
-    `THEMES.splice(0, THEMES.length, ...${JSON.stringify(keys)}.map((k) => THEMES.find((t) => t.key === k)));\n` +
-    `STANDARD_SHAPES.splice(0, STANDARD_SHAPES.length, ...${JSON.stringify(OFFERED_SHAPES)});\n`
+  const themes = rustThemes().map(({ key, name, side, main, accent }) => ({ key, name, side, main, accent }));
+  return patched(
+    'themelist.js',
+    [["export const DEFAULT_SHAPE = 'frame';", "export const DEFAULT_SHAPE = 'stone';"]],
+    [
+      `THEMES.splice(0, THEMES.length, ...${JSON.stringify(themes)});`,
+      "for (const k of Object.keys(SHAPES)) delete SHAPES[k];",
+      "SHAPES.stone = { name: '角丸', desc: '', look: {} };",
+      "STANDARD_SHAPES.splice(0, STANDARD_SHAPES.length, 'stone');",
+    ].join('\n'),
   );
 }
+const appPrefs = () => patched('prefs.js', [["mdSchemeOf: {}, theme: 'dark',", "mdSchemeOf: {}, theme: 'stone-dark',"]]);
+const appMdColors = () => patched('mdcolors.js', [['export const PRESET_SCHEMES = [', 'export const PRESET_SCHEMES = [']], `PRESET_SCHEMES.splice(0, PRESET_SCHEMES.length, ...${JSON.stringify(rustSchemes())});`);
+// パレットのテーマと形の項目は、Rust 版の明暗の 3 つ（システムに合わせる・ライト・ダーク。quick.rs の Sub::Theme）に替える。
+//   明暗は look.js が持つ（jadeLook.appearance）
+const appPalette = () =>
+  patched('palette.js', [
+    ["...THEMES.map((t) => ({ label: `テーマ: ${t.name}`, icon: 'palette', sub: true, share: true, when: () => getPref('theme') !== t.key, run: () => setPref('theme', t.key) })),",
+     "...globalThis.jadeLook.APPEARANCES.map(([key, name]) => ({ label: `テーマ: ${name}`, icon: 'palette', sub: true, share: true, when: () => globalThis.jadeLook.appearance() !== key, run: () => globalThis.jadeLook.setAppearance(key) })),"],
+    ['...STANDARD_SHAPES.map(', '...[].map('],
+  ]);
 
 // mdsyntax.js（コードブロックの色付けの言語の一覧 codeLanguages を markdown() に渡す所）に、一覧を見た目の層（look.js の
 //   jadeLook.codeLanguages）が返す一覧に入れ替える行を足す。codeLanguages は束（vendor/codemirror.js）が export した配列で、
 //   markdown() は配列を持ったまま、色を付けるときに言語を探すので、中身を入れ替えれば、最初に色を付ける前なら効く。
-//   look.js（defer）は app.js（module）より先に動く。見た目の層を空にした画面（look-check.mjs の --no-look）では、Electron 版の一覧のまま
+//   look.js（defer）は app.js（module）より先に動く。look.js が無ければ、Electron 版の一覧のまま
 function appMdSyntax() {
   const src = fs.readFileSync(path.join(renderer, 'mdsyntax.js'), 'utf8');
   if (!/^import \{[^}]*\bcodeLanguages\b[^}]*\} from '\.\/vendor\/codemirror\.js';$/m.test(src)) {
@@ -203,11 +266,18 @@ export function demoEntries() {
   const map = new Map();
   const file = (full) => () => fs.readFileSync(full);
   for (const name of ['shim.js', 'look.css', 'look.js', 'clear.svg', 'check.svg', 'control.js']) map.set(name, file(path.join(here, name)));
-  for (const name of ['overrides.css', 'accents.css']) map.set(`rust/${name}`, file(path.join(rustThemesDir, name)));
+  map.set('rust/stone.css', stoneCss);
   map.set('vault.json', vaultJson);
   map.set('THIRD-PARTY-LICENSES.txt', thirdPartyLicenses);
-  const patched = { 'index.html': appIndex, 'themelist.js': appThemeList, 'mdsyntax.js': appMdSyntax };
-  for (const rel of walk(renderer)) map.set(`app/${rel}`, patched[rel] ?? file(path.join(renderer, rel)));
+  const changed = {
+    'index.html': appIndex,
+    'themelist.js': appThemeList,
+    'prefs.js': appPrefs,
+    'mdcolors.js': appMdColors,
+    'palette.js': appPalette,
+    'mdsyntax.js': appMdSyntax,
+  };
+  for (const rel of walk(renderer)) map.set(`app/${rel}`, changed[rel] ?? file(path.join(renderer, rel)));
   return map;
 }
 

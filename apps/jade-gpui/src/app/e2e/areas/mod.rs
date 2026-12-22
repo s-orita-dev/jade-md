@@ -3,7 +3,6 @@
 //! この mod.rs は、35 のファイルを並べるだけで、ケースを足すときには触らない。
 //! 状態は `{ ...core の項目, "editing": {...}, "sidebar": {...} }` の形（core は上の段、ほかは領域の名前の段）。
 
-mod block_cut;
 mod calloutfold;
 mod core;
 mod drafts;
@@ -18,6 +17,7 @@ mod image_paint;
 mod linenumbers;
 mod linkpreview;
 mod lock;
+mod look;
 mod motion;
 mod palette;
 mod perf;
@@ -26,7 +26,6 @@ mod queue;
 mod search;
 mod selection;
 mod settings;
-mod shape;
 mod share;
 mod shortcuts;
 mod sidebar;
@@ -90,7 +89,6 @@ macro_rules! areas {
 }
 
 areas! {
-    block_cut => "block-cut",
     calloutfold => "calloutfold",
     drafts => "drafts",
     editing => "editing",
@@ -103,6 +101,7 @@ areas! {
     image_paint => "image-paint",
     linenumbers => "linenumbers",
     linkpreview => "linkpreview",
+    look => "look",
     lock => "lock",
     motion => "motion",
     palette => "palette",
@@ -112,7 +111,6 @@ areas! {
     search => "search",
     selection => "selection",
     settings => "settings",
-    shape => "shape",
     share => "share",
     shortcuts => "shortcuts",
     sidebar => "sidebar",

@@ -165,7 +165,7 @@ impl JadeApp {
                     let (j, h) = (jobs.clone(), history.clone());
                     let one = crate::save_queue::write(move || write_one(&j[i], h.as_deref()))
                         .await
-                        .unwrap_or_else(|_| Err(crate::save_queue::GONE_TEXT.to_owned()));
+                        .unwrap_or_else(|_| Err(crate::save_queue::gone_text().to_owned()));
                     match one {
                         Ok(ms) => {
                             r.done.push(i);

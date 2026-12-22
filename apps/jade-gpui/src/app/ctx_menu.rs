@@ -52,22 +52,21 @@ impl<A> Entry<A> {
     }
 }
 
-// 形ごとの寸法（下の段を、乗せた項目の高さに合わせて出すのにも使う）。
-// ふだんは style.css 867〜884 行。ブロックは shapes.css 642〜648 行（箱の余白 0・行の余白 6px 12px・区切りは面の色の 2px の帯）
+// 寸法（下の段を、乗せた項目の高さに合わせて出すのにも使う）。style.css 867〜884 行
 
-/// 項目の行の高さ（文字の行の高さ 1.6 倍と、上下の余白。ふだんは 5px ずつ、ブロックは 6px ずつ）
+/// 項目の行の高さ（文字の行の高さ 1.6 倍と、上下の余白 5px ずつ）
 fn item_h() -> f32 {
-    f32::from(style::fs_sm()) * 1.6 + if shape::is_block() { 12. } else { 10. }
+    f32::from(style::fs_sm()) * 1.6 + 10.
 }
 
 /// 区切りの高さ（上下の余白 4px ずつを含む）
 fn sep_h() -> f32 {
-    if shape::is_block() { 10. } else { 9. }
+    9.
 }
 
 /// 箱の中の余白
 fn pad() -> f32 {
-    if shape::is_block() { 0. } else { 4. }
+    4.
 }
 
 impl JadeApp {
@@ -88,15 +87,40 @@ impl JadeApp {
         open
     }
 
+    /// 指すメモ・ファイルが一覧に無いので描いていない右クリックのメニューを閉じる（render_memo_menu などは、無ければ描かない）。
+    ///   古い読み直しの結果の間は、メニューを閉じずに描かないだけにする（loading.rs の on_loaded）。描いていないメニューは、外を
+    ///   受ける幕も描かないので、外を押しても閉じない。残すと、一覧の何も無い所の右クリックを止め（folder_ops.rs の open_blank_menu）、
+    ///   Esc を使い（capture_menu_escape）、ほかを押した後でも、続く読み直しでメモが戻ると出直す。押したとき・Esc のときに閉じる
+    pub(super) fn close_hidden_menus(&mut self) {
+        let vault = self.vault.clone();
+        let gone = |m: &MemoRef| vault.as_deref().is_none_or(|v| m.resolve(v).is_none());
+        if self.memo_menu.as_ref().is_some_and(|(_, m)| gone(m)) {
+            self.memo_menu = None;
+        }
+        if self.move_menu.as_ref().is_some_and(|(_, m)| gone(m)) {
+            self.move_menu = None;
+        }
+        if let Some((_, f)) = &self.file_menu
+            && !self.files.iter().any(|x| &x.file == f)
+        {
+            self.file_menu = None;
+        }
+    }
+
     /// Esc でメニューを閉じる（ctxmenu.js の keydown）。アプリの外側で先に受け、閉じたときだけ、
-    /// 本文の検索の帯・ダイアログなどの Esc へ渡さない（メニューが無ければ、そのまま渡す）
+    /// 本文の検索の帯・ダイアログなどの Esc へ渡さない（メニューが無ければ、そのまま渡す）。
+    /// 描いていないメニューは閉じるだけで、Esc は渡す（閉じても見えている物が変わらないのに、確認の画面の Esc が効かなかった）
     pub(super) fn capture_menu_escape(
         &mut self,
         ev: &gpui::KeyDownEvent,
         _: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        if ev.keystroke.key == "escape" && (self.close_menus() || self.close_modal_on_escape()) {
+        if ev.keystroke.key != "escape" {
+            return;
+        }
+        self.close_hidden_menus();
+        if self.close_menus() || self.close_modal_on_escape() {
             cx.stop_propagation();
             cx.notify();
         }
@@ -114,6 +138,7 @@ impl JadeApp {
         let mut rows = Vec::new();
         let mut sub_panel = None;
         let mut y = 0.;
+        let has_sub = entries.iter().any(|e| matches!(e, Entry::Sub { .. }));
         for (i, e) in entries.into_iter().enumerate() {
             match e {
                 Entry::Sep => {
@@ -165,6 +190,9 @@ impl JadeApp {
                 }
             }
         }
+        // 下の段の無いメニュー（帯の「⋯」のタブの一覧など）は、窓の最小の高さに入る高さで止め、中をスクロールする
+        //   （下の段の位置は本体の上からの高さで決めるので、下の段のあるメニューはスクロールさせない）
+        let tall = !has_sub && y + pad() * 2. > MENU_MAX_H;
         let sub_of = self.ctx_sub;
         let body_w = self.ctx_body.get().size.width;
         let sub_box = self.ctx_sub_box.clone();
@@ -231,7 +259,27 @@ impl JadeApp {
                 cx.notify();
             }))
             .child(super::color_box::bounds_of(self.ctx_body.clone()))
-            .child(panel().min_w(px(200.)).children(rows))
+            .map(|d| {
+                if tall {
+                    // 行を縮めずにスクロールさせる（箱は flex の縦並びなので、行を 1 つずつ縮まない箱に入れる。
+                    //   行ごとの箱にするのは、開くときに選んでいる行まで送るため（ScrollHandle は直の子の位置で送る））
+                    let body = panel()
+                        .min_w(px(200.))
+                        .children(rows.into_iter().map(|r| div().flex_none().child(r)))
+                        .id("ctx-body")
+                        .max_h(px(MENU_MAX_H))
+                        .overflow_y_scroll()
+                        .track_scroll(&self.ctx_scroll);
+                    d.child(crate::scrollbar::scroll_handle(
+                        "ctx-body-sb",
+                        body,
+                        self.ctx_scroll.clone(),
+                        crate::scrollbar::Base::Main,
+                    ))
+                } else {
+                    d.child(panel().min_w(px(200.)).children(rows))
+                }
+            })
             .children(sub);
         // 設定「動き」: 上から少し下りてくる（motion.css の mo-drop）
         deferred(anchored().position(pos).child(crate::motion::appear(
@@ -243,46 +291,63 @@ impl JadeApp {
     }
 }
 
-/// 浮く箱（#ctxmenu・.ctx-sub）。窓枠は線を操作していない枠の色に、ブロックは線を引かない（shapes.css 303・642 行）
-fn panel() -> Div {
-    let line = if shape::is_block() {
-        gpui::transparent_black().into()
-    } else if shape::is_frame() {
-        shape::fr_rest()
-    } else {
-        theme::border()
+/// 印（Icon::Check）の付いた行の位置（「⋯」のタブの一覧の、選んでいるタブ）
+pub(super) fn checked_row<A>(entries: &[Entry<A>]) -> Option<usize> {
+    entries.iter().position(|e| {
+        matches!(
+            e,
+            Entry::Item {
+                icon: Icon::Check,
+                ..
+            }
+        )
+    })
+}
+
+/// 印の付いた行がスクロールするメニューの真ん中に来る送りの量（上へ送る px。印が無い・送らなくても見えるなら 0）。
+///   ScrollHandle::scroll_to_item は、開いた最初のコマでは箱の位置がまだ無く効かないので、行の高さから決める
+pub(super) fn checked_scroll<A>(entries: &[Entry<A>]) -> f32 {
+    let Some(ix) = checked_row(entries) else {
+        return 0.;
     };
+    let top: f32 = entries[..ix]
+        .iter()
+        .map(|e| {
+            if matches!(e, Entry::Sep) {
+                sep_h()
+            } else {
+                item_h()
+            }
+        })
+        .sum();
+    (top + item_h() / 2. - MENU_MAX_H / 2.).max(0.)
+}
+
+/// スクロールさせるメニューの高さ（窓の最小の高さ 480px に、上下の余白を残して入る）
+const MENU_MAX_H: f32 = 440.;
+
+/// 浮く箱（#ctxmenu・.ctx-sub）
+fn panel() -> Div {
     div()
         .flex()
         .flex_col()
         .p(px(pad()))
         .bg(theme::panel())
         .border_1()
-        .border_color(line)
+        .border_color(theme::border())
         .rounded(shape::radius_lg())
         .shadow(theme::shadow())
         .text_size(style::fs_sm())
 }
 
-/// 区切り（.ctx-sep）。ブロックは面の色の 2px の帯を端まで、帳面は薄い破線（themes.css 353 行）
+/// 区切り（.ctx-sep）
 fn sep() -> Div {
-    let line = div().w_full();
-    let line = if shape::is_block() {
-        line.h(px(2.)).bg(shape::blk())
-    } else if theme::current().key == "ledger" {
-        line.h(px(0.))
-            .border_t_1()
-            .border_dashed()
-            .border_color(theme::line_soft())
-    } else {
-        line.h(px(1.)).bg(theme::border())
-    };
     div()
         .h(px(sep_h()))
         .flex()
         .items_center()
-        .when(!shape::is_block(), |d| d.px(px(6.)))
-        .child(line)
+        .px(px(6.))
+        .child(div().w_full().h(px(1.)).bg(theme::border()))
 }
 
 /// 項目の行（.ctx-item）。`has_sub` なら右端に矢印
@@ -298,26 +363,18 @@ fn row(
     } else {
         theme::muted()
     };
-    let block = shape::is_block();
     div()
         .id(id)
         .h(px(item_h()))
         .flex()
         .items_center()
         .gap(px(8.))
-        .px(px(if block { 12. } else { 10. }))
+        .px(px(10.))
         .rounded(shape::radius())
         .cursor_pointer()
         .whitespace_nowrap()
         // 乗せたときの地の色は 0.09 秒かけて移す（設定「動き」。motion.css の --mo-colors）
-        .map(|d| {
-            let c = if block {
-                shape::blk()
-            } else {
-                theme::hover_bg()
-            };
-            crate::motion::hover_bg(d, format!("ctx:{label}"), c)
-        })
+        .map(|d| crate::motion::hover_bg(d, format!("ctx:{label}"), theme::hover_bg()))
         .when(danger, |d| d.text_color(theme::error()))
         .child(icon(ic, 16.).flex_none().text_color(color))
         .child(div().flex_1().child(label.to_owned()))

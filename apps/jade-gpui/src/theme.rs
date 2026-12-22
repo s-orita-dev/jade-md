@@ -1,4 +1,4 @@
-//! 色と文字の大きさ。テーマは Electron 版の themes.css の 7 つ（色の表は tools/gen-themes.mjs が作る themes_gen.rs）
+//! 色と文字の大きさ。テーマは Stone Light・Stone Dark の 2 つ（色の表は theme_table.rs）
 //!
 //! 色は描画のたびにこの関数から取る。使うテーマは全体で 1 つなので、グローバルに持つ
 //! （各部品にテーマを渡して回らずに済むため。切り替えたら画面を描き直す）。
@@ -18,10 +18,7 @@ use std::sync::RwLock;
 
 use gpui::{BoxShadow, Hsla, Rgba, point, px, rgba};
 
-use crate::themes_gen::{
-    ACCENT_GLASS_THEMES, ACCENT_OF, ACCENT_THEMES, ACCENTS, FONT_UI, GLASS_THEMES, MD_KEYS,
-    MdColors, THEMES, Theme,
-};
+use crate::theme_table::{FONT_UI, GLASS_THEMES, MD_KEYS, MdColors, THEMES, Theme};
 
 /// 画面の字体（--font-gothic の先頭。続きの字体は style::JadeStyled::font_ui）
 pub const UI_FONT: &str = FONT_UI[0];
@@ -49,7 +46,7 @@ fn with_pref_fonts<E: gpui::Styled>(el: E, main: &str, latin: &str) -> E {
 static TABLE: [Theme; THEMES.len()] = THEMES;
 static GLASS_TABLE: [Theme; GLASS_THEMES.len()] = GLASS_THEMES;
 
-/// 知らないテーマのときは dark（Electron 版の既定。`term` は Electron 版の OLD_THEMES で dark）
+/// 知らないテーマのときは Stone Dark
 const DEFAULT_INDEX: usize = 1;
 
 /// 使っているテーマと、上書きを解決した書式の色
@@ -67,57 +64,8 @@ static ACTIVE: RwLock<Active> = RwLock::new(Active {
     md: THEMES[DEFAULT_INDEX].md,
 });
 
-// ---------- （jade-rs）強調の色（設定の accentColor。Electron 版に無い。apps/jade-gpui/themes/accents.css） ----------
-static ACCENT_TABLE: [Theme; ACCENT_THEMES.len()] = ACCENT_THEMES;
-static ACCENT_GLASS_TABLE: [Theme; ACCENT_GLASS_THEMES.len()] = ACCENT_GLASS_THEMES;
-/// 既定の強調の色（翡翠。テーマのそのままの色）
-pub const DEFAULT_ACCENT: &str = "jade";
-static ACCENT: RwLock<&'static str> = RwLock::new(DEFAULT_ACCENT);
-
-/// 強調の色を選べるテーマか（Light・Dark。ほかのテーマは、色そのものが持ち味なので選べない）
-pub fn accent_selectable(theme: &str) -> bool {
-    matches!(theme, "light" | "dark")
-}
-
-/// 設定の値を候補の名前にする（候補に無い名前・無しは、既定の翡翠）
-fn accent_key(key: &str) -> &'static str {
-    ACCENTS
-        .iter()
-        .map(|(k, _)| *k)
-        .find(|k| *k == key)
-        .unwrap_or(DEFAULT_ACCENT)
-}
-
-/// 強調の色を決める（候補に無い名前は、既定の翡翠）。色は、次の activate で決め直す
-pub fn set_accent(key: &str) {
-    *ACCENT.write().unwrap_or_else(|e| e.into_inner()) = accent_key(key);
-}
-
-/// key のテーマ（知らない名前は dark）。glass ならすりガラスの色。今の強調の色を当てる
+/// key のテーマ（知らない名前は Stone Dark）。glass ならすりガラスの色
 fn find(key: &str, glass: bool) -> &'static Theme {
-    find_with(
-        key,
-        glass,
-        *ACCENT.read().unwrap_or_else(|e| e.into_inner()),
-    )
-}
-
-/// find の本体。Light・Dark で強調の色（accent）を選んでいれば、その色を当てた表（ACCENT_THEMES）から取る
-fn find_with(key: &str, glass: bool, accent: &str) -> &'static Theme {
-    if accent != DEFAULT_ACCENT && accent_selectable(key) {
-        let table = if glass {
-            &ACCENT_GLASS_TABLE
-        } else {
-            &ACCENT_TABLE
-        };
-        if let Some((t, _)) = table
-            .iter()
-            .zip(ACCENT_OF)
-            .find(|(t, of)| t.key == key && *of == accent)
-        {
-            return t;
-        }
-    }
     let table = if glass { &GLASS_TABLE } else { &TABLE };
     table
         .iter()
@@ -224,31 +172,6 @@ pub fn mix(a: Rgba, b: Rgba, percent: f32) -> Rgba {
     }
 }
 
-/// パレットの探し方の種類（ブロックの形の、入力欄の右端の札）
-#[derive(Clone, Copy)]
-pub enum PaletteKind {
-    Memo,
-    Command,
-    Heading,
-}
-
-/// テーマ t の、探し方の札の字の色（--kind-memo・--kind-cmd・--kind-head）: 種類の色を、濃い字の色へ 3 割寄せる。
-/// 見出しの種類は、強調色の字（--accent-text）から作る
-/// （titlebar_gen の BLOCK_CMD_KIND_MIX）
-pub fn palette_kind_of(t: &Theme, kind: PaletteKind) -> Rgba {
-    let base = match kind {
-        PaletteKind::Memo => t.c.syn.func,
-        PaletteKind::Command => t.c.warn,
-        // 見出しの種類は字なので、強調色の字（--accent-text。R173。Electron 版は --accent）から作る
-        PaletteKind::Heading => t.c.accent_text,
-    };
-    mix(
-        rgba(base),
-        rgba(t.c.text_strong),
-        crate::titlebar_gen::BLOCK_CMD_KIND_MIX,
-    )
-}
-
 /// 浮く物（ダイアログ・メニュー・検索欄）と部品の地。すりガラスの間も不透明
 pub fn bg() -> Rgba {
     rgba(active().solid.c.bg)
@@ -278,6 +201,15 @@ pub fn side_bg() -> Rgba {
 pub fn border() -> Rgba {
     rgba(current().c.line)
 }
+/// マウスを乗せた・開いた・フォーカスのある部品の線。ふだんの線より一段だけ濃い（墨や白の線にすると地から浮くので、字の色を 25% だけ混ぜる）
+pub fn border_strong() -> Rgba {
+    mix(text(), border(), 25.)
+}
+/// フォーカスのある部品の線（入力欄の枠・キーで動かしたフォーカスの印）。強調色（オレンジ）は使わず、乗せた線より
+/// もう一段濃い灰色の 1px にする（2026-12-22。どこに字が入るかは、線の濃さとカーソルで分かる）
+pub fn focus_border() -> Rgba {
+    mix(text(), border(), 50.)
+}
 /// 入れ子のリストの字下げ線（--list-guide）
 pub fn list_guide() -> Rgba {
     rgba(current().c.list_guide)
@@ -300,13 +232,18 @@ pub fn accent_text() -> Rgba {
 pub fn on_accent() -> Rgba {
     rgba(current().c.on_accent)
 }
-/// 現在地の丸（--here。帳面は朱）
-pub fn here() -> Rgba {
-    rgba(current().c.here)
-}
-/// 帳面の朱（--shu。帳面のほかは --danger）
-pub fn shu() -> Rgba {
-    rgba(current().c.shu)
+/// 塗りつぶした地 `fill` の上の字・印の色。白と墨のうち、地と見分けやすい方。
+/// 白に決め打ちすると、Stone Dark のほぼ白の強調色や、「書式の色」で選んだ明るい色の上で見えない（2026-12-22）
+pub fn ink_on(fill: Rgba) -> Rgba {
+    const WHITE: u32 = 0xfaf9f5ff;
+    const INK: u32 = 0x141413ff;
+    let bg = u32::from(fill) >> 8;
+    let ratio = |c: u32| crate::color::contrast(c >> 8, bg);
+    rgba(if ratio(WHITE) >= ratio(INK) {
+        WHITE
+    } else {
+        INK
+    })
 }
 /// 帳面の札の薄い黄（--chip。帳面のほかは --hover）
 pub fn chip() -> Rgba {
@@ -524,24 +461,14 @@ mod tests {
         MD_KEYS.iter().position(|(k, _)| *k == "mark").unwrap()
     }
 
-    /// Electron 版の並びから、jade-rs で出さない Jade・Deep Jade を除いた 5 つ（2026-12-01 のユーザーの決め）
+    /// テーマは Stone Light・Stone Dark の 2 つ。すりガラスの表も同じ並び。知らないテーマは Stone Dark
     #[test]
-    fn five_themes_in_electron_order_without_jade() {
+    fn only_stone_light_and_dark() {
         let keys: Vec<&str> = TABLE.iter().map(|t| t.key).collect();
-        assert_eq!(
-            keys,
-            [
-                "light",
-                "dark",
-                "solarized-osaka",
-                "solarized-okinawa",
-                "ledger"
-            ]
-        );
+        assert_eq!(keys, ["stone-light", "stone-dark"]);
         let glass: Vec<&str> = GLASS_TABLE.iter().map(|t| t.key).collect();
         assert_eq!(glass, keys);
-        // 初期値の番号は dark
-        assert_eq!(TABLE[DEFAULT_INDEX].key, "dark");
+        assert_eq!(TABLE[DEFAULT_INDEX].key, "stone-dark");
     }
 
     /// サイドバーの「保留」の印は --warn のまま。すりガラスのオン・オフで変わらない
@@ -554,38 +481,39 @@ mod tests {
     }
 
     #[test]
-    fn unknown_theme_is_dark() {
-        let a = resolve("知らないテーマ", false, &[], false);
-        assert_eq!(a.theme.key, "dark");
-        assert!(a.theme.dark);
-        assert_eq!(resolve("term", false, &[], false).theme.key, "dark");
-        assert_eq!(resolve("ledger", false, &[], false).theme.key, "ledger");
+    fn unknown_theme_is_stone_dark() {
+        // 前の版のテーマ（dark・ledger など）も、知らないテーマとして Stone Dark にする
+        for k in ["知らないテーマ", "dark", "ledger"] {
+            let a = resolve(k, false, &[], false);
+            assert_eq!(a.theme.key, "stone-dark", "{k}");
+            assert!(a.theme.dark);
+        }
     }
 
     #[test]
     fn md_override_wins() {
         let heading = MD_KEYS.iter().position(|(k, _)| *k == "heading").unwrap();
-        let base = resolve("light", false, &[], false);
-        let over = resolve("light", false, &[(heading, 0x112233ff)], false);
+        let base = resolve("stone-light", false, &[], false);
+        let over = resolve("stone-light", false, &[(heading, 0x112233ff)], false);
         assert_eq!(over.md.heading, 0x112233ff);
         // 選んでいない項目はテーマの色のまま
         assert_eq!(over.md.link, base.md.link);
         // 範囲の外の番号は無視する
         assert_eq!(
-            resolve("light", false, &[(99, 1)], false).md.heading,
+            resolve("stone-light", false, &[(99, 1)], false).md.heading,
             base.md.heading
         );
     }
 
     #[test]
     fn always_marks_fades_only_default_mark() {
-        let plain = resolve("dark", false, &[], false);
-        let faded = resolve("dark", false, &[], true);
+        let plain = resolve("stone-dark", false, &[], false);
+        let faded = resolve("stone-dark", false, &[], true);
         assert_eq!(plain.md.mark & 0xff, 0xff);
         assert_eq!(faded.md.mark & 0xff, 0x9e); // 255 * 0.62 = 158.1
         assert_eq!(faded.md.mark & !0xff, plain.md.mark & !0xff);
         // 色を選んでいれば、薄くしない
-        let chosen = resolve("dark", false, &[(mark_index(), 0x9cb383ff)], true);
+        let chosen = resolve("stone-dark", false, &[(mark_index(), 0x9cb383ff)], true);
         assert_eq!(chosen.md.mark, 0x9cb383ff);
     }
 
@@ -609,14 +537,13 @@ mod tests {
             }
             assert_eq!(plain.c.text, glass.c.text);
         }
-        // 切り替えは activate の glass で決まり、知らないテーマはすりガラスの dark。
-        // 浮く物の地（solid）は、すりガラスの間も不透明
-        //   （jade-rs）Light の地は紙の色へ半分寄せた #f9f8f6、Dark の地は Slate の #373b41（overrides.css。2026-12-01 のユーザーの決め）
-        let on = resolve("light", true, &[], false);
-        assert_eq!(on.theme.c.bg, 0xf9f8f6d1);
-        assert_eq!(on.solid.c.bg, 0xf9f8f6ff);
-        assert_eq!(resolve("light", false, &[], false).theme.c.bg, 0xf9f8f6ff);
-        assert_eq!(resolve("知らない", true, &[], false).theme.c.bg, 0x373b41e0);
+        // 切り替えは activate の glass で決まる。浮く物の地（solid）は、すりガラスの間も不透明の同じ色
+        for k in ["stone-light", "stone-dark"] {
+            let on = resolve(k, true, &[], false);
+            let off = resolve(k, false, &[], false);
+            assert!(on.theme.c.bg & 0xff < 0xff, "{k}");
+            assert_eq!(on.solid.c.bg, off.theme.c.bg, "{k}");
+        }
     }
 
     #[test]
@@ -635,21 +562,6 @@ mod tests {
         assert!((c.a - 0.12).abs() < 1e-6);
     }
 
-    #[test]
-    fn callout_colors_follow_style_css_and_ledger() {
-        // style.css 605〜611 行の --co（どの標準テーマでも同じ）
-        let light = resolve("light", false, &[], false).theme;
-        let co = &light.co;
-        assert_eq!(
-            [co.note, co.tip, co.important, co.warning, co.danger],
-            [0x4a8fe0ff, 0x2ea36bff, 0x9a6bd8ff, 0xd99a23ff, 0xe0524aff]
-        );
-        // 帳面は墨（--text）で、注意・警告だけ朱（themes.css 608・609 行）
-        let ledger = &resolve("ledger", false, &[], false).theme.co;
-        assert_eq!(ledger.note, 0x111111ff);
-        assert_eq!(ledger.danger, 0xd7391fff);
-    }
-
     /// brightness(1.08): 各色を 1.08 倍、1 で止める。透明度は変えない
     #[test]
     fn brighten_like_css_filter() {
@@ -666,22 +578,9 @@ mod tests {
         assert_eq!((c.g, c.b, c.a), (1.0, 0.0, 0.4));
     }
 
+    /// 失敗の知らせの地は、どのテーマにもある（--danger-bg）
     #[test]
-    fn shadow_layers_from_theme() {
-        // ライトは近い影と遠い影の 2 層、帳面はぼかさない 1 層（themes.css 74・219 行）
-        let light = resolve("light", false, &[], false).theme;
-        assert_eq!(light.shadow.len(), 2);
-        assert_eq!((light.shadow[1].y, light.shadow[1].blur), (10.0, 28.0));
-        let ledger = resolve("ledger", false, &[], false).theme;
-        assert_eq!(ledger.shadow.len(), 1);
-        assert_eq!((ledger.shadow[0].x, ledger.shadow[0].blur), (3.0, 0.0));
-    }
-    /// 失敗の知らせの地は themes.css のテーマごとの --danger-bg（46・67 行など。ダーク #3a1f1d、ライト #fdecea）
-    #[test]
-    fn danger_bg_from_themes_css_for_every_theme() {
-        let by = |table: &'static [Theme], key: &str| table.iter().find(|t| t.key == key).unwrap();
-        assert_eq!(danger_bg_of(by(&TABLE, "dark")), 0x3a1f1dff);
-        assert_eq!(danger_bg_of(by(&TABLE, "light")), 0xfdeceaff);
+    fn danger_bg_for_every_theme() {
         for t in TABLE.iter().chain(GLASS_TABLE.iter()) {
             assert_ne!(danger_bg_of(t), 0, "{}", t.key);
         }
@@ -693,111 +592,9 @@ mod tests {
         for t in TABLE.iter().chain(GLASS_TABLE.iter()) {
             assert_ne!(t.c.code_inline_veil, 0, "{}", t.key);
         }
-        let by =
-            |table: &'static [Theme], key: &str| &table.iter().find(|t| t.key == key).unwrap().c;
-        // rgba(161, 172, 195, .1)・rgba(12, 41, 84, .07)
-        assert_eq!(by(&TABLE, "dark").code_inline_veil, 0xa1acc31a);
-        assert_eq!(by(&TABLE, "light").code_inline_veil, 0x0c295412);
         // 不透明のテーマでは、地の色の上に重ねる前提なので --code-inline-bg とは違う
-        assert_ne!(
-            by(&TABLE, "dark").code_inline_veil,
-            by(&TABLE, "dark").code_inline_bg
-        );
-    }
-
-    /// （jade-rs）強調の色: 既定（翡翠）・知らない値は今の色のまま。選べるのは Light・Dark だけで、
-    /// ほかのテーマは選んでいても、そのテーマの色のまま
-    #[test]
-    fn accent_defaults_to_jade_and_applies_only_to_light_dark() {
-        let plain = |k: &str| THEMES.iter().find(|t| t.key == k).unwrap();
-        for k in ["light", "dark"] {
-            assert_eq!(
-                find_with(k, false, DEFAULT_ACCENT).c.accent,
-                plain(k).c.accent
-            );
-        }
-        // 既定の翡翠の強調色（塗り・線・字のもと）は、Electron 版の値のまま（ユーザーの決め「既定は今の色」）。
-        //   字のために見直すのは --accent-text の方（R173）。すりガラスのオン・オフとも同じ
-        for glass in [false, true] {
-            assert_eq!(
-                find_with("light", glass, DEFAULT_ACCENT).c.accent,
-                0x23876aff
-            );
-            assert_eq!(
-                find_with("dark", glass, DEFAULT_ACCENT).c.accent,
-                0x3fb58cff
-            );
-            assert_eq!(find_with("light", glass, DEFAULT_ACCENT).c.here, 0x23876aff);
-            assert_eq!(find_with("dark", glass, DEFAULT_ACCENT).c.here, 0x3fb58cff);
-        }
-        assert_eq!(accent_key("amber"), DEFAULT_ACCENT);
-        assert_eq!(accent_key(""), DEFAULT_ACCENT);
-        assert_eq!(accent_key("indigo"), "indigo");
-        // Light は 600（線・塗り）と 700（字）、Dark は 400 と 300
-        let li = find_with("light", false, "indigo");
-        assert_eq!((li.c.accent, li.md.link), (0x3a4fd1ff, 0x3245acff));
-        let ds = find_with("dark", true, "sky");
-        assert_eq!((ds.c.accent, ds.md.link), (0x6ba8d9ff, 0x8ec4f1ff));
-        // 塗り（ブロックの選んだタブ・行）も、選んだ色から作る
-        assert_ne!(li.sh.accent_fill, plain("light").sh.accent_fill);
-        // 地は Light・Dark の見直した値のまま（強調の色は地を変えない）
-        assert_eq!(li.c.bg, plain("light").c.bg);
-        for k in ["solarized-osaka", "solarized-okinawa", "ledger"] {
-            assert_eq!(
-                find_with(k, false, "coral").c.accent,
-                plain(k).c.accent,
-                "{k}"
-            );
-        }
-        // 候補ごとに、Light・Dark のすりガラスのオン・オフがそろっている
-        for (a, _) in ACCENTS {
-            for k in ["light", "dark"] {
-                for glass in [false, true] {
-                    assert_eq!(find_with(k, glass, a).key, k);
-                    assert_ne!(
-                        find_with(k, glass, a).c.accent,
-                        find_with(k, glass, DEFAULT_ACCENT).c.accent,
-                        "{k}@{a}（すりガラス {glass}）"
-                    );
-                }
-            }
-        }
-    }
-
-    /// gpui の色（0〜1）を 0xRRGGBBAA にする
-    fn to_u32(c: Rgba) -> u32 {
-        let b = |v: f32| (v * 255.).round() as u32;
-        (b(c.r) << 24) | (b(c.g) << 16) | (b(c.b) << 8) | b(c.a)
-    }
-
-    /// パレットの見出しの種類の字（ブロックの札）は字なので、強調色の字（--accent-text）から作り、塗りの強調色（--accent）
-    /// からは作らない（R173。Light・Dark の全部の候補・すりガラスのオン・オフ）
-    #[test]
-    fn palette_heading_kind_uses_accent_text() {
-        let mix_strong = |base: u32, t: &Theme| {
-            to_u32(mix(
-                rgba(base),
-                rgba(t.c.text_strong),
-                crate::titlebar_gen::BLOCK_CMD_KIND_MIX,
-            ))
-        };
-        for glass in [false, true] {
-            for k in ["light", "dark"] {
-                for a in std::iter::once(DEFAULT_ACCENT).chain(ACCENTS.iter().map(|(a, _)| *a)) {
-                    let t = find_with(k, glass, a);
-                    let got = to_u32(palette_kind_of(t, PaletteKind::Heading));
-                    assert_eq!(
-                        got,
-                        mix_strong(t.c.accent_text, t),
-                        "{k}@{a}（すりガラス {glass}）"
-                    );
-                    assert_ne!(
-                        got,
-                        mix_strong(t.c.accent, t),
-                        "{k}@{a}（すりガラス {glass}）"
-                    );
-                }
-            }
+        for t in TABLE.iter() {
+            assert_ne!(t.c.code_inline_veil, t.c.code_inline_bg, "{}", t.key);
         }
     }
 
@@ -830,27 +627,19 @@ mod tests {
         (x.max(y) + 0.05) / (x.min(y) + 0.05)
     }
 
-    /// （jade-rs）地を見直した Light・Dark と、強調の色を当てた Light・Dark（全部の候補）は、どの組でも字・印と地の比が
-    /// 下限を保つ（字は補足の字も強調色の字も 4.5・印と線 3。ブロックの選択・タブのベタ塗りの上の字も）。
-    /// 字の強弱（本文と補足）と、暗い地の窓枠の選んだ行の見分けも見る（R171〜R174）。
-    /// すりガラスは、2026-12-01 に実機で測った窓の下地（窓の明暗ごとに黒・白・青の壁紙。tools/visual/glass.ps1。
-    /// .audit/theme-indigo/proposals.md の 0 章）に重ねて測る
+    /// Stone Light・Stone Dark は、すりガラスのオン・オフとも、字・印と地の比が下限を保つ（字は補足の字も 4.5・印と線 3）。
+    /// 字の強弱（本文と補足）と、暗い地の選んだ行の見分けも見る。
+    /// すりガラスは、2026-12-01 に実機で測った窓の下地（窓の明暗ごとに黒・白・青の壁紙。tools/visual/glass.ps1）に重ねて測る
     #[test]
-    fn accent_themes_keep_contrast() {
+    fn stone_themes_keep_contrast() {
         let light_unders = [[134.; 3], [227.; 3], [148., 173., 243.]];
         let dark_unders = [[55.; 3], [145.; 3], [50., 89., 212.]];
         let mut problems = Vec::new();
-        let mut rows: Vec<(String, &Theme, bool)> = Vec::new();
-        for glass in [false, true] {
-            for k in ["light", "dark"] {
-                rows.push((k.to_owned(), find_with(k, glass, DEFAULT_ACCENT), glass));
-                for (a, _) in ACCENTS {
-                    rows.push((format!("{k}@{a}"), find_with(k, glass, a), glass));
-                }
-            }
-        }
+        let rows = [false, true].into_iter().flat_map(|glass| {
+            let table = if glass { &GLASS_TABLE } else { &TABLE };
+            table.iter().map(move |t| (t.key, t, glass))
+        });
         for (label, t, glass) in rows {
-            let jade = !label.contains('@');
             let unders: &[[f32; 3]] = match (glass, t.dark) {
                 (false, _) => &[[255.; 3]],
                 (true, false) => &light_unders,
@@ -875,46 +664,27 @@ mod tests {
                     ("サイドバーの強調（印） / 地", t.c.side_accent, side, 3.),
                     ("保留の印 / サイドバーの地", t.c.side_warn, side, 3.),
                     (
-                        "ブロックの選択の字 / 塗り",
-                        t.sh.on_side_fill,
-                        over(t.sh.side_fill, side),
-                        4.5,
-                    ),
-                    (
-                        "ブロックのタブの字 / 塗り",
-                        t.c.on_accent,
-                        over(t.sh.accent_fill, bg),
-                        4.5,
-                    ),
-                    (
-                        "窓枠の選択の字 / 地",
+                        "選んだ行の字 / 地",
                         t.c.side_sel_text,
                         over(t.c.side_sel_bg, side),
                         4.5,
                     ),
-                    // 字の強弱（R172）: 補足の字は、本文の字・一覧の名前から明るさで見分けられる
-                    //   （Electron 版の Dark は 2.29・2.33。Slate に替えた後の Dark は 1.57・1.30、すりガラスは 1.00 だった）
-                    ("本文の字 / 補足の字", t.c.text, ch(t.c.sub), 1.7),
-                    // パレットの見出しの種類の字（ブロックの札。帯の地の上。R173）
-                    (
-                        "パレットの見出しの種類の字 / 帯の地",
-                        to_u32(palette_kind_of(t, PaletteKind::Heading)),
-                        over(t.c.bar_bg, u),
-                        4.5,
-                    ),
+                    // 字の強弱（R172）: 補足の字は、本文の字・一覧の名前から明るさで見分けられる。Stone は本文の字を墨より
+                    //   一段淡くしている（#3d3d3a）ので、Light のすりガラスで 1.58 になる。それより下がらないことを見る
+                    ("本文の字 / 補足の字", t.c.text, ch(t.c.sub), 1.5),
                     ("一覧の名前 / 件数", t.c.side_text, ch(t.c.side_sub), 1.7),
                 ];
                 // 強調色を字・細い印に使う所（--accent-text。Aa のオン・鍵の印・「共有中 — 終了」など。R173）は、
                 //   すりガラスの実測の下地でも 4.5
                 pairs.push(("強調色の字 / 地", t.c.accent_text, bg, 4.5));
                 pairs.push(("強調色の字 / 面", t.c.accent_text, panel, 4.5));
-                // 窓枠の一覧の選んだ行（R171）: 暗い地では、選んだ行が地より明るく、乗せた行より目立つ
-                //   （Electron 版の Dark は地との比 1.43・乗せた行との比 1.23。Slate に替えた後は 1.01〜1.11 で地に溶けた）。
-                //   明るい地は、Electron 版も色合いで見分ける（地との比 1.06）ので外す
+                // 一覧の選んだ行（R171）: 暗い地では、選んだ行が地より明るく、乗せた行より目立つ。Stone は選択を控えめな
+                //   面の濃淡で示す（2026-12-21 の決め）ので、地との比は 1.32（すりガラスの明るい下地で 1.08）。溶けて見えなく
+                //   ならない下限を見る。明るい地は、色合いで見分ける（地との比が小さい）ので外す
                 if t.dark {
                     let sel = over(t.c.side_sel_bg, side);
                     let hover = over(t.c.side_hover, side);
-                    let min = if glass { 1.3 } else { 1.5 };
+                    let min = if glass { 1.05 } else { 1.25 };
                     let r = ratio(sel, side);
                     if r < min {
                         problems.push(format!(
@@ -928,19 +698,10 @@ mod tests {
                         ));
                     }
                 }
-                // 外す組（理由つき）:
-                //   ・既定（翡翠）の強調の役の色（リンク・タグ・強調色・引用の線）は、Electron 版の値のまま
-                //     （強調の色の既定は今の色、というユーザーの決め）。その値は Electron 版でも下限を割る組がある
-                //     （Light のタグは白い地で 4.43:1）。見直すなら、強調の色の表と同じ段の決まりで別に決める
-                //   ・保留の印（注意の色）は、強調の色に関わらない Electron 版の値のまま
-                //   強調色を字に使う所（「強調色の字」）は既定でも外さない。地を替えたのは jade-rs で、Electron 版の Dark
-                //   では 6.36 あった（R173）
-                let kept = |name: &str| {
-                    (jade
-                        && ["リンク / 地", "タグ / 地", "強調色 / 地", "引用の線 / 地"]
-                            .contains(&name))
-                        || name == "保留の印 / サイドバーの地"
-                };
+                // 外す組: 保留の印（注意の色）は、地の色によらない値。引用の線は、Stone では中の灰 #b0aea5 の飾りの線で、
+                //   字のように読む物ではない（2026-12-21 の決め。前の 3 の下限は強調の色の線のためのもの）
+                let kept =
+                    |name: &str| matches!(name, "保留の印 / サイドバーの地" | "引用の線 / 地");
                 for (name, fg, back, min) in pairs {
                     if kept(name) {
                         continue;

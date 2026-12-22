@@ -118,18 +118,16 @@ fn pane_row_h() -> Pixels {
     px(shape::TAG_ROW_H).max(crate::style::fs_ui() * 1.6 + px(4.))
 }
 
-/// 欄の行（.tag-row）。左に矢印の列（14px）を取り、`depth` で字下げする。
-/// ブロックは左右いっぱいの面で、選択中は強調色のベタ塗り（shapes.css 500・501 行）
+/// 欄の行（.tag-row）。左に矢印の列（14px）を取り、`depth` で字下げする
 fn pane_row(id: gpui::ElementId, depth: usize, active: bool) -> gpui::Stateful<gpui::Div> {
-    let block = shape::is_block();
     let key = id.to_string();
     let indent = shape::TREE_INDENT * depth as f32;
     div()
         .id(id)
         .flex_none()
         .h(pane_row_h())
-        .when(!block, |d| d.mx(px(6.)))
-        .pl(px(if block { 12. } else { 4. } + indent))
+        .mx(px(6.))
+        .pl(px(4. + indent))
         .pr(px(12.))
         .flex()
         .items_center()
@@ -176,12 +174,9 @@ fn pane_label(
     div()
         .id(id)
         .cursor_pointer()
-        // 乗せると字を濃くする（style.css 191・199 行、shapes.css 100 行）。帳面の帯は黒地に白い字のまま
-        .when(shape::current().head != shape::Head::Band, |d| {
-            d.hover(|s| s.text_color(theme::side_text()))
-        })
-        // 帳面の字間は、ステータス・タグの欄だけ（themes.css 489 行。お気に入りには無い）
-        .child(shape::head_label(open, extra, name, id != "fav-head"))
+        // 乗せると字を濃くする（style.css 191・199 行）
+        .hover(|s| s.text_color(theme::side_text()))
+        .child(shape::head_label(open, extra, name))
 }
 
 impl JadeApp {
@@ -234,16 +229,15 @@ impl JadeApp {
             .absolute()
             .left_0()
             .right_0()
-            // 窓枠は、次の箱の上の余白（14px）の中ほど（margin: 4px 0 -10px）
-            .top(px(if shape::is_frame() { 4. } else { -3. }))
+            .top(px(-3.))
             .h(px(6.))
             .cursor(gpui::CursorStyle::ResizeRow)
             // 吹き出しは index.html 61・69・75 行の title と同じ
             .tooltip(crate::tooltip::tip(tr(
                 "ドラッグで高さを変更（ダブルクリックで既定に戻す）",
             )))
-            .when(dragging, |d| d.bg(theme::tint(theme::accent(), 60.)))
-            .hover(|s| s.bg(theme::tint(theme::accent(), 60.)))
+            .when(dragging, |d| d.bg(theme::border_strong()))
+            .hover(|s| s.bg(theme::border_strong()))
             .on_mouse_down(
                 MouseButton::Left,
                 cx.listener(move |this, e: &gpui::MouseDownEvent, _, _| {
@@ -341,11 +335,7 @@ impl JadeApp {
             "fav-head",
             self.favorites_open,
             tr("お気に入り"),
-            // 帳面は黒い帯の上の白（themes.css 485 行）。ほかは強調色
-            Some(
-                icon(Icon::Star, 16.)
-                    .when(!crate::ledger::on(), |d| d.text_color(theme::side_accent())),
-            ),
+            Some(icon(Icon::Star, 16.).text_color(theme::side_accent())),
         )
         .on_click(cx.listener(|this, _, _, cx| {
             this.favorites_open = !this.favorites_open;
@@ -359,8 +349,7 @@ impl JadeApp {
             .unwrap_or(f32::from(super::sidebar::tree_row_h()) * 5. + 1.));
         let body = self.favorites_open.then(|| {
             let current = self.doc_memo();
-            let block = shape::is_block();
-            // #favlist の余白（窓枠は線の箱の中で 4px 6px）
+            // #favlist の余白
             // id は E2E がお気に入りの一覧（Electron 版の #favlist）を探すため（tools/e2e）。
             //   高さは、件数によらず 5 件分（仕切りで決めたらその高さ）。超えたら欄の中でスクロールする。
             //   高さが足りなければ縮む（style.css 100・106 行）。5 件分に 1px の余裕を足す（同 104〜105 行）
@@ -373,8 +362,7 @@ impl JadeApp {
                 .min_h_0()
                 .overflow_y_scroll()
                 .h(body_h)
-                .when(!block, |d| d.px(px(6.)))
-                .when(shape::is_frame(), |d| d.py(px(4.)));
+                .px(px(6.));
             for (k, (pos, idx, title)) in favs.iter().cloned().enumerate() {
                 let file = vault.memos()[idx].file.clone();
                 let selected = current == Some(idx);
@@ -476,15 +464,10 @@ impl JadeApp {
                                 this.start_import(paths.paths().to_vec(), Some(folder.clone()), cx)
                             })
                         })
-                        .child(icon(Icon::File, 14.).map(|i| {
-                            if !selected {
-                                i.text_color(theme::side_muted())
-                            } else if block {
-                                i
-                            } else {
-                                i.text_color(theme::side_accent())
-                            }
-                        }))
+                        .child(
+                            icon(Icon::File, 14.)
+                                .when(!selected, |i| i.text_color(theme::side_muted())),
+                        )
                         .child(
                             div()
                                 .flex_1()
@@ -500,7 +483,7 @@ impl JadeApp {
         // 欄を出たら表示を開いているメモに戻す（Electron 版の #favpane の mouseleave）。
         // 高さが足りなければ、見出しを残して中身が縮む（style.css 100 行の #favpane: flex 0 1 auto）
         let (chrome_top, chrome_bottom) = shape::named_box_chrome();
-        let pad_bottom = px(if shape::is_block() { 4. } else { 0. });
+        let pad_bottom = px(0.);
         Some(
             div()
                 .id("fav-pane")
@@ -565,13 +548,8 @@ impl JadeApp {
                 cx.notify();
             }));
         // 中身の高さ: 使っている状態の数によらず 4 行分を取っておく（状態を使い始めても下の欄がずれないように。
-        //   下の余白 6px と余裕 1px を含む。style.css 194 行）。窓枠は 3 行までなら出ている行の分だけ（shapes.css 94〜98 行）。
-        //   仕切りで決めたら、どの形もその高さ（shapes.css 96 行の :not([style*="height"])）
-        let lines = if shape::is_frame() {
-            used.len().min(4)
-        } else {
-            4
-        };
+        //   下の余白 6px と余裕 1px を含む。style.css 194 行）。仕切りで決めたら、その高さ
+        let lines = 4;
         let body_h = self
             .pane_heights
             .status
@@ -583,8 +561,7 @@ impl JadeApp {
                 .id("status-body")
                 .flex()
                 .flex_col()
-                // 下の余白（窓枠は線の分を引いて 5px。shapes.css 89 行）
-                .pb(px(if shape::is_frame() { 5. } else { 6. }))
+                .pb(px(6.))
                 .relative()
                 .flex_shrink()
                 .min_h_0()
@@ -612,7 +589,7 @@ impl JadeApp {
                         }))
                         // 矢印の列は空ける（.status-row の空の .arrow）
                         .child(div().w(px(14.)).flex_none())
-                        .child(status_row_mark(s, active))
+                        .child(status_mark_on(s, crate::shape::Place::Side))
                         .child(
                             div()
                                 .flex_1()
@@ -641,13 +618,9 @@ impl JadeApp {
                 // 欄の高さは、見出しと中身の高さ（flex 0 1 auto。お気に入りの欄と同じ。畳んだら縮めない）
                 .map(|d| {
                     if self.status_pane_open {
-                        // 帳面は、縦書きの名前の帯の長さより低くしない（themes.css 465 行。R190）
-                        d.flex_basis(
-                            (chrome_top + chrome_bottom + body_h)
-                                .max(shape::band_len(tr("ステータス"), None).unwrap_or_default()),
-                        )
-                        .flex_shrink()
-                        .min_h(chrome_top + chrome_bottom)
+                        d.flex_basis(chrome_top + chrome_bottom + body_h)
+                            .flex_shrink()
+                            .min_h(chrome_top + chrome_bottom)
                     } else {
                         d.flex_none()
                     }
@@ -688,12 +661,8 @@ impl JadeApp {
         }
         let mut flat = Vec::new();
         flatten_tags(&self.tag_tree, 0, &self.tags_closed, &mut flat);
-        // 中身の上下の余白（窓枠は 4px ずつ、ほかは下に 6px。shapes.css 87 行・style.css 205 行）
-        let (pad_top, pad_bottom) = if shape::is_frame() {
-            (4., 4.)
-        } else {
-            (0., 6.)
-        };
+        // 中身の下の余白 6px（style.css 205 行）
+        let (pad_top, pad_bottom) = (0., 6.);
         let mut rows = div()
             .id("tag-rows")
             .relative()
@@ -826,31 +795,17 @@ impl JadeApp {
             .map(|d| match self.pane_heights.tag {
                 // 決めた高さ（#tagpane.fixed: flex 0 1000 auto）。高さが足りなければ、ほかの欄より先に縮む。
                 //   欄の高さは見出しと中身の高さ（auto に任せると、箱の中身の高さを数え落とす。お気に入りの欄と同じ）
-                //   帳面は、決めた高さでも、縦書きの名前の帯の長さより低くしない（欄の高さは、帯と中身の高い方。themes.css 468 行の
-                //   grid。Electron 版で測った: 40px に決めた欄は 84.2px。R190 の追いレビュー）
                 Some(h) => d
-                    .flex_basis(
-                        (chrome_top + chrome_bottom + px(h))
-                            .max(shape::band_len(tr("タグ"), Some(kinds)).unwrap_or_default()),
-                    )
+                    .flex_basis(chrome_top + chrome_bottom + px(h))
                     .map(|mut d| {
                         d.style().flex_shrink = Some(1000.);
                         d
                     }),
-                // 分け合うのは箱の高さ。窓枠の箱の上の余白（14px）は、分け合う前に取る（sidebar.rs の list_basis）
-                //   中身より高くはしない（max-height: max-content）。帳面は、縦書きの名前の帯の長さも中身の高さに数える
-                //   （themes.css 465 行。タグが 1・2 種類に減っても、帯の長さより低くしない。R190）
+                // 分け合うのは箱の高さ。中身より高くはしない（max-height: max-content）
                 None => d
                     .flex_grow()
-                    .flex_basis(px(if shape::is_frame() {
-                        shape::FRAME_BOX_MARGIN_Y
-                    } else {
-                        0.
-                    }))
-                    .max_h(
-                        (content_h + chrome_top + chrome_bottom)
-                            .max(shape::band_len(tr("タグ"), Some(kinds)).unwrap_or_default()),
-                    ),
+                    .flex_basis(px(0.))
+                    .max_h(content_h + chrome_top + chrome_bottom),
             })
             .child(tag_box)
             .into_any_element()

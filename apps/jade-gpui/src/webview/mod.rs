@@ -18,6 +18,7 @@ pub mod output;
 mod raster;
 pub mod sanitize;
 
+use crate::i18n::tr;
 use std::collections::VecDeque;
 use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
 use std::sync::{Arc, LazyLock, Mutex, MutexGuard};
@@ -40,7 +41,7 @@ mod engine {
 
     impl Engine {
         pub fn start(_: &'static super::Shared) -> Result<Self, String> {
-            Err("WebView2 は Windows でだけ使えます".into())
+            Err(tr("WebView2 は Windows でだけ使えます").into())
         }
         pub fn wake(&self) {}
         pub fn close(&self, _: Duration) {}
@@ -214,7 +215,7 @@ impl Shared {
             return;
         }
         drop(slot);
-        task.fail("WebView2 を使えません");
+        task.fail(tr("WebView2 を使えません"));
     }
 
     fn set_ready_ms(&self, ms: f64) {
@@ -240,7 +241,7 @@ impl Shared {
         let slot = std::mem::replace(&mut *lock(&self.engine), Slot::Stopped);
         if let Slot::Running(engine) = slot {
             engine.close(timeout);
-            self.kill("終了しました");
+            self.kill(tr("終了しました"));
         }
     }
 }

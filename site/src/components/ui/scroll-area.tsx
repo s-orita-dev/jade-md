@@ -26,7 +26,7 @@ function ScrollArea({
         data-slot="scroll-area-viewport"
         role={label ? "region" : undefined}
         aria-label={label}
-        className="size-full outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mint"
+        className="size-full outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
       >
         {children}
       </ScrollAreaPrimitive.Viewport>
@@ -58,7 +58,7 @@ function ScrollBar({
       )}
       {...props}
     >
-      <ScrollAreaPrimitive.Thumb data-slot="scroll-area-thumb" className="relative flex-1 rounded-[2px] bg-teal" />
+      <ScrollAreaPrimitive.Thumb data-slot="scroll-area-thumb" className="relative flex-1 rounded-[2px] bg-sub" />
     </ScrollAreaPrimitive.Scrollbar>
   )
 }

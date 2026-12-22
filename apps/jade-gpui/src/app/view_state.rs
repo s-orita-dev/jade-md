@@ -165,9 +165,9 @@ impl JadeApp {
         state.save_later(path);
     }
 
-    /// 暗いテーマなら "light"、明るいテーマなら "dark" にする（画面下のボタン・コマンドパレット）
+    /// 暗いテーマならライト、明るいテーマならダークに決める（画面下のボタン・コマンドパレット）
     pub(super) fn toggle_theme(&mut self, cx: &mut Context<Self>) {
-        self.apply_theme(if theme::is_dark() { "light" } else { "dark" }, cx);
+        self.apply_appearance(if theme::is_dark() { "light" } else { "dark" }, cx);
     }
 
     // ---------- 本文の拡大・縮小 ----------

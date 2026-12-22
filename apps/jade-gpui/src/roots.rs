@@ -7,6 +7,7 @@
 //!
 //! Electron 版の設定ファイルは読むだけで、書き換えない。
 
+use crate::i18n::{tf, tr};
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 
@@ -50,10 +51,10 @@ pub fn jade_favorites() -> Vec<String> {
 /// roots.json の中身（`[{ "name": …, "dir": … }]`）を読む。名前か場所が無いものは飛ばす（Electron 版と同じ）
 pub fn parse_roots_json(text: &str) -> Result<Vec<Root>, String> {
     let value: Value = serde_json::from_str(text)
-        .map_err(|e| format!("roots.json が JSON ではありません: {e}"))?;
+        .map_err(|e| tf!("roots.json が JSON ではありません: {e}", e = e))?;
     let list = value
         .as_array()
-        .ok_or_else(|| "roots.json が配列ではありません".to_owned())?;
+        .ok_or_else(|| tr("roots.json が配列ではありません").to_owned())?;
     Ok(list
         .iter()
         .filter_map(|r| {
@@ -114,16 +115,16 @@ fn is_inside(child: &Path, parent: &Path) -> bool {
 pub fn new_root(roots: &[Root], dir: &Path) -> Result<Root, String> {
     let full = std::path::absolute(dir).unwrap_or_else(|_| dir.to_path_buf());
     if is_drive_root(&full) {
-        return Err("ドライブ直下は開けません。中にフォルダを作って選んでください".into());
+        return Err(tr("ドライブ直下は開けません。中にフォルダを作って選んでください").into());
     }
     if let Some(clash) = roots
         .iter()
         .find(|r| is_inside(&full, &r.dir) || is_inside(&r.dir, &full))
     {
-        return Err(format!(
-            "「{}」（{}）と重なるため開けません",
-            clash.name,
-            clash.dir.display()
+        return Err(tf!(
+            "「{name}」（{dir}）と重なるため開けません",
+            name = clash.name,
+            dir = clash.dir.display()
         ));
     }
     Ok(Root {
@@ -161,16 +162,17 @@ pub fn resolve_roots(
     saved: Option<Vec<Root>>,
 ) -> Result<(Vec<Root>, String), String> {
     if !args.is_empty() {
-        return Ok((roots_from_args(args), "引数のフォルダ".to_owned()));
+        return Ok((roots_from_args(args), tr("引数のフォルダ").to_owned()));
     }
     if let Some(saved) = saved {
-        return Ok((saved, "Jade で選んだフォルダ".to_owned()));
+        return Ok((saved, tr("Jade で選んだフォルダ").to_owned()));
     }
-    let file = jade_roots_file().ok_or("APPDATA が設定されていません")?;
+    let file = jade_roots_file().ok_or(tr("APPDATA が設定されていません"))?;
     let text = std::fs::read_to_string(&file).map_err(|e| {
-        format!(
-            "{} を読めません（{e}）。開くフォルダを引数で指定してください",
-            file.display()
+        tf!(
+            "{file} を読めません（{e}）。開くフォルダを引数で指定してください",
+            file = file.display(),
+            e = e
         )
     })?;
     Ok((parse_roots_json(&text)?, format!("{}", file.display())))

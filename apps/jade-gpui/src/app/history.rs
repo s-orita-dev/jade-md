@@ -216,14 +216,7 @@ impl JadeApp {
         // 行の日時はローカル時刻で書く（時差が求められなければ UTC）
         let offset = crate::clock::now_with_offset().map_or(0, |(_, o)| o);
         let (sel_bg, hover_bg) = hist_row_colors();
-        // 選んだ版の字の色: 帳面は白（themes.css 597 行）、ブロックは強調色の上の字（shapes.css 669 行）
-        let sel_text = if crate::ledger::on() {
-            Some(crate::shape::band_text())
-        } else if crate::shape::current().head == crate::shape::Head::Cut {
-            Some(theme::on_accent())
-        } else {
-            None
-        };
+        let sel_text: Option<Rgba> = None;
         // #hist-list li（style.css 925〜929 行）: 上下 5px・左右 8px の角丸の行に、日時と「〜前」（--fs-xs・補助の色）
         let list = h.versions.iter().enumerate().map(|(i, (t, _))| {
             div()
@@ -276,7 +269,6 @@ impl JadeApp {
                 .unwrap_or_default();
             tf!("「{name}」の履歴", name = name)
         };
-        let block = crate::shape::current().head == crate::shape::Head::Cut;
         // .hist-layout（style.css 923 行）: 一覧の列 220px と差分の間を 12px あける
         let body = div()
             .flex_1()
@@ -292,17 +284,10 @@ impl JadeApp {
                     // 高さは差分の欄と同じ行の高さ（.hist-layout の grid の行。並びで伸びる）で、60vh まで
                     .max_h(px(vh60))
                     .overflow_y_scroll()
-                    // #hist-list（style.css 924 行）: 角丸の枠・内側 4px・--fs-sm。ブロックは枠を消して薄い地（shapes.css 664 行）
+                    // #hist-list（style.css 924 行）: 角丸の枠・内側 4px・--fs-sm
                     .p(px(4.))
                     .border_1()
-                    .map(|d| {
-                        if block {
-                            d.border_color(gpui::transparent_black())
-                                .bg(theme::tint(theme::text(), 4.))
-                        } else {
-                            d.border_color(theme::border())
-                        }
-                    })
+                    .border_color(theme::border())
                     .rounded(crate::shape::radius())
                     .text_size(style::fs_sm())
                     .children(list)
@@ -433,8 +418,8 @@ impl JadeApp {
             .max_w(px(1100.))
             .max_h(gpui::relative(0.9))
             // 地・枠・余白と題は、ほかのダイアログと同じ（dialog_box.rs。style.css 888〜890 行）
-            .map(|d| super::dialog_box::card(d, 16.))
-            .child(super::dialog_box::title(&title, "hist-title", 8.))
+            .map(super::dialog_box::card)
+            .child(super::dialog_box::title(&title, 8.))
             .child(body)
             .child(foot);
         // 窓の真ん中に、暗い幕（--backdrop。style.css 889 行）の上に出す（Electron 版の showModal）。
@@ -465,17 +450,6 @@ impl JadeApp {
 
 /// 版の一覧の行の地: 選んだ行と、乗せた行（style.css 926〜928 行）
 fn hist_row_colors() -> (Rgba, Rgba) {
-    // 帳面は、選んだ版を墨の黒地（字は白）、乗せた版を墨の 7%（themes.css 594・602 行）
-    if crate::ledger::on() {
-        return (theme::text_strong(), theme::tint(theme::text_strong(), 7.));
-    }
-    // ブロックは、選んだ版を --accent-fill のベタ塗り、乗せた版を --accent-fill の 14%（shapes.css 668・669 行）
-    if crate::shape::current().head == crate::shape::Head::Cut {
-        return (
-            crate::shape::accent_fill(),
-            theme::tint(crate::shape::accent_fill(), 14.),
-        );
-    }
     (
         theme::tint(theme::accent(), 16.),
         theme::tint(theme::accent(), 7.),

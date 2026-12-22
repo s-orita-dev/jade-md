@@ -647,6 +647,7 @@ impl Editor {
                                 crate::vars::has_vars(&crate::doc::code_block_text(&lines, ix));
                             c.done = copy_done == Some(ix);
                         }
+                        c.active = focused && carets.contains_key(&ix) && preview::active_line();
                         c
                     });
                     if failure.is_none() && code.as_ref().is_some_and(|c| c.hidden) {
@@ -1077,9 +1078,9 @@ fn gutter_width(lines: usize, zoom: f32, window: &Window) -> f32 {
     }
     let size = gutter_font_px(zoom);
     let nines = "9".repeat(gutter_digits(lines));
-    let mut font = gpui::font(crate::themes_gen::FONT_MONO[0]);
+    let mut font = gpui::font(crate::theme_table::FONT_MONO[0]);
     font.fallbacks = Some(gpui::FontFallbacks::from_fonts(
-        crate::themes_gen::FONT_MONO[1..]
+        crate::theme_table::FONT_MONO[1..]
             .iter()
             .map(|f| f.to_string())
             .collect(),
@@ -1607,13 +1608,8 @@ fn render_line(ix: usize, line: &DocLine, mut ctx: LineCtx) -> gpui::AnyElement 
         Some((k, true)) if conceal.is_some() && previewing => Some(k),
         _ => None,
     };
-    // 線を切る紙の色の場所（コードブロックの言語の名前・コピーのボタン、コールアウトの名前・題）。行の選択の色より下に塗る
-    let cuts = Cuts::default();
     let styled = match callout_head_on {
-        Some(k) => {
-            let titled = conceal.as_ref().is_some_and(|c| c.text != "u{200B}");
-            callout_head(k, titled, 14. * ctx.zoom, styled, &cuts)
-        }
+        Some(k) => callout_head(k, styled),
         None => styled,
     };
 
@@ -1726,16 +1722,6 @@ fn render_line(ix: usize, line: &DocLine, mut ctx: LineCtx) -> gpui::AnyElement 
                 ))),
         )
     })
-    // 帳面の見出しの魚尾と点の帯（ledger.rs）
-    .map(|d| {
-        crate::ledger::heading(
-            d,
-            &line.kind,
-            ctx.title_echo,
-            preview::show_marks(),
-            ctx.zoom,
-        )
-    })
     // 引用は、左に 3px の --md-quote の線（style.css 654 行 .cm-quote。記号を見せている間も引く）
     .when(
         line.kind == LineKind::Quote && line.callout.is_none(),
@@ -1762,7 +1748,7 @@ fn render_line(ix: usize, line: &DocLine, mut ctx: LineCtx) -> gpui::AnyElement 
         },
     )
     .map(|d| match line.callout {
-        Some((k, head)) => callout_row(d, k, head, ctx.callout_last, callout_head_on.is_some()),
+        Some((k, head)) => callout_row(d, k, head, ctx.callout_last),
         None => d,
     })
     .map(|d| match &ctx.code {
@@ -1871,19 +1857,6 @@ fn render_line(ix: usize, line: &DocLine, mut ctx: LineCtx) -> gpui::AnyElement 
             let _ = weak.update(cx, |this, cx| this.mouse_drag(offset, cx));
         }
     })
-    .children(
-        callout_head_on
-            .filter(|_| crate::shape::is_frame())
-            .map(|k| {
-                callout_top_line(
-                    k,
-                    ctx.callout_last,
-                    14. * ctx.zoom * style::text_prefs().line_height,
-                )
-            }),
-    )
-    // 線を切る紙の色（Cuts）は、選択の色より前に塗る（Electron 版は疑似要素で、選択の色より下に塗る）
-    .child(cuts.layer(theme::bg()))
     // 選んだ範囲にかかる行は、行の箱の端まで選択の色を塗る（全体を選んだ行は箱ごと、範囲が前の行から続くなら左の 6px、
     // 次の行へ続くなら右の 2px。style.css 534〜536 行、seledges.js）。文字の下の選択の色は line_highlights が塗る
     .children(
@@ -2022,27 +1995,23 @@ fn render_line(ix: usize, line: &DocLine, mut ctx: LineCtx) -> gpui::AnyElement 
     // コードブロックの、言語の名前とコピーのボタン（箱の最初の行に置く。カーソルの出入りでコードの文字が動かないようにする）
     if let Some(code) = &ctx.code {
         row = row
-            .children(code.lang.clone().map(|l| code_lang(l, &cuts)))
-            .children(code.copy.map(|on_line| {
+            .children(code.lang.clone().map(code_lang))
+            .children(code.copy.map(|_| {
                 let weak = ctx.weak.clone();
                 // ボタンは行より高く（24〜34px。行は 22.4px）、次の行へはみ出す。行の一覧は上から順に描くので、そのままでは
                 //   次の行の地がボタンの下を塗りつぶし、押しても次の行のクリックになった（ユーザーの報告「コピーボタンのアイコンが
                 //   見切れたりする」2026-12-04）。一覧の全部の行の後に、一覧の切りの中で描く（gpui::raised。vendor/gpui/JADE.md）。
                 //   Electron 版も、ボタンは 2 行目に重なって全部見える（style.css 737〜740 行の .cm-copy）
                 gpui::raised(
-                    code_copy(
-                        on_line,
-                        code.lang.is_some(),
-                        code.vars,
-                        code.done,
-                        ("code-copy", ix),
-                        &cuts,
-                    )
-                    .on_mouse_down(MouseButton::Left, move |_, window, cx| {
-                        // 行のクリック（カーソルを置く）にはしない
-                        cx.stop_propagation();
-                        let _ = weak.update(cx, |this, cx| this.copy_code_block(ix, window, cx));
-                    }),
+                    code_copy(code.vars, code.done, ("code-copy", ix)).on_mouse_down(
+                        MouseButton::Left,
+                        move |_, window, cx| {
+                            // 行のクリック（カーソルを置く）にはしない
+                            cx.stop_propagation();
+                            let _ =
+                                weak.update(cx, |this, cx| this.copy_code_block(ix, window, cx));
+                        },
+                    ),
                 )
             }));
     }
@@ -2219,7 +2188,7 @@ fn list_mark_box(mark: &lists::ListMark, ix: usize, ctx: &LineCtx) -> gpui::AnyE
             )
             .into_any_element(),
         lists::ListMark::Task(checked) => {
-            // チェックボックスは本文の大きさに付いてこない 13px（ブラウザの既定の大きさ）。印は強調色の塗りに白いチェック
+            // チェックボックスは本文の大きさに付いてこない 13px（ブラウザの既定の大きさ）。印は強調色（書式の色で変えられる）の塗りに、見分けられる方の色のチェック
             const SIZE: f32 = 13.;
             let (weak, focus) = (ctx.weak.clone(), ctx.focus.clone());
             // 帳面（Ledger）: 墨の 1px の四角（.82em）に、済んだものは朱のレ点を箱から右上へはみ出させる（themes.css 531〜541 行）
@@ -2260,7 +2229,7 @@ fn list_mark_box(mark: &lists::ListMark, ix: usize, ctx: &LineCtx) -> gpui::AnyE
                     } else if *checked {
                         d.bg(accent)
                             .border_color(accent)
-                            .text_color(gpui::white())
+                            .text_color(theme::ink_on(accent))
                             .child(crate::icons::icon(crate::icons::Icon::Check, 11.))
                     } else {
                         d.bg(theme::bg()).border_color(theme::muted())
@@ -2327,15 +2296,13 @@ fn pills_canvas(
         // タグは、記号を見せている行（カーソルの行・記号を常に見せる設定）でも札にする（Electron 版の tags.js は行の表示によらず .cm-tag を付ける）
         .filter(|s| matches!(s.kind, SpanKind::Tag(_)))
         .map(|s| {
-            let bg = crate::ledger::tag_bg().unwrap_or(theme::tint(theme::accent(), 12.));
             (
                 tag_range(conceal, &s.range),
-                bg,
+                theme::tint(theme::accent(), 12.),
                 0.45 * em,
                 1.3 * em,
                 crate::shape::radius_chip(),
-                // 帳面は点線の枠（ledger.rs）
-                crate::ledger::tag_edge(),
+                None,
             )
         });
     // style.css 816 行 .cm-var: インラインコードと同じ地、角丸 --radius（余白は付けない）
@@ -2523,136 +2490,39 @@ fn tag_range(conceal: Option<&preview::Concealed>, r: &Range<usize>) -> Range<us
     (shown.start + gap).min(shown.end)..shown.end
 }
 
-/// 窓枠のコールアウトの線の色（注意・警告だけ種類の色、ほかは操作していない枠の線。shapes.css 222〜223 行）
-fn callout_line(kind: CalloutKind) -> gpui::Rgba {
-    match kind {
-        CalloutKind::Warning | CalloutKind::Danger => theme::callout(kind),
-        _ => crate::shape::fr_rest(),
-    }
-}
-
-/// コールアウトの行の箱（style.css 605〜611 行・shapes.css 222〜290 行）。`last` は箱の最後の行、
-/// `top_on_line` は題の行で、上の線を行の真ん中に引く（記号を隠して、種類の名前を線に乗せる）とき。
-/// - 窓枠: 面を塗らない 1px の線の箱（角丸 4px）
-/// - ブロック: 種類の色の 10% の面と、左の 3px の線
-/// - 帳面: 面を塗らず、左に子持ち罫（ledger.rs）
-fn callout_row(d: Div, kind: CalloutKind, head: bool, last: bool, top_on_line: bool) -> Div {
+/// コールアウトの行の箱（style.css 605〜611 行）: 種類の色の 10% の面と、左の 3px の線。`last` は箱の最後の行
+fn callout_row(d: Div, kind: CalloutKind, head: bool, last: bool) -> Div {
     let co = theme::callout(kind);
-    if !crate::shape::standard() {
-        return crate::ledger::callout_row(d, kind);
-    }
-    let d = d
-        .pl(px(14.))
+    let r = crate::shape::radius();
+    d.pl(px(14.))
         .pr(px(12.))
-        .when(head, |d| d.font_weight(gpui::FontWeight::SEMIBOLD));
-    if crate::shape::is_block() {
-        let r = crate::shape::radius_lg();
-        return d
-            .bg(theme::tint(co, 10.))
-            .border_l(px(3.))
-            .border_color(co)
-            .when(head, |d| d.pt(px(6.)).rounded_tr(r))
-            .when(last, |d| d.pb(px(6.)).rounded_br(r));
-    }
-    let r = px(FRAME_BOX_RADIUS);
-    let d = d.border_color(callout_line(kind));
-    if top_on_line {
-        // 線は callout_top_line が引く。箱の最後の行なら、線から下を空ける
-        return d.pt_0().when(last, |d| d.pb(px(10.)));
-    }
-    d.border_l_1()
-        .border_r_1()
-        .when(head, |d| d.border_t_1().rounded_t(r).pt(px(6.)))
-        .when(last, |d| d.border_b_1().rounded_b(r).pb(px(6.)))
+        .when(head, |d| d.font_weight(gpui::FontWeight::SEMIBOLD))
+        .bg(theme::tint(co, 10.))
+        .border_l(px(3.))
+        .border_color(co)
+        .when(head, |d| d.pt(px(6.)).rounded_tr(r))
+        .when(last, |d| d.pb(px(6.)).rounded_br(r))
 }
 
-/// 窓枠の本文の箱の角丸（shapes.css 224〜226 行。形の角丸の変数ではなく 4px）
-const FRAME_BOX_RADIUS: f32 = 4.;
-
-/// 窓枠のコールアウトの題の行の、上の線（行の 1 行目の真ん中から下に、上・左・右の線。最後の行なら下も）
-fn callout_top_line(kind: CalloutKind, last: bool, line_h: f32) -> gpui::AnyElement {
-    let r = px(FRAME_BOX_RADIUS);
-    div()
-        .absolute()
-        .top(px(line_h / 2.))
-        .left_0()
-        .right_0()
-        .bottom_0()
-        .border_t_1()
-        .border_l_1()
-        .border_r_1()
-        .rounded_t(r)
-        .when(last, |d| d.border_b_1().rounded_b(r))
-        .border_color(callout_line(kind))
-        .into_any_element()
-}
-
-/// コールアウトの題の行の、種類の名前の札と題（窓枠: 上の線に乗せ、紙の色で線を切る。ブロック: 端を斜めに切った札）。
-/// 題の文字は種類の色（.cm-callout-title）
-fn callout_head(
-    kind: CalloutKind,
-    titled: bool,
-    em: f32,
-    title: gpui::AnyElement,
-    cuts: &Cuts,
-) -> gpui::AnyElement {
-    if crate::ledger::on() {
-        return crate::ledger::callout_head(kind, em, title);
-    }
+/// コールアウトの題の行の、種類の名前と題。どちらも種類の色（.cm-callout-title）
+fn callout_head(kind: CalloutKind, title: gpui::AnyElement) -> gpui::AnyElement {
     let co = theme::callout(kind);
-    let label = if crate::shape::is_block() {
-        let paper = crate::shape::tag_paper();
-        // 札の書体（shapes.css 623 行。shape::tag_font）
-        crate::shape::tag_font(div())
-            .flex()
-            .flex_none()
-            .mr(px(0.5 * em))
-            .child(
-                div()
-                    // id は E2E が札の色を測るため（tools/e2e。Electron 版の .cm-callout-label）
-                    .id("callout-label")
-                    .pl(px(8.))
-                    .pr(px(6.))
-                    .bg(paper)
-                    .text_size(style::fs_xs())
-                    .font_weight(gpui::FontWeight::BOLD)
-                    .line_height(gpui::relative(1.8))
-                    .text_color(theme::text_strong())
-                    .child(kind.label()),
-            )
-            .child(crate::shape::cut_end(paper))
-            .into_any_element()
-    } else {
-        div()
-            // id は E2E が名前の位置と地を測るため（tools/e2e。Electron 版の .cm-callout-label）
-            .id("callout-label")
-            .flex_none()
-            // flex-margin-lint: 題の行は本文の行の決まった幅で組むので、中身の幅を計る道を通らない
-            .ml(px(-4.))
-            .pl(px(4.))
-            .pr(px(6.))
-            .text_size(style::fs_xs())
-            .font_weight(gpui::FontWeight::NORMAL)
-            .line_height(gpui::relative(1.5))
-            .text_color(co)
-            .child(kind.label())
-            // 線を切る紙の色は、名前そのものではなく、選択の色より下の層に塗る（Cuts）
-            .child(cuts.mark())
-            .into_any_element()
-    };
-    let frame = !crate::shape::is_block();
     div()
         .flex()
         .items_center()
-        .child(label)
+        .text_color(co)
         .child(
             div()
-                .min_w_0()
-                .text_color(co)
-                .child(title)
-                // 題の分も線を切る（名前と同じく、選択の色より下の層に塗る）
-                .when(frame && titled, |d| d.pr(px(4.)).child(cuts.mark())),
+                // id は E2E が名前の位置と地を測るため（tools/e2e。Electron 版の .cm-callout-label）
+                .id("callout-label")
+                .flex_none()
+                .pr(px(6.))
+                .text_size(style::fs_xs())
+                .font_weight(gpui::FontWeight::NORMAL)
+                .line_height(gpui::relative(1.5))
+                .child(kind.label()),
         )
+        .child(div().min_w_0().child(title))
         .into_any_element()
 }
 
@@ -2696,6 +2566,8 @@ struct CodeRow {
     vars: bool,
     /// コピーした直後（ボタンを強調色の ✓ にする）
     done: bool,
+    /// カーソルのある行を強調する（設定「カーソルのある行を強調する」）。箱の地は不透明で行の強調を隠すので、地に混ぜる
+    active: bool,
 }
 
 /// 行の記号を見せるか（カーソル・選択の範囲がその行に触れている。`shown` は範囲ごとの（最初の行, 最後の行）。
@@ -2814,6 +2686,7 @@ fn code_row(lines: &[DocLine], block: &Range<usize>, ix: usize, revealed: bool) 
             copy: (ix == content.start && !content.is_empty()).then_some(false),
             vars: false,
             done: false,
+            active: false,
         };
     }
     let begin = ix == content.start;
@@ -2829,115 +2702,42 @@ fn code_row(lines: &[DocLine], block: &Range<usize>, ix: usize, revealed: bool) 
         copy: begin.then_some(true),
         vars: false,
         done: false,
+        active: false,
     }
 }
 
-/// コードブロックの行の箱（style.css 731〜735 行・shapes.css 221〜234・615 行）
-/// - 窓枠: 面を塗らない 1px の線の箱（--fr-rest、角丸 4px）。最初の行は名前の分 12px、最後の行は 8px 空ける
-/// - ブロック: --code-bg の面（角丸 --radius-lg）。言語の札の分、最初の行を下げる
-/// - 帳面: --code-bg の面
+/// コードブロックの行の箱（style.css 731〜735 行）: --code-bg の面（角丸 --radius）。言語の名前の分、最初の行を下げる
 fn code_box(d: Div, c: &CodeRow) -> Div {
-    if crate::ledger::on() {
-        return crate::ledger::code_box(d, c.begin, c.end, c.lang.is_some());
-    }
-    if crate::shape::standard() && !crate::shape::is_block() {
-        let r = px(FRAME_BOX_RADIUS);
-        return d
-            .border_l_1()
-            .border_r_1()
-            .border_color(crate::shape::fr_rest())
-            .when(c.begin, |d| d.border_t_1().rounded_t(r).pt(px(12.)))
-            .when(c.end, |d| d.border_b_1().rounded_b(r).pb(px(8.)));
-    }
-    let r = crate::shape::radius_lg();
+    let r = crate::shape::radius();
     let top = match &c.lang {
-        Some(_) if crate::shape::is_block() => f32::from(style::fs_xs()) * 1.8 + 6.,
-        _ => 6.,
+        Some(_) => f32::from(style::fs_xs()) * 1.5 + 8.,
+        None => 6.,
     };
-    d.bg(theme::code_block_bg())
+    // カーソルの行の強調（文字の色の 6%。with_gutter）を、箱の地の上に重ねた色にする（2026-12-22。Stone の箱の地は不透明で、
+    //   行の箱に敷いた強調を覆って隠していた）
+    let bg = if c.active {
+        theme::mix(theme::text(), theme::code_block_bg(), 6.)
+    } else {
+        theme::code_block_bg()
+    };
+    d.bg(bg)
         .when(c.begin, |d| d.rounded_t(r).pt(px(top)))
         .when(c.end, |d| d.rounded_b(r).pb(px(6.)))
 }
 
-/// コードブロックの言語の名前（窓枠: 上の線に乗せて紙の色で線を切る。ブロック: 左上の角の、端を斜めに切った札）
-fn code_lang(lang: String, cuts: &Cuts) -> gpui::AnyElement {
-    if crate::ledger::on() {
-        return crate::ledger::code_lang(lang);
-    }
-    let label = div()
-        .text_size(style::fs_xs())
-        .font_weight(gpui::FontWeight::NORMAL)
-        .child(lang);
-    if crate::shape::is_block() {
-        let paper = crate::shape::tag_paper();
-        // 札の書体（shapes.css 616 行。shape::tag_font）
-        return crate::shape::tag_font(div())
-            .absolute()
-            .top_0()
-            .left_0()
-            .flex()
-            .child(
-                label
-                    // id は E2E が札の色を測るため（tools/e2e。Electron 版の .cm-code-lang）
-                    .id("code-lang")
-                    .pl(px(8.))
-                    .pr(px(6.))
-                    .bg(paper)
-                    .font_weight(gpui::FontWeight::BOLD)
-                    .line_height(gpui::relative(1.8))
-                    .text_color(theme::text_strong()),
-            )
-            .child(crate::shape::cut_end(paper))
-            .into_any_element();
-    }
-    label
-        // id は E2E が名前の位置と地を測るため（tools/e2e。Electron 版の .cm-code-lang）
+/// コードブロックの言語の名前（箱の左上に、補助の文字の色で小さく）
+fn code_lang(lang: String) -> gpui::AnyElement {
+    div()
+        // id は E2E が名前の位置を測るため（tools/e2e。Electron 版の .cm-code-lang）
         .id("code-lang")
         .absolute()
-        .top(-style::fs_xs() * 0.75)
-        .left(px(10.))
-        .px(px(4.))
+        .top(px(4.))
+        .left(px(12.))
+        .text_size(style::fs_xs())
         .line_height(gpui::relative(1.5))
         .text_color(theme::muted())
-        // 線を切る紙の色は、名前そのものではなく、選択の色より下の層に塗る（Cuts）
-        .when(crate::shape::standard(), |d| d.child(cuts.mark()))
+        .child(lang)
         .into_any_element()
-}
-
-/// 線を切る紙の色の場所（窓枠のコードブロックの言語の名前・コピーのボタン、コールアウトの名前・題）。
-///   Electron 版は、紙の色を疑似要素で選択の色より下に塗る（部品そのものに塗ると、選んだときに、その範囲だけ選択の色が
-///   隠れた。selection.test.js）。jade-rs は、部品の中に置いた印（mark）が先の段（prepaint）で枠を覚え、
-///   行の選択の色より前に置いた層（layer）が、描く段（paint）でその枠を塗る。GPUI は窓の全部の prepaint を済ませてから
-///   paint するので、層が印より前にあっても、塗るときには枠がそろっている
-#[derive(Clone, Default)]
-struct Cuts(Rc<RefCell<Vec<Bounds<Pixels>>>>);
-
-impl Cuts {
-    /// 置いた所（親の箱の枠）を、線を切る場所として覚える
-    fn mark(&self) -> impl IntoElement {
-        let cuts = self.0.clone();
-        canvas(
-            move |bounds, _, _| cuts.borrow_mut().push(bounds),
-            |_, _, _, _| {},
-        )
-        .absolute()
-        .inset_0()
-    }
-
-    /// 覚えた場所を、紙の色で塗る
-    fn layer(&self, paper: gpui::Rgba) -> impl IntoElement {
-        let cuts = self.0.clone();
-        canvas(
-            |_, _, _| (),
-            move |_, _, window, _| {
-                for b in cuts.borrow_mut().drain(..) {
-                    window.paint_quad(fill(b, paper));
-                }
-            },
-        )
-        .absolute()
-        .inset_0()
-    }
 }
 
 /// コードブロックのコピーのボタンの吹き出し。`vars` は {{変数}} を含む（値を聞くダイアログが出る）
@@ -2951,56 +2751,31 @@ fn code_copy_tip(vars: bool) -> &'static str {
 }
 
 /// コードブロックのコピーのボタン（線のアイコン 14px。style.css 740 行 .cm-copy）。
-/// `on_line` なら窓枠の上の線の真ん中に乗せる（shapes.css 238 行）
-/// `lang`: ``` の行を隠した言語付きのブロック（帳面は見出しの帯の上の端へ寄せる）。`vars` なら「…」を添え（値を聞くダイアログが出る）、`done`（コピーした直後）は強調色の ✓（style.css 737〜739 行、util.js の makeCopyButton）
-fn code_copy(
-    on_line: bool,
-    lang: bool,
-    vars: bool,
-    done: bool,
-    id: impl Into<gpui::ElementId>,
-    cuts: &Cuts,
-) -> gpui::Stateful<Div> {
-    let frame = on_line && crate::shape::standard() && !crate::shape::is_block();
+/// `vars` なら「…」を添え（値を聞くダイアログが出る）、`done`（コピーした直後）は ✓（style.css 737〜739 行、util.js の makeCopyButton）
+fn code_copy(vars: bool, done: bool, id: impl Into<gpui::ElementId>) -> gpui::Stateful<Div> {
     div()
         .id(id)
         .absolute()
         .right(px(8.))
+        .top(px(4.))
+        .px(px(6.))
+        .py(px(4.))
         .flex()
         .items_center()
         .cursor_pointer()
         .text_color(theme::muted())
-        // 乗せると濃く（線に乗せないときは不透明に）。GPUI の hover は 1 つの要素に 1 回だけ（2 回目は debug 版で止まる）。
-        // 押した直後（done）は、乗せても強調色の ✓ のまま（style.css 738 行の .done。乗せた色で上書きすると、
-        // 乗せたまま押したときにコピーしたと分からなかった）
+        .bg(theme::btn_bg())
+        .opacity(0.55)
+        // 乗せると不透明に。GPUI の hover は 1 つの要素に 1 回だけ（2 回目は debug 版で止まる）。
+        // 押した直後（done）は、乗せても ✓ のまま（style.css 738 行の .done）
         .hover(move |s| {
             let s = if done { s } else { s.text_color(theme::text()) };
-            if frame { s } else { s.opacity(1.) }
+            s.opacity(1.)
         })
-        // 枠と地は Electron 版の button の既定（style.css 14〜16 行: 枠 1px var(--line)・地 var(--btn-bg)・角 var(--radius)）。
-        //   ブロックは枠を透明に（shapes.css 433 行）、窓枠の線に乗せるときは地を塗らない（shapes.css 245〜247 行）
+        // 枠と地は Electron 版の button の既定（style.css 14〜16 行: 枠 1px var(--line)・地 var(--btn-bg)・角 var(--radius)）
         .rounded(crate::shape::radius())
-        .when(!crate::shape::is_block(), |d| {
-            d.border_1().border_color(theme::border())
-        })
-        .map(|d| {
-            if frame {
-                // 線を切る紙の色は、ボタンそのものではなく、選択の色より下の層に塗る（Cuts）
-                d.top_0()
-                    .mt(px(-10.))
-                    .h(px(20.))
-                    .px(px(4.))
-                    .child(cuts.mark())
-            } else {
-                d.top(px(4.))
-                    .px(px(6.))
-                    .py(px(4.))
-                    .bg(theme::btn_bg())
-                    .opacity(0.55)
-            }
-        })
-        // 帳面の言語付き（``` の行を隠した）ブロックは、見出しの帯の上の端にそろえる（themes.css 565 行）
-        .when(lang && crate::ledger::on(), |d| d.top_0())
+        .border_1()
+        .border_color(theme::border())
         .map(|d| copy_icon(d, vars, done))
 }
 
@@ -3255,12 +3030,12 @@ mod code_block_tests {
         assert!(!line_revealed(true, Some(&frozen), &carets, 3));
     }
 
-    /// コードのコピーボタンを作っても落ちない（hover を 2 回付けると debug 版で止まる）。線の上と、線に乗せない形の両方
+    /// コードのコピーボタンを作っても落ちない（hover を 2 回付けると debug 版で止まる）
     #[cfg(debug_assertions)]
     #[test]
     fn code_copy_builds_in_debug() {
-        for (on_line, lang) in [(false, false), (true, true)] {
-            let _ = code_copy(on_line, lang, true, false, "copy-test", &Cuts::default());
+        for done in [false, true] {
+            let _ = code_copy(true, done, "copy-test");
         }
     }
 

@@ -285,27 +285,10 @@ impl JadeApp {
         //   結果が古いかもしれないときは閉じない（stale。下のタブの片付けの keep・prune_gone_tabs と同じ）。消した直後に「元に戻す」で戻したメモを
         //   右クリックすると、戻す前に読んだ古い結果が当たってメニューが閉じ、続く読み直しでメモが一覧に戻っても、メニューは
         //   消えたままだった（stale-reload.test.mjs）。古い結果の間は、メニューは描かない（render_memo_menu などは、
-        //   メモが無ければ出さない）だけで、続く読み直しでメモがあれば出し直し、無ければここで閉じる
+        //   メモが無ければ出さない）だけで、続く読み直しでメモがあれば出し直し、無ければここで閉じる。描いていない間に
+        //   押した・Esc を押したときは、そこで閉じる（ctx_menu.rs の close_hidden_menus）
         if !stale {
-            if self
-                .memo_menu
-                .as_ref()
-                .is_some_and(|(_, m)| m.resolve(&vault).is_none())
-            {
-                self.memo_menu = None;
-            }
-            if self
-                .move_menu
-                .as_ref()
-                .is_some_and(|(_, m)| m.resolve(&vault).is_none())
-            {
-                self.move_menu = None;
-            }
-            if let Some((_, f)) = &self.file_menu
-                && !self.files.iter().any(|x| &x.file == f)
-            {
-                self.file_menu = None;
-            }
+            self.close_hidden_menus();
         }
         self.load = Load::Ready;
         // 1 段目の後も、2 段目の読み直しが続いている（その間の読み直しの求めは、2 段目の後に回す）

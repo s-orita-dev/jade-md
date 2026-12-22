@@ -36,8 +36,9 @@ describe('（jade-rs）本文のほかの欄のスクロールバーのつまみ
         await measure(app, 'メモの一覧（ツリー）', await barIn(app, await boxOf(app, '#memo-list')));
         await measure(app, 'お気に入り', await barIn(app, await boxOf(app, '#fav-list')));
         await measure(app, 'タグ', await barIn(app, await boxOf(app, '#tag-rows')));
-        // ステータスの欄は 4 行なので、窓を低くして、欄を縮めてスクロールさせる（style.css 183 行の flex 0 1 auto）
-        await app.resize(1280, 500);
+        // ステータスの欄は 4 行なので、窓を低くして、欄を縮めてスクロールさせる（style.css 183 行の flex 0 1 auto）。
+        //   高さ 500 では、2026-12-21 の形で 4 行が丸ごと収まり、縮まなかった（2026-12-22）
+        await app.resize(1280, 400);
         await measure(app, 'ステータス', await barIn(app, await boxOf(app, '#status-body')));
         await app.resize(...app.viewport0);
         await app.key('Ctrl+P');
@@ -100,7 +101,7 @@ describe('（jade-rs）画面・ダイアログ・メニューのスクロール
     const files = Object.fromEntries(Array.from({ length: 40 }, (_, i) => [`札${pad(i)}.md`, `---\ntags: [共通]\n---\n# 札${pad(i)}\n`]));
     return withApp({ files }, async (app) => {
       await app.waitFor((s) => s.ready);
-      await app.area('shape', 'bars_tag_rename', { tag: '共通' });
+      await app.area('tagrename', 'open', { tag: '共通' });
       await app.target('#tr-list');
       await measure(app, 'タグの名前を変える画面の一覧', await barIn(app, await app.target('#tr-list')));
     });

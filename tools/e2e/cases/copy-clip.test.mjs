@@ -139,7 +139,7 @@ describe('（jade-rs）コードブロックのコピーのボタンが、次の
   }
 
   it('（jade-rs）記号を常に表示する設定でも、ボタンは全部見える（dark・block）', async () => {
-    const app = await App.launch({ files: { '見切れ.md': MEMO }, prefs: { theme: 'dark', shape: 'block', alwaysShowMarks: true } });
+    const app = await App.launch({ files: { '見切れ.md': MEMO }, prefs: { appearance: 'dark', alwaysShowMarks: true } });
     apps.push(app);
     await app.resize(1200, 760);
     await app.openMemo('見切れ');
@@ -153,7 +153,7 @@ describe('（jade-rs）コードブロックのコピーのボタンが、次の
   });
 
   it('（jade-rs）ボタンの、次の行にはみ出した所を押してもコピーになり、乗せると吹き出しが出る（dark・block）', async () => {
-    const app = await App.launch({ files: { '見切れ.md': MEMO }, prefs: { theme: 'dark', shape: 'block' } });
+    const app = await App.launch({ files: { '見切れ.md': MEMO }, prefs: { appearance: 'dark' } });
     apps.push(app);
     await app.resize(1200, 760);
     await app.openMemo('見切れ');

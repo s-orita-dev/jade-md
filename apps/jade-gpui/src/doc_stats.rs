@@ -160,21 +160,6 @@ pub fn with_lock(
     }
 }
 
-/// 本文の位置（Electron 版の docstats.js 26〜34 行の renderPos と同じ）: 先頭・末尾、その間は見えている範囲の上の端が
-/// 全体の何 % か。`top` はスクロールした量、`max` はスクロールできる量（px）。はみ出していなければ None
-pub fn scroll_position(top: f32, max: f32) -> Option<String> {
-    if max <= 1. {
-        return None;
-    }
-    Some(if top <= 1. {
-        tr("先頭").into()
-    } else if top >= max - 1. {
-        tr("末尾").into()
-    } else {
-        format!("{}%", (top / max * 100.).round())
-    })
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -220,14 +205,6 @@ Ctrl+S で保存"
         );
         // 閲覧専用でなければ、そのまま
         assert_eq!(with_lock(None, None, false), (None, None));
-    }
-
-    #[test]
-    fn 本文の位置は先頭・末尾・割合() {
-        assert_eq!(scroll_position(0., 0.5), None);
-        assert_eq!(scroll_position(0., 300.).as_deref(), Some("先頭"));
-        assert_eq!(scroll_position(299.5, 300.).as_deref(), Some("末尾"));
-        assert_eq!(scroll_position(100., 300.).as_deref(), Some("33%"));
     }
 
     #[test]

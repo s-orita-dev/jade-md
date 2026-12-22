@@ -119,9 +119,9 @@ const CODE_MEMO = ['# コード', '', '本文', '', '```', LONG_CODE, 'echo 2', 
 describe('コードブロックのコピーのアイコンと字の重なり', () => {
   const apps = [];
   after(() => apps.forEach((a) => a.kill()));
-  for (const [theme, shape] of [['dark', 'block'], ['dark', 'frame'], ['ledger', 'frame']]) {
-    it(`（jade-rs）窓の幅を変えても、コピーのアイコンの四角がコードの字に重ならない（${theme}・${shape}）`, async () => {
-      const app = await App.launch({ files: { 'コード.md': CODE_MEMO }, prefs: { theme, shape } });
+  for (const look of ['light', 'dark']) {
+    it(`（jade-rs）窓の幅を変えても、コピーのアイコンの四角がコードの字に重ならない（${look}）`, async () => {
+      const app = await App.launch({ files: { 'コード.md': CODE_MEMO }, prefs: { appearance: look } });
       apps.push(app);
       await app.openMemo('コード');
       const bad = [];
@@ -156,16 +156,14 @@ describe('コードブロックのコピーのアイコンと字の重なり', (
 describe('コードブロックのコピーのボタンの枠と地', () => {
   const apps = [];
   after(() => apps.forEach((a) => a.kill()));
+  // 2026-12-21 から、形は角丸の 1 つ: 枠 1px の --line と、--btn-bg の地（editor/render.rs の code_copy）
   const WANT = [
-    { theme: 'light', shape: 'frame', border: 'line', bg: null },
-    { theme: 'dark', shape: 'frame', border: 'line', bg: null },
-    { theme: 'light', shape: 'block', border: null, bg: 'btn_bg' },
-    { theme: 'dark', shape: 'block', border: null, bg: 'btn_bg' },
-    { theme: 'ledger', shape: 'frame', border: 'line', bg: 'btn_bg' },
+    { look: 'light', border: 'line', bg: 'btn_bg' },
+    { look: 'dark', border: 'line', bg: 'btn_bg' },
   ];
   for (const want of WANT) {
-    it(`（jade-rs）コピーのボタンの枠と地が Electron 版と同じ（${want.theme}・${want.shape}）`, async () => {
-      const app = await App.launch({ files: { 'コピー.md': MEMO }, prefs: { theme: want.theme, shape: want.shape } });
+    it(`（jade-rs）コピーのボタンの枠と地（${want.look}）`, async () => {
+      const app = await App.launch({ files: { 'コピー.md': MEMO }, prefs: { appearance: want.look } });
       apps.push(app);
       await app.openMemo('コピー');
       // 開いた直後は、ボタンの枠が組み終わる前の位置のことがある。描き直しても同じ位置になるまで待つ
@@ -177,7 +175,7 @@ describe('コードブロックのコピーのボタンの枠と地', () => {
         prev = now;
         return same ? now : null;
       }, { timeout: 5000, message: 'コードブロックのコピーのボタンの位置が決まりません' });
-      const colors = (await app.state()).shape.look_.colors;
+      const colors = (await app.state()).look.colors;
       const p = await app.painted({ x, y, w, h });
       // ボタンの枠とほぼ同じ四角（四隅が 1.5px の中）
       const same = p.quads.filter((q) => Math.abs(q.bounds[0] - x) <= 1.5 && Math.abs(q.bounds[1] - y) <= 1.5 && Math.abs(q.bounds[2] - w) <= 1.5 && Math.abs(q.bounds[3] - h) <= 1.5);
@@ -202,9 +200,9 @@ const LONG_MEMO = ['# 長い列', '', '| 名前 | 説明 |', '|---|---|', '| ホ
 describe('長い文の列のセルのコピー', () => {
   const apps = [];
   after(() => apps.forEach((a) => a.kill()));
-  for (const [theme, shape] of [['light', 'frame'], ['dark', 'block']]) {
-    it(`（jade-rs）長い文の列のセルのコピーは、右上（上から 4px）に、浮く物の地と線を付けて出す（${theme}・${shape}）`, async () => {
-      const app = await App.launch({ files: { '長い列.md': LONG_MEMO }, prefs: { theme, shape } });
+  for (const look of ['light', 'dark']) {
+    it(`（jade-rs）長い文の列のセルのコピーは、右上（上から 4px）に、浮く物の地と線を付けて出す（${look}）`, async () => {
+      const app = await App.launch({ files: { '長い列.md': LONG_MEMO }, prefs: { appearance: look } });
       apps.push(app);
       await app.resize(900, 700);
       await app.openMemo('長い列');
@@ -221,7 +219,7 @@ describe('長い文の列のセルのコピー', () => {
       const btn = await waitUntil(async () => (await app.elements('cell-copy-4-1')).find((e) => e.visible), { timeout: 3000, message: 'セルのコピーのボタンが描かれません' });
       const [bx, by, bw, bh] = btn.bounds;
       assert.ok(Math.abs(by - (y + 4)) <= 1.5, `ボタンの上の端（${by}）が、セルの上の端（${y}）から 4px の所にありません`);
-      const colors = (await app.state()).shape.look_.colors;
+      const colors = (await app.state()).look.colors;
       const p = await app.painted({ x: bx, y: by, w: bw, h: bh });
       const same = p.quads.filter((q) => Math.abs(q.bounds[0] - bx) <= 1.5 && Math.abs(q.bounds[1] - by) <= 1.5 && Math.abs(q.bounds[2] - bw) <= 1.5 && Math.abs(q.bounds[3] - bh) <= 1.5);
       const rgb = (c) => c && c.slice(0, 7);
@@ -229,8 +227,8 @@ describe('長い文の列のセルのコピー', () => {
       const borders = same.filter((q) => q.border_color && !q.border_color.endsWith('00') && q.border_widths?.some((v) => v > 0)).map((q) => rgb(q.border_color));
       assert.ok(bgs.includes(rgb(colors.panel)), `ボタンの地が --panel（${colors.panel}）ではありません（描いた地: ${JSON.stringify(bgs)}）`);
       assert.ok(borders.includes(rgb(colors.line)), `ボタンの線が --line（${colors.line}）ではありません（描いた線: ${JSON.stringify(borders)}）`);
-      // 角は var(--radius)（Electron 版の隠した窓で測った: 窓枠 4px・ブロック 0。2026-12-02）。どの形でも 4px（rounded_sm）にしていた
-      const radius = { frame: 4, block: 0 }[shape];
+      // 角は形の角丸（2026-12-21 から 8px。shape.rs の radius）
+      const radius = (await app.state()).look.radius;
       const bgQ = same.find((q) => q.background && !q.background.endsWith('00'));
       assert.equal(bgQ?.corner_radii?.[0], radius, `ボタンの角が ${radius}px ではありません（${JSON.stringify(bgQ?.corner_radii)}）`);
     });

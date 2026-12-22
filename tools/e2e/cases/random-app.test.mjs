@@ -4,7 +4,7 @@
 //   失敗したら、出た種を JADE_RANDOM_SEED に渡すと、同じ並びをやり直せる。JADE_RANDOM_STEPS で操作の回数を変えられる。
 //   80 回では、メモリの確かめ（40 回ごとに測り 3 回目から比べる）は効かない。メモリは長く回す道具でだけ見る
 import assert from 'node:assert/strict';
-import { describe, it, before, withApp, known, X, waitUntil } from '../lib.mjs';
+import { describe, it, before, withApp, X, waitUntil } from '../lib.mjs';
 import { runSoak, soakReport, launchSoakApp, stallSummary } from '../random/app.mjs';
 import { seedFrom } from '../random/rng.mjs';
 
@@ -140,7 +140,7 @@ describe('無作為な操作の並び（アプリ全体・見つけた不具合�
   it(
     '（jade-rs）右のペインを操作中に分割を閉じてから再起動しても、選んでいるタブが変わらない',
     { timeout: RESTART_CASE_TIMEOUT_MS },
-    known('右のペインを操作中に「分割を閉じる」と、画面では左のペインで選んでいたタブを選ぶが、覚える選択は右のペインのまま残り、再起動の後に右のペインで選んでいたタブになる（docs/parity-random.md）', '選んでいるタブが変わった', () =>
+    () =>
       withApp({ files: { 'a.md': '# a\n', 'b.md': '# b\n', 'c.md': '# c\n', 'd.md': '# d\n' }, prefs: { previewTabs: false } }, async (app) => {
         await app.quickOpen('a', 'vault/a.md');
         await app.quickOpen('b', 'vault/b.md');
@@ -156,7 +156,6 @@ describe('無作為な操作の並び（アプリ全体・見つけた不具合�
         const after = (await app.state()).tabs.find((t) => t.active)?.file;
         assert.equal(after, active, '選んでいるタブが変わった');
       }),
-    ),
   );
 
   // 無作為の操作が見つけた不具合（種 2 の 379 回目・種 3 の 6091 回目。2026-11-30）を、縮めて例のテストに写したもの（R107）。

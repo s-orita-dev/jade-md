@@ -166,7 +166,7 @@ describe('設定画面の構成', () => {
   // 欄は「item:設定の名前」か、id（#…）か、見出しの中の欄（head:…）で探す
   const PAGES = [
     // 言語（language）は jade-rs だけの欄（docs/i18n.md）
-    { pane: 'look', name: '外観', heads: ['テーマ', '書式の色', '言語', '画面'], ids: ['theme-head:', 'item:windowGlass', 'md-row:', 'item:language', 'item:uiFont', 'item:uiFontLatin', 'item:uiSize', 'item:motion', '#set-reset'] },
+    { pane: 'look', name: '外観', heads: ['テーマ', '書式の色', '言語', '画面'], ids: ['select:appearance:', 'item:windowGlass', 'md-row:', 'item:language', 'item:uiFont', 'item:uiFontLatin', 'item:uiSize', 'item:motion', '#set-reset'] },
     {
       pane: 'editor',
       name: '本文',
@@ -259,19 +259,18 @@ describe('設定画面の構成', () => {
 describe('設定画面の並べ方（S1）', () => {
   let app;
   before(async () => {
-    app = await App.launch({ files: { 'a.md': 'x\n' }, prefs: { theme: 'light' } });
+    app = await App.launch({ files: { 'a.md': 'x\n' }, prefs: { appearance: 'light' } });
     await openSettings(app);
   });
   after(() => app?.kill());
 
-  // ページの箱: 位置・幅・現在地か・現在地の印（● の分だけ字が多い）
+  // ページの箱: 位置・幅・現在地か
   async function navState() {
     const s = await app.state();
     const out = [];
     for (const [pane, i] of Object.entries(PAGE)) {
       const b = await app.target(`#set-page-${i}`);
-      const mark = (await app.elements('set-page-mark')).some((e) => e.path.includes(`set-page-${i}/`));
-      out.push({ pane, top: Math.round(b.y), width: Math.round(b.w), on: s.settings === PAGE_NAME[pane], mark });
+      out.push({ pane, top: Math.round(b.y), width: Math.round(b.w), on: s.settings === PAGE_NAME[pane] });
     }
     return out;
   }
@@ -282,7 +281,8 @@ describe('設定画面の並べ方（S1）', () => {
     assert.equal(new Set(nav.map((b) => b.top)).size, 1, `箱が横一列に並んでいない: ${nav.map((b) => b.top)}`);
     assert.ok(Math.max(...nav.map((b) => b.width)) - Math.min(...nav.map((b) => b.width)) <= 1, `箱の幅がそろっていない: ${nav.map((b) => b.width)}`);
     assert.deepEqual(nav.filter((b) => b.on).map((b) => b.pane), X(['look'], ['editor']));
-    assert.deepEqual(nav.filter((b) => b.mark).map((b) => b.pane), ['look'], '現在地の印が、現在地の箱だけに付いていない');
+    // 現在地の丸は描かない（2026-12-21。選んだ地だけで示す）
+    assert.equal((await app.elements('set-page-mark')).length, 0, '現在地の丸が残っている');
   });
 
   it(
@@ -319,110 +319,21 @@ describe('設定画面の並べ方（S1）', () => {
     },
   );
 
-  it(
-    'テーマは表の 1 行: 番号・名前・明暗・色の見本・操作。いまのテーマの行だけ「使用中」',
-    known('劣っていない: 表の見出しの最後の列が空（app/settings.rs の render_theme_rows の見出しが ""）。Electron 版の「操作」も読み上げ用で、画面には見えない（index.html 209 行の .vh。style.css 1025 行）', '見出しの「操作」が無い', async () => {
-    const s = await page(app, 'look');
-    const rows = targetsOf(s, 'theme:').map(([k]) => {
-      const [, key, rest] = k.match(/^theme:([^:]+):(.*)$/);
-      const [no, name, tone, swatch, act] = rest.split('|');
-      return { key, cells: [no, name, tone, act], swatch: Number(swatch) };
-    });
-    // （jade-rs）Jade・Deep Jade は出さない（2026-12-01 のユーザーの決め。docs/PARITY.md）
-    const keys = ['light', 'dark', 'solarized-osaka', 'solarized-okinawa', 'ledger'];
-    assert.deepEqual(rows.map((r) => r.key), keys, '表の行が、テーマの一覧と同じ並びでない');
-    rows.forEach((r, i) => {
-      assert.equal(r.cells[0], `TH-${String(i + 1).padStart(2, '0')}`);
-      assert.match(r.cells[2], /^[明暗]$/);
-      assert.equal(r.swatch, 3, `${r.key}: 色の見本が 3 色でない`);
-      assert.equal(r.cells[3], r.key === X('light', 'dark') ? '使用中' : '選ぶ');
-    });
-    const tone = Object.fromEntries(rows.map((r) => [r.key, r.cells[2]]));
-    assert.deepEqual([tone.light, tone.dark, tone.ledger, tone['solarized-osaka']], ['明', '暗', '明', '暗']);
-    const head = namesOf(s, 'theme-head:')[0].split('|');
-    assert.deepEqual(head, ['番号', '名前', '明暗', '見本', '操作'], '見出しの「操作」が無い');
-  }),
-  );
 
-  it(
-    '行のどこを押しても、「選ぶ」でも、キーボード（Enter）でも、すぐそのテーマになる。選んだ後もフォーカスは表に残る',
-    async () => {
-      await page(app, 'look');
-      await app.click('#set-theme-1');
-      await app.waitFor((s) => s.theme === 'dark', { message: '行を押してもテーマが変わりません' });
-      await app.waitFor((s) => namesOf(s, 'theme:').some((n) => n.startsWith('dark:') && n.endsWith('|使用中')), { message: '押した行が使用中になりません' });
-      await app.click('#set-theme-pick-2');
-      await app.waitFor((s) => s.theme === 'solarized-osaka', { message: '「選ぶ」でテーマが変わりません' });
-      // キーボード: 帳面の行の「選ぶ」へ Tab で移って Enter
-      for (let i = 0; i < 20 && (await focused(app)) !== 'theme:ledger'; i++) await app.key('Tab');
-      assert.equal(await focused(app), 'theme:ledger', 'Tab で帳面の行に移れない');
-      await pressKey(app, X('Enter', 'Escape'));
-      await app.waitFor((s) => s.theme === 'ledger', { timeout: 2000, message: 'Enter でテーマを選べない' });
-      assert.equal(await focused(app), 'theme:ledger', '選んだ後に、フォーカスが表から外れた');
-      // どの行の操作もフォーカスを受ける（Tab で行から行へ移れる）。表を描き直しても、続けて選べる
-      await app.key('Shift+Tab');
-      assert.equal(await focused(app), 'theme:solarized-okinawa', 'Shift+Tab で前の行に移れない');
-      await pressKey(app, 'Enter');
-      await app.waitFor((s) => s.theme === 'solarized-okinawa', { timeout: 2000, message: '続けて Enter で選べない' });
-    },
-  );
-
-  it('形の欄はテーマの表のすぐ下。選ぶとすぐ反映し、帳面の間は選べず、標準テーマに戻すと前に選んだ形に戻る', async () => {
-    // 前のケースで変えたテーマを Light に戻しておく
+  // （jade-rs）テーマは明暗の欄（システムに合わせる・ライト・ダーク）で選ぶ（2026-12-21 から。テーマの表は無い）
+  it('（jade-rs）明暗の欄で ライト・ダーク・システムに合わせる を選ぶと、すぐそのテーマになり、設定のファイルに残る', async () => {
     await page(app, 'look');
-    await app.click('#set-theme-0');
-    await app.waitFor((s) => s.theme === 'light', { message: 'Light に戻りません' });
-    const row = async () => {
-      const s = await app.state();
-      const sel = targetsOf(s, 'select:shape:')[0];
-      const themeRows = targetsOf(s, 'theme:');
-      const lastTheme = themeRows.at(-1)[1];
-      const others = targetsOf(s, 'item:').filter(([, b]) => b.y > lastTheme.y);
-      const inRow = (prefix) => targetsOf(s, prefix).find(([, b]) => b.y <= sel[1].y + sel[1].h && b.y + b.h >= sel[1].y);
-      return {
-        afterTable: sel[1].y > lastTheme.y && others.every(([, b]) => b.y > sel[1].y),
-        name: inRow('label:')?.[0].slice('label:'.length),
-        value: sel[0].slice('select:shape:'.length),
-        hint: inRow('hint:')?.[0].slice('hint:'.length) ?? '',
-        shape: (await info(app)).shape,
-      };
-    };
-    const options = async () => {
-      const s = await app.state();
-      await press(app, targetsOf(s, 'select:shape:')[0][0]);
-      const o = await app.waitFor((s) => targetsOf(s, 'choice:shape:').length, { timeout: 2000, message: '形の選択肢が出ません' }).then(
-        (s) => namesOf(s, 'choice:shape:'),
-        () => [],
-      );
-      if (o.length) await app.click(targetsOf(await app.state(), 'select:shape:')[0][0]);
-      return o;
-    };
-    let got = await row();
-    assert.deepEqual([got.afterTable, got.name, await options(), got.value, got.shape], [true, '形', ['窓枠（既定）', 'ブロック'], '窓枠（既定）', 'frame']);
-    assert.match(got.hint, /枠の線の上に名前/);
-    await choose(app, 'shape', 'ブロック');
-    got = await row();
-    assert.deepEqual([got.value, got.shape], ['ブロック', X('block', 'frame')], 'ブロックを選んでも、すぐ反映しない');
-    // 設定のファイルは裏のスレッドで書く（R162）。書き終わるまで待ってから見る（ディスクを遅くすると毎回落ちた）
-    await waitUntil(() => prefs(app).shape === 'block', { message: 'ui-state.json の shape が block になりません' });
-    // 帳面: 選べない欄にして、帳面で固定と出す（選んでいた形は設定に残る）
-    await app.click('#set-theme-4');
-    await app.waitFor((s) => s.theme === 'ledger', { message: '帳面になりません' });
-    got = await row();
-    assert.deepEqual([got.value, got.shape], ['帳面（Ledger で固定）', 'ledger']);
-    assert.deepEqual(await options(), [], '帳面の間に形を選べる');
-    assert.match(got.hint, /帳面の形で固定.*ブロック/);
-    // 帳面を選んだ後の中身が書かれるまで待ってから、選んでいた形が残っているかを見る（書く前に読むと、前の中身で通ってしまう）
-    await waitUntil(() => prefs(app).theme === 'ledger', { message: 'ui-state.json の theme が ledger になりません' });
-    assert.equal(prefs(app).shape, 'block', '帳面を選んだら、選んでいた形が消えた');
-    // 標準テーマに戻すと、前に選んだ形（ブロック）に戻る
-    await app.click('#set-theme-0');
-    await app.waitFor((s) => s.theme === 'light', { message: 'Light に戻りません' });
-    got = await row();
-    assert.deepEqual([got.value, got.shape], ['ブロック', 'block']);
-    await choose(app, 'shape', '窓枠（既定）');
-    assert.equal((await info(app)).shape, 'frame');
+    await choose(app, 'appearance', 'ダーク');
+    await app.waitFor((s) => s.theme === 'stone-dark', { message: 'ダークを選んでもテーマが変わりません' });
+    await waitUntil(() => prefs(app).appearance === 'dark', { message: 'ui-state.json の appearance が dark になりません' });
+    await choose(app, 'appearance', 'ライト');
+    await app.waitFor((s) => s.theme === 'stone-light', { message: 'ライトを選んでもテーマが変わりません' });
+    await choose(app, 'appearance', 'システムに合わせる');
+    await waitUntil(() => prefs(app).appearance === 'system', { message: 'ui-state.json の appearance が system になりません' });
+    assert.match((await app.state()).theme, /^stone-(light|dark)$/, 'システムに合わせても Stone のテーマでない');
+    await choose(app, 'appearance', 'ライト');
   });
+
 
   it(
     '説明は同じ行の説明の列に入り、縦にそろう。狭い画面では行の下に回り、横にはみ出さない',
@@ -445,7 +356,7 @@ describe('設定画面の並べ方（S1）', () => {
         assert.ok(wide.overflow <= 0.5, `${pane}: 横にはみ出している（${wide.overflow}px）`);
       }
       // ウィンドウの最小の幅（760px）で開き直す（E2E の窓は ui-state の window を読まないので、開いてから変える）
-      const narrowApp = await App.launch({ files: { 'a.md': 'x\n' }, prefs: { theme: 'light' } });
+      const narrowApp = await App.launch({ files: { 'a.md': 'x\n' }, prefs: { appearance: 'light' } });
       try {
         await resize(narrowApp, 760, 480);
         for (const pane of ['look', 'editor', 'info']) {
@@ -464,13 +375,13 @@ describe('設定画面の並べ方（S1）', () => {
 // 「表示を既定に戻す」（外観のページ）: 戻すのは外観・本文のページの設定だけ
 describe('設定 → 外観 →「表示を既定に戻す」', () => {
   let app;
-  const scheme = { id: 'my-1', name: '自分の配色', theme: 'light', colors: { strong: '#0000cc' } };
+  const scheme = { id: 'my-1', name: '自分の配色', theme: 'stone-dark', colors: { strong: '#0000cc' } };
   before(async () => {
     app = await App.launch({
       files: { 'a.md': 'x\n' },
       prefs: {
-        theme: 'light', shape: 'block', docSize: 20, lineNumbers: true, motion: false, linkPreview: 'off',
-        mdColors: { light: { strong: '#0000cc' } }, mdSchemes: [scheme], mdSchemeOf: { light: 'my-1' },
+        appearance: 'dark', docSize: 20, lineNumbers: true, motion: false, linkPreview: 'off',
+        mdColors: { 'stone-dark': { strong: '#0000cc' } }, mdSchemes: [scheme], mdSchemeOf: { 'stone-dark': 'my-1' },
         autoSave: true, ignore: 'node_modules\n*.tmp', startup: 'welcome', shareEdit: 'body',
       },
     });
@@ -480,20 +391,18 @@ describe('設定 → 外観 →「表示を既定に戻す」', () => {
   it('外観・本文の設定は既定に戻り、ほかのページの設定と保存した配色は残る', async () => {
     await page(app, 'look');
     await press(app, '#set-reset');
-    await app.waitFor((s) => s.theme === X('dark', 'light'), { message: 'テーマが既定に戻らない' });
+    // （jade-rs）明暗は既定（システムに合わせる）に戻る。設定のファイルからは消える（読むときに既定になる）
     const p = await (async () => {
       let got;
-      await app.waitFor(() => (got = prefs(app)).theme === undefined || got.theme === 'dark', { message: '保存した設定が変わりません' });
+      await app.waitFor(() => (got = prefs(app)).appearance === 'system', { message: '明暗が既定に戻らない' });
       return got;
     })();
-    const i = await info(app);
-    assert.equal(p.shape ?? 'frame', 'frame', '形が戻らない');
-    assert.equal(i.shape, 'frame', '形が既定（窓枠）に戻らない');
+    assert.match((await app.state()).theme, /^stone-(light|dark)$/);
     assert.equal(p.docSize ?? 16, 16, '本文の文字サイズが戻らない');
     assert.equal(p.lineNumbers ?? false, false, '行番号が戻らない');
     assert.equal(p.motion ?? true, true, '動きが戻らない');
     assert.equal(p.linkPreview ?? 'hover', 'hover', 'リンクのプレビューが戻らない');
-    assert.deepEqual(p.mdColors?.light ?? {}, {}, '書式の色が戻らない');
+    assert.deepEqual(p.mdColors?.['stone-dark'] ?? {}, {}, '書式の色が戻らない');
     // 残るもの
     assert.deepEqual(p.mdSchemes, [scheme], '保存した配色が消えた');
     assert.equal(p.autoSave, true, '自動保存が消えた');
@@ -554,7 +463,7 @@ describe('設定 → オン・オフの欄の文は 1 行', () => {
 describe('設定 → 外観 → 書式の色', () => {
   let app;
   before(async () => {
-    app = await App.launch({ files: { '書式.md': '# 見出し\n\n本文の **太字** です\n' }, prefs: { theme: 'light' } });
+    app = await App.launch({ files: { '書式.md': '# 見出し\n\n本文の **太字** です\n' }, prefs: { appearance: 'light' } });
   });
   after(() => app?.kill());
 
@@ -682,7 +591,8 @@ describe('設定 → 外観 → 書式の色', () => {
       const s = await app.waitFor((s) => targetsOf(s, 'choice:md-scheme:').length, { message: '配色の一覧が出ません' });
       const names = namesOf(s, 'choice:md-scheme:');
       await app.click(targetsOf(s, 'select:md-scheme:')[0][0]);
-      assert.ok(['若竹', '朝桜', '宵月', '翠夜'].every((n) => names.includes(n)), `標準の配色が一覧に無い: ${names}`);
+      // （jade-rs）標準の配色は Dawn・Dusk の 2 つ（2026-12-21 から）
+      assert.ok(['Dawn', 'Dusk'].every((n) => names.includes(n)), `標準の配色が一覧に無い: ${names}`);
       assert.ok(names.some((n) => n.startsWith('Light')), '標準の配色がテーマごとの見出しに分かれていない');
     }),
   );
@@ -714,13 +624,13 @@ describe('設定 → 外観 → 書式の色', () => {
 
   it('色はテーマごとに覚え、ほかのテーマにすると外れる。再起動しても残る', async () => {
     await ready();
-    // Jade のテーマで、太字の色を選んだ状態から始める（ファイルごと回すときは、前の項目で選んである）
+    // ライトのテーマで、太字の色を選んだ状態から始める（ファイルごと回すときは、前の項目で選んである）
     await pick('strong', '#0000cc');
-    await app.click('#set-theme-1');
-    await app.waitFor((s) => s.theme === 'dark', { message: 'Dark になりません' });
+    await choose(app, 'appearance', 'ダーク');
+    await app.waitFor((s) => s.theme === 'stone-dark', { message: 'Dark になりません' });
     assert.equal(await override('strong'), X('', '#0000cc'), 'ほかのテーマにも色が付いた');
-    await app.click('#set-theme-0');
-    await app.waitFor((s) => s.theme === 'light', { message: 'Light に戻りません' });
+    await choose(app, 'appearance', 'ライト');
+    await app.waitFor((s) => s.theme === 'stone-light', { message: 'Light に戻りません' });
     assert.equal(await override('strong'), '#0000cc');
     await app.key('Escape');
     await app.restart();
@@ -824,7 +734,7 @@ describe('設定 → フォント（Noto Sans JP と 0xProto）', () => {
 describe('設定（jade-rs で足したケース）', () => {
   let app;
   before(async () => {
-    app = await App.launch({ files: { 'a.md': 'English と 日本語\n' }, prefs: { theme: 'light' } });
+    app = await App.launch({ files: { 'a.md': 'English と 日本語\n' }, prefs: { appearance: 'light' } });
   });
   after(() => app?.kill());
 
@@ -839,7 +749,10 @@ describe('設定（jade-rs で足したケース）', () => {
   });
 
   it('（jade-rs）書式の色の「リスト・タグ」の見本は、記号と #タグ だけがその色で、項目の字は本文の色（mdcolors.js の sample。D26）', async () => {
-    const s = await page(app, 'look');
+    // Stone のテーマは、リスト・タグの色が本文の字と同じ（強調の色をほぼ使わない）。見分けられる色にしてから数える
+    await page(app, 'look');
+    await app.area('settings', 'set_md_color', { key: 'accent', color: '#cc0000' });
+    const s = await app.waitFor((s) => targetsOf(s, 'md-row:accent:#cc0000').length, { message: 'リスト・タグの色が変わりません' });
     const [name] = targetsOf(s, 'md-row:accent:')[0];
     await reveal(app, name);
     const shown = name.slice(name.lastIndexOf(':') + 1);
@@ -848,6 +761,7 @@ describe('設定（jade-rs で足したケース）', () => {
     const colored = glyphs.filter((g) => g.color.slice(0, 7) === shown);
     // 色を付けるのは「•」と「#タグ」の 4 字（項目の「リストの項目」6 字は本文の色）
     assert.equal(colored.length, X(4, 10), `その色で描いた字が 4 字でない（${colored.length}）`);
+    await press(app, '#md-color-reset-8'); // 8: MD の並びの accent
   });
 
   // 英字のフォントの選択欄を開き、一覧の枠と、一覧の上の端から Consolas までの距離を返す
@@ -1161,12 +1075,17 @@ describe('設定（jade-rs で足したケース）', () => {
     assert.equal(lines(), before + 1, 'Enter 1 回で、行が 2 つ以上足された');
     // 足した行は消しておく（空の行は保存しない）
     await app.key('Escape');
-    // テーマの「選ぶ」: Space 1 回で選び、離しても次の行へは進まない
-    await page(app, 'look');
-    for (let i = 0; i < 20 && (await focused(app)) !== 'theme:dark'; i++) await app.key('Tab');
+    // Space も同じ: 1 回で 1 行だけ足す（2026-12-21 にテーマの表を無くしたので、行を足すボタンで見る）
+    s = await page(app, 'list');
+    const before2 = lines();
+    for (let i = 0; i < 40 && (await focused(app)) !== 'line-add:ignore'; i++) await app.key('Tab');
+    assert.equal(await focused(app), 'line-add:ignore', 'Tab で「＋ 行を足す」に移れない（2 回目）');
     await pressKey(app, 'Space');
-    await app.waitFor((s) => s.theme === 'dark', { message: 'Space でテーマを選べない' });
-    assert.equal(await focused(app), 'theme:dark', '選んだ後に、フォーカスが動いた');
+    s = await app.waitFor((s) => targetsOf(s, 'input:ignore:').length > before2, { message: 'Space で行が足されません' });
+    await app.send('frame');
+    s = await app.state();
+    assert.equal(lines(), before2 + 1, 'Space 1 回で、行が 2 つ以上足された');
+    await app.key('Escape');
   });
 
   it('（jade-rs）配色の名前の欄も Tab の順に入り、保存・やめるへ移れる', async () => {
@@ -1216,10 +1135,10 @@ describe('設定 → 本文 の本文の幅', () => {
 //   部品が字を 14px に決め打ちし、「除外するもの」（Electron 版は textarea。jade-rs は 1 行ずつの欄）と配色の名前の欄は等幅も付けて
 //   いなかった（2026-12-02。字の突き合わせの 08-settings-list で、Electron 13 Cascadia Mono → jade-rs 14 Yu Gothic UI。拡張子と数の欄は、
 //   突き合わせでは字が見つからずに隠れていた。配色の名前の欄は、突き合わせの場面で開かない）。
-//   等幅の字体は、PC に入っている物で変わる（Cascadia Mono が無ければ Consolas）ので、名前でなく、アプリの等幅の並び（themes_gen.rs の
+//   等幅の字体は、PC に入っている物で変わる（Cascadia Mono が無ければ Consolas）ので、名前でなく、アプリの等幅の並び（theme_table.rs の
 //   FONT_MONO）のどれかで見る
 const FONT_MONO = (() => {
-  const src = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..', 'apps', 'jade-gpui', 'src', 'themes_gen.rs'), 'utf8');
+  const src = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..', 'apps', 'jade-gpui', 'src', 'theme_table.rs'), 'utf8');
   const m = /pub const FONT_MONO: \[&str; \d+\] = \[([^\]]*)\]/.exec(src);
   return [...m[1].matchAll(/"([^"]+)"/g)].map((x) => x[1]);
 })();
@@ -1243,7 +1162,7 @@ describe('（jade-rs）設定 → 定義の一覧から作る欄の字', () => {
   };
 
   it('（jade-rs）文字の欄（「除外するもの」の行・「ツリーに出す拡張子」）は、等幅・13px', async () => {
-    assert.ok(FONT_MONO.length > 1, 'themes_gen.rs の FONT_MONO が読めない');
+    assert.ok(FONT_MONO.length > 1, 'theme_table.rs の FONT_MONO が読めない');
     await page(app, 'list');
     assertMono13(await style('input:ignore:0', 'node_modules'), '除外するもの');
     assertMono13(await style('input:treeExts', 'svg png'), 'ツリーに出す拡張子');
@@ -1348,4 +1267,34 @@ describe('（jade-rs）設定 → 字体の一覧に、入っている字体を�
     const families = new Set((await app.painted('#main')).glyphs.filter((g) => g.font).map((g) => g.font.family));
     assert.ok(families.has('Meiryo'), `本文がメイリオで描かれない（${[...families].join(', ')}）`);
   });
+});
+
+// 前の版で見ていた明暗を引き継ぐ（2026-12-22 のユーザーの決め。prefs.rs の starting_prefs）。
+//   appearance の無い、前の版の設定ファイルで開く（appearance: undefined で、道具が足す system を外す。lib.mjs の launch）。
+//   前の版は、theme の無い人にも Dark を見せていた。設定が何も無い人（新しく入れた人）だけが、システムに合わせる
+describe('（jade-rs）前の版の明暗を引き継ぐ', () => {
+  const LABEL = { dark: 'ダーク', light: 'ライト', system: 'システムに合わせる' };
+  const OTHER = { dark: 'light', light: 'dark', system: 'dark' };
+  for (const [name, old, want] of [
+    ['theme が solarized-osaka', { theme: 'solarized-osaka' }, 'dark'],
+    ['theme が jade', { theme: 'jade' }, 'light'],
+    ['theme が無い', {}, 'dark'],
+    ['設定が何も無い', null, 'system'],
+  ]) {
+    it(`（jade-rs）${name}: 明暗は「${want}」。起動し直しても同じ`, async () => {
+      const app = await App.launch({ files: { 'a.md': 'x\n' }, prefs: old && { ...old, appearance: undefined } });
+      try {
+        const label = LABEL[X(want, OTHER[want])];
+        for (const nth of ['1 回目', '2 回目']) {
+          await app.key('Ctrl+,');
+          await app.waitFor((s) => s.settings, { message: '設定画面が出ません' });
+          assert.ok((await app.state()).targets[`select:appearance:${label}`], `${nth}: 明暗の欄が「${label}」でない`);
+          if (want !== 'system') assert.equal((await app.state()).look.theme, `stone-${want}`, nth);
+          if (nth === '1 回目') await app.restart();
+        }
+      } finally {
+        await app.close();
+      }
+    });
+  }
 });

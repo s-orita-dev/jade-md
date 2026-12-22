@@ -281,9 +281,9 @@ describe('お気に入りの欄の大きさ', () => {
 
   // お気に入りのメモの上にファイルを持ってくると、そのメモのフォルダへ取り込める。
   //   落とした後の取り込みは試さず、受け付けること（持ってきた行の上に、落とせる印が出る）と、取り込み先の印を確かめる。
-  //   印は、落とせる所の 2px の枠（app/sidebar.rs の drop_mark。強調色の破線）。持ってくる前に無かった 2px の枠が増えたら、印が付いた
+  //   印は、落とせる所の 1px の破線の枠（app/sidebar.rs の drop_mark。2026-12-21 から 1px）。持ってくる前に無かった枠が増えたら、印が付いた
   const dropFile = (a) => join(a.dir, '取り込み.md');
-  const marks = async (name) => (await app.send('painted', { target: name })).quads.filter((q) => q.border_widths.every((w) => w >= 2) && !q.border_color.endsWith('00')).length;
+  const marks = async (name) => (await app.send('painted', { target: name })).quads.filter((q) => q.border_widths.every((w) => w >= 1) && !q.border_color.endsWith('00')).length;
   let base = {};
   // 持ってくる前の、2px の枠の数を覚える
   const remember = async (...names) => {
@@ -405,9 +405,9 @@ describe('サイドバーの欄の高さ（仕切りのドラッグ）', () => {
     '既定は、ツリーとタグの欄が残りの高さを 2:1 で分ける（画面を高くしても同じ）',
     async () => {
     // 分け合うのは、上下の余白と線を除いた高さ（Electron 版と同じ測り方。flex-basis: 0 でも、余白と線のぶんは先に取る）。
-    //   既定の形（窓枠）の一覧の箱（#list-box）は、padding の上 8px・下 4px と線 2px（shapes.css 69 行）。
-    //   タグの欄の箱（#tag-box。外の余白を含まない）は、padding も上下の線も無い
-    const LIST_EDGE = 14;
+    //   一覧の箱（#list-box）も、タグの欄の箱（#tag-box。外の余白を含まない）も、padding と上下の線が無い
+    //   （2026-12-21 に形を角丸の 1 つにしてから。前の窓枠は padding の上 8px・下 4px と線 2px。shapes.css 69 行）
+    const LIST_EDGE = 0;
     const ratio = async () => ({ list: (await box(app, 'list-box')).h - LIST_EDGE, tag: (await box(app, 'tag-box')).h });
     const check = (m, label) => assert.ok(Math.abs(m.list - m.tag * X(2, 3)) <= 2, `${label}: ツリーとタグの欄が 2:1 ではありません: ${JSON.stringify(m)}`);
     check(await ratio(), '既定のウィンドウ');
@@ -653,29 +653,6 @@ describe('検索している間のステータス・タグの欄', () => {
   );
 });
 
-// 画面の文字サイズを大きくすると、行が高くなる。ツリーの最小の高さも、それに合わせて 3 行分にする
-// ブロックの形では、お気に入りの欄の下に 4px の余白がある（shapes.css 479 行）。Electron 版は #favpane の高さが auto で、
-//   余白は #favlist（5 件分）の外に乗るので、ちょうど 5 件なら 5 件目まで切れずに見える（レビュー 13-fixes の sidebar の節）
-describe('お気に入りの欄の大きさ（ブロックの形・ちょうど 5 件）', () => {
-  let app;
-  before(async () => {
-    const favs = ['一', '二', '三', '四', '五'].map((t) => `好き${t}`);
-    app = await App.launch({ files: Object.fromEntries(favs.map((t) => [`${t}.md`, `${t}\n`])), uiState: { favorites: favs.map((t) => `vault/${t}.md`) } });
-    await app.waitFor((s) => s.sidebar?.favorites.length === 5, { message: 'お気に入りの欄に 5 件出ません' });
-    await app.area('shape', 'set_shape', { key: 'block' });
-    await app.waitFor((s) => s.shape.look.chosen === 'block', { message: '形がブロックになりません' });
-  });
-  after(() => app?.kill());
-
-  it('（jade-rs）5 件目まで切れずに見え、欄の中でスクロールしない', async () => {
-    await app.send('frame');
-    const m = await favMetrics(app);
-    const list = await box(app, 'fav-list');
-    const last = (await favRowsAll(app)).at(-1);
-    const cut = last.bounds[3] - (last.visible?.[3] ?? 0);
-    assert.ok(near(m.height, m.row * 5 + 1) && cut <= X(0.5, -1), `5 件目が切れています（欄 ${m.height}px・1 件 ${m.row}px・5 件目の隠れた分 ${cut}px・欄の下 ${list.bottom}）`);
-  });
-});
 
 describe('お気に入りの欄の大きさ（文字サイズ 17px）', () => {
   let app;
@@ -827,128 +804,4 @@ describe('タグの一覧', () => {
   });
 });
 
-// （jade-rs）R190: 帳面のタグ・ステータスの欄は、縦書きの名前の帯の長さより低くしない（themes.css 465 行「名前が切れないよう、
-//   欄の高さはふだん名前の長さ以上になる（帯が中身の高さに数えられる）」。帯は、上下の余白 8px・矢印 14px・間 4px・名前 1 字
-//   1.25em（字と .25em の字間）・件数（間 4px と上の余白 4px と 1em）。Electron 版のタグの欄（タグ 2 種類）は 83.4px）。
-//   jade-rs は中身（行）の高さで欄を縮め、タグが 2 行に減ると、帳面だけ、ステータス・タグの欄が Electron 版より 25px ほど下に
-//   ずれていた（2026-12-02。字の突き合わせの 15-notice で、札の色の違いに見えた）
-describe('（jade-rs）帳面のタグの欄は、名前の帯の長さより低くしない（R190）', () => {
-  const launch = (theme, tags) =>
-    App.launch({
-      files: Object.fromEntries(tags.map((t, i) => [`メモ${i}.md`, `# メモ${i}\n#${t}\n`])),
-      prefs: { theme, shape: 'frame', windowGlass: false },
-    });
-  // 帯の長さ（Electron 版の式。--fs-xs は 12px）
-  const BAND = 8 + 14 + 4 + 2 * 12 * 1.25 + 4 + 4 + 12 + 8;
-  for (const [what, tags] of [['タグ 2 種類', ['会議', 'タグ']], ['タグ 1 種類', ['会議']]]) {
-    it(`（jade-rs）帳面・${what}: タグの欄の高さは、帯の長さ（${BAND}px）`, async () => {
-      const app = await launch('ledger', tags);
-      try {
-        await app.waitFor(async () => (await box(app, 'tag-box'))?.h > 0, { message: 'タグの欄が出ない' });
-        const h = (await box(app, 'tag-box')).h;
-        assert.ok(Math.abs(h - BAND) <= 2, `タグの欄の高さ ${h.toFixed(1)}px（帯の長さ ${BAND}px）`);
-      } finally {
-        app.kill();
-      }
-    });
-  }
 
-  it('（jade-rs）帳面・タグ 6 種類: 中身（行）の方が長ければ、中身の高さ（帯の長さに縮めない）', async () => {
-    const app = await launch('ledger', ['a1', 'a2', 'a3', 'a4', 'a5', 'a6']);
-    try {
-      await app.waitFor(async () => (await box(app, 'tag-box'))?.h > 0, { message: 'タグの欄が出ない' });
-      const h = (await box(app, 'tag-box')).h;
-      assert.ok(h > BAND + 20, `タグの欄の高さ ${h.toFixed(1)}px（行 6 つ分は帯の長さ ${BAND}px より高いはず）`);
-    } finally {
-      app.kill();
-    }
-  });
-
-  it('（jade-rs）Light（帯の無い形）: タグの欄は中身（行）の高さのまま（タグ 1 種類と 2 種類で、1 行分違う）', async () => {
-    const heights = [];
-    for (const tags of [['会議'], ['会議', 'タグ']]) {
-      const app = await launch('light', tags);
-      try {
-        await app.waitFor(async () => (await box(app, 'tag-box'))?.h > 0, { message: 'タグの欄が出ない' });
-        heights.push((await box(app, 'tag-box')).h);
-      } finally {
-        app.kill();
-      }
-    }
-    const d = heights[1] - heights[0];
-    assert.ok(d >= 20 && d <= 40, `Light のタグの欄が、1 行増えて ${d.toFixed(1)}px 変わった（1 行分のはず。${heights.map((h) => h.toFixed(1)).join(' → ')}）`);
-  });
-});
-
-// （jade-rs）R190 の続き（レビューの指摘）: 帯の長さの式の端と、床が掛からない所
-describe('（jade-rs）帳面の欄の帯の長さ（R190 の続き）', () => {
-  const launch = (files, more = {}) => App.launch({ files, prefs: { theme: 'ledger', shape: 'frame', windowGlass: false, ...(more.prefs ?? {}) }, uiState: more.uiState ?? {} });
-  const tagged = (tags) => Object.fromEntries(tags.map((t, i) => [`メモ${i}.md`, `# メモ${i}\n#${t}\n`]));
-  // 帯の長さ（Electron 版の式）。xs は --fs-xs（max(12px, --fs-ui − 2px)）。タグの欄の件数の要素は空でも、間 4px と上の余白 4px が付く
-  //   （tags.js 191 行。Electron 版で測った帯は、0 種類 72.4px・1〜2 種類 84.4px。件数の高さは 9・10・100 でも 1em）
-  //   件数の要素が無い（ステータスの欄）ときは、名前の最後の字の後の字間（.25em）が付かない（Electron 版で測った帯は 106.5px）
-  const band = (chars, count, xs = 12) => 8 + 14 + 4 + chars * xs * 1.25 + (count === null ? -xs * 0.25 : 8 + (count ? xs : 0)) + 8;
-  const tagH = async (app) => {
-    await app.waitFor(async () => (await box(app, 'tag-box'))?.h > 0, { message: 'タグの欄が出ない' });
-    return (await box(app, 'tag-box')).h;
-  };
-
-  it('（jade-rs）帳面・タグ 0 種類: タグの欄は、件数の無い帯の長さ（72px。Electron 版 72.4px）', async () => {
-    const app = await launch({ 'メモ.md': '# メモ\n本文\n' });
-    try {
-      const h = await tagH(app);
-      assert.ok(Math.abs(h - band(2, 0)) <= 2, `タグの欄の高さ ${h.toFixed(1)}px（帯の長さ ${band(2, 0)}px）`);
-    } finally {
-      app.kill();
-    }
-  });
-
-  it('（jade-rs）帳面・画面の字が大きい（uiSize 17。--fs-xs 15px。字の大きさの設定は 12〜17px）: 帯の長さは字の大きさに比例する', async () => {
-    const app = await launch(tagged(['会議', 'タグ']), { prefs: { uiSize: 17 } });
-    try {
-      const h = await tagH(app);
-      assert.ok(Math.abs(h - band(2, 2, 15)) <= 2, `タグの欄の高さ ${h.toFixed(1)}px（帯の長さ ${band(2, 2, 15)}px）`);
-    } finally {
-      app.kill();
-    }
-  });
-
-  it('（jade-rs）帳面・低い窓: タグの欄は、帯の長さより低く縮む（Electron 版と同じく、名前の下を切る。themes.css 464 行）', async () => {
-    const app = await launch(tagged(['会議', 'タグ']));
-    try {
-      await tagH(app);
-      await app.resize(1280, 300);
-      await app.send('frame');
-      const h = (await box(app, 'tag-box'))?.h ?? 0;
-      assert.ok(h < band(2, 2) - 5, `低い窓でも、タグの欄が ${h.toFixed(1)}px（帯の長さ ${band(2, 2)}px）のまま縮まない`);
-    } finally {
-      app.kill();
-    }
-  });
-
-  // 仕切りで決めた高さ（.fixed）でも、帳面は帯の長さより低くしない（欄の高さは、帯と中身の高い方。Electron 版で測った:
-  //   タグ 40px → 84.2px・ステータス 30px → 107.3px。Light は仕切りの高さのまま）
-  it('（jade-rs）帳面・仕切りで決めた高さ（タグ 40px・ステータス 30px）: どちらの欄も、帯の長さより低くしない', async () => {
-    const app = await launch({ 'メモ.md': '---\nstatus: active\n---\n# メモ\n#会議 #タグ\n' }, { uiState: { sidePaneHeights: { tag: 40, status: 30 } } });
-    try {
-      const h = await tagH(app);
-      assert.ok(Math.abs(h - band(2, 2)) <= 2, `タグの欄の高さ ${h.toFixed(1)}px（帯の長さ ${band(2, 2)}px）`);
-      const st = (await app.state()).targets['status-pane']?.[3] ?? 0;
-      assert.ok(Math.abs(st - band(5, null)) <= 2, `ステータスの欄の高さ ${st.toFixed(1)}px（帯の長さ ${band(5, null)}px）`);
-    } finally {
-      app.kill();
-    }
-  });
-
-  it('（jade-rs）帳面・タグの欄を閉じたとき: 帯は横に寝かせた 1 行になり、帯の長さの床は掛からない', async () => {
-    const app = await launch(tagged(['会議', 'タグ']), { uiState: { tagPaneOpen: false } });
-    try {
-      // 閉じた欄は箱（tag-box）を出さないので、見出し（tag-head）の高さで見る
-      await app.waitFor(async () => (await box(app, 'tag-head'))?.h > 0, { message: 'タグの欄の見出しが出ない' });
-      const h = (await box(app, 'tag-head')).h;
-      assert.ok(h < 40, `閉じたタグの欄が ${h.toFixed(1)}px（帯の長さ ${band(2, 2)}px の床が掛かった）`);
-    } finally {
-      app.kill();
-    }
-  });
-});

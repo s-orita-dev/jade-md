@@ -118,24 +118,6 @@ describe('共有モード', () => {
     await app.waitFor((s) => s.quick === null, { message: 'パレットが閉じない' });
   });
 
-  // 窓枠の形: 枠の上の線は「共有中 ― 終了」のボタンの下を通らない（前は右上で枠を引っ込める幅を目次のボタンの幅で決め打ちにして、
-  //   線がボタンの下を通った。2026-12-02 の撮りで見つけた）。今は線を一番上の段の下（サイドバーの検索の欄の上の端の高さ）に下げたので
-  //   引っ込めず、左上から右上まで 1 本で通る（2026-12-02 のユーザーの決め）
-  it('（jade-rs）共有中、窓枠の上の線は「共有中 ― 終了」のボタンの下を通らず、左上は引っ込めない', async () => {
-    await app.send('frame');
-    await app.send('frame');
-    const b = await app.target('#share-stop');
-    const { quads } = await app.send('painted', { x: 0, y: 0, w: 4000, h: 60 });
-    const overlapX = (q) => q.bounds[0] < b.x + b.w && q.bounds[0] + q.bounds[2] > b.x;
-    const inY = (y) => y > b.y + 0.5 && y < b.y + b.h - 0.5;
-    // ボタンの中を横切る線: 上の辺に枠線のある四角（ボタンの自分の枠は除く）か、細い塗りの帯
-    const own = (q) => Math.abs(q.bounds[0] - b.x) < 1 && Math.abs(q.bounds[2] - b.w) < 1;
-    const cross = quads.filter((q) => overlapX(q) && !own(q) && ((q.border_widths[0] > 0 && inY(q.bounds[1])) || (q.background && q.bounds[3] <= 1.5 && q.bounds[2] > 4 && inY(q.bounds[1]))));
-    assert.deepEqual(cross.map((q) => q.bounds.map(Math.round)), [], '枠の上の線が、共有の終了のボタンの下を通る');
-    // 左上: 枠の上の辺は、窓の左の端の近く（引っ込めていない）から始まる
-    const topLeft = quads.filter((q) => q.border_widths[0] > 0 && q.bounds[0] < 20 && q.bounds[1] > 30 && q.bounds[1] < 42);
-    assert.ok(topLeft.length > 0, '共有中なのに、枠の左上を引っ込めている');
-  });
 
   it('サイドバー・情報パネルの開閉のキーは効かない', async () => {
     await app.key('Ctrl+Shift+B');

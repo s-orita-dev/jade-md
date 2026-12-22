@@ -143,9 +143,9 @@ describe('下の状態の帯', () => {
     await app.resize(760, 480);
     await app.waitFor((s) => s.viewport.every((v, i) => Math.abs(v - [760, 480][i]) <= 1), { message: '窓が 760×480 になりません' });
     try {
-      for (const theme of ['dark', 'ledger']) {
-        await setPref('theme', theme);
-        await app.waitFor((s) => s.theme === theme, { message: `${theme} にならない` });
+      for (const theme of ['light', 'dark']) {
+        await setPref('appearance', theme);
+        await app.waitFor((s) => s.theme === `stone-${theme}`, { message: `${theme} にならない` });
         const got = await bars();
         assert.equal(got.length, X(2, 3), `${theme}: 帯が 2 つのペインに無い`);
         for (const [i, b] of got.entries()) {
@@ -184,9 +184,9 @@ describe('下の状態の帯', () => {
       assert.ok(await app.shown('#side-panel'), '情報パネルが開いていません');
       // 前提: 狭い窓の分割なので、サイドバーを描く上で先に畳んでいる（このケースが通るのは、その分ペインが広がるから）
       assert.ok((await app.state()).sidebar?.yielded, '前提: 760×480 の分割で、サイドバーを先に畳んでいない');
-      for (const theme of ['dark', 'ledger']) {
-        await setPref('theme', theme);
-        await app.waitFor((s) => s.theme === theme, { message: `${theme} にならない` });
+      for (const theme of ['light', 'dark']) {
+        await setPref('appearance', theme);
+        await app.waitFor((s) => s.theme === `stone-${theme}`, { message: `${theme} にならない` });
         const got = await bars();
         assert.equal(got.length, X(2, 3), `${theme}: 帯が 2 つのペインに無い`);
         for (const [i, b] of got.entries()) {

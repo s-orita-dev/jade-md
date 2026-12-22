@@ -3,7 +3,7 @@
 //! 節は名前の乗った箱（shape::named_box）で、見出しを押すと畳む
 
 use super::*;
-use crate::i18n::{tf, tr};
+use crate::i18n::{tf, tr, trc};
 use crate::shape::{self, Place};
 
 /// 節の中の 1 行（.ip-item。ブロックは角丸なしで左右 12px）。`hover` は乗せたときの地の色。
@@ -14,7 +14,7 @@ fn ip_item(id: impl Into<gpui::ElementId>, hover: gpui::Rgba) -> gpui::Stateful<
     div()
         .id(id)
         .py(px(3.))
-        .px(px(ip_item_pad(shape::is_block())))
+        .px(px(IP_ITEM_PAD))
         .rounded(shape::radius())
         .cursor_pointer()
         .truncate()
@@ -23,51 +23,18 @@ fn ip_item(id: impl Into<gpui::ElementId>, hover: gpui::Rgba) -> gpui::Stateful<
         .map(|d| crate::motion::hover_bg(d, key, hover))
 }
 
-/// 項目の左右の余白（style.css 300 行の 8px。ブロックは shapes.css 514 行の 12px）
-fn ip_item_pad(block: bool) -> f32 {
-    if block { 12. } else { 8. }
-}
+/// 項目の左右の余白（style.css 300 行）
+const IP_ITEM_PAD: f32 = 8.;
 
 /// バックリンクの抜粋の、項目の余白に足す字下げ。Electron 版の抜粋は別の .ip-item で、左の余白は .ip-bl-line の 28px
-/// （style.css 309 行）。ブロックは shapes.css 514 行の :root[data-shape="block"] .ip-item の 12px が勝ち、題と同じ位置になる
-fn backlink_line_pad(block: bool) -> f32 {
-    if block { 0. } else { 28. - ip_item_pad(false) }
-}
+/// （style.css 309 行）
+const BACKLINK_LINE_PAD: f32 = 28. - IP_ITEM_PAD;
 
-/// アウトラインの 1 行（`pl` は左の余白。`no` は帳面の節の番号）
-fn outline_item(i: usize, pl: f32, cur: bool, no: &str, ledger: bool) -> gpui::Stateful<gpui::Div> {
-    // マウスは強調色の薄い地（.ip-h:hover。ブロックは --accent-fill の 14%）。帳面はふつうの行と同じ地（themes.css 401〜414 行）
-    let hover = if ledger {
-        theme::hover_bg()
-    } else if shape::is_block() {
-        theme::tint(shape::accent_fill(), 14.)
-    } else {
-        theme::tint(theme::accent(), 7.)
-    };
-    outline_cur(ip_item(("outline", i), hover).pl(px(pl)), cur, no, ledger)
-}
-
-/// アウトラインの今いる見出し（.ip-h.cur。style.css 304 行・shapes.css 519 行）。帳面は番号の列と朱の丸（ledger.rs）
-fn outline_cur(
-    d: gpui::Stateful<gpui::Div>,
-    cur: bool,
-    no: &str,
-    ledger: bool,
-) -> gpui::Stateful<gpui::Div> {
-    if ledger {
-        return crate::ledger::outline_row(d, no, cur);
-    }
-    if !cur {
-        return d;
-    }
-    if shape::is_block() {
-        d.bg(theme::tint(shape::accent_fill(), 22.))
-            .font_weight(FontWeight::BOLD)
-            .border_l(px(3.))
-            .border_color(theme::accent())
-    } else {
-        d.bg(theme::tint(theme::accent(), 16.))
-    }
+/// アウトラインの 1 行（`pl` は左の余白）。マウスは薄い地（.ip-h:hover）、今いる見出しは選択の地（.ip-h.cur。style.css 304 行）
+fn outline_item(i: usize, pl: f32, cur: bool) -> gpui::Stateful<gpui::Div> {
+    ip_item(("outline", i), theme::hover_bg())
+        .pl(px(pl))
+        .when(cur, |d| d.bg(theme::selected_bg()))
 }
 
 /// 中身が無いときの文（.ip-none）
@@ -85,8 +52,6 @@ fn ip_sub(text: &'static str) -> gpui::Div {
     div()
         .pt(px(4.))
         .px(px(8.))
-        // ブロックは左の余白 12px（shapes.css 521 行）
-        .when(shape::is_block(), |d| d.pl(px(12.)))
         .pb(px(2.))
         .text_size(style::fs_xs())
         .text_color(theme::muted())
@@ -101,7 +66,6 @@ pub(super) fn panel_width(window: &Window) -> f32 {
 impl JadeApp {
     pub(super) fn render_panel(&self, window: &Window, cx: &mut Context<Self>) -> impl IntoElement {
         let w = panel_width(window);
-        let frame = shape::is_frame();
         let mut panel = div()
             .id("side-panel")
             .w(px(w))
@@ -110,15 +74,11 @@ impl JadeApp {
             .overflow_y_scroll()
             .bg(theme::bar_bg())
             .text_size(style::fs_sm())
-            // #infopanel-body の余白（窓枠は右 8px・下 16px、ブロックは上 0）
-            .pt(px(if shape::is_block() { 0. } else { 6. }))
-            .pb(px(if frame { 16. } else { 24. }))
+            // #infopanel-body の余白
+            .pt(px(6.))
+            .pb(px(24.))
             .flex()
-            .flex_col()
-            // 外枠の線は帳面だけ（shapes.css 117・426 行）
-            .when(shape::outer_lines(), |d| {
-                d.border_l_1().border_color(theme::border())
-            });
+            .flex_col();
         let doc = self.doc.as_ref();
 
         // 節: 見出しを押すと畳む。`body` は畳んでいないときの中身
@@ -132,7 +92,7 @@ impl JadeApp {
             let label = div()
                 .id(("ip-head", stable_id(key)))
                 .cursor_pointer()
-                .child(shape::head_label(!folded, None, name, true))
+                .child(shape::head_label(!folded, None, name))
                 .on_click(cx.listener(move |this, _, _, cx| {
                     if !this.info_folded.remove(key) {
                         this.info_folded.insert(key);
@@ -144,15 +104,8 @@ impl JadeApp {
                 div()
                     .flex()
                     .flex_col()
-                    .map(|d| {
-                        if shape::is_block() {
-                            d.pb(px(8.))
-                        } else if frame {
-                            d.px(px(6.)).pt(px(6.)).pb(px(8.))
-                        } else {
-                            d.px(px(6.)).pb(px(8.))
-                        }
-                    })
+                    .px(px(6.))
+                    .pb(px(8.))
                     .child(body(cx))
                     .into_any_element()
             });
@@ -166,9 +119,7 @@ impl JadeApp {
                     count.filter(|n| *n > 0).map(|n| n.to_string().into()),
                     body,
                 )
-                .flex_none()
-                // 帳面は 2 つ目からの節の上に破線（themes.css 351 行の .ip-sec + .ip-sec）
-                .map(|d| crate::ledger::section_rule(d, key != "outline")),
+                .flex_none(),
             )
         };
         // メモを開いていなければ、節ごとに案内を出す（infopanel.js 139 行）
@@ -210,28 +161,19 @@ impl JadeApp {
                     return ip_none(tr("見出しがありません")).into_any_element();
                 }
                 let min_level = headings.iter().map(|h| h.0).min().unwrap_or(1);
-                let pad = if shape::is_block() { 12. } else { 8. };
+                let pad = IP_ITEM_PAD;
                 let cur = current_heading(&headings, caret);
-                // 帳面の節の番号（1・1.1・1.1.1）
-                let levels: Vec<u8> = headings.iter().map(|h| h.0).collect();
-                let nos = crate::ledger::outline_numbers(&levels);
                 let mut list = div().flex().flex_col();
                 for (i, (level, text, start)) in headings.iter().cloned().enumerate() {
                     let editor = editor.clone();
                     let app = app.clone();
                     list = list.child(
-                        outline_item(
-                            i,
-                            pad + 14. * f32::from(level - min_level),
-                            cur == Some(i),
-                            &nos[i],
-                            crate::ledger::on(),
-                        )
-                        .on_click(move |_, window, cx| {
-                            window.focus(&editor.focus_handle(cx));
-                            let _ = app.update(cx, |this, cx| this.jump_in_doc(start, cx));
-                        })
-                        .child(crate::ellipsis::ellipsis(text)),
+                        outline_item(i, pad + 14. * f32::from(level - min_level), cur == Some(i))
+                            .on_click(move |_, window, cx| {
+                                window.focus(&editor.focus_handle(cx));
+                                let _ = app.update(cx, |this, cx| this.jump_in_doc(start, cx));
+                            })
+                            .child(crate::ellipsis::ellipsis(text)),
                     );
                 }
                 list.into_any_element()
@@ -282,7 +224,7 @@ impl JadeApp {
                             // 行の抜粋（.ip-bl-line）: 左 28px（ブロックは題と同じ）、折り返して 2 行まで（3 行目からは「…」で切る）
                             .child(
                                 div()
-                                    .pl(px(backlink_line_pad(shape::is_block())))
+                                    .pl(px(BACKLINK_LINE_PAD))
                                     .text_size(style::fs_xs())
                                     .text_color(theme::muted())
                                     .child(crate::ellipsis::ellipsis(b.snippet.clone()).lines(2)),
@@ -375,7 +317,8 @@ impl JadeApp {
         panel = section(
             panel,
             "links",
-            tr("リンク"),
+            // 並んだリンクの一覧の題なので、英語は Links（/ の一覧・書式の「リンク」は操作なので Link）
+            trc!("リンク", "情報パネルの見出し"),
             Some(links.len()),
             &|cx| {
                 if links.is_empty() {
@@ -420,16 +363,6 @@ fn tag_chip_tip(tag: &str, counts: Option<(usize, usize)>) -> String {
 mod tag_tip_tests {
     use super::*;
 
-    /// バックリンクの抜粋の、項目の左の余白からの字下げ。Electron 版は抜粋が別の .ip-item で、左の余白は .ip-bl-line の 28px
-    /// （style.css 309 行）。ブロックは shapes.css 514 行の .ip-item（12px）が勝つので、題と同じ 12px
-    #[test]
-    fn backlink_line_indent_like_electron() {
-        // ブロックのほか: 項目の余白 8px ＋ 20px で 28px
-        assert_eq!(backlink_line_pad(false), 20.);
-        // ブロック: 項目の余白 12px のまま（足さない）
-        assert_eq!(backlink_line_pad(true), 0.);
-    }
-
     #[test]
     fn タグの札の吹き出しは件数も添える() {
         assert_eq!(
@@ -454,10 +387,8 @@ mod outline_tests {
     #[cfg(debug_assertions)]
     #[test]
     fn outline_item_builds_in_debug() {
-        for ledger in [false, true] {
-            for cur in [false, true] {
-                let _ = outline_item(0, 8., cur, "1", ledger);
-            }
+        for cur in [false, true] {
+            let _ = outline_item(0, 8., cur);
         }
     }
 

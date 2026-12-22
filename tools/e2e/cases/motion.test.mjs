@@ -426,7 +426,7 @@ describe('動き: 付けない条件', () => {
 describe('動き: 止まっているときの見た目', () => {
   let app;
   before(async () => {
-    app = await App.launch({ files: FILES, motion: true, uiState: UI, prefs: { theme: 'light', windowGlass: false } });
+    app = await App.launch({ files: FILES, motion: true, uiState: UI, prefs: { appearance: 'light', windowGlass: false } });
     await settle(app);
     await app.openMemo('メモ');
   });

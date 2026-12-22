@@ -48,7 +48,7 @@ style.css	748	:is(.e-body, #help-body) .cm-table-view	var(--cursor-text)	違い	
 style.css	803	:is(.e-body, #help-body) .cm-cell-secret	pointer	済	apps/jade-gpui/src/editor/render/table_view.rs:secret_cell		表の伏せ字のセル（secret_cell）
 style.css	815	:is(.e-body, #help-body) .cm-secret.cm-masked	pointer	済	apps/jade-gpui/src/editor/render.rs:render_view		伏せ字の値（hover_pointer の secret_at）
 style.css	857	#link-preview .lp-head	pointer	済	apps/jade-gpui/src/editor/assist.rs:render_link_preview		リンクのプレビューの見出し
-style.css	874	.tbl-picker .tp-grid span	pointer	済	apps/jade-gpui/src/editor/table_ops.rs:render_table_menu		表を足す箱のマス
+style.css	874	.tbl-picker .tp-grid span	pointer	済	apps/jade-gpui/src/editor/table_ops.rs:render_table_pick		表を足す箱のマス
 style.css	878	.ctx-item	pointer	済	apps/jade-gpui/src/app/ctx_menu.rs:row		右クリックのメニューの項目（row）
 style.css	925	#hist-list li	pointer	済	apps/jade-gpui/src/app/history.rs:render_history		履歴の行
 style.css	930	#hist-list li.none	default	−			GPUI 版は履歴が無いとき画面を開かずに知らせを出す（history.rs:24）ので、空の行は出ない
@@ -61,4 +61,4 @@ style.css	1063	.pref-chips .chip	pointer	違い	apps/jade-gpui/src/app/settings.
 style.css	1066	.pref-tip	help	違い			R64: help の形は GPUI の CursorStyle に無い（vendor/gpui/src/platform.rs の CursorStyle）
 style.css	1072	.set-row > label.check	pointer	済	apps/jade-gpui/src/app/settings.rs:render_pref_row		チェックの行（render_pref_row）
 style.css	1116	.md-color-row input[type="color"]	pointer	済	apps/jade-gpui/src/app/settings.rs:render_pref_row		色の四角
-shapes.css	169	:root[data-shape="frame"] .e-scrollmark .thumb	default	済	apps/jade-gpui/src/app/panes.rs:scroll_mark		スクロールの印のつまみ（scroll_mark）
+shapes.css	169	:root[data-shape="frame"] .e-scrollmark .thumb	default	−			窓枠の形を無くした（2026-12-21）ので、枠の線の上のスクロールの印は無い

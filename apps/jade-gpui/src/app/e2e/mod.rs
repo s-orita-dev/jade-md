@@ -783,8 +783,26 @@ async fn run(
                     )
                 }
             };
-            cx.update_window(any, |_, window, _| painted_in(window, rect))
-                .map_err(|e| e.to_string())
+            // elements: true のときは、同じ画の id の付いた要素も返す（枠に重なるもの）。要素と描いた物を別々の命令で読むと、
+            //   間に次の画が来たとき、違う画どうしを比べてしまう（shape の帳面の道具立て 7、魚尾。2026-12-13）。
+            //   描いた物と要素は、どちらも描き終えたときに入れ替わるので、1 つの命令の中で読めば同じ画になる
+            let with_elements = req.get("elements").and_then(Value::as_bool) == Some(true);
+            cx.update_window(any, |_, window, _| {
+                let mut v = painted_in(window, rect);
+                if with_elements {
+                    v["elements"] = Value::Array(
+                        gpui::painted_elements()
+                            .into_iter()
+                            .filter_map(|e| {
+                                let vis = e.visible.filter(|v| v.intersects(&rect))?;
+                                Some(json!({ "id": e.id, "path": e.path, "bounds": bounds_json(e.bounds), "visible": bounds_json(vis) }))
+                            })
+                            .collect(),
+                    );
+                }
+                v
+            })
+            .map_err(|e| e.to_string())
         }
         "pixels" => {
             let rect = match req.get("target").and_then(Value::as_str) {

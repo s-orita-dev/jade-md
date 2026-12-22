@@ -6,6 +6,7 @@
 //! - 1 メモにつき新しいものから 50 件まで残す
 //! - 版の中身は、frontmatter を含むファイルの中身（LF にそろえたもの）
 
+use crate::i18n::{tf, tr};
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
@@ -66,13 +67,13 @@ fn json_string(s: &str) -> String {
 pub fn snapshot(root: &Path, file: &Path, text: &str) -> Result<PathBuf, String> {
     crate::slow_io::pause();
     let dir = dir_of(root, file);
-    fs::create_dir_all(&dir).map_err(|e| format!("履歴のフォルダを作れません: {e}"))?;
+    fs::create_dir_all(&dir).map_err(|e| tf!("履歴のフォルダを作れません: {e}", e = e))?;
     let abs = std::path::absolute(file).unwrap_or_else(|_| file.to_owned());
     fs::write(
         dir.join("meta.json"),
         format!("{{\"file\":{}}}", json_string(&abs.to_string_lossy())),
     )
-    .map_err(|e| format!("履歴の meta.json を書けません: {e}"))?;
+    .map_err(|e| tf!("履歴の meta.json を書けません: {e}", e = e))?;
     let mut time = SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .map_or(0, |d| d.as_millis());
@@ -81,7 +82,7 @@ pub fn snapshot(root: &Path, file: &Path, text: &str) -> Result<PathBuf, String>
         time += 1;
     }
     let path = dir.join(format!("{time}.md"));
-    fs::write(&path, text).map_err(|e| format!("履歴を書けません: {e}"))?;
+    fs::write(&path, text).map_err(|e| tf!("履歴を書けません: {e}", e = e))?;
     for old in list(root, file).into_iter().skip(MAX_VERSIONS) {
         if let Err(e) = fs::remove_file(dir.join(&old)) {
             // 古い版が消せなくても、残すこと自体はできている
@@ -95,7 +96,7 @@ pub fn snapshot(root: &Path, file: &Path, text: &str) -> Result<PathBuf, String>
 pub fn read(root: &Path, file: &Path, name: &str) -> Result<String, String> {
     if !is_version(name) {
         // 名前に `..` などを入れて、履歴の外を読ませない（文は main/history.js 30 行と同じ）
-        return Err("版の指定が正しくありません".to_owned());
+        return Err(tr("版の指定が正しくありません").to_owned());
     }
     let bytes = fs::read(dir_of(root, file).join(name)).map_err(|e| e.to_string())?;
     Ok(crate::textfile::decode(&bytes).text)
@@ -108,23 +109,23 @@ pub fn move_versions(root: &Path, from: &Path, to: &Path) -> Result<(), String> 
     if src == dest || !src.exists() {
         return Ok(());
     }
-    fs::create_dir_all(&dest).map_err(|e| format!("履歴のフォルダを作れません: {e}"))?;
+    fs::create_dir_all(&dest).map_err(|e| tf!("履歴のフォルダを作れません: {e}", e = e))?;
     let names: Vec<String> = fs::read_dir(&src)
-        .map_err(|e| format!("履歴を読めません: {e}"))?
+        .map_err(|e| tf!("履歴を読めません: {e}", e = e))?
         .filter_map(|e| e.ok()?.file_name().into_string().ok())
         .filter(|n| is_version(n))
         .collect();
     for name in names {
         fs::rename(src.join(&name), dest.join(&name))
-            .map_err(|e| format!("履歴を移せません: {e}"))?;
+            .map_err(|e| tf!("履歴を移せません: {e}", e = e))?;
     }
     let abs = std::path::absolute(to).unwrap_or_else(|_| to.to_owned());
     fs::write(
         dest.join("meta.json"),
         format!("{{\"file\":{}}}", json_string(&abs.to_string_lossy())),
     )
-    .map_err(|e| format!("履歴の meta.json を書けません: {e}"))?;
-    fs::remove_dir_all(&src).map_err(|e| format!("古い履歴のフォルダを消せません: {e}"))
+    .map_err(|e| tf!("履歴の meta.json を書けません: {e}", e = e))?;
+    fs::remove_dir_all(&src).map_err(|e| tf!("古い履歴のフォルダを消せません: {e}", e = e))
 }
 
 /// 版の名前から、保存した時刻（UNIX 時刻のミリ秒）

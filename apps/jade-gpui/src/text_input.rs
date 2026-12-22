@@ -1348,7 +1348,7 @@ impl Render for TextInput {
             .map(|d| match self.look {
                 Look::Bare => d,
                 Look::Plain => crate::shape::input_frame(
-                    d.px_2().py_1().rounded_md().border_1(),
+                    d.px_2().py_1().rounded(crate::shape::radius()).border_1(),
                     focused,
                     crate::theme::border(),
                 )
@@ -1369,10 +1369,7 @@ impl Render for TextInput {
                             .rounded(crate::shape::radius())
                             .border_1(),
                         focused,
-                        // ブロックの形は枠の線を消す（shapes.css 442 行が 170 行の強調色より優先する）
-                        if crate::shape::is_block() {
-                            gpui::transparent_black().into()
-                        } else if row {
+                        if row {
                             crate::theme::accent()
                         } else {
                             crate::theme::side_border()

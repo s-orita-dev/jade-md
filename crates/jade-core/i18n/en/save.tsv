@@ -1,0 +1,12 @@
+日本語	英語
+\\ / : * ? " < > | は使えません（末尾の「.」も不可）	\\ / : * ? " < > | aren’t allowed, and the name can’t end with “.”.
+このファイルは UTF-8 として読めない部分があります。文字化けを防ぐため保存しません（UTF-8 で保存し直してから編集してください）	Part of this file can’t be read as UTF-8. To avoid garbling it, Jade won’t save it. Save it as UTF-8 in another app, then edit it.
+このメモのファイルが見つかりません（移動・削除されました）	This note’s file wasn’t found. It was moved or deleted.
+この名前は Windows で使えません	This name can’t be used on Windows.
+ファイルが他のアプリで更新されています	The file was changed by another app.
+保存した内容を読み戻すと食い違いました	The saved content didn’t match when read back.
+保存した内容を読み戻せませんでした: {path}: {e}	Couldn’t read back the saved content: {path}: {e}
+保存先のフォルダがありません	The destination folder doesn’t exist.
+名前の先頭の . は使えません	The name can’t start with “.”.
+名前を入力してください	Enter a name.
+無題	Untitled

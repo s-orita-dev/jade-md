@@ -331,7 +331,7 @@ pub const ITEMS: &[Item] = &[
         Page::Editor,
         n_("表示"),
         n_("書式ツールバー"),
-        toggle(n_("本文の上に書式ツールバーを表示する")),
+        toggle(n_("タブの下に表示する")),
     ),
     tipped(
         item(
@@ -446,10 +446,10 @@ pub const ITEMS: &[Item] = &[
             n_("ツリー"),
             n_("ツリーに出す拡張子"),
             Kind::Line {
-                placeholder: "svg png pdf",
+                placeholder: n_("例: svg png pdf xlsx"),
             },
         ),
-        n_("メモ以外のファイルもツリーに出します。空白・カンマで区切ります（閉じると読み直します）"),
+        n_("メモ（.md）のほかに出すもの。空白で区切ります"),
     )),
     item(
         "sidePath",
@@ -565,10 +565,10 @@ pub enum FontBase {
 impl FontBase {
     fn names(self) -> &'static [&'static str] {
         match self {
-            FontBase::Gothic => &crate::themes_gen::FONT_UI,
+            FontBase::Gothic => &crate::theme_table::FONT_UI,
             FontBase::Mincho => &["Yu Mincho", "YuMincho", "BIZ UDPMincho", "MS PMincho"],
             // 日本語の文字の無い等幅のフォントは、BIZ UDゴシックで日本語を描く（Electron 版の JA_MONO）
-            FontBase::Mono => &crate::themes_gen::FONT_MONO,
+            FontBase::Mono => &crate::theme_table::FONT_MONO,
         }
     }
 }
@@ -870,7 +870,7 @@ mod tests {
     #[test]
     fn font_stack_like_electron() {
         // どちらも選んでいなければテーマの既定（ゴシック体）
-        assert_eq!(font_stack("", ""), crate::themes_gen::FONT_UI.to_vec());
+        assert_eq!(font_stack("", ""), crate::theme_table::FONT_UI.to_vec());
         let s = font_stack("yu-mincho", "");
         assert_eq!(s[0], "Yu Mincho");
         assert!(s.contains(&"MS PMincho"));

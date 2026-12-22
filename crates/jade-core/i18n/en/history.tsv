@@ -1,0 +1,8 @@
+日本語	英語
+古い履歴のフォルダを消せません: {e}	Couldn’t delete the old history folder: {e}
+履歴の meta.json を書けません: {e}	Couldn’t write the history’s meta.json: {e}
+履歴のフォルダを作れません: {e}	Couldn’t create the history folder: {e}
+履歴を書けません: {e}	Couldn’t write the history: {e}
+履歴を移せません: {e}	Couldn’t move the history: {e}
+履歴を読めません: {e}	Couldn’t read the history: {e}
+版の指定が正しくありません	The version isn’t valid.

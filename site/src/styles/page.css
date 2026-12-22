@@ -8,12 +8,12 @@
 @layer base {
   html { scroll-behavior: smooth; scroll-padding-top: 16px; }
   body { margin: 0; background: var(--bg); color: var(--fg); font: 400 16px/1.85 var(--sans); word-break: auto-phrase; -webkit-font-smoothing: antialiased; -webkit-text-size-adjust: 100%; }
-  a { color: var(--mint); text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
-  a:hover { color: var(--strong); }
-  :focus-visible { outline: 2px solid var(--mint); outline-offset: 2px; border-radius: 3px; }
+  a { color: var(--link); text-decoration: underline; text-decoration-color: var(--focus); text-underline-offset: 3px; text-decoration-thickness: 1px; }
+  a:hover { text-decoration-color: currentColor; }
+  :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 3px; }
   p, dd, li { text-wrap: pretty; }
   h1, h2, h3, p, ol, ul, dl, dd, figure { margin: 0; }
-  code { padding: 1px 5px; border-radius: 3px; background: var(--chip); color: var(--yellow); font: .9em/1.4 var(--mono); white-space: nowrap; }
+  code { padding: 1px 5px; border-radius: 3px; background: var(--chip); color: var(--code); font: .9em/1.4 var(--mono); white-space: nowrap; }
 }
 
 .ph { white-space: nowrap; }
@@ -60,7 +60,7 @@ h1 { color: var(--strong); font: 700 25px/1.5 var(--sans); }
 
 /* 体験版。枠の幅いっぱい（最大 1128px＝等倍）に置き、それより狭い枠では、動く画面を --s で縮める（FigureGuide.tsx）。画面の高さでは縮めない */
 .demo { margin-top: 12px; }
-.screen { position: relative; overflow: hidden; aspect-ratio: 1128 / 888; border: 1px solid var(--line2); border-radius: 6px; background: var(--screen); }
+.screen { position: relative; overflow: hidden; aspect-ratio: 1128 / 888; border: 1px solid var(--line2); border-radius: var(--radius-lg); background: var(--screen); }
 .screen picture { display: block; }
 .screen img { display: block; width: 100%; height: auto; }
 /* 動く画面は、絵と同じ大きさ（1128×888）で組んで、枠の幅に合わせて縮める（--s。FigureGuide.tsx）。絵と動く画面で、部品の場所がずれない */
@@ -88,7 +88,7 @@ h1 { color: var(--strong); font: 700 25px/1.5 var(--sans); }
 .tries { display: flex; align-items: baseline; column-gap: 16px; margin-top: 22px; }
 .tries-h { flex: none; color: var(--strong); font: 700 16px/1.5 var(--sans); }
 .try-btns { display: flex; flex-wrap: wrap; gap: 8px; min-width: 0; }
-.try[data-pressed] { background: var(--teal); color: var(--bg); }
+.try[data-pressed] { background: var(--btn); color: var(--bg); }
 /* 押していないボタンのホバーは、地を 1 段明るくするだけにする。塗ると、押したボタンと見分けが付かない（2026-12-11、アプリの中のブラウザーで見た） */
 .try:not([data-pressed]):hover { background: var(--chip); color: var(--strong); }
 #reset { flex: none; margin-left: auto; }
@@ -111,9 +111,9 @@ h1 { color: var(--strong); font: 700 25px/1.5 var(--sans); }
 .cmdsec figure { margin-top: 16px; }
 .cmdsec .cap { max-width: 46em; margin-top: 10px; }
 .cmdpair { display: grid; grid-template-columns: minmax(0, 440px) minmax(0, 762px); column-gap: 24px; align-items: start; }
-.cmdwin { overflow: hidden; border: 1px solid var(--line2); border-radius: 6px; background: var(--bg); }
+.cmdwin { overflow: hidden; border: 1px solid var(--line2); border-radius: var(--radius-lg); background: var(--bg); }
 .cmdbar { display: flex; align-items: center; height: 34px; padding-left: 8px; background: var(--chip); }
-.cmdtab { padding: 4px 12px; border-radius: 4px 4px 0 0; color: var(--strong); font-size: 12.5px; line-height: 1.4; }
+.cmdtab { padding: 4px 12px; border-radius: var(--radius) var(--radius) 0 0; color: var(--strong); font-size: 12.5px; line-height: 1.4; }
 /* 右上の 3 つのボタン（最小化・最大化・閉じる）は、CSS の線で描く（字で描くと、書体によって絵文字になる） */
 .cmdctl { display: flex; margin-left: auto; }
 .cmdctl span { position: relative; width: 40px; height: 34px; }
@@ -132,7 +132,7 @@ h1 { color: var(--strong); font: 700 25px/1.5 var(--sans); }
 .motion-ok [data-blink] .cur::after { animation: cmd-blink 1.06s steps(1) infinite; }
 @keyframes cmd-blink { 50% { opacity: 0; } }
 /* Jade の窓の絵は、4 枚を重ねて、今の 1 枚だけを見せる（CmdPair.tsx の data-on）。1 枚目が箱の大きさを決める */
-.cmdjade { display: grid; overflow: hidden; border: 1px solid var(--line2); border-radius: 6px; background: var(--screen); }
+.cmdjade { display: grid; overflow: hidden; border: 1px solid var(--line2); border-radius: var(--radius-lg); background: var(--screen); }
 .cmdjade img { grid-area: 1 / 1; display: block; width: 100%; height: auto; visibility: hidden; }
 .cmdjade img[data-on] { visibility: visible; }
 @container frame (width < 980px) {
@@ -155,7 +155,7 @@ h1 { color: var(--strong); font: 700 25px/1.5 var(--sans); }
    開閉の動きは付けない */
 .folds { margin-bottom: 8px; }
 .fold { border-bottom: 1px solid var(--line); }
-.fold > summary { position: relative; display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 18px; min-height: 56px; margin: 0 -12px; padding: 14px 48px 14px 12px; border-radius: 4px; cursor: pointer; list-style: none; transition: background-color .12s; }
+.fold > summary { position: relative; display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 18px; min-height: 56px; margin: 0 -12px; padding: 14px 48px 14px 12px; border-radius: var(--radius); cursor: pointer; list-style: none; transition: background-color .12s; }
 .fold > summary::-webkit-details-marker { display: none; }
 .fold > summary::after { content: ""; position: absolute; right: 16px; top: 50%; width: 8px; height: 8px; margin-top: -7px; border-right: 1.5px solid var(--sub); border-bottom: 1.5px solid var(--sub); transform: rotate(45deg); transition: border-color .12s; }
 .fold[open] > summary::after { margin-top: -2px; transform: rotate(-135deg); }
@@ -189,7 +189,7 @@ h1 { color: var(--strong); font: 700 25px/1.5 var(--sans); }
 .pair .note p { font-size: 15px; line-height: 1.8; }
 
 /* 元の文字の枠（C 案の「コピーされた文字」の枠 .out と同じ作り: 枠の線の上に名前を載せる。アプリの「窓枠」の形） */
-.src { position: relative; margin-top: 20px; padding: 17px 0 12px; border: 1px solid var(--line2); border-radius: 5px; background: var(--screen); }
+.src { position: relative; margin-top: 20px; padding: 17px 0 12px; border: 1px solid var(--line2); border-radius: var(--radius); background: var(--screen); }
 .lbl { position: absolute; left: 12px; top: -10px; padding: 0 6px; background: var(--bg); color: var(--sub); font-size: 13px; line-height: 20px; white-space: nowrap; }
 .src .file { margin: 0 16px 6px 14px; color: var(--sub); font: 12px/1.6 var(--mono); overflow-wrap: anywhere; }
 /* 行の高さは 1.6（C 案の .out の 1.7 より詰めた。16 行の枠で 21px 短くなる） */
@@ -197,7 +197,7 @@ h1 { color: var(--strong); font: 700 25px/1.5 var(--sans); }
 .code .l { display: block; position: relative; min-height: 1.6em; padding: 0 16px 0 46px; white-space: pre-wrap; overflow-wrap: anywhere; }
 .code .l::before { content: attr(data-n); position: absolute; left: 0; top: 0; width: 32px; color: var(--sub); text-align: right; }
 /* Jade が見た目に変える記号（##・- [x]・> [!TIP]・[[ ]]・``` など） */
-.code .k { color: var(--yellow); }
+.code .k { color: var(--code); }
 .code .nb { white-space: nowrap; }
 
 /* 左右の同じ所を指す番号。手順の番号（塗った四角）と、形で分ける（縁だけの四角）。
@@ -208,8 +208,8 @@ h1 { color: var(--strong); font: 700 25px/1.5 var(--sans); }
 
 /* 見た目の枠: Rust 版の本文の切り抜き。等倍より大きくしない（DESIGN.md 2.3 の 17） */
 .look { position: relative; }
-.look .shot { position: relative; max-width: calc(var(--w) * 1px + 2px); border: 1px solid var(--line2); border-radius: 6px; background: var(--screen); }
-.look .shot .crop { border-radius: 5px; }
+.look .shot { position: relative; max-width: calc(var(--w) * 1px + 2px); border: 1px solid var(--line2); border-radius: var(--radius-lg); background: var(--screen); }
+.look .shot .crop { border-radius: 11px; }
 .frame-in { position: relative; display: block; }
 .look .cap { margin-top: 10px; }
 
@@ -232,10 +232,12 @@ h1 { color: var(--strong); font: 700 25px/1.5 var(--sans); }
 /* 手順 1 の絵は、撮った大きさ（--w。枠の線 2px を足す）より大きくしない */
 .s1 .crop { max-width: calc(var(--w) * 1px + 2px); }
 .sq { position: absolute; left: -9px; top: -9px; z-index: 1; box-shadow: 0 0 0 3px var(--bg); }
-.st .crop, .out { border: 1px solid var(--line2); border-radius: 5px; background: var(--screen); }
+.st .crop, .out { border: 1px solid var(--line2); border-radius: var(--radius); background: var(--screen); }
+/* 手順 2 の絵は、窓（角丸 12px）の縁で切り抜くので、枠の角も合わせる */
+.s2 .crop, .s2 .pan { border-radius: var(--radius-lg); }
 .out { position: relative; padding: 17px 16px 14px; }
 .out pre { margin: 0; color: var(--fg); font: 13px/1.7 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }
-.out mark { background: none; color: var(--yellow); border-bottom: 1px solid rgba(224, 196, 106, .55); }
+.out mark { background: none; color: var(--code); border-bottom: 1px solid var(--focus); }
 /* 枠の間の矢印（下向き）。枠 3 は、名前が枠の線の上に 10px 出るので、その分、矢印の先から離す */
 .arr { display: block; position: relative; width: 1px; height: 18px; margin: 8px 0 8px 44px; background: var(--strong); }
 .arr::after { content: ""; position: absolute; left: -3px; bottom: 0; width: 7px; height: 7px; border-top: 1px solid var(--strong); border-right: 1px solid var(--strong); transform: rotate(135deg); }
@@ -264,8 +266,8 @@ h1 { color: var(--strong); font: 700 25px/1.5 var(--sans); }
 .col b { color: var(--strong); font-weight: 700; }
 .files { margin: 0 0 14px; padding: 0; list-style: none; border-top: 1px solid var(--line); }
 .files li { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; align-items: baseline; padding: 9px 0 10px; border-bottom: 1px solid var(--line); }
-.files a { color: var(--strong); font: 600 17px/1.5 var(--num); text-decoration-color: var(--teal); }
-.files a:hover { color: var(--mint); }
+.files a { color: var(--strong); font: 600 17px/1.5 var(--num); text-decoration-color: var(--focus); }
+.files a:hover { text-decoration-color: currentColor; }
 .files .size { color: var(--sub); font-size: 14px; white-space: nowrap; }
 .files p { grid-column: 1 / -1; margin: 2px 0 0; font-size: 15px; line-height: 1.75; }
 .warn { padding: 1px 0 1px 14px; border-left: 2px solid var(--warn); font-size: 15px; line-height: 1.8; }
@@ -340,7 +342,7 @@ h1 { color: var(--strong); font: 700 25px/1.5 var(--sans); }
   #screen { aspect-ratio: var(--pw-n) / var(--ph-n); }
   #screen img { max-width: none; width: calc(var(--piw) / var(--pw-n) * 100%); margin-left: calc(var(--px) / var(--pw-n) * -100%); margin-top: calc(var(--py) / var(--pw-n) * -100%); }
   /* 「画面の見方」の節の小さい絵は、欄の幅か、撮った大きさ（--w。枠の線 2px を足す）の狭い方まで */
-  .m-shot { display: block; position: relative; margin-top: 10px; border: 1px solid var(--line2); border-radius: 5px; }
+  .m-shot { display: block; position: relative; margin-top: 10px; border: 1px solid var(--line2); border-radius: var(--radius); }
   .m-shot { max-width: min(436px, calc(var(--w) * 1px + 2px)); }
   .m-shot.slim { max-width: min(264px, calc(var(--w) * 1px + 2px)); }
   /* 畳む節の summary は、見出しと要約を 2 段に積む（48px 以上） */
@@ -365,7 +367,7 @@ h1 { color: var(--strong); font: 700 25px/1.5 var(--sans); }
 /* 幅の広い絵（変数の窓、流れ図）は、欄に合わせて縮めると、絵の中の字が読めなくなる。幅 600px 以下では、0.8 倍までは縮め、
    欄がそれより狭い所では、撮った大きさのまま枠の中で横に送る（DESIGN.md 2.3 の 19） */
 @media (max-width: 600px) {
-  .pan { border: 1px solid var(--line2); border-radius: 5px; background: var(--screen); }
+  .pan { border: 1px solid var(--line2); border-radius: var(--radius); background: var(--screen); }
   /* 見た目の枠の中の送る枠は、送る枠の線だけを引く（外の枠が、下の線と案内まで囲んで、枠が 2 重になっていた。2026-12-08、幅 375px の図 4） */
   /* 送る枠の下の線と案内の分（margin-bottom 30px）は、この箱の中に収める（線が無いと、その分が外へ抜けて、図の題が案内に 3px まで寄った） */
   .look .shot.has-pan { display: flow-root; border: 0; background: none; }

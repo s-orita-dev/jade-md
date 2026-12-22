@@ -333,6 +333,9 @@ export class App {
       const ui = { ...uiState };
       if (list.length) ui.roots = list.map((r) => ({ name: r.name, dir: app.roots[r.name] }));
       if (prefs) ui.prefs = { ...(ui.prefs ?? {}), ...prefs };
+      // 明暗を書かない設定は「システムに合わせる」で開く。書かないと、アプリが前の版の利用者とみなして Dark にする（prefs.rs の starting_prefs）。
+      //   それを確かめるケースは appearance: undefined を渡す（JSON に出ないので、書かないまま開く）
+      if (ui.prefs && !('appearance' in ui.prefs)) ui.prefs = { ...ui.prefs, appearance: 'system' };
       // serde_json は BOM を読めないので、BOM なしで書く
       writeFileSync(join(app.appData, 'jade-gpui', 'ui-state.json'), JSON.stringify(ui));
       app.env = { ...(motion ? { JADE_E2E_MOTION: '1' } : {}), ...env };

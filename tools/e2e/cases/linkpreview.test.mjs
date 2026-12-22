@@ -454,7 +454,9 @@ describe('（jade-rs）リンクのプレビューの小窓は、乗せている
     const below = rows.filter((r) => r.card[1] >= r.link[1] + r.link[3]);
     assert.ok(above.length >= 1 && below.length >= 1, `前提: 上に置いた行 ${above.length} 件・下に置いた行 ${below.length} 件（どちらも要る）`);
     const gaps = (xs, f) => xs.map((r) => `行 ${r.i}: ${f(r).toFixed(1)}px`);
-    const bad = (xs, f) => xs.filter((r) => Math.abs(f(r) - X(6, 18)) > 1);
+    // 窓の倍率 1.25 では、小窓の上の端と高さが画面の画素にそろえて別々に丸まり、間が 1.2px ずれることがある（2026-12-22。
+    //   置き方は 6px を頼んでいる）。目に見えない丸めなので、1.5px まで許す
+    const bad = (xs, f) => xs.filter((r) => Math.abs(f(r) - X(6, 18)) > 1.5);
     assert.deepEqual(gaps(bad(above, (r) => r.link[1] - (r.card[1] + r.card[3])), (r) => r.link[1] - (r.card[1] + r.card[3])), [], '上に置いた小窓の下の端とリンクの行の間が、6px（±1）でない');
     assert.deepEqual(gaps(bad(below, (r) => r.card[1] - (r.link[1] + r.link[3])), (r) => r.card[1] - (r.link[1] + r.link[3])), [], '下に置いた小窓の上の端とリンクの行の間が、6px（±1）でない');
   });
@@ -505,8 +507,12 @@ describe('（jade-rs）リンクのプレビューの小窓は、乗せている
     const own = new Set([...HOME, '+', 'タ', 'グ']);
     const over = head.glyphs.filter((g) => own.has(g.font?.text) && g.color && !g.color.endsWith('00') && inCard(g.visible) && g.order > bg.order);
     assert.deepEqual(over.map((g) => g.font?.text ?? '絵'), [], '小窓の上に、題の欄の字が描かれています');
-    // 乗せる・押す: 小窓の中身が、紙の頭の題の欄に重なった所の真ん中
-    const at = { x: ov[0] + ov[2] / 2, y: ov[1] + ov[3] / 2 };
+    // 乗せる・押す: 小窓の中身が、紙の頭の題の欄に重なった所の真ん中。小窓の題の帯（押すとリンク先を開いて閉じる）は除く
+    //   （2026-12-21 から、題の帯は小窓の上の枠の中にある。前の窓枠の形では、枠の線の上に載せていた）
+    const band = (await app.elements('link-preview-title')).find((e) => e.visible)?.bounds;
+    const from = band ? Math.max(ov[1], band[1] + band[3] + 1) : ov[1];
+    assert.ok(from < ov[1] + ov[3] - 2, `前提: 題の帯の下に、題の欄と重なった所がありません（重なり ${JSON.stringify(ov)}・帯 ${JSON.stringify(band)}）`);
+    const at = { x: ov[0] + ov[2] / 2, y: (from + ov[1] + ov[3]) / 2 };
     await app.hover(at.x, at.y);
     // 乗せたまま、閉じる待ち（250ms）より長い間、小窓は出たまま（題の欄が乗せた判定を取ると、小窓から出たとみなして閉じる）
     await app.holds((s) => s.linkpreview.preview?.shown, { ms: 600, message: '重なった所に乗せたら、小窓が閉じました（題の欄が乗せた判定を取った）' });

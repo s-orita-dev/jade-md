@@ -1,6 +1,7 @@
 //! 更新の確認（S8）。共有フォルダにある版の情報を読み、今の版より新しいかを調べる。
 //! GPUI には依存しない。知らせるところは app/update.rs、入れ替えは self_update.rs にある。
 
+use crate::i18n::tf;
 use std::path::Path;
 
 use serde_json::Value;
@@ -44,9 +45,10 @@ fn parts(v: &str) -> [u64; 3] {
 pub fn check(dir: &Path, current: &str) -> Result<Checked, String> {
     let path = dir.join(LATEST);
     let text = std::fs::read_to_string(&path).map_err(|_| {
-        format!(
-            "{} に {LATEST} が見つかりません（共有フォルダにつながっていないか、まだリリースしていません）",
-            dir.display()
+        tf!(
+            "{dir} に {LATEST} が見つかりません（共有フォルダにつながっていないか、まだリリースしていません）",
+            dir = dir.display(),
+            LATEST = LATEST
         )
     })?;
     latest_of(&text, current)
@@ -55,12 +57,12 @@ pub fn check(dir: &Path, current: &str) -> Result<Checked, String> {
 fn latest_of(text: &str, current: &str) -> Result<Checked, String> {
     // 他のツールが BOM 付きで書くことがある
     let text = text.strip_prefix('\u{feff}').unwrap_or(text);
-    let info: Value =
-        serde_json::from_str(text).map_err(|e| format!("{LATEST} を読めません: {e}"))?;
+    let info: Value = serde_json::from_str(text)
+        .map_err(|e| tf!("{LATEST} を読めません: {e}", LATEST = LATEST, e = e))?;
     let latest = info
         .get("version")
         .and_then(Value::as_str)
-        .ok_or_else(|| format!("{LATEST} に version（文字列）がありません"))?;
+        .ok_or_else(|| tf!("{LATEST} に version（文字列）がありません", LATEST = LATEST))?;
     Ok(if newer(latest, current) {
         Checked::Newer {
             latest: latest.to_owned(),
@@ -73,7 +75,11 @@ fn latest_of(text: &str, current: &str) -> Result<Checked, String> {
 
 /// 新しい版があるときのお知らせの文
 pub fn notice_text(current: &str, latest: &str) -> String {
-    format!("新しい版があります（{current} → {latest}）。共有フォルダから入れ替えてください")
+    tf!(
+        "新しい版があります（{current} → {latest}）。共有フォルダから入れ替えてください",
+        current = current,
+        latest = latest
+    )
 }
 
 #[cfg(test)]

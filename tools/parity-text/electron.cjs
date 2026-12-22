@@ -1,31 +1,22 @@
-// Electron 版 Jade を隠したウィンドウで起動し、場面ごとに、画面に出ている字・アイコン・地と枠の線を JSON に書く
-//   （字の突き合わせの道具。README.md）。起動と操作は Electron 版の E2E の道具（<Jade>/test/e2e/lib.js）。
-//   設定は一時フォルダで、%APPDATA%\Jade には触れない。Electron 版のリポジトリは読むだけ。
-// 使い方: node electron.cjs <Jade> <jade-rs> <theme> <shape> <out.json>
+// Electron 版 Jade を隠したウィンドウで起動し、場面ごとに、画面に出ている文字を JSON に書く（字の突き合わせの道具。README.md）。
+//   起動と操作は Electron 版の E2E の道具（<Jade>/test/e2e/lib.js）。設定は一時フォルダで、%APPDATA%\Jade には触れない。
+//   Electron 版のリポジトリは読むだけ。
+// 使い方: node electron.cjs <Jade> <jade-rs> <out.json>
 const fs = require('fs');
 const path = require('path');
 const { stampTimes, readTree, W, H, SCALE } = require('./common.cjs');
-// jade-rs で出さないテーマ（2026-12-01 のユーザーの決め。R170）。Electron 版の設定のテーマの表から、撮る前に外す
-const { DROPPED_THEMES } = require('../theme-css.mjs');
-
-const [jade, repo, theme, shape, out] = process.argv.slice(2);
+const [jade, repo, out] = process.argv.slice(2);
 
 // ---- 画面の中で動かす: 見えている物を集める ----
 function collect() {
   const vw = innerWidth;
   const vh = innerHeight;
-  const rgba = (s) => {
-    const m = s && s.match(/rgba?\(([^)]+)\)/);
-    if (!m) return null;
-    const p = m[1].split(/[,\s/]+/).filter(Boolean).map(Number);
-    return [p[0], p[1], p[2], p.length > 3 ? p[3] : 1];
+  // 透明（乗せたときだけ出す表のコピーの印など）は、見えていない
+  const seen = (el, cs) => {
+    if (cs.visibility === 'hidden' || cs.display === 'none') return false;
+    for (let e = el; e; e = e.parentElement) if (parseFloat(getComputedStyle(e).opacity) < 0.01) return false;
+    return !/rgba\([^)]*,\s*0\)/.test(cs.color);
   };
-  const opacityOf = (el) => {
-    let op = 1;
-    for (let e = el; e; e = e.parentElement) op *= parseFloat(getComputedStyle(e).opacity);
-    return op;
-  };
-  const withOpacity = (c, el) => (c ? [c[0], c[1], c[2], +(c[3] * opacityOf(el)).toFixed(3)] : null);
   const where = (el) => {
     const parts = [];
     for (let e = el, i = 0; e && e !== document.body && i < 4; e = e.parentElement, i++) {
@@ -42,25 +33,9 @@ function collect() {
     const hit = document.elementFromPoint(cx, cy);
     return !!hit && (hit === el || el.contains(hit) || hit.contains(el));
   };
-  const box = (r) => ({ x: r.left, y: r.top, w: r.width, h: r.height });
   const texts = [];
-  const pushText = (el, rect, text, cs, kind) => {
-    if (!rect.width || !rect.height || !onTop(el, rect)) return;
-    const c = rgba(cs.color);
-    if (!c) return;
-    texts.push({
-      ...box(rect),
-      text: text.trim().slice(0, 40),
-      kind,
-      color: withOpacity(c, el),
-      weight: Number(cs.fontWeight),
-      size: parseFloat(cs.fontSize),
-      italic: cs.fontStyle === 'italic',
-      family: cs.fontFamily.split(',')[0].replace(/["']/g, '').trim(),
-      // 字体の並びの全部（並びの中の字体で描いた日本語を、字体の違いにしないため。compare.mjs の textDiffs）
-      families: cs.fontFamily.split(',').map((f) => f.replace(/["']/g, '').trim()),
-      where: where(el),
-    });
+  const pushText = (el, rect, text, cs) => {
+    if (rect.width && rect.height && seen(el, cs) && onTop(el, rect)) texts.push({ text: text.trim(), where: where(el) });
   };
   const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   let n;
@@ -69,8 +44,7 @@ function collect() {
     const el = n.parentElement;
     if (!el) continue;
     const cs = getComputedStyle(el);
-    if (cs.visibility === 'hidden' || cs.display === 'none') continue;
-    // 折り返した text node は、行ごとの枠に、その行の文字だけを付ける（字ごとに枠を測り、上の端で行に分ける）
+    // 折り返した text node は、字ごとに枠を測って行に分け、見えている行の文字をつなぐ（折り返しの場所は、両方の版で違ってよい）
     const r = document.createRange();
     const lines = [];
     const s = n.nodeValue;
@@ -86,17 +60,19 @@ function collect() {
       line.bottom = Math.max(line.bottom, b.bottom);
       line.text += s[i];
     }
-    for (const l of lines) {
-      if (!l.text.trim()) continue;
-      pushText(el, { left: l.left, top: l.top, width: l.right - l.left, height: l.bottom - l.top }, l.text, cs, 'text');
-    }
+    const shown = lines.filter((l) => l.text.trim() && onTop(el, { left: l.left, top: l.top, width: l.right - l.left, height: l.bottom - l.top }));
+    if (shown.length && seen(el, cs)) texts.push({ text: shown.map((l) => l.text).join('').trim(), where: where(el) });
   }
   // 入力欄（値か、空なら薄い案内の字）
   for (const el of document.querySelectorAll('input, textarea')) {
     if (['checkbox', 'range', 'color', 'radio'].includes(el.type)) continue;
     const rect = el.getBoundingClientRect();
-    if (el.value) pushText(el, rect, el.value, getComputedStyle(el), 'input');
-    else if (el.placeholder) pushText(el, rect, el.placeholder, getComputedStyle(el, '::placeholder'), 'placeholder');
+    if (el.value) pushText(el, rect, el.value, getComputedStyle(el));
+    else if (el.placeholder) pushText(el, rect, el.placeholder, getComputedStyle(el, '::placeholder'));
+  }
+  // 選択欄（今選んでいる物の名前）
+  for (const el of document.querySelectorAll('select')) {
+    if (el.selectedOptions[0]) pushText(el, el.getBoundingClientRect(), el.selectedOptions[0].text, getComputedStyle(el));
   }
   const all = [...document.body.querySelectorAll('*')];
   // CSS の飾りで出す字（::before・::after の content。窓枠の線の上の名前など）。場所は要素の枠（飾りの枠は読めない）
@@ -109,55 +85,21 @@ function collect() {
       if (!content || content === 'none' || content === 'normal') continue;
       const m = content.match(/^"(.*)"$/s);
       if (!m || !m[1].trim()) continue;
-      if (cs.display === 'none' || cs.visibility === 'hidden') continue;
       const elCs = getComputedStyle(el);
       if (elCs.display === 'none' || elCs.visibility === 'hidden') continue;
-      pushText(el, rect, m[1], cs, 'pseudo');
+      pushText(el, rect, m[1], cs);
     }
   }
-  // アイコン（svg）: 線か塗りの色
-  const icons = [];
-  for (const el of document.querySelectorAll('svg')) {
-    const rect = el.getBoundingClientRect();
-    if (!rect.width || !rect.height || rect.width > 64 || rect.height > 64 || !onTop(el, rect)) continue;
-    const cs = getComputedStyle(el);
-    if (cs.visibility === 'hidden' || cs.display === 'none') continue;
-    const c = rgba(cs.stroke && cs.stroke !== 'none' ? cs.stroke : cs.fill);
-    if (!c || c[3] === 0) continue;
-    // 透明度 0（乗せたときだけ出す表のコピーの印など）は、画面に見えていないので集めない。集めると、jade-rs の側で
-    //   近くに描いた別の物の色と比べ、出る回と出ない回があった（2026-12-02。12-help の button.cm-cellcopy > svg）
-    const color = withOpacity(c, el);
-    if (color[3] < 0.01) continue;
-    icons.push({ ...box(rect), color, where: where(el) });
-  }
-  // 地か枠の線のある箱
-  const boxes = [];
-  for (const el of all) {
-    if (el instanceof SVGElement) continue;
-    const rect = el.getBoundingClientRect();
-    if (rect.width < 4 || rect.height < 4 || !onTop(el, rect)) continue;
-    const cs = getComputedStyle(el);
-    if (cs.visibility === 'hidden' || cs.display === 'none') continue;
-    const bg = rgba(cs.backgroundColor);
-    const bw = parseFloat(cs.borderTopWidth) || parseFloat(cs.borderBottomWidth) || parseFloat(cs.borderLeftWidth) || 0;
-    const bc = bw > 0 && cs.borderStyle !== 'none' ? rgba(cs.borderTopWidth !== '0px' ? cs.borderTopColor : cs.borderBottomWidth !== '0px' ? cs.borderBottomColor : cs.borderLeftColor) : null;
-    const hasBg = bg && bg[3] > 0;
-    const hasBorder = bc && bc[3] > 0;
-    if (!hasBg && !hasBorder) continue;
-    boxes.push({ ...box(rect), bg: hasBg ? withOpacity(bg, el) : null, border: hasBorder ? withOpacity(bc, el) : null, where: where(el) });
-  }
-  return { texts, icons, boxes };
+  return { texts };
 }
 
 async function main() {
   const { App, sleep } = require(path.join(jade, 'test', 'e2e', 'lib.js'));
   const files = readTree(path.join(repo, 'tools', 'visual', 'vault'));
   const steps = JSON.parse(fs.readFileSync(path.join(__dirname, 'scenes.json'), 'utf8')).steps;
-  // 拡大率は、画面の拡大率によらず決めた値で描かせる（common.cjs の SCALE。Emulation の deviceScaleFactor では字の位置の
-  //   刻みが変わらなかったので、Chromium の起動の指定で決める）
   const app = await App.launch({
     files,
-    prefs: { theme, shape, windowGlass: false },
+    prefs: { theme: 'light', windowGlass: false },
     beforeStart: (a) => stampTimes(a.vault),
     args: [`--force-device-scale-factor=${SCALE}`],
   });
@@ -199,7 +141,12 @@ async function main() {
     await app.cdp.send('Emulation.setDeviceMetricsOverride', { width: W, height: H, deviceScaleFactor: SCALE, mobile: false });
     await app.run(() => {
       const st = document.createElement('style');
-      st.textContent = '*, *::before, *::after { animation: none !important; transition: none !important; }';
+      // 設定の箱とパレットの一覧は高さに上限があり、下の項目は送らないと見えない。全部を集めるため、上限を外す
+      //   （外す前は、設定の中ほどの項目を集め損ね、jade-rs の文言を変えても落ちなかった）。見本の欄は、項目に重ならないように下へ置く
+      st.textContent = `*, *::before, *::after { animation: none !important; transition: none !important; }
+        #settings-dialog { height: auto !important; max-height: none !important; }
+        #settings-dialog .pref-preview { position: static !important; }
+        #cmd-list { max-height: none !important; }`;
       document.head.append(st);
     });
     for (const s of steps) {
@@ -220,15 +167,9 @@ async function main() {
           await document.fonts.ready;
           await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
         });
-        // テーマの表から、jade-rs で出さないテーマの行を外し、番号（TH-01…）を振り直す（jade-rs の表と同じ並びにして比べる）
-        await app.run((keys) => {
-          const body = document.querySelector('#theme-table tbody');
-          if (!body) return;
-          for (const k of keys) body.querySelector(`[data-theme-key="${k}"]`)?.remove();
-          body.querySelectorAll('.th-no').forEach((el, i) => (el.textContent = `TH-${String(i + 1).padStart(2, '0')}`));
-        }, Object.keys(DROPPED_THEMES));
-        // 撮った拡大率も残す（compare.mjs の scaleProblems）
-        scenes[s.shot] = { ...(await app.run(collect)), scale: await app.run(() => devicePixelRatio) };
+        const { texts } = await app.run(collect);
+        // 設定の「アプリのデータの保存先」に出る一時フォルダは、回すたびに名前が変わる
+        scenes[s.shot] = { texts: texts.map((t) => ({ ...t, text: t.text.replace(/\S*jade-e2e-\w+/, '<一時フォルダ>') })) };
       }
     }
     if (app.errors.length) console.error(`画面側のエラー: ${app.errors.join(' / ')}`);
@@ -236,7 +177,7 @@ async function main() {
     await app.close();
   }
   fs.writeFileSync(out, JSON.stringify(scenes));
-  console.log(`electron ${theme}/${shape}: ${Object.entries(scenes).map(([k, v]) => `${k}=${v.texts.length}`).join(' ')}`);
+  console.log(`electron: ${Object.entries(scenes).map(([k, v]) => `${k}=${v.texts.length}`).join(' ')}`);
 }
 
 main().then(() => process.exit(0), (e) => {

@@ -114,6 +114,9 @@ impl Table {
     }
 }
 
+/// 文脈の付いた鍵（日本語 + この字 + 文脈）の区切り。表では `\c` と書く
+pub const CONTEXT_SEP: char = '\u{1}';
+
 /// 表のファイル（1 行に「日本語<TAB>英語」。1 行目は見出し）を読む。（行, 読めなかった行の番号と訳）
 pub fn parse_tsv(text: &str) -> (Vec<(String, String)>, Vec<String>) {
     let mut rows = Vec::new();
@@ -149,6 +152,8 @@ fn unescape(s: &str) -> String {
             Some('r') => out.push('\r'),
             // 頭と終わりの空白（エディタが行末の空白を消しても変わらないように、表では \s と書く）
             Some('s') => out.push(' '),
+            // 文脈の区切り（apps/jade-gpui/src/i18n.rs の trc!。「リンク\c情報パネルの見出し」）
+            Some('c') => out.push(CONTEXT_SEP),
             Some('\\') => out.push('\\'),
             Some(o) => {
                 out.push('\\');
@@ -216,8 +221,7 @@ pub fn tr(ja: &'static str) -> &'static str {
 }
 
 /// 値を埋める文（format! と同じ書き方。値は「名前 = 値」で渡す）。日本語のときは format! そのもの。
-/// jade-core のエラーの文（save.rs・history.rs など）を訳す後の会話が使う（今はまだ呼ぶ所が無い）
-#[allow(unused_macros)]
+/// jade-core のエラーの文（save.rs・history.rs など）に使う
 macro_rules! tf {
     ($ja:literal $(, $name:ident = $val:expr)* $(,)?) => {
         if $crate::i18n::is_ja() {
@@ -227,7 +231,6 @@ macro_rules! tf {
         }
     };
 }
-#[allow(unused_imports)]
 pub(crate) use tf;
 
 #[doc(hidden)]
@@ -319,6 +322,12 @@ mod tests {
 
         #[global_allocator]
         static ALLOC: Counting = Counting;
+    }
+
+    #[test]
+    fn 表の文脈の区切りは_c() {
+        let (rows, _) = parse_tsv("日本語\t英語\nリンク\\c情報パネルの見出し\tLinks\n");
+        assert_eq!(rows[0].0, "リンク\u{1}情報パネルの見出し");
     }
 
     #[test]

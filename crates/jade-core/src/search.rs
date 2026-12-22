@@ -14,6 +14,7 @@
 //! **Electron 版との違い**: 正規表現は Rust の `regex` crate で解釈する。先読み・後読み・後方参照は
 //! 使えない（`QueryError` として知らせる）。`\w` などは Unicode の文字にも一致する。
 
+use crate::i18n::tf;
 use std::sync::LazyLock;
 
 use regex::{Regex, RegexBuilder};
@@ -94,7 +95,7 @@ impl Query {
                     }),
                     // 誤った正規表現は条件にしない。黙って捨てると「検索できた」と誤解するので、理由を返す
                     Err(e) => errors.push(QueryError {
-                        text: format!("正規表現が正しくありません: {t}"),
+                        text: tf!("正規表現が正しくありません: {t}", t = t),
                         detail: regex_detail(&e),
                     }),
                 }

@@ -1,0 +1,8 @@
+日本語	英語
+{latest} のファイル名が正しくありません: {raw}	The file name in {latest} isn’t valid: {raw}
+{path} が見つかりません	{path} wasn’t found.
+インストーラーの名前がありません	The installer has no name.
+インストーラーを写せません	Couldn’t copy the installer
+インストーラーを置けません	Couldn’t place the installer
+インストーラーを読めません	Couldn’t read the installer
+置き場所を作れません	Couldn’t create the download folder

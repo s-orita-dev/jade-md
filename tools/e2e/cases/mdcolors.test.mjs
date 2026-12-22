@@ -2,12 +2,11 @@
 //   書式の色を目印の色にして、描いた字の色・下線・地を見る（2026-11-30 に、親のセッションが両方の版を同じ見本で測った違い。
 //   .audit/colors/md）。字の並びは、行（#ln-N）の中の字を左から順に読む
 import assert from 'node:assert/strict';
-import { describe, it, before, after, App } from '../lib.mjs';
+import { describe, it, before, after, App, X } from '../lib.mjs';
 
 // 書式の色の目印（Electron 版の測りと同じ）
 const MARK = '#ff0000ff';
 const EM = '#ff00ffff';
-const TEXT = '#1f2122ff'; // Light の本文の字の色（--text。jade-rs で紙・石・墨の色へ半分寄せた値。overrides.css）
 const MD = { mark: '#ff0000', heading: '#00aa00', strong: '#0000ff', em: '#ff00ff', strike: '#00aaaa', code: '#ff8800', link: '#8800ff', quote: '#005555', accent: '#888800' };
 
 const MEMO = [
@@ -35,7 +34,7 @@ describe('（jade-rs）書式の色と、記号を常に見せる設定の見え
   before(async () => {
     app = await App.launch({
       files: { '見本.md': MEMO },
-      prefs: { theme: 'light', alwaysShowMarks: true, mdColors: { light: MD } },
+      prefs: { appearance: 'light', alwaysShowMarks: true, mdColors: { 'stone-light': MD } },
     });
     await app.openMemo('見本');
   });
@@ -67,6 +66,8 @@ describe('（jade-rs）書式の色と、記号を常に見せる設定の見え
     const { glyphs: g } = await glyphs(9);
     assert.equal(g.length, 3, `「太字」と「x」の 3 字だけ（** を出さない）: ${g.length}`);
     const strong = g.slice(0, 2);
+    // 本文の字の色（--text。状態の look.colors.text）
+    const TEXT = (await app.state()).look.colors.text;
     assert.ok(strong.every((x) => x.color === TEXT), `太字の色: ${strong.map((x) => x.color)}`);
     assert.ok(strong.every((x) => x.font.weight >= 700), `太字の太さ: ${strong.map((x) => x.font.weight)}`);
   });
@@ -96,5 +97,40 @@ describe('（jade-rs）書式の色と、記号を常に見せる設定の見え
   it('（jade-rs）文の中にそのまま書いた URL は下線を引かない（style.css 597 行の .cm-url）', async () => {
     const { underlines } = await glyphs(13);
     assert.equal(underlines.length, 0, `下線: ${JSON.stringify(underlines)}`);
+  });
+});
+
+// 前の版で見えていた書式の色を引き継ぐ（prefs.rs の migrate_md_schemes。場面ごとの組は単体テストで見る）。
+//   前の jade-rs で Jade を選び、若竹から見出しの色だけを変えた人の設定で開く（色は light の鍵、配色は jade の鍵に入っていた）
+describe('（jade-rs）前の版の書式の色を引き継ぐ', () => {
+  it('（jade-rs）若竹から変えた色は残り、配色は「Dawn から色を変えています」になる。起動し直しても同じ', async () => {
+    const wakatake = { mark: '#5f8f7c', heading: '#0f5d47', strong: '#0b1f17', em: '#14211c', strike: '#7b8f87', code: '#9a3412', link: '#1d5fa3', quote: '#3f9575', accent: '#c2410c' };
+    const own = '#aa00aa';
+    const app = await App.launch({
+      files: { '見本.md': '先頭\n\n## 見出し\n' },
+      prefs: {
+        theme: 'jade',
+        appearance: undefined,
+        mdColors: { jade: wakatake, light: { ...wakatake, heading: own } },
+        mdSchemeOf: { jade: 'preset-wakatake' },
+      },
+    });
+    try {
+      for (const nth of ['1 回目', '2 回目']) {
+        await app.openMemo('見本');
+        assert.equal((await app.state()).look.theme, 'stone-light', nth);
+        const { glyphs } = await app.painted('#ln-2');
+        const colors = [...new Set(glyphs.filter((g) => g.font && !g.color.endsWith('00')).map((g) => g.color))];
+        assert.ok(colors.includes(X(`${own}ff`, '#db2777ff')), `${nth}: 見出しの色が残っていない（${colors}）`);
+        await app.key('Ctrl+,');
+        const s = await app.waitFor((s) => s.settings, { message: '設定画面が出ません' });
+        const named = (k) => Object.keys(s.targets).filter((t) => t.startsWith(k)).map((t) => t.slice(k.length));
+        assert.deepEqual(named('select:md-scheme:'), ['Dawn'], nth);
+        assert.match(named('md-scheme-state:')[0] ?? '', /「Dawn」から色を変えています/, nth);
+        if (nth === '1 回目') await app.restart();
+      }
+    } finally {
+      await app.close();
+    }
   });
 });

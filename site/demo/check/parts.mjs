@@ -23,7 +23,6 @@ export const PARTS = {
   list: { rust: 'list-box', demo: '#list' },
   'list-row': { rust: /^dir-\d+$/, demo: '#list li' },
   'sel-row': { rust: /^tree-memo-\d+$/, nth: 4, demo: '#list li.sel' },
-  'list-pos': { rust: 'list-pos', demo: '#list-pos' },
   'status-pane': { rust: 'status-pane', demo: '#statuspane' },
   'status-row': { rust: 'status-0', demo: '#statuspane-body .status-row' },
   'tag-pane': { rust: 'tag-box', demo: '#tagpane' },
@@ -67,26 +66,18 @@ export const PARTS = {
   // 図のあるメモ（2 つ目のタブ・図）
   tab2: { rust: 'tab-l-1', demo: '.pane.active .tab:nth-child(2)' },
   // 図の枠は、Rust 版では画像を囲む 1px の枠（rich_view.rs の rich_block_frame）。動く画面では、同じ枠を svg に付ける（look.css の「図の枠」）。
-  //   図の大きさは、Rust 版が箱の大きさを見えない WebView2 で測り、resvg で描くため、同じ mermaid（11.17.2）・同じ指定でも 2〜3% 大きい
+  //   図の大きさは、Rust 版が箱の大きさを見えない WebView2 で測り、resvg で描くため、同じ mermaid（11.17.2）・同じ指定でも 4% 大きい（2026-12-22）
   //   （並び・字の大きさは同じ。.audit/demo-rust-look.md の「図」）
   diagram: {
     rust: /^rich-block-\d+$/,
     demo: '.pane.active .cm-mermaid > svg',
-    known: { rect: [7.9, 1.2, -19.7, -4.6], why: '図: Rust 版は図の箱を WebView2 で測って resvg で描く（同じ mermaid でも 2〜3% 大きい）' },
+    known: { rect: [15.9, 1.8, -36.5, -7], why: '図: Rust 版は図の箱を WebView2 で測って resvg で描く（同じ mermaid でも 4% 大きい）' },
   },
   // タグで絞った一覧の、最初のメモ
   'hit-row': { rust: /^memo-\d+$/, demo: '#list li.memo' },
   // 設定の画面
   'set-page': { rust: 'set-page-0', demo: '#settings-nav button' },
-  'set-theme': { rust: 'set-theme-0', demo: '#theme-table tbody tr' },
-  // 形の欄は、テーマの表のすぐ下。動く画面は、表から帳面（Ledger）を外した（下の NOT_OFFERED）ので、表が 1 行（Rust 版の行の高さ
-  //   34.4px。set-theme の高さ）短く、その分だけ上に出る。比べる部品から外さず、上に出る分を既知の差にする（横の位置・大きさと、
-  //   行の高さが変わったことは、ここで落ちる）
-  'set-shape': {
-    rust: 'shape',
-    demo: '#pref-shape',
-    known: { rect: [0, -34.4, 0, 0], why: '設定: 動く画面はテーマの表から帳面（Ledger）を外した（見た目を Rust 版に合わせていないので選べなくした。2026-12-08 の決め）。表が 1 行短い分、形の欄が上に出る' },
-  },
+  'set-appearance': { rust: 'appearance', demo: '#demo-appearance' },
   'set-close': { rust: 'set-close', demo: '#settings-close' },
   // 変数付きコピーの窓
   'vars-dialog': { rust: 'vars-dialog', demo: '#vars-dialog' },
@@ -97,7 +88,7 @@ export const PARTS = {
 };
 
 // 場面ごとに見る部品。浮く物（パレット・設定・変数の窓）に覆われる部品は、地の色が変わるので、覆う物と枠の大きい物だけにする
-const SIDE = ['sidebar', 'side-toggle', 'gear', 'search', 'sort', 'new-memo', 'new-folder', 'list', 'list-row', 'list-pos', 'status-pane', 'status-row', 'tag-pane', 'tag-row'];
+const SIDE = ['sidebar', 'side-toggle', 'gear', 'search', 'sort', 'new-memo', 'new-folder', 'list', 'list-row', 'status-pane', 'status-row', 'tag-pane', 'tag-row'];
 const TOP = ['main', 'tab', 'new-tab', 'lock', 'info-btn', 'win-min', 'win-max', 'win-close'];
 const BODY = ['callout-label', 'code-lang', 'table-col-0', 'table-col-1', 'table-col-2', 'table-col-3'];
 const MEMO = ['path-row', 'title', 'status-chip', 'tag-add', 'body-line', 'doc-status', 'code-copy', ...BODY];
@@ -108,22 +99,22 @@ export const SCENE_PARTS = {
   panel: [...SIDE, 'sel-row', ...TOP, 'path-row', 'title', 'status-chip', 'tag-add', 'doc-status', ...BODY, 'panel', 'panel-item', 'panel-backlink'],
   find: [...SIDE, ...TOP, 'title', 'find-input', 'find-list', 'find-row'],
   diagram: [...SIDE, ...TOP, 'tab2', 'path-row', 'title', 'doc-status', 'diagram'],
-  tag: [...SIDE.filter((p) => p !== 'list-row' && p !== 'list-pos'), ...TOP, ...MEMO, 'hit-row'],
-  settings: ['set-page', 'set-theme', 'set-shape', 'set-close'],
+  tag: [...SIDE.filter((p) => p !== 'list-row'), ...TOP, ...MEMO, 'hit-row'],
+  settings: ['set-page', 'set-appearance', 'set-close'],
   vars: ['vars-dialog', 'vars-cancel', 'vars-raw', 'vars-ok', 'vars-preview'],
 };
 
-// 境目の帯（上の段とサイドバーの「ボーダーレス」）。Rust 版は、上の段・サイドバー・ペインの枠の間に、線も、別の色の帯も無い
+// 境目の帯（上の段とサイドバーの「ボーダーレス」）。Rust 版は、上の段・サイドバー・本文の欄の間に、線も、別の色の帯も無い
 //   （2026-12-08、ユーザー「最低限、トップとサイドバーのボーダーレスはやってくれないと」）。帯の中の画素が 1 色（帯でいちばん多い色
 //   から成分ごとに ±TOL_RGB）であることを見る。線が 1 本でも入れば落ちる。帯は論理ピクセルの [x, y, w, h]。
-//   Dark は、サイドバー（x < 280）とペインの側で地の色が違う（Rust 版のとおり）ので、帯は x = 280 をまたがない。ペインの枠の線は x = 288・y = 36
-//   （panes.rs の PANES_PX 4・PANE_MX 4、titlebar.rs の TOPBAR_H 36）。浮く物（探す窓・設定・変数の窓）の場面は、影と暗幕が掛かるので見ない
+//   サイドバーと本文の欄は地の色が違うので、帯は x = 280 をまたがない。サイドバーの中の線は、一覧の上の 1 本（y = 78）だけ。
+//   浮く物（探す窓・設定・変数の窓）の場面は、影と暗幕が掛かるので見ない
 export const SEAMS = {
   'seam-top-side': [40, 1, 200, 34], // 上の段の、サイドバーの上（トグルと歯車の間）
-  'seam-top-pane': [600, 1, 300, 34], // 上の段の、ペインの上（タブと鍵の間）
+  'seam-top-pane': [700, 1, 200, 34], // 上の段の、ペインの上（タブと鍵の間）
   'seam-side-top': [4, 32, 272, 4], // 上の段とサイドバーの中身の間
-  'seam-side-edge': [273, 1, 6, 795], // サイドバーの右の端（窓の上の端から下まで）
-  'seam-gutter': [281, 1, 6, 795], // サイドバーとペインの枠の間
+  'seam-side-edge': [275, 82, 4, 714], // サイドバーの右の端（一覧の上の線の下から）
+  'seam-gutter': [281, 38, 6, 758], // 本文の欄の左の端
 };
 export const SEAM_SCENES = ['start', 'cursor', 'panel', 'diagram', 'tag'];
 
@@ -267,9 +258,9 @@ export function compare(rust, demo, colorOn, known) {
 //   色で残す。動く画面では、同じ色で続く 2 字以上の固まりごとに Range で枠を取り、Rust 版の同じ列と比べる（inkMismatch）。
 //   どちらの描き方でも、芯の画素は指定の色そのもの（2026-12-08 の Solarized Osaka で、合っている固まりの差は 0）。tol は、成分ごとの
 //   許す差（字の形の違いで、芯が端の画素になる固まりのため。直す前の画面の色付けの違いは、3 テーマとも成分で 60 以上違った）。
-//   line: Rust 版のコードの行（サンプルのメモの、1 行のコードブロック）。pad: その行の上下の、字の帯の外（窓枠の形。
-//   editor/render.rs 2718〜2719 行の線 1px と pt 12・pb 8）。左右は、箱の線を除くため 2 論理ピクセルずつ内側にする
-export const CODE_INK = { scenes: ['start'], line: 'ln-14', pad: [13, 9], tol: 24 };
+//   line: Rust 版のコードの行（サンプルのメモの、1 行のコードブロック）。pad: その行の上下の、字の帯の外（editor/render.rs の
+//   code_box: 言語の名前の分 26 と、下 6）。左右は、箱の線を除くため 2 論理ピクセルずつ内側にする
+export const CODE_INK = { scenes: ['start'], line: 'ln-14', pad: [26, 6], tol: 24 };
 const INK_MIN = 48; // これより地に近い画素（成分の差の和）は字と見なさない
 const far = (c, bg) => Math.abs(c[0] - bg[0]) + Math.abs(c[1] - bg[1]) + Math.abs(c[2] - bg[2]);
 
@@ -358,20 +349,18 @@ export const codeRunsExpression = `(() => {
   return runs;
 })()`;
 
-// 動く画面で選べなくした物（親の会話の決め、2026-12-08）。帳面（Ledger）のテーマと、ブロック・帳面の形は、Rust 版にあるが、見た目を
-//   Rust 版に合わせていないので、設定のテーマの表・形の欄、パレット、jadeDemo.setTheme に出さない（../build.mjs の HIDDEN_THEMES）。
-//   決めは、作る側の一覧と別に、ここにもう一度書く（作る側の一覧から消えたら、ここで落ちる）。帳面の形は、帳面のテーマの間だけ出る
-export const NOT_OFFERED = { themes: ['ledger'], shapes: ['block', 'ledger'] };
+// 今の Rust 版に無い、前のテーマと形（2026-12-22 の見た目「Stone」で消えた）。設定の画面・パレット・jadeDemo.setTheme に出さない。
+//   作る側の一覧（../build.mjs）と別に、ここにもう一度書く（作る側が戻ったら、ここで落ちる）
+export const NOT_OFFERED = { themes: ['light', 'dark', 'jade', 'jade-deep', 'solarized-osaka', 'solarized-okinawa', 'ledger'], shapes: ['frame', 'block', 'ledger'] };
 
-// 設定の画面で、選べるテーマ（表の行）と形（欄の選び肢）を読む。あわせて、一覧の元（themelist.js の THEMES・STANDARD_SHAPES。
-//   パレットのテーマと形の項目も、ここから作る。Electron 版 palette.js 94・96 行）と、jadeDemo.setTheme が選べない名前を断るかを見る。
-//   setTheme が断らないとテーマが替わる（形の欄も、帳面で固定の選び肢に替わる）ので、表と欄を読んだ後に試す。場面の画像を撮って
-//   測った後に呼ぶ
+// 設定の画面で、テーマの表と形の欄が見えないこと・「明暗」の選び肢と、一覧の元（themelist.js の THEMES・STANDARD_SHAPES）と、
+//   パレットの「テーマ:」の項目を読む。あわせて、jadeDemo.setTheme が前のテーマの名前を断るかを見る。
+//   場面の画像を撮って測った後に呼ぶ
 export const offeredExpression = `(async () => {
   const list = await import(new URL('themelist.js', document.baseURI).href);
   const have = {
-    table: [...document.querySelectorAll('#theme-table tbody [data-theme-key]')].map((r) => r.dataset.themeKey),
-    shapes: [...document.querySelectorAll('#pref-shape option')].map((o) => o.value),
+    old: ['#theme-table', '#shape-row'].filter((q) => document.querySelector(q)?.checkVisibility()),
+    appearance: [...document.querySelectorAll('#demo-appearance option')].map((o) => o.textContent),
     themes: list.THEMES.map((t) => t.key),
     standardShapes: [...list.STANDARD_SHAPES],
     taken: [],
@@ -379,19 +368,30 @@ export const offeredExpression = `(async () => {
   for (const name of ${JSON.stringify(NOT_OFFERED.themes)}) {
     if (await jadeDemo.setTheme(name).then(() => true, () => false)) have.taken.push(name);
   }
+  document.querySelector('#settings-close').click();
+  document.querySelector('#cmd-crumb').click();
+  const input = document.querySelector('#cmd-input');
+  input.value = '>テーマ: ';
+  input.dispatchEvent(new Event('input', { bubbles: true }));
+  await new Promise((r) => setTimeout(r, 300));
+  have.palette = [...document.querySelectorAll('#cmd-list li .t')].map((e) => e.textContent).filter((t) => t.startsWith('テーマ: '));
+  input.value = '>形を';
+  input.dispatchEvent(new Event('input', { bubbles: true }));
+  await new Promise((r) => setTimeout(r, 300));
+  have.paletteShapes = [...document.querySelectorAll('#cmd-list li .t')].map((e) => e.textContent).filter((t) => t.startsWith('形を'));
   return have;
 })()`;
 
-// 選べる物が、Rust 版のテーマ（rustThemes。themes_gen.rs の並び）から NOT_OFFERED を除いた物と同じか。合っていれば null、違えば理由
+// 選べる物が、Rust 版と同じか（rustThemes は theme_table.rs の並び。明暗は prefs.rs の Appearance）。合っていれば null、違えば理由
 export function offeredMismatch(rustThemes, have) {
-  const want = rustThemes.filter((k) => !NOT_OFFERED.themes.includes(k)).join('・');
-  const shown = (keys) => keys.filter((k) => NOT_OFFERED.shapes.includes(k)).join('・');
+  const NAMES = ['システムに合わせる', 'ライト', 'ダーク'];
   const bad = [];
-  if (have.table.join('・') !== want) bad.push(`テーマの表が ${have.table.join('・')}（${want} のはず）`);
-  if (have.themes.join('・') !== want) bad.push(`テーマの一覧（パレットも使う）が ${have.themes.join('・')}（${want} のはず）`);
-  if (shown(have.shapes)) bad.push(`形の欄に ${shown(have.shapes)} がある`);
-  if (shown(have.standardShapes)) bad.push(`選べる形の一覧（パレットも使う）に ${shown(have.standardShapes)} がある`);
-  if (!have.shapes.length) bad.push('形の欄に選び肢が無い');
+  if (have.old.length) bad.push(`前のテーマの表・形の欄（${have.old.join('・')}）が見えている`);
+  if (have.appearance.join('・') !== NAMES.join('・')) bad.push(`明暗が ${have.appearance.join('・')}（${NAMES.join('・')} のはず）`);
+  if (have.themes.join('・') !== rustThemes.join('・')) bad.push(`テーマの一覧が ${have.themes.join('・')}（${rustThemes.join('・')} のはず）`);
+  if (have.standardShapes.some((k) => NOT_OFFERED.shapes.includes(k))) bad.push(`選べる形の一覧に ${have.standardShapes.join('・')} がある`);
+  if (have.palette.length !== 2 || !have.palette.every((t) => NAMES.includes(t.slice('テーマ: '.length)))) bad.push(`パレットのテーマが ${have.palette.join('・') || '無い'}（今の明暗のほかの 2 つのはず）`);
+  if (have.paletteShapes.length) bad.push(`パレットに ${have.paletteShapes.join('・')} がある`);
   if (have.taken.length) bad.push(`jadeDemo.setTheme が ${have.taken.join('・')} を断らない`);
   return bad.length ? bad.join('、') : null;
 }

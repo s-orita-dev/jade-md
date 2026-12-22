@@ -10,7 +10,7 @@ Enter:置換 / Ctrl+Alt+Enter:すべて置換（正規表現では $1 でグル�
 式が不正	Invalid regex
 検索	Search
 次へ (Enter)	Next (Enter)
-正規表現 (Alt+R)	Regular expression (Alt+R)
+正規表現 (Alt+R)	Regex (Alt+R)
 置換	Replace
 置換 (Enter)	Replace (Enter)
 置換の欄を開閉 (Ctrl+H)	Toggle replace (Ctrl+H)

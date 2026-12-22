@@ -3,7 +3,7 @@
 //   部品（parts.mjs）の枠と地の色を測って比べる。許す差は parts.mjs の TOL_PX・TOL_RGB。1 つでも合わなければ終了コード 1。
 //   あわせて、字を打つ欄のほかにフォーカスの印が無いことと、上の段とサイドバーの境目の帯が 1 色であること（parts.mjs の SEAMS）と、
 //   コードの行の字の色が Rust 版と同じであること（parts.mjs の CODE_INK）と、フォーカスの場所とカーソルの位置が Rust 版と同じで
-//   あること（parts.mjs の focusMismatch）と、設定の画面で、選べなくした物（帳面のテーマ・ブロックの形。parts.mjs の NOT_OFFERED）が
+//   あること（parts.mjs の focusMismatch）と、設定の画面で、消えた物（前のテーマ・形。parts.mjs の NOT_OFFERED）が
 //   出ていないことを見る。初めの画面（start）は、倍率 1 でも回す（parts.mjs の OTHER_DPR）。
 //   撮った画像は .audit/demo-rust-look/demo/<テーマ>/<場面>.png（倍率 1 は <場面>@1x.png）に書く（Rust 版の画像と並べて目で見るため）。
 // 使い方: node site/demo/check/look-check.mjs [--base http://localhost:4173] [--no-look] [テーマ,…] [場面,…]
@@ -16,7 +16,7 @@ import http from 'node:http';
 import { mkdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { demoEntries, rustThemeKeys } from '../build.mjs';
+import { demoEntries, rustThemes } from '../build.mjs';
 import { CODE_INK, OTHER_DPR, PARTS, SCENE_PARTS, SEAMS, SEAM_SCENES, TOL_PX, TOL_RGB, codeRunsExpression, compare, demoRectsExpression, dominantColor, focusExpression, focusMismatch, inkColumns, inkMismatch, inkProfile, offeredExpression, offeredMismatch, rgbOf, seamOff } from './parts.mjs';
 
 const REPO = join(import.meta.dirname, '..', '..', '..');
@@ -148,11 +148,11 @@ try {
             if (off.length) bad.push(`  code-ink     コードの字の色が ${off.length} か所違う: ${off.join('、')}`);
           }
         }
-        // 選べなくした物（parts.mjs の NOT_OFFERED）。jadeDemo.setTheme を試すので、撮って測った後に見る
+        // 消えた物（parts.mjs の NOT_OFFERED）。jadeDemo.setTheme を試すので、撮って測った後に見る
         const offerCheck = scene === 'settings';
         if (offerCheck) {
           total++;
-          const off = offeredMismatch(rustThemeKeys(), await page.eval(offeredExpression));
+          const off = offeredMismatch(rustThemes().map((t) => t.key), await page.eval(offeredExpression));
           if (off) bad.push(`  選べる物     ${off}`);
         }
         failed += bad.length;

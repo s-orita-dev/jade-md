@@ -82,9 +82,9 @@ impl JadeApp {
                         .map_err(|e| (e.kind() == std::io::ErrorKind::AlreadyExists, e.to_string()))
                 });
                 cx.spawn(async move |this, cx| {
-                    let restored = restored
-                        .await
-                        .unwrap_or_else(|_| Err((false, crate::save_queue::GONE_TEXT.to_owned())));
+                    let restored = restored.await.unwrap_or_else(|_| {
+                        Err((false, crate::save_queue::gone_text().to_owned()))
+                    });
                     let _ = this.update(cx, |this, cx| {
                         if restored.is_ok() {
                             // 戻したメモを開く。一覧にはまだ無いので、読み直しが終わったら開く（loading.rs の pending_open）

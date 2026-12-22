@@ -146,16 +146,6 @@ impl Mode {
         (mode, &text[1..])
     }
 
-    /// 入力の箱の名前（窓枠は線の上、ブロックは入力欄の右の札）
-    pub fn title(self) -> &'static str {
-        match self {
-            Self::Memo => n_("メモを探す"),
-            Self::Command => n_("コマンド"),
-            Self::Outline => n_("このメモの見出し"),
-            Self::AllHeadings => n_("すべてのメモの見出し"),
-        }
-    }
-
     /// 候補が無いときの案内。`has_doc` はメモを開いているか、`query` は検索語
     pub fn empty(self, has_doc: bool, query: &str) -> &'static str {
         match self {

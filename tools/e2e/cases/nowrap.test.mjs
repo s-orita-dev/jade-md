@@ -225,25 +225,26 @@ describe('（jade-rs）設定「長い行を枠の中で折り返す」', () => 
     }));
 
   // 分割した 2 つのペインは、横のスクロールをそれぞれに持つ（片方で End を押しても、もう片方は動かない）
+  // 行は、ペインの中の本文（スクロールバーの部品 page-sb で包む。scrollbar.rs の page）の中にある
   it('（jade-rs）分割した右のペインで End を押すと、右のペインの中で行末が見え、左のペインに戻って End を押すと左の中で見える', () =>
     withApp({ files: { ...LONG_FILES, '別.md': OTHER }, prefs: { lineWrap: false } }, async (app) => {
       await openLong(app);
       await app.key('Ctrl+\\');
       await app.openMemo('別');
-      await app.target('#pane-r/ln-2');
+      await app.target('#pane-r/page-sb/ln-2');
       const rEnd = OTHER.indexOf(LONG) + LONG.length;
       await app.select(rEnd - LONG.length + 3);
       await app.key('End');
       assert.deepEqual((await app.state()).editing.selections[0], [rEnd, rEnd]);
-      assert.equal(await caretShown(app, rEnd, '#pane-r/ln-2'), null, '右のペインの行末が、右のペインの中に見えない');
+      assert.equal(await caretShown(app, rEnd, '#pane-r/page-sb/ln-2'), null, '右のペインの行末が、右のペインの中に見えない');
       // 左のペインの長い行の頭を押して、左へ移る（右のペインの横のスクロールは左に移らない）
-      const left = await app.target('#pane-l/ln-2');
+      const left = await app.target('#pane-l/page-sb/ln-2');
       await app.clickAt(left.x + 20, left.y + left.h / 2);
       await app.waitFor((s) => s.doc?.file === 'vault/長い.md', { message: '左のペインへ移りません' });
       await app.key('End');
       const lEnd = L1 + LONG.length;
       assert.deepEqual((await app.state()).editing.selections[0], [lEnd, lEnd]);
-      assert.equal(await caretShown(app, lEnd, '#pane-l/ln-2'), null, '左のペインの行末が、左のペインの中に見えない');
+      assert.equal(await caretShown(app, lEnd, '#pane-l/page-sb/ln-2'), null, '左のペインの行末が、左のペインの中に見えない');
     }));
   // ホイール（Shift+ホイール・横のホイール）で本文を横に動かす。カーソルは動かさない。右は一番長い行の尻（の 2px 後ろ）が
   //   右の端に来た所、左は行の頭で止まる（CodeMirror 6 は中身の幅までしか送れない）

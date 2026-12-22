@@ -2,13 +2,14 @@
 #
 #   powershell -NoProfile -File tools\gate.ps1 -Stage commit   … ① コミットの前: フォーマット、clippy（警告 0）、単体テストの全部（一時フォルダーに物を残さないかも見る）、突き合わせの道具、道具のテスト
 #   powershell -NoProfile -File tools\gate.ps1 -Stage review   … ② レビューに出す前: ① と、release ビルド、SVG の描き方の突き合わせ（release）、E2E テスト、編集欄の突き合わせの短い表
-#   powershell -NoProfile -File tools\gate.ps1 -Stage merge    … ④ 取り込んだ後: ② と、字の突き合わせの 2 組。続けて Electron 版との撮り比べ
+#   powershell -NoProfile -File tools\gate.ps1 -Stage merge    … ④ 取り込んだ後: ② と、字の突き合わせ（文言だけ）。続けて Light・Dark を撮って目で見る
 #   -FormatOnly を付けると、フォーマットだけを見る（コミットの前のフックが使う）
 #   -SkipE2E を付けると、E2E テストを飛ばす（飛ばしたことを出力に残すので、別に回して結果を報告する）。
 #     E2E は窓を出さずに回し、画面の鍵も取らないので、ユーザーが同じ PC で作業していても回してよい（tools\e2e\README.md）
 #
 # 重い cargo は、並列の作業ツリーがあるときは同時に動く数を絞る道具（.claude\worktrees\cargo-serial.ps1）を通す。
-# Electron 版との撮り比べ（tools\visual\run.ps1・stress.ps1）は数分かかり、画面を使うので、ここでは回さない。④ の後に別に回す。
+# Light・Dark の撮り（tools\visual\run.ps1・stress.ps1）は数分かかり、画面を使うので、ここでは回さない。④ の後に別に撮り、目で見る。
+# 見た目は Electron 版に合わせないので、Electron 版との差は合否にしない（2026-12-21）
 param(
     [ValidateSet('commit', 'review', 'merge')][string]$Stage = 'commit',
     [switch]$FormatOnly,
@@ -52,7 +53,7 @@ $limitCargo = 45 * 60      # clippy 2〜13 秒、release ビルド 2〜48 秒、
 $limitUnit = 40 * 60       # 単体テスト 132〜154 秒。ほかの関門と重なった 12/12 21:06 に 1,056 秒（20 分の 9 割）が出た
 $limitE2E = 90 * 60        # E2E 全体 約 18 分（511〜781 秒）。重なった負荷の 12/12 19:16 に 2,426 秒（45 分の 9 割）が出た
 $limitTools = 15 * 60      # 道具のテスト 32〜92 秒。1 件の上限（下の 7 分）に、ほかのテストの分を足しても収まるように
-$limitParity = 15 * 60     # 編集欄の突き合わせの短い表 約 3〜4 分、字の突き合わせ 1 組 約 100 秒 × 2
+$limitParity = 15 * 60     # 編集欄の突き合わせの短い表 約 3〜4 分、字の突き合わせ 約 100 秒
 
 Invoke-Step 'フォーマット' { & cargo fmt --all --check }
 # 取り込みのぶつかりの印（<<<<<<< ・>>>>>>> ）が、追跡しているファイルに残っていないか（揺れない・1 秒より短い）
@@ -153,15 +154,14 @@ if (-not $FormatOnly) {
         $file = Join-Path $repo "tools\$tool.mjs"
         if (Test-Path $file) { Invoke-Step "突き合わせ: $tool" { & node $file } }
     }
-    # 色・形・アイコンの表（themes_gen.rs など）と、jade-rs でわざと違えた値の一覧（docs\theme-overrides.tsv）が、
-    # 出典（Electron 版の themes.css と apps\jade-gpui\themes\overrides.css）から作った物と同じか。
-    # 2026-12-01 まで関門に入っておらず、上書きの一覧が overrides.css とずれても止まらなかった
+    # アイコンの表（icons_gen.rs と assets\icons）が、出典（Electron 版の icons.js）から作った物と同じか。
+    # テーマの色は jade-rs で持つ（theme_table.rs）ので、ここでは比べない
     $jadeDir = if ($env:JADE_DIR) { $env:JADE_DIR } else { 'C:\projects\Jade' }
-    if (Test-Path (Join-Path $jadeDir 'renderer\themes.css')) {
-        Invoke-Step '生成した表: gen-themes --check' { & node (Join-Path $repo 'tools\gen-themes.mjs') --check $jadeDir }
+    if (Test-Path (Join-Path $jadeDir 'renderer\icons.js')) {
+        Invoke-Step '生成した表: gen-icons --check' { & node (Join-Path $repo 'tools\gen-icons.mjs') --check $jadeDir }
     } else {
         # 何も比べずに黙って進まない（字の突き合わせ・-SkipE2E と同じく、飛ばしたことを残す）
-        Write-Output "--  生成した表: gen-themes --check（Electron 版の themes.css が $jadeDir に無いので飛ばした。JADE_DIR で場所を指せる）"
+        Write-Output "--  生成した表: gen-icons --check（Electron 版の icons.js が $jadeDir に無いので飛ばした。JADE_DIR で場所を指せる）"
     }
     $tests = @(Get-ChildItem (Join-Path $repo 'tools') -Filter '*.test.mjs' | ForEach-Object { $_.FullName })
     # 1 件が 7 分を超えたら、node がそのテストの名前を出して落とす（段の上限で止まると、どのテストで固まったかがわからない）。
@@ -179,17 +179,17 @@ if (-not $FormatOnly) {
         Invoke-Step "道具のテスト: $psName" { Invoke-NoLeak $psName @('powershell', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $path) } -TimeoutSec $limitTools
     }
     if ($Stage -eq 'merge') {
-        # 字の突き合わせ（Electron 版と、画面の字の色・太さ・大きさ・字体と、アイコン・地・枠の線の色を比べる。tools\parity-text）。
-        # 1 組に 100 秒ほどかかるので、ここでは 2 組（窓枠の Light とブロックの Dark）だけ。全部の 7 組は node tools\parity-text\run.mjs で回す。
+        # 字の突き合わせ（Electron 版が画面に出す文字が、jade-rs の同じ場面の画面のどこかに出ているか。文言だけを見る。tools\parity-text）。
+        # 出ていなくてよい文字は docs\parity-text.tsv に理由を付けて書く。100 秒ほど。
         # ウィンドウを出さないので、ユーザーが作業していても回せる。Electron 版（C:\projects\Jade）が無ければ、回さずに通る
         $jadeRepo = if ($env:JADE_ELECTRON_REPO) { $env:JADE_ELECTRON_REPO } else { 'C:\projects\Jade' }
         if (Test-Path (Join-Path $jadeRepo 'test\e2e\lib.js')) {
-            Invoke-Step '字の突き合わせ（2 組）' { & node (Join-Path $repo 'tools\parity-text\run.mjs') --pairs 'light:frame,dark:block' } -TimeoutSec $limitParity
+            Invoke-Step '字の突き合わせ' { & node (Join-Path $repo 'tools\parity-text\run.mjs') } -TimeoutSec $limitParity
         } else {
             # 何も比べずに OK と出さない（-SkipE2E と同じく、飛ばしたことを残す）
             Write-Output "--  字の突き合わせ（Electron 版が $jadeRepo に無いので飛ばした。JADE_ELECTRON_REPO で場所を指せる）"
         }
-        Write-Output '--  続けて、Electron 版との撮り比べを回す（tools\visual\run.ps1 と stress.ps1）'
+        Write-Output '--  続けて、Light・Dark を撮って目で見る（tools\visual\run.ps1 と stress.ps1。Electron 版との差は合否にしない）'
     }
     if ($Stage -ne 'commit') {
         # レビューの手がかり（テストに足した待ち・飛ばし、テストの変更が無いコミット）。合否には入れない

@@ -6,11 +6,9 @@ Ctrl+S で保存すると、ファイルが作られます	Press Ctrl+S to save 
 {reason}\n（Ctrl+S でもう一度保存できます）	{reason}\nPress Ctrl+S to try saving again.
 保存しました {at}	Saved {at}
 保存できませんでした	Couldn’t save
-先頭	Top
 新規（未保存）	New (unsaved)
 書き換えられません（ペイン右上の鍵ボタンか Ctrl+Shift+E で編集できるようにします）	Can’t be changed. Use the lock button at the top right of the pane or press Ctrl+Shift+E to make it editable.
 未保存の変更あり	Unsaved changes
-末尾	Bottom
 自動保存しました {at}	Auto saved {at}
 選択 {n} 文字	{n} selected
 閲覧専用	Read-only

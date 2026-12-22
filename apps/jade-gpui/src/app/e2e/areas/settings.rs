@@ -75,7 +75,7 @@ pub(super) fn command(
     }
     let theme = crate::theme::current().key;
     let mut md = crate::theme::md();
-    let md: serde_json::Map<String, Value> = crate::themes_gen::MD_KEYS
+    let md: serde_json::Map<String, Value> = crate::theme_table::MD_KEYS
         .iter()
         .filter_map(|(k, _)| {
             let c = *crate::theme::md_slot(&mut md, k)?;
@@ -104,7 +104,6 @@ pub(super) fn command(
         // キーで動かした後か（フォーカスの印を出しているか。Electron 版の :focus-visible）
         "kb_focus": app.settings.as_ref().map(|b| b.kb_focus()),
         "theme": theme,
-        "shape": crate::shape::current().key,
         "md": md,
         "md_override": crate::prefs::md_colors_of(theme),
         "font_ui": stack("uiFont", "uiFontLatin"),

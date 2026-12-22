@@ -638,8 +638,7 @@ impl JadeApp {
             .set_scroll_handler(move |ev, _, cx| {
                 let top = ev.visible_range.start == 0;
                 let was = was_top.replace(top);
-                let status = crate::shape::is_block() && crate::prefs::status_bar();
-                if top || was || status {
+                if top || was {
                     let _ = app.update(cx, |_, cx| cx.notify());
                 }
             });
@@ -958,7 +957,7 @@ impl JadeApp {
         let written = crate::save_queue::write(move || -> Result<FmWritten, FmError> {
             let path = crate::save_queue::resolve(&path, since).ok_or_else(|| {
                 FmError::Save(jade_core::save::SaveError::Io(
-                    jade_core::save::MISSING_TEXT.to_owned(),
+                    jade_core::save::missing_text().to_owned(),
                 ))
             })?;
             let disk = jade_core::save::read_on_disk(&path).map_err(FmError::Save)?;
@@ -983,7 +982,7 @@ impl JadeApp {
         cx.spawn(async move |this, cx| {
             let r = written.await.unwrap_or_else(|_| {
                 Err(FmError::Save(jade_core::save::SaveError::Io(
-                    crate::save_queue::GONE_TEXT.to_owned(),
+                    crate::save_queue::gone_text().to_owned(),
                 )))
             });
             let _ = this.update(cx, |this, cx| {

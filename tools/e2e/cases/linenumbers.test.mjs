@@ -39,7 +39,7 @@ describe('行番号が本文の行とそろう（テーマ・設定を変えた�
   before(async () => {
     // Electron 版は窓を 1200×1800 にして文書の全体を 1 画面に入れる。jade-rs の E2E の窓は 1280×800 で決め打ちなので、
     //   画面に出ている行だけを比べる（比べた数が 10 を下回れば、Electron 版と同じく落ちる）
-    app = await App.launch({ files: { 'サンプル.md': DOC }, prefs: { theme: 'dark', lineNumbers: true, activeLine: true } });
+    app = await App.launch({ files: { 'サンプル.md': DOC }, prefs: { appearance: 'dark', lineNumbers: true, activeLine: true } });
     await app.openMemo('サンプル');
     // カーソルを先頭に置き、本文にフォーカスする（jade-rs のカーソルの行の強調は、本文にフォーカスがあるときだけ）
     await app.select(0);
@@ -132,22 +132,18 @@ describe('行番号が本文の行とそろう（テーマ・設定を変えた�
     await assertAligned('起動の直後（dark）');
   });
 
-  // テーマの切り替え（帳面は書体・見出しの下の余白を変える。5 テーマを一巡する。jade-rs は Jade・Deep Jade を出さない）
+  // テーマの切り替え（2026-12-21 から、テーマは Stone Light・Stone Dark の 2 つ。明暗で行き来する）
   const THEME_STEPS = [
-    ['dark', 'ledger'],
-    ['ledger', 'light'],
-    ['light', 'solarized-osaka'],
-    ['solarized-osaka', 'solarized-okinawa'],
-    ['solarized-okinawa', 'ledger'],
-    ['ledger', 'dark'],
+    ['dark', 'light'],
+    ['light', 'dark'],
   ];
   for (const [from, to] of THEME_STEPS) {
     it(`テーマを ${from} → ${to} に切り替えた直後もそろっている`, async () => {
-      await setPrefs({ theme: from });
-      assert.equal((await app.state()).theme, from, `テーマが ${from} になりません`);
+      await setPrefs({ appearance: from });
+      assert.equal((await app.state()).theme, `stone-${from}`, `テーマが ${from} になりません`);
       await assertAligned(`${from} にした直後`);
-      await setPrefs({ theme: to });
-      assert.equal((await app.state()).theme, to, `テーマが ${to} になりません`);
+      await setPrefs({ appearance: to });
+      assert.equal((await app.state()).theme, `stone-${to}`, `テーマが ${to} になりません`);
       await assertAligned(`${from} → ${to}`);
     });
   }
@@ -163,12 +159,10 @@ describe('行番号が本文の行とそろう（テーマ・設定を変えた�
     ['本文の英字の書体', { docFontLatin: 'Courier New' }, { docFontLatin: '' }],
     ['見出しの大きさ', { titleSize: 40 }, { titleSize: 28 }],
     ['Markdown の記号を常に表示する', { alwaysShowMarks: true }, { alwaysShowMarks: false }],
-    // 形（窓枠 ⇄ ブロック）: 編集欄の枠・上の余白・状態の表示の置き場所が変わる
-    ['形', { shape: 'block' }, { shape: 'frame' }],
   ];
   for (const [name, on, off] of PREF_STEPS) {
     it(`${name}を変えた直後もそろっている`, async () => {
-      await setPrefs({ theme: 'dark' });
+      await setPrefs({ appearance: 'dark' });
       await assertAligned(`${name}: 変える前`);
       await setPrefs(on);
       await assertAligned(`${name}: 変えた直後`);
@@ -177,22 +171,11 @@ describe('行番号が本文の行とそろう（テーマ・設定を変えた�
     });
   }
 
-  // 形をブロックにしたまま、帳面（形は帳面で固定）へ行き来する: 画面の形が ブロック → 帳面 → ブロック と変わる
-  it('形をブロックにしたまま、テーマを帳面へ行き来した直後もそろっている', async () => {
-    await setPrefs({ theme: 'dark', shape: 'block' });
-    await assertAligned('ブロック・dark');
-    await setPrefs({ theme: 'ledger' });
-    await assertAligned('ブロック → 帳面');
-    await setPrefs({ theme: 'light' });
-    await assertAligned('帳面 → ブロック・light');
-    await setPrefs({ theme: 'dark', shape: 'frame' });
-    await assertAligned('窓枠・dark に戻した直後');
-  });
 
   // 本文の倍率（Ctrl+; ・Ctrl+- ・Ctrl+ホイール・右下の倍率の表示）
   it('本文の倍率を変えた直後もそろっている', async () => {
     const zoom = async (step) => Math.round((await app.zoom(step)) * 100);
-    await setPrefs({ theme: 'dark' });
+    await setPrefs({ appearance: 'dark' });
     await assertAligned('倍率: 変える前');
     assert.equal(await zoom(1), 110, '倍率が 110% になりません');
     await assertAligned('倍率: 110% にした直後');
@@ -205,7 +188,7 @@ describe('行番号が本文の行とそろう（テーマ・設定を変えた�
 
   // 共有モードに入ると、倍率が 150%（共有モードの既定）になり、終えると元に戻る
   it('共有モードに入った直後と、終えた直後もそろっている', async () => {
-    await setPrefs({ theme: 'dark' });
+    await setPrefs({ appearance: 'dark' });
     await assertAligned('共有モード: 入る前');
     await app.key('F5');
     await app.waitFor((s) => s.share.sharing, { message: '共有モードになりません' });
@@ -228,7 +211,7 @@ describe('行番号の欄の幅が、全部の行で同じ（桁が変わる所�
   // 本文の位置: ix 行目（0 から）の頭
   const lineStart = (text, ix) => text.split('\n').slice(0, ix).reduce((a, l) => a + l.length + 1, 0);
   before(async () => {
-    app = await App.launch({ files: { '番号.md': memo(5) }, prefs: { theme: 'dark', lineNumbers: true, activeLine: true } });
+    app = await App.launch({ files: { '番号.md': memo(5) }, prefs: { appearance: 'dark', lineNumbers: true, activeLine: true } });
     await app.openMemo('番号');
   });
   after(() => app?.kill());
@@ -306,12 +289,12 @@ describe('行番号の欄の幅が、全部の行で同じ（桁が変わる所�
     assert.ok(long.rowH > short.rowH * 2, `長い行が折り返していない（高さ ${long.rowH}）`);
   });
 
-  // 倍率・折り返さない設定・帳面のテーマでも、欄の幅は全部の行で同じ（カーソルのある 100 行目は太字の番号で強調する）
+  // 倍率・折り返さない設定・ライトのテーマでも、欄の幅は全部の行で同じ（カーソルのある 100 行目は太字の番号で強調する）
   const VARIANTS = [
     ['倍率 110%', async () => app.zoom(1), async () => app.zoom(0)],
     ['倍率 90%', async () => { await app.zoom(-1); }, async () => app.zoom(0)],
     ['折り返さない', () => app.setPrefs({ lineWrap: false }), () => app.setPrefs({ lineWrap: true })],
-    ['帳面のテーマ', () => app.setPrefs({ theme: 'ledger' }), () => app.setPrefs({ theme: 'dark' })],
+    ['ライトのテーマ', () => app.setPrefs({ appearance: 'light' }), () => app.setPrefs({ appearance: 'dark' })],
   ];
   for (const [name, on, off] of VARIANTS) {
     it(`（jade-rs）${name}でも、99 行目と 100 行目がそろう`, async () => {

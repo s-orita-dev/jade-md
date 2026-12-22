@@ -1,6 +1,7 @@
 //! タグの名前を変える前の確かめ（Electron 版の tagrename.js の makePlan・newName・render。GPUI に依存しない部分）。
 //! 書き換えるメモの一覧・か所の数と、入れた名前を使えるか（既にある別のタグへまとめることになるか）を出す
 
+use crate::i18n::{tf, tr};
 use jade_core::tags;
 
 /// 確認の画面に並べるメモの数の上限（それより多ければ「他 N 件」。Electron 版と同じ）
@@ -92,12 +93,12 @@ pub enum Check {
 pub fn check<'a>(from: &str, to: &str, existing: impl IntoIterator<Item = &'a str>) -> Check {
     let to = to.trim().trim_start_matches('#');
     if to.is_empty() {
-        return Check::Error("新しいタグ名を入れてください");
+        return Check::Error(tr("新しいタグ名を入れてください"));
     }
     if !tags::is_tag_name(to) {
-        return Check::Error(
+        return Check::Error(tr(
             "空白・記号（, . # | など）は使えません。数字だけ・色コードの形（fff など）もタグになりません",
-        );
+        ));
     }
     if to == from {
         return Check::Same;
@@ -115,7 +116,10 @@ impl Check {
     pub fn message(&self, to: &str) -> (String, bool) {
         match self {
             Self::Error(e) => ((*e).to_owned(), true),
-            Self::Merge => (format!("#{to} は既にあります。同じタグにまとめます"), false),
+            Self::Merge => (
+                tf!("#{to} は既にあります。同じタグにまとめます", to = to),
+                false,
+            ),
             Self::Same | Self::Ok => (String::new(), false),
         }
     }
@@ -128,12 +132,12 @@ impl Check {
 /// 一覧の上の文
 pub fn summary(p: &Plan) -> String {
     if p.targets.is_empty() {
-        "書き換えるメモがありません".into()
+        tr("書き換えるメモがありません").into()
     } else {
-        format!(
-            "{} 件のメモ・{} か所を書き換えます",
-            p.targets.len(),
-            p.total
+        tf!(
+            "{notes} 件のメモ・{places} か所を書き換えます",
+            notes = p.targets.len(),
+            places = p.total
         )
     }
 }

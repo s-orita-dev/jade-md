@@ -35,6 +35,21 @@ test('tr・n_・tf! を通った文と、通っていない文を見分ける', 
   assert.deepEqual(got, { 訳す: 'tr', 印: 'n_', '{n} 件': 'tf', 訳さない: null, 名前が違う: null });
 });
 
+// 同じ日本語で英語が分かれる所（見出しの「リンク」は Links・操作の「リンク」は Link）は、trc! で文脈を付けて鍵を分ける。
+//   鍵は「日本語 + \u0001 + 文脈」で、表では「リンク\c情報パネルの見出し」と書く。文脈の文は画面に出ないので、数えない
+test('trc! の文は、文脈の付いた鍵として数え、文脈の文は数えない', () => {
+  const src = 'fn f() { a(trc!("リンク", "情報パネルの見出し")); b(tr("リンク")); }';
+  const got = japaneseLiterals(src).map((l) => [l.value, l.wrap]);
+  assert.deepEqual(got, [['リンク\u0001情報パネルの見出し', 'trc'], ['リンク', 'tr']]);
+  assert.equal(escTsv('リンク\u0001情報パネルの見出し'), 'リンク\\c情報パネルの見出し');
+  assert.equal(unescTsv('リンク\\c情報パネルの見出し'), 'リンク\u0001情報パネルの見出し');
+  // 文脈の付いた鍵が表に無ければ止める（文脈の無い「リンク」の行があっても、代わりにしない）
+  const wrapped = japaneseLiterals(src).map((l) => ({ ...l, file: 'f.rs' }));
+  const p = checkTable('t.tsv', '日本語\t英語\nリンク\tLink\n', wrapped);
+  assert.ok(p.some((x) => /リンク\u0001情報パネルの見出し.*無い/.test(x)), p.join(' / '));
+  assert.deepEqual(checkTable('t.tsv', '日本語\t英語\nリンク\tLink\nリンク\\c情報パネルの見出し\tLinks\n', wrapped), []);
+});
+
 test('expect・assert・属性の文は、決まりで訳さない', () => {
   const src = 'fn a() { x.expect("固定の正規表現"); assert!(ok, "壊れた"); }\n#[expect(clippy::x, reason = "理由")]\nfn b() {}';
   for (const l of japaneseLiterals(src)) assert.ok(l.kept, l.value);
@@ -98,6 +113,9 @@ test('英語の表の崩れを 1 つずつ止める', () => {
   bad('ja\ten\n{n} 件\t{n} items\nテーマ:\\s\tTheme:\\s\nメモ\tNote\n', /見出し/);
   // 対訳の決まり（docs/i18n-glossary.md）: 引用符は “ ”、数と px の間は空白
   bad('日本語\t英語\n{n} 件\t{n} items\nテーマ:\\s\tTheme:\\s\nメモ\t"Note"\n', /引用符/);
+  // 鍵にもまっすぐの " がある行（名前に使えない字の一覧）は、字そのものなので通す
+  const quote = [{ file: 'f.rs', line: 1, value: '" は使えません', wrap: 'tr' }];
+  assert.deepEqual(checkTable('t.tsv', '日本語\t英語\n" は使えません\t" isn’t allowed.\n', quote), []);
   bad('日本語\t英語\n{n} 件\t{n}px\nテーマ:\\s\tTheme:\\s\nメモ\tNote\n', /px/);
   bad('日本語\t英語\n{n} 件\t{n} items\textra\nテーマ:\\s\tTheme:\\s\nメモ\tNote\n', /2 列/);
   // 数の形の書き忘れ（日本語は「{n} 件」と数を数えるのに、英語が {n|…|…} の無い「{n} items」。1 のとき「1 items」になる）

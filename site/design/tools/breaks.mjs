@@ -43,7 +43,7 @@ const liveSettled = `[...document.querySelectorAll('[data-live]')].every((b) => 
 const WORDS = ['見た目', 'その場', '箇条書き', '書き留め', '絞り込', '取り込', '貼り付け', '呼び出', '振り返り', '切り替え', '入れ方', '入れた後', '見出し', '手引き', '値を', '思いつい', '書いた', '開いた', 'として', '使えます', 'できます', 'なります', 'あります', 'ください', 'ません', 'でした', 'ですか', 'ますか'];
 
 // 空白を挟んで 1 つになる名前（ページの文に出てくる物）。空白の数が違っても拾う
-const NAMES = ['Windows 11', 'MIT ライセンス', 'VS Code', 'Solarized Osaka'];
+const NAMES = ['Windows 11', 'MIT ライセンス', 'VS Code', 'Stone Dark'];
 
 const probe = `(() => {
   const WORDS = ${JSON.stringify(WORDS)};

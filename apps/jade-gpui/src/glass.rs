@@ -149,8 +149,9 @@ mod dwm {
 mod tests {
     use super::*;
 
-    /// Electron 版で、窓を明るい扱いにするテーマ（main/window.js 18 行の LIGHT_THEMES）
-    const ELECTRON_LIGHT_THEMES: [&str; 3] = ["light", "jade", "ledger"];
+    /// Electron 版で、窓を明るい扱いにするテーマ（main/window.js 18 行の LIGHT_THEMES）と、
+    /// jade-rs だけの明るいテーマ（themes/extra.css の stone-light）
+    const ELECTRON_LIGHT_THEMES: [&str; 4] = ["light", "jade", "ledger", "stone-light"];
 
     /// すりガラスがオンなら、Electron 版の backgroundMaterial: 'acrylic' と同じく、DWM の下地つきの Acrylic
     /// （DWMSBT_TRANSIENTWINDOW = 3）を頼む。下地の無いぼかし（GPUI の Blurred）では、後ろが暗いと明るいテーマが
@@ -172,7 +173,7 @@ mod tests {
     /// テーマの明暗は、Electron 版の LIGHT_THEMES と同じであること
     #[test]
     fn window_scheme_follows_theme_like_electron() {
-        for t in crate::themes_gen::THEMES.iter() {
+        for t in crate::theme_table::THEMES.iter() {
             let light = ELECTRON_LIGHT_THEMES.contains(&t.key);
             assert_eq!(t.dark, !light, "{} の明暗が Electron 版と違う", t.key);
             for glass in [true, false] {

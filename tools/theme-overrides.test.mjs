@@ -110,25 +110,3 @@ test('JADE_RS_VARS のキーは Electron 版の themes.css に無く、代わり
     assert.equal(declared(electron), true, `代わりの --${electron} が Electron 版の themes.css に無い`);
   }
 });
-
-// overrides.css に書いていないテーマ（Light・Dark のほか）は、gen-themes.mjs が代わりの変数の値を入れる（themes_gen.rs で見る）
-test('overrides.css に書いていないテーマは、jade-rs だけの変数に代わりの変数の値が入る', () => {
-  const here = dirname(fileURLToPath(import.meta.url));
-  const src = readFileSync(join(here, '..', 'apps', 'jade-gpui', 'src', 'themes_gen.rs'), 'utf8');
-  const overrides = readFileSync(join(here, '..', 'apps', 'jade-gpui', 'themes', 'overrides.css'), 'utf8');
-  const start = src.indexOf('pub const THEMES:');
-  const table = src.slice(start, src.indexOf('\n];', start));
-  const themes = table.split(/\n    Theme \{/).slice(1);
-  assert.ok(themes.length > 2, 'themes_gen.rs の THEMES が読めない');
-  let seen = 0;
-  for (const t of themes) {
-    const key = /key: "([^"]+)"/.exec(t)[1];
-    for (const [name, electron] of Object.entries(JADE_RS_VARS)) {
-      if (new RegExp(`data-theme="${key}"[^{]*\\{[^}]*--${name}\\s*:`).test(overrides)) continue;
-      const field = (f) => new RegExp(`\\b${f}: (0x[0-9a-f]{8})`).exec(t)?.[1];
-      assert.equal(field(name.replace(/-/g, '_')), field(electron.replace(/-/g, '_')), `${key}: --${name} に --${electron} の値が入っていない`);
-      seen++;
-    }
-  }
-  assert.ok(seen > 0, 'overrides.css に書いていないテーマが無い');
-});

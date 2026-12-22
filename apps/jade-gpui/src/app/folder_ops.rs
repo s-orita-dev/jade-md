@@ -438,13 +438,13 @@ impl JadeApp {
                             let fail =
                                 |e: String| tf!("フォルダを作成できませんでした。\n{e}", e = e);
                             let dir = crate::save_queue::resolve(&new_dir, since)
-                                .ok_or_else(|| fail(jade_core::save::MISSING_TEXT.to_owned()))?;
+                                .ok_or_else(|| fail(jade_core::save::missing_text().to_owned()))?;
                             std::fs::create_dir_all(dir).map_err(|e| fail(e.to_string()))
                         });
                         cx.spawn(async move |this, cx| {
                             let made = made
                                 .await
-                                .unwrap_or_else(|_| Err(crate::save_queue::GONE_TEXT.to_owned()));
+                                .unwrap_or_else(|_| Err(crate::save_queue::gone_text().to_owned()));
                             let _ = this.update(cx, |this, cx| {
                                 match made {
                                     Ok(()) => this.start_loading(cx),
@@ -528,7 +528,7 @@ impl JadeApp {
         cx.spawn(async move |this, cx| {
             let renamed = renamed
                 .await
-                .unwrap_or_else(|_| Err(crate::save_queue::GONE_TEXT.to_owned()));
+                .unwrap_or_else(|_| Err(crate::save_queue::gone_text().to_owned()));
             let _ = this.update(cx, |this, cx| {
                 match renamed {
                     Ok(seq) => {
@@ -685,7 +685,7 @@ impl JadeApp {
                     .map(|(seq, ())| seq)
             })
             .await
-            .unwrap_or_else(|_| Err(crate::save_queue::GONE_TEXT.to_owned()));
+            .unwrap_or_else(|_| Err(crate::save_queue::gone_text().to_owned()));
             let _ = this.update(cx, |this, cx| {
                 this.deleting.remove(&path);
                 match moved {

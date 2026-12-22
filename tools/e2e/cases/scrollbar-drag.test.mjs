@@ -73,16 +73,11 @@ async function checkBody(app, bar) {
 
 describe('（jade-rs）本文のスクロールバーのつまみをつかんで動かす', () => {
   it('（jade-rs）ブロックの形: 高さの違う行が交じるメモで、右端のつまみを少しずつ動かしても、つまみはマウスに付いてきて、本文は逆戻りしない', () =>
-    withApp({ files: FILES, prefs: { shape: 'block' } }, async (app) => {
+    withApp({ files: FILES, prefs: { } }, async (app) => {
       await openMixed(app);
       await checkBody(app, await barIn(app, await app.target('#pane-l')));
     }));
 
-  it('（jade-rs）窓枠の形: 高さの違う行が交じるメモで、枠の線の上の印を少しずつ動かしても、印はマウスに付いてきて、本文は逆戻りしない', () =>
-    withApp({ files: FILES, prefs: { shape: 'frame' } }, async (app) => {
-      await openMixed(app);
-      await checkBody(app, await frameMark(app));
-    }));
 });
 
 // 測り済みのメモ（一度、下の端まで動かして戻し、行の高さを測ってある）でも、溝の端から端までで本文が頭から終わりまで動き
@@ -139,24 +134,19 @@ async function checkMeasured(app, bar) {
 
 describe('（jade-rs）測り済みのメモで、本文のスクロールバーのつまみを動かして離す', () => {
   it('（jade-rs）高さの違う行が交じるメモ: 溝の端の手前で本文が止まらず、溝の 1/2・3/4 で離しても、つまみも本文も動かない', () =>
-    withApp({ files: FILES, prefs: { shape: 'block' } }, async (app) => {
+    withApp({ files: FILES, prefs: { } }, async (app) => {
       await openMixed(app);
       await checkMeasured(app, await barIn(app, await app.target('#pane-l')));
     }));
 
   it('（jade-rs）高い段落が頭に多いメモ: 溝の端の手前で本文が止まらず、溝の 1/2・3/4 で離しても、つまみも本文も動かない', () =>
-    withApp({ files: { '頭.md': TALL_HEAD }, prefs: { shape: 'block' } }, async (app) => {
+    withApp({ files: { '頭.md': TALL_HEAD }, prefs: { } }, async (app) => {
       await app.openMemo('頭');
       await app.waitFor((s) => s.editing?.lines.length > 5, { message: 'メモが開きません' });
       await app.send('frame');
       await checkMeasured(app, await barIn(app, await app.target('#pane-l')));
     }));
 
-  it('（jade-rs）窓枠の形: 高さの違う行が交じるメモで、溝の端の手前で本文が止まらず、溝の 1/2・3/4 で離しても、印も本文も動かない', () =>
-    withApp({ files: FILES, prefs: { shape: 'frame' } }, async (app) => {
-      await openMixed(app);
-      await checkMeasured(app, await frameMark(app));
-    }));
 });
 
 // 高さ 0 の行（図のソースの行・畳んだコールアウトの中の行）も、本文の位置の 1 行に数えていたので、つまみを動かしても本文が止まる
@@ -229,7 +219,7 @@ function pct(s) {
 
 describe('（jade-rs）図と畳んだ行のあるメモで、本文のスクロールバーを動かす', () => {
   it('（jade-rs）つまみを溝の頭から下の端まで動かすと、はじめても測り済みでも、本文が止まる区間が無い', () =>
-    withApp({ files: { '図.md': HIDDEN_ROWS }, prefs: { shape: 'block' } }, async (app) => {
+    withApp({ files: { '図.md': HIDDEN_ROWS }, prefs: { } }, async (app) => {
       await app.openMemo('図');
       await app.waitFor((s) => s.editing?.lines.length > 10, { message: 'メモが開きません' });
       await app.send('frame');
@@ -244,7 +234,7 @@ describe('（jade-rs）図と畳んだ行のあるメモで、本文のスクロ
     }));
 
   it('（jade-rs）ホイールで頭から終わりまで送ると、はじめても測り済みでも、つまみが一目盛りで大きく動かず、戻らない', () =>
-    withApp({ files: { '図.md': HIDDEN_ROWS, '下見.md': ['# 下見', DIAGRAM(1), DIAGRAM(2), ''].join('\n\n') }, prefs: { shape: 'block' } }, async (app) => {
+    withApp({ files: { '図.md': HIDDEN_ROWS, '下見.md': ['# 下見', DIAGRAM(1), DIAGRAM(2), ''].join('\n\n') }, prefs: { } }, async (app) => {
       // 同じ図を先に別のメモで描いておく（描けた図は、同じ中身なら使い回す）。図のメモの行は、開き直すのでまだ測っていない。
       //   描いておかないと、図が描ける前にホイールが図を渡るか、描けた後に渡るかが回ごとに違い、渡る歩の数が 167・226・284 と変わって、
       //   回ごとに別の場面を見ていた（2026-12-13）
@@ -265,7 +255,7 @@ describe('（jade-rs）図と畳んだ行のあるメモで、本文のスクロ
   //   次々と描けて全体の行の数が減り、溝の 3/4 で離した瞬間につまみが 161px 跳んだ（式 100 個のメモ。直しの途中で見つけた。R216）
   it('（jade-rs）式の多いメモで、はじめてつまみを動かして溝の 1/2・3/4 で離しても、つまみが跳ばず、本文も動かない', () => {
     const blocks = Array.from({ length: 100 }, (_, i) => [`段落 ${i} の本文です。`, '', '$$', ...Array.from({ length: 6 }, (_, k) => `x_{${k}} = ${i} + ${k}`), '$$', ''].join('\n'));
-    return withApp({ files: { '式.md': ['# 式', '', ...blocks, '最後の行', ''].join('\n') }, prefs: { shape: 'block' } }, async (app) => {
+    return withApp({ files: { '式.md': ['# 式', '', ...blocks, '最後の行', ''].join('\n') }, prefs: { } }, async (app) => {
       await app.openMemo('式');
       await app.waitFor((s) => s.editing?.lines.length > 10, { message: 'メモが開きません' });
       await app.send('frame');

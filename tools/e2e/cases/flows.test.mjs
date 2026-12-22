@@ -384,7 +384,9 @@ describe('主な流れ', () => {
       await app.restart();
       const want = X(changed, before);
       await app.waitFor((s) => s.theme === want, { message: `起動し直してもテーマが「${want}」` });
-      assert.match(JSON.stringify(app.appFile('ui-state.json')), new RegExp(changed), `ui-state.json に ${changed} が無い`);
+      // （jade-rs）テーマは明暗の設定（appearance。stone-light なら light）で覚える（2026-12-21 から）
+      const look = changed.replace(/^stone-/, '');
+      assert.match(JSON.stringify(app.appFile('ui-state.json')), new RegExp(`"appearance":"${look}"`), `ui-state.json に appearance: ${look} が無い`);
     }));
 
   it('検索の欄に 200 字の語を入れても落ちない', () =>

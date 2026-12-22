@@ -6,6 +6,9 @@
 //! - 定数の表の中の文（pref_items.rs・palette.rs の項目）: 書く所は `n_("外観")`、描く所で `tr(item.label)`
 //! - 値を埋める文: `tf!("「{name}」を削除しますか？", name = name)`。英語の表で語順を替えられ、
 //!   数で形の変わる語は `{n|note|notes}` と書く
+//! - 同じ日本語で英語が分かれる文（一覧の見出しの「リンク」は Links・操作の「リンク」は Link）:
+//!   `trc!("リンク", "情報パネルの見出し")`。表の鍵は `リンク\c情報パネルの見出し`（文脈が目で分かる）。
+//!   日本語のときは表を引かずに元の文を返す。鍵が表に無ければ tools/i18n-check.mjs が止める
 //!
 //! 言語の決め方: 設定の `language`（system・ja・en。無ければ system）。system なら Windows の表示言語が日本語のとき日本語、
 //! ほかは英語。E2E と確かめでは、環境変数 `JADE_OS_LANG`（ja・en など）を Windows の表示言語の代わりに使う
@@ -25,6 +28,29 @@ pub fn tr(ja: &'static str) -> &'static str {
 pub fn tr_in(lang: Lang, ja: &'static str) -> &'static str {
     TABLE.tr_in(lang, ja)
 }
+
+/// `trc!` の英語。鍵は「日本語 + CONTEXT_SEP + 文脈」の固定の文（concat! で作るので、引くときに文字列を作らない）。
+/// 表に無ければ、文脈を外した日本語（lint が止めるので、ふつうは起きない）
+#[doc(hidden)]
+pub fn tr_ctx_en(key: &'static str) -> &'static str {
+    TABLE.get(key).unwrap_or_else(|| {
+        key.split(jade_core::i18n::CONTEXT_SEP)
+            .next()
+            .unwrap_or(key)
+    })
+}
+
+/// 文脈で英語を分ける文。`trc!("リンク", "情報パネルの見出し")`。文脈の文は画面に出ない
+macro_rules! trc {
+    ($ja:literal, $ctx:literal) => {
+        if jade_core::i18n::is_ja() {
+            $ja
+        } else {
+            $crate::i18n::tr_ctx_en(concat!($ja, "\u{1}", $ctx))
+        }
+    };
+}
+pub(crate) use trc;
 
 #[doc(hidden)]
 pub fn format_en(ja: &'static str, args: &[(&str, &dyn std::fmt::Display)]) -> String {
@@ -65,10 +91,11 @@ pub fn sentence_sep() -> &'static str {
 pub const PREF_KEY: &str = "language";
 
 /// 「システムに合わせる」で、Windows の表示言語に合わせるか。
-///   英語に訳し終えるまでは false にして、「システムに合わせる」を日本語として扱う（英語は、設定で English を選んだときだけ）。
-///   英語の Windows の上で日本語で使っている今の人が、更新しただけで、訳の途中の日本語と英語の混ざった画面にならないように。
-///   tools/i18n/todo-ja.tsv が 0 件になったら true にする（下の単体テストが、0 件なのに false のままだと落ちる。docs/i18n.md）
-pub const FOLLOW_OS: bool = false;
+///   英語に訳し終えるまでは false にして、「システムに合わせる」を日本語として扱っていた（訳の途中の日本語と英語の
+///   混ざった画面にならないように）。tools/i18n/todo-ja.tsv が 0 件になったので true にした。
+///   今の利用者は、更新した最初の起動で設定に language=ja を書くので、日本語のまま（prefs.rs の starting_prefs）。
+///   また訳していない文が出たら false に戻す（下の単体テストが、件数と食い違うと落ちる。docs/i18n.md）
+pub const FOLLOW_OS: bool = true;
 
 /// 設定の値と、Windows の表示言語から、画面の言語を決める。`os` は、設定が system で、表示言語に合わせるときだけ呼ぶ
 pub fn resolve(pref: Option<&str>, os: impl FnOnce() -> Lang) -> Lang {
@@ -138,6 +165,20 @@ pub fn apply_pref() -> bool {
 mod tests {
     use super::*;
 
+    /// 文脈の付いた鍵は、文脈の無い鍵と別の訳を引ける（情報パネルの見出しは Links・操作は Link）
+    #[test]
+    fn 文脈で英語を分ける() {
+        assert_eq!(
+            tr_ctx_en(concat!("リンク", "\u{1}", "情報パネルの見出し")),
+            "Links"
+        );
+        assert_eq!(tr_in(Lang::En, "リンク"), "Link");
+        // 表に無い文脈は、文脈を外した日本語
+        assert_eq!(tr_ctx_en(concat!("無い文", "\u{1}", "無い文脈")), "無い文");
+        // trc! の区切りの字は、表の \c と同じ
+        assert_eq!("\u{1}".chars().next(), Some(jade_core::i18n::CONTEXT_SEP));
+    }
+
     #[test]
     fn 表示言語が日本語なら日本語_ほかと取れないときは英語() {
         assert_eq!(lang_of_langid(Some(0x0411)), Lang::Ja);
@@ -182,15 +223,16 @@ mod tests {
         );
     }
 
-    /// 訳し終えるまでは、「システムに合わせる」（と設定が無いとき）を日本語にする。英語の Windows の上で日本語で使っている
-    /// 今の人が、更新しただけで、訳の途中の日本語と英語の混ざった画面にならないように（レビューの 1。docs/i18n.md）
+    /// 訳し終えた後は、「システムに合わせる」（と言語の鍵が無いとき）を Windows の表示言語に合わせる。
+    /// 今の利用者は、起動のときに language=ja を書くので、ここには来ない（prefs.rs の starting_prefs。docs/i18n.md）
     #[test]
-    fn 訳し終えるまでは_システムに合わせるは日本語() {
-        assert_eq!(resolve(Some("system"), || Lang::En), Lang::Ja);
-        assert_eq!(resolve(None, || Lang::En), Lang::Ja);
-        assert_eq!(resolve(Some("fr"), || Lang::En), Lang::Ja);
-        // 英語は、設定で English を選んだときだけ
-        assert_eq!(resolve(Some("en"), || Lang::Ja), Lang::En);
+    fn 訳し終えた後は_システムに合わせるは表示言語() {
+        assert_eq!(resolve(Some("system"), || Lang::En), Lang::En);
+        assert_eq!(resolve(None, || Lang::En), Lang::En);
+        assert_eq!(resolve(Some("fr"), || Lang::En), Lang::En);
+        assert_eq!(resolve(None, || Lang::Ja), Lang::Ja);
+        // 設定で日本語を選べば、英語の Windows でも日本語
+        assert_eq!(resolve(Some("ja"), || Lang::En), Lang::Ja);
     }
 
     #[test]

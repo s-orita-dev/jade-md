@@ -14,10 +14,13 @@ import { fileURLToPath } from 'node:url';
 
 // ---------- 差分を読む ----------
 
-// git diff -U0 の文字を、足した行・消した行の並びにする [{ file, line, sign: '+' | '-', text }]（line は足した行なら新しい方の行の番号）
+// git diff -U0 の文字を、足した行・消した行の並びにする [{ file, line, sign: '+' | '-', text, gone }]（line は足した行なら新しい方の行の番号）。
+//   ファイルごと消したファイルは、名前が --- の行にしか無いので、そこから取り、gone を付ける（2026-12-22。名前が無いと、
+//   消したテストのファイルが確かめの減りに出なかった）
 export function parseDiff(text) {
   const out = [];
   let file = null;
+  let oldFile = null;
   let newLine = 0;
   let oldLine = 0;
   for (const raw of text.split('\n')) {
@@ -26,7 +29,11 @@ export function parseDiff(text) {
       file = l === '+++ /dev/null' ? null : l.replace(/^\+\+\+ (b\/)?/, '');
       continue;
     }
-    if (l.startsWith('--- ') || l.startsWith('diff --git') || l.startsWith('index ')) continue;
+    if (l.startsWith('--- ')) {
+      oldFile = l === '--- /dev/null' ? null : l.replace(/^--- (a\/)?/, '');
+      continue;
+    }
+    if (l.startsWith('diff --git') || l.startsWith('index ')) continue;
     const h = l.match(/^@@ -(\d+)(?:,\d+)? \+(\d+)(?:,\d+)? @@/);
     if (h) {
       oldLine = Number(h[1]);
@@ -34,8 +41,8 @@ export function parseDiff(text) {
       continue;
     }
     if (!file && !l.startsWith('-')) continue;
-    if (l.startsWith('+')) out.push({ file, line: newLine++, sign: '+', text: l.slice(1) });
-    else if (l.startsWith('-')) out.push({ file: file ?? '(消したファイル)', line: oldLine++, sign: '-', text: l.slice(1) });
+    if (l.startsWith('+')) out.push({ file, line: newLine++, sign: '+', text: l.slice(1), gone: false });
+    else if (l.startsWith('-')) out.push({ file: file ?? oldFile ?? '(消したファイル)', line: oldLine++, sign: '-', text: l.slice(1), gone: !file });
   }
   return out;
 }
@@ -73,7 +80,8 @@ export function waitHints(rows) {
     const count = (sign, re) => rows.filter((r) => r.file === f && r.sign === sign).reduce((n, r) => n + (r.text.match(re) ?? []).length, 0);
     for (const [kind, re] of [['X の外し', /\bX\(/g], ['確かめの減り', /\bassert(?:_eq|_ne)?!?[.(]|\bassert\b(?=\.)/g]]) {
       const [minus, plus] = [count('-', re), count('+', re)];
-      if (minus > plus) out.push({ where: f, kind, text: `${minus - plus} 個減った（消した ${minus}・足した ${plus}）` });
+      const gone = rows.some((r) => r.file === f && r.gone) ? '。ファイルごと消した' : '';
+      if (minus > plus) out.push({ where: f, kind, text: `${minus - plus} 個減った（消した ${minus}・足した ${plus}${gone}）` });
     }
   }
   return out;

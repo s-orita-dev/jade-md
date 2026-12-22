@@ -21,15 +21,12 @@ use gpui::{
 use super::{JadeApp, OpenQuick, TogglePanel};
 use crate::i18n::tr;
 use crate::icons::{Icon, icon};
-use crate::titlebar_gen::{self as tb, LOOKS, Look};
+use crate::titlebar_dims as tb;
 use crate::tooltip::tip;
 use crate::{shape, style, theme};
 
-/// 今の形の見た目（パレットの入力欄の形と、パレットを重ねる帯の高さに使う。LOOKS に無い形は無いが、無ければ先頭の窓枠）
-fn look() -> &'static Look {
-    let key = shape::current().key;
-    LOOKS.iter().find(|l| l.shape == key).unwrap_or(&LOOKS[0])
-}
+/// パレットを重ねる帯の高さ（入力欄 26px の上下に 8px）
+const PALETTE_BAND_H: f32 = 42.;
 
 /// 一番上の段の高さ（窓の持ち場・左上のトグル・タブの段の高さ）
 pub(crate) const TOP_H: f32 = 36.;
@@ -154,7 +151,7 @@ impl JadeApp {
                         .gap(px(5.))
                         .flex_none()
                         .border_1()
-                        .border_color(theme::accent())
+                        .border_color(theme::border_strong())
                         .rounded(shape::radius_chip())
                         .text_color(theme::accent_text())
                         .text_size(style::fs_xs())
@@ -272,7 +269,7 @@ impl JadeApp {
         window: &Window,
         cx: &mut Context<Self>,
     ) -> Option<AnyElement> {
-        let palette = self.render_palette(look().crumb, window, cx)?;
+        let palette = self.render_palette(window, cx)?;
         Some(
             div()
                 .id("palette-band")
@@ -280,7 +277,7 @@ impl JadeApp {
                 .top(px(top))
                 .left(px(inset))
                 .right(px(inset))
-                .h(px(look().height))
+                .h(px(PALETTE_BAND_H))
                 .px(px(10.))
                 .flex()
                 .items_center()

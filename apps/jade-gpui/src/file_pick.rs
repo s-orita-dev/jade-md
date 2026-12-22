@@ -143,7 +143,7 @@ pub fn pick_save(dir: &Path, name: Option<&str>) -> Result<Option<PathBuf>, Stri
     use windows::Win32::UI::Shell::{
         FileSaveDialog, IFileSaveDialog, IShellItem, SHCreateItemFromParsingName,
     };
-    use windows::core::{HSTRING, w};
+    use windows::core::{HSTRING, PCWSTR, w};
 
     let _guard = OpenGuard::new();
     let dialog: IFileSaveDialog = create(&FileSaveDialog)?;
@@ -161,9 +161,10 @@ pub fn pick_save(dir: &Path, name: Option<&str>) -> Result<Option<PathBuf>, Stri
         if let Some(name) = name {
             let _ = dialog.SetFileName(&HSTRING::from(name));
         }
+        let all = HSTRING::from(crate::i18n::tr("すべてのファイル"));
         dialog
             .SetFileTypes(&[COMDLG_FILTERSPEC {
-                pszName: w!("すべてのファイル"),
+                pszName: PCWSTR(all.as_ptr()),
                 pszSpec: w!("*.*"),
             }])
             .map_err(err)?;

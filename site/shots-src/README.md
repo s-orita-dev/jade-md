@@ -31,7 +31,7 @@ powershell -NoProfile -File site\shots-src\take.ps1 -Names hero,vars
 
 ## 絵と設定
 
-テーマは「Solarized Osaka」、形は「窓枠」、情報パネルは閉じる、ほかのアプリの上から呼ぶキーは使わない（`hotkey`・`captureHotkey` を空にする。撮っている間に、ユーザーの Jade とキーを取り合わない）。どの絵も、撮る前にマウスを窓の上の端（`move 200 22`）に置く（本文の上にあると、図の「クリックで編集」の札などが出る）。
+明暗は「ダーク」（`appearance`。テーマ「Stone Dark」）、情報パネルは閉じる、ほかのアプリの上から呼ぶキーは使わない（`hotkey`・`captureHotkey` を空にする。撮っている間に、ユーザーの Jade とキーを取り合わない）。どの絵も、撮る前にマウスを窓の上の端（`move 200 22`）に置く（本文の上にあると、図の「クリックで編集」の札などが出る）。
 
 | 名前 | 窓（CSS の px） | 開く物 | ページでの使い所 |
 |---|---|---|---|
@@ -69,7 +69,7 @@ powershell -NoProfile -File site\shots-src\take.ps1 -Names hero,vars
 - `wide-short` は、ステータスの欄を 104px にする（`sidePaneHeights.status`）。既定の高さでは、一覧の欄の下の端に、次の行の上半分がのぞく。
 - `phone` と `phone-steps` は、サイドバーを 340px にする（`sidebarWidth`）。本文の欄が、窓の 351〜747px に来て、スマホの幅の切り抜き（396px）がちょうど入る。
 - `vars` は、変数の値を `user=backup`・`db=app` にしておく（`varValues`）。`host` は、メモに書いてある既定値（`db01.example.com`）のまま。
-- `vars` の 2 つ目の手順（`steps-vars.2.txt`）は、コピーのボタンを位置で押す（`cclick 1171 449`。拡大率 1.25 の画像の px）。`take.ps1` は、押す前に、1 つ目の手順の最後の画像の大きさが、`ui-vars.json` の窓の大きさと合うかを確かめる。
+- `vars` の 2 つ目の手順（`steps-vars.2.txt`）は、コピーのボタンを位置で押す（`cclick 1180 478`。拡大率 1.25 の画像の px）。`take.ps1` は、押す前に、1 つ目の手順の最後の画像の大きさが、`ui-vars.json` の窓の大きさと合うかを確かめる。
 
 ## コマンドプロンプトと Jade の節の絵（`cmd/`）
 

@@ -5,14 +5,19 @@
 //! - 知らない項目（まだ使っていないもの）も、そのまま持って書き戻す
 //! - 読み込み（裏のスレッド）からも読むので、アプリ全体で 1 つを持つ
 
+use crate::i18n::{tf, tr};
 use std::path::{Path, PathBuf};
 use std::sync::RwLock;
 use std::time::Duration;
 
 use serde_json::{Map, Value};
 
-use crate::shapes_gen::{DEFAULT_SHAPE, STANDARD_SHAPES};
-use crate::themes_gen::{DROPPED_THEMES, MD_KEYS, THEMES};
+use std::sync::atomic::{AtomicBool, Ordering};
+
+use crate::theme_table::MD_KEYS;
+
+/// 明暗の選び方の項目名（Electron 版に無い）
+const APPEARANCE_KEY: &str = "appearance";
 
 /// 設定の中身（項目名 → 値）
 pub type PrefMap = Map<String, Value>;
@@ -20,10 +25,84 @@ pub type PrefMap = Map<String, Value>;
 static PREFS: RwLock<Option<PrefMap>> = RwLock::new(None);
 
 /// 起動時に一度だけ: jade-gpui の設定（無ければ Electron 版の設定を写したもの）を使い始める
-pub fn init(saved: Option<PrefMap>) {
-    let mut p = saved.unwrap_or_else(|| electron_prefs().unwrap_or_default());
+pub fn init(saved: Option<PrefMap>, old_dark: Option<bool>) {
+    let mut p = starting_prefs(saved, old_dark, electron_prefs);
     migrate_glass(&mut p);
     *PREFS.write().unwrap_or_else(|e| e.into_inner()) = Some(p);
+}
+
+/// 始めの設定: jade-gpui の設定（`saved`）、無ければ Electron 版の設定を写したもの、どちらも無ければ空。
+/// 言語（`language`）を選んでいなければ、ここで決めて書く（2026-12-09 のユーザーの決め。docs/i18n.md の「言語の決め方」）:
+/// - 今の利用者（jade-gpui の設定がある・Electron 版から引き継いだ）は `ja`。更新しても日本語のまま
+/// - 新しく入れた人（どちらも無い）は `system`（Windows の表示言語に従う）
+///
+/// 「無ければ ja と見なす」を毎回の読みでせず、値を書くのは、新しく入れた人の 2 回目の起動（保存した設定はあるが
+/// 言語の鍵が無い）を、今の利用者と取り違えないため。書いた後は、設定の「言語 / Language」で選び直せる
+///
+/// 明暗（`appearance`）も同じ形で決めて書く（2026-12-22 のユーザーの決め「明暗ひきついだほうがいいよ」）:
+/// - 今の利用者は、前の版が見せていた明暗（old_brightness）。`old_dark` は、もっと前の版の ui.dark
+/// - 新しく入れた人は `system`（Windows の明暗に従う）
+fn starting_prefs(
+    saved: Option<PrefMap>,
+    old_dark: Option<bool>,
+    electron: impl FnOnce() -> Option<PrefMap>,
+) -> PrefMap {
+    let from_jade_rs = saved.is_some();
+    let (mut p, existing) = match saved.map(|p| (p, true)) {
+        Some(found) => found,
+        None => electron().map_or_else(|| (PrefMap::new(), false), |p| (p, true)),
+    };
+    if !p.contains_key(crate::i18n::PREF_KEY) {
+        let lang = if existing { "ja" } else { "system" };
+        p.insert(
+            crate::i18n::PREF_KEY.to_owned(),
+            Value::String(lang.to_owned()),
+        );
+    }
+    if !p.contains_key(APPEARANCE_KEY) {
+        let appearance = if existing || old_dark.is_some() {
+            old_brightness(p.get("theme").and_then(Value::as_str), old_dark)
+        } else {
+            Appearance::System
+        };
+        p.insert(APPEARANCE_KEY.to_owned(), Value::from(appearance.key()));
+        // 書式の色も、明暗を初めて決めるこの 1 回だけ移す。毎回移すと、Electron 版から来た人が 2 回目の起動で jade-rs の読み方に
+        // 変わり、外した配色も戻る
+        migrate_md_schemes(&mut p, from_jade_rs);
+    }
+    p
+}
+
+/// 前の版と Electron 版で選べたテーマと、その明暗。明暗の引き継ぎ（old_brightness）と、書式の色の引き継ぎ（migrate_md_schemes）の
+/// 両方がここを見る（別々の表だったとき、solarized-okinawa の明暗が食い違った。2026-12-22）
+const OLD_THEMES: [(&str, Appearance); 9] = [
+    ("light", Appearance::Light),
+    ("jade", Appearance::Light),
+    ("ledger", Appearance::Light),
+    ("stone-light", Appearance::Light),
+    ("dark", Appearance::Dark),
+    ("jade-deep", Appearance::Dark),
+    ("solarized-osaka", Appearance::Dark),
+    ("solarized-okinawa", Appearance::Dark),
+    ("stone-dark", Appearance::Dark),
+];
+
+/// 前の版が使っていたテーマと、その明暗。無い・知らない値（Electron 版の古い term など）は、前の版と同じく dark
+fn old_theme(theme: Option<&str>) -> (&'static str, Appearance) {
+    OLD_THEMES
+        .into_iter()
+        .find(|(key, _)| Some(*key) == theme)
+        .unwrap_or(("dark", Appearance::Dark))
+}
+
+/// 前の版が見せていた明暗。ui.dark（明暗の 2 つだけだった版の値）があれば、前の版と同じくそれが勝つ。
+/// `theme` は読むだけで書き換えない
+fn old_brightness(theme: Option<&str>, old_dark: Option<bool>) -> Appearance {
+    match old_dark {
+        Some(true) => Appearance::Dark,
+        Some(false) => Appearance::Light,
+        None => old_theme(theme).1,
+    }
 }
 
 /// Electron 版の設定（`%APPDATA%\Jade\ui-state.json` の `prefs`）。読めなければ None
@@ -71,16 +150,8 @@ pub fn set(key: &str, value: Option<Value>) {
 
 /// 「表示を既定に戻す」で消す設定のうち、設定画面の項目の表（pref_items.rs）に無いもの（Electron 版の DISPLAY_KEYS）。
 /// 書式の色は、当てた配色（mdSchemeOf）も一緒に外す。保存した配色の一覧（mdSchemes）は戻さない
-const DISPLAY_KEYS: &[&str] = &[
-    "theme",
-    "shape",
-    // （jade-rs）強調の色（Electron 版に無い）
-    "accentColor",
-    "windowGlass",
-    "mdColors",
-    "mdSchemeOf",
-    "letterSpacing",
-];
+/// 前の版のテーマ・形・強調の色（theme・shape・accentColor）は読まないので、ここでも消さない（Electron 版の値として残す）
+const DISPLAY_KEYS: &[&str] = &["windowGlass", "mdColors", "mdSchemeOf", "letterSpacing"];
 
 /// 表示を既定に戻す: 外観・本文のページの設定だけを消す（消した設定は、読むときに既定値になる）。
 /// ほかのページの設定（自動保存・呼び出しのキーなど）と、保存した配色は残す（Electron 版の pref-reset と同じ）
@@ -100,6 +171,11 @@ fn reset_display_of(p: &mut PrefMap) {
         .map(|it| it.key);
     let keys: Vec<&str> = DISPLAY_KEYS.iter().copied().chain(page_keys).collect();
     p.retain(|k, _| !keys.contains(&k.as_str()));
+    // 明暗は消さずに既定を書く。消すと、次の起動で starting_prefs が前のテーマの明暗を入れ直す
+    p.insert(
+        APPEARANCE_KEY.to_owned(),
+        Value::from(Appearance::System.key()),
+    );
 }
 
 /// オン・オフの項目（無ければ `def`）
@@ -129,59 +205,73 @@ pub fn tree_exts() -> String {
     str_of("treeExts").unwrap_or_default()
 }
 
-/// テーマの名前（`theme`。表に無い値・無しは "dark"。Electron 版の古い `term` も dark。jade は light・jade-deep は dark）
+/// 明暗の選び方（`appearance`。jade-rs だけの項目）。テーマは Stone Light と Stone Dark の 2 つで、どちらを使うかをこれで決める
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Appearance {
+    /// Windows の明暗に合わせる（既定）
+    System,
+    Light,
+    Dark,
+}
+
+impl Appearance {
+    /// 設定画面の並び
+    pub const ALL: [Appearance; 3] = [Appearance::System, Appearance::Light, Appearance::Dark];
+
+    /// 設定ファイルの値
+    pub fn key(self) -> &'static str {
+        match self {
+            Appearance::System => "system",
+            Appearance::Light => "light",
+            Appearance::Dark => "dark",
+        }
+    }
+
+    /// 設定画面の名前（訳す前の文）
+    pub fn label(self) -> &'static str {
+        match self {
+            Appearance::System => crate::i18n::n_("システムに合わせる"),
+            Appearance::Light => crate::i18n::n_("ライト"),
+            Appearance::Dark => crate::i18n::n_("ダーク"),
+        }
+    }
+
+    /// 設定ファイルの値を読む。無い・知らない値はシステムに合わせる
+    fn of(value: Option<&str>) -> Self {
+        Self::ALL
+            .into_iter()
+            .find(|a| Some(a.key()) == value)
+            .unwrap_or(Appearance::System)
+    }
+}
+
+/// 今の明暗の選び方（無ければ starting_prefs が起動のときに書く）
+pub fn appearance() -> Appearance {
+    Appearance::of(str_of(APPEARANCE_KEY).as_deref())
+}
+
+/// Windows が暗い表示か（窓の明暗。起動のときと、Windows の明暗が変わったときに set_system_dark で入れる）
+static SYSTEM_DARK: AtomicBool = AtomicBool::new(false);
+
+/// Windows の明暗を入れる（main.rs が、窓を開いたときと明暗が変わったときに呼ぶ）
+pub fn set_system_dark(dark: bool) {
+    SYSTEM_DARK.store(dark, Ordering::Relaxed);
+}
+
+/// 使うテーマの名前（stone-light・stone-dark）。前の版の `theme`（Light・Dark・Solarized・Ledger など）・`shape`・`accentColor` は
+/// 読まない（theme の明暗だけは、起動のときに starting_prefs が appearance に移す）。設定ファイルのそれらの値は書き換えないので、
+/// Electron 版に戻せば元のテーマで開く
 pub fn theme_key() -> String {
-    theme_key_of(str_of("theme").as_deref())
+    theme_key_of(appearance(), SYSTEM_DARK.load(Ordering::Relaxed)).to_owned()
 }
 
-/// （jade-rs）強調の色（`accentColor`。Electron 版に無い。無し・候補に無い値は、既定の翡翠。theme::set_accent が確かめる）。
-/// Electron 版に戻しても、知らない項目として設定ファイルに残る（Electron 版の色は翡翠のまま）
-pub fn accent_color() -> String {
-    str_of("accentColor").unwrap_or_else(|| crate::theme::DEFAULT_ACCENT.to_owned())
-}
-
-/// 選んだ形（`shape`。窓枠 frame・ブロック block。表に無い値・無しは既定の frame。
-/// 帳面はテーマ ledger が決める形で、ここには入らない。Electron 版の prefs.js と同じ）
-pub fn shape_key() -> &'static str {
-    shape_key_of(str_of("shape").as_deref())
-}
-
-fn shape_key_of(value: Option<&str>) -> &'static str {
-    STANDARD_SHAPES
-        .iter()
-        .find(|k| Some(**k) == value)
-        .copied()
-        .unwrap_or(DEFAULT_SHAPE)
-}
-
-/// （jade-rs）出さないテーマ（Jade・Deep Jade。2026-12-01 のユーザーの決め）は、読み替える先（DROPPED_THEMES。
-/// Light・Dark）として読む。Electron 版の OLD_THEMES（prefs.js 299 行）と同じく読むときだけ読み替え、設定ファイルの
-/// 値は書き換えない（Electron 版に戻せば、元のテーマで開く）
-fn theme_key_of(value: Option<&str>) -> String {
-    let value = DROPPED_THEMES
-        .iter()
-        .find(|(k, _)| Some(*k) == value)
-        .map_or(value, |(_, to)| Some(*to));
-    match value {
-        Some(k) if THEMES.iter().any(|t| t.key == k) => k.to_owned(),
-        _ => "dark".to_owned(),
-    }
-}
-
-/// 前の版（ライト・ダークの 2 つだけだった）の `ui.dark` を、テーマに引き継ぐ。
-/// `theme` の明暗と違うときだけ、`theme` を "dark"・"light" にする（合っていれば、選んだテーマをそのまま使う）
-pub fn migrate_dark(dark: bool) {
-    let theme_dark = THEMES
-        .iter()
-        .find(|t| t.key == theme_key())
-        .is_some_and(|t| t.dark);
-    if let Some(key) = migrated_theme(dark, theme_dark) {
-        set("theme", Some(Value::String(key.to_owned())));
-    }
-}
-
-fn migrated_theme(dark: bool, theme_dark: bool) -> Option<&'static str> {
-    (dark != theme_dark).then_some(if dark { "dark" } else { "light" })
+fn theme_key_of(appearance: Appearance, system_dark: bool) -> &'static str {
+    let dark = match appearance {
+        Appearance::System => system_dark,
+        Appearance::Light => false,
+        Appearance::Dark => true,
+    };
+    if dark { "stone-dark" } else { "stone-light" }
 }
 
 /// 書式の色の、テーマごとの上書き（`mdColors[テーマ]` の `#rrggbb` だけ。MD_KEYS の位置と 0xRRGGBBAA）
@@ -189,18 +279,9 @@ pub fn md_overrides(theme: &str) -> Vec<(usize, u32)> {
     md_overrides_of(get("mdColors").as_ref(), theme)
 }
 
-/// テーマごとの表（`mdColors`・`mdSchemeOf`）から、そのテーマの分を引く。
-/// （jade-rs）そのテーマの分が無く、そのテーマへ読み替える出さないテーマ（Jade → Light・Deep Jade → Dark。DROPPED_THEMES）の
-/// 分があれば、それを使う。Jade のときに当てていた書式の色・配色（若竹など）が、Light として読んでも当たるように（R170）。
-/// 読むときだけで、書くときはそのテーマの鍵に書く（その後はそちらが勝つ。設定ファイルの jade の分は残り、Electron 版に戻せば使われる）
+/// テーマごとの表（`mdColors`・`mdSchemeOf`）から、そのテーマの分を引く
 fn theme_entry<'a>(table: Option<&'a Value>, theme: &str) -> Option<&'a Value> {
-    let table = table?;
-    table.get(theme).or_else(|| {
-        DROPPED_THEMES
-            .iter()
-            .filter(|(_, to)| *to == theme)
-            .find_map(|(from, _)| table.get(*from))
-    })
+    table?.get(theme)
 }
 
 fn md_overrides_of(md_colors: Option<&Value>, theme: &str) -> Vec<(usize, u32)> {
@@ -322,11 +403,12 @@ fn base36(mut n: u128, width: usize) -> String {
 pub fn save_scheme(theme: &str, name: &str, preset_names: &[&str]) -> Result<(), String> {
     let name = name.trim();
     if name.is_empty() {
-        return Err("名前を入れてください".into());
+        return Err(tr("名前を入れてください").into());
     }
     if preset_names.contains(&name) || saved_schemes().iter().any(|s| s.name == name) {
-        return Err(format!(
-            "「{name}」という配色は、もうあります。別の名前にするか、「上書き保存」を使ってください"
+        return Err(tf!(
+            "「{name}」という配色は、もうあります。別の名前にするか、「上書き保存」を使ってください",
+            name = name
         ));
     }
     let id = new_scheme_id();
@@ -434,6 +516,112 @@ fn migrate_glass(p: &mut PrefMap) {
     );
     p.insert("windowGlass".to_owned(), Value::Bool(legacy_on && jade));
     p.remove("glass");
+}
+
+/// 移し替え専用: 消した標準の配色（若竹・翠夜）の色（MD_KEYS の並び。0xRRGGBB）。選んだだけの人と、色を変えた人を見分けるのに使う。
+/// 配色を当てると 9 色がまとめて設定に入るので、全部同じなら選んだだけ。出典は design/before-stone の themes_gen.rs で、
+/// Electron 版でも jade-rs でも、値は一度も変わっていない
+const DROPPED_PRESETS: [(&str, [u32; 9]); 2] = [
+    (
+        "preset-wakatake",
+        [
+            0x5f8f7c, 0x0f5d47, 0x0b1f17, 0x14211c, 0x7b8f87, 0x9a3412, 0x1d5fa3, 0x3f9575,
+            0xc2410c,
+        ],
+    ),
+    (
+        "preset-suiya",
+        [
+            0x74b39b, 0xffd38a, 0xffffff, 0xbfe6d6, 0x86a399, 0xffb98a, 0x8cc8ff, 0x3f9a78,
+            0x5ee0b0,
+        ],
+    ),
+];
+
+/// 前に使っていた版の画面で見えていた書式の色（`mdColors`）と配色（`mdSchemeOf`）を、明暗の同じ Stone に引き継ぐ（2026-12-21 に
+/// テーマを Stone Light・Stone Dark だけにした）。使っていたテーマ（old_theme）が明暗の合うテーマならその分を、でなければ
+/// Light・Dark の分を写す。Stone に選んだ分があれば上書きしない。前の版の分は消さない（Electron 版に戻したときのため）。
+/// - `from_jade_rs`（前の jade-rs の設定から来た人）: 前の jade-rs は Jade を Light、Deep Jade を Dark として読み、その分が
+///   無ければ Jade・Deep Jade の分を使った。色と配色は別々に読んでいた（design/before-stone の theme_entry）ので、ここでも別々に読む
+/// - Electron 版から来た人: 選んだテーマの分だけを読む
+///
+/// 消した標準の配色（若竹・翠夜）を選んでいれば、明暗で Dawn・Dusk に替える。色は、元の配色のままならその配色の色にし、
+/// 変えていればそのまま残す（自分で選んだ色を黙って消さない。画面では「変更あり」になる）
+fn migrate_md_schemes(p: &mut PrefMap, from_jade_rs: bool) {
+    let (used, used_side) = old_theme(p.get("theme").and_then(Value::as_str));
+    for (target, side, standard, jade, preset) in [
+        (
+            "stone-light",
+            Appearance::Light,
+            "light",
+            "jade",
+            "preset-asazakura",
+        ),
+        (
+            "stone-dark",
+            Appearance::Dark,
+            "dark",
+            "jade-deep",
+            "preset-yoizuki",
+        ),
+    ] {
+        // Stone そのものを使っていた人の分は、もう target にある
+        let own = if used_side == side && used != target {
+            used
+        } else {
+            standard
+        };
+        // 見る順の鍵
+        let sources: &[&str] = if from_jade_rs && [standard, jade].contains(&own) {
+            &[standard, jade]
+        } else {
+            &[own]
+        };
+        for key in ["mdColors", "mdSchemeOf"] {
+            let Some(Value::Object(table)) = p.get_mut(key) else {
+                continue;
+            };
+            if !table.contains_key(target)
+                && let Some(v) = sources.iter().find_map(|k| table.get(*k)).cloned()
+            {
+                table.insert(target.to_owned(), v);
+            }
+        }
+        let chosen = theme_entry(p.get("mdSchemeOf"), target).and_then(Value::as_str);
+        let Some((_, old)) = DROPPED_PRESETS.iter().find(|(id, _)| Some(*id) == chosen) else {
+            continue;
+        };
+        let old: Map<String, Value> = MD_KEYS
+            .iter()
+            .zip(old)
+            .map(|((k, _), c)| ((*k).to_owned(), Value::String(format!("#{c:06x}"))))
+            .collect();
+        let untouched = theme_entry(p.get("mdColors"), target)
+            .and_then(Value::as_object)
+            .is_some_and(|colors| same_colors(colors, &old));
+        let mut next = vec![("mdSchemeOf", Value::String(preset.to_owned()))];
+        if untouched {
+            next.push(("mdColors", Value::Object(preset_colors(preset))));
+        }
+        for (key, value) in next {
+            let table = with_theme_entry(p.remove(key), target, value);
+            p.insert(key.to_owned(), table);
+        }
+    }
+}
+
+/// 標準の配色の色を、設定ファイルの形（項目のキー → `#rrggbb`）にする
+fn preset_colors(id: &str) -> Map<String, Value> {
+    crate::theme_table::PRESET_SCHEMES
+        .iter()
+        .find(|s| s.id == id)
+        .map(|s| {
+            s.colors
+                .iter()
+                .map(|(k, c)| ((*k).to_owned(), Value::String(format!("#{:06x}", c >> 8))))
+                .collect()
+        })
+        .unwrap_or_default()
 }
 
 /// 画面の出し入れに動きを付ける（`motion`。既定はオン）。Electron 版と同じく、Windows の「アニメーション効果」が
@@ -583,6 +771,361 @@ fn update_dir_of(v: Option<&str>) -> Option<PathBuf> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use serde_json::json;
+
+    /// 始めの設定で決まる言語（英語の Windows の上で）。`again` は、その設定を保存して次に起動したときの言語
+    fn lang_on_english_windows(
+        saved: Option<PrefMap>,
+        electron: Option<PrefMap>,
+    ) -> (crate::i18n::Lang, crate::i18n::Lang) {
+        use crate::i18n::{Lang, PREF_KEY, resolve};
+        let lang = |p: &PrefMap| resolve(p.get(PREF_KEY).and_then(Value::as_str), || Lang::En);
+        let first = starting_prefs(saved, None, || electron);
+        // 保存した設定（ui-state.json の prefs）で、もう一度起動する
+        let again = starting_prefs(Some(first.clone()), None, || None);
+        (lang(&first), lang(&again))
+    }
+
+    fn map(v: serde_json::Value) -> PrefMap {
+        v.as_object().cloned().unwrap()
+    }
+
+    /// 今の利用者（jade-gpui の設定があって、言語を選んでいない人）は、英語の Windows でも、更新した後も日本語のまま
+    ///   （2026-12-09 のユーザーの決め「今の利用者は何もしなくても日本語のまま」。docs/i18n.md）
+    #[test]
+    fn 設定があって言語の無い人は_英語のwindowsでも日本語() {
+        use crate::i18n::Lang;
+        let saved = map(serde_json::json!({ "theme": "dark" }));
+        assert_eq!(
+            lang_on_english_windows(Some(saved), None),
+            (Lang::Ja, Lang::Ja)
+        );
+    }
+
+    /// 新しく入れた人（jade-gpui の設定も Electron 版の設定も無い）は、Windows の表示言語に従う。次の起動でも同じ
+    #[test]
+    fn 設定の無い人は_英語のwindowsで英語() {
+        use crate::i18n::Lang;
+        assert_eq!(lang_on_english_windows(None, None), (Lang::En, Lang::En));
+    }
+
+    /// Electron 版から引き継いで初めて起動する人も、今の利用者。日本語のまま。次の起動でも同じ
+    #[test]
+    fn electron版から引き継いだ人は日本語() {
+        use crate::i18n::Lang;
+        let electron = map(serde_json::json!({ "theme": "sepia", "lineNumbers": true }));
+        assert_eq!(
+            lang_on_english_windows(None, Some(electron)),
+            (Lang::Ja, Lang::Ja)
+        );
+    }
+
+    /// 言語を選んだ人は、選んだまま（「システムに合わせる」を選び直せば、Windows に従う）
+    #[test]
+    fn 言語を選んだ人は選んだまま() {
+        use crate::i18n::Lang;
+        let with = |v: &str| Some(map(serde_json::json!({ "language": v })));
+        assert_eq!(
+            lang_on_english_windows(with("en"), None),
+            (Lang::En, Lang::En)
+        );
+        assert_eq!(
+            lang_on_english_windows(with("ja"), None),
+            (Lang::Ja, Lang::Ja)
+        );
+        assert_eq!(
+            lang_on_english_windows(with("system"), None),
+            (Lang::En, Lang::En)
+        );
+    }
+
+    /// 前の版と Electron 版で選べたテーマの全部で、開く明暗と、書式の色・配色の移し先が同じ側になる。
+    /// 反対の側には、Light・Dark の分が入る。テーマが無い・知らない値（Electron 版の古い term など）は、前の版と同じく Dark
+    ///   （solarized-okinawa は暗いのに、色だけ stone-light に写っていた。2026-12-22 のレビュー）
+    #[test]
+    fn md_colors_go_to_the_side_the_old_theme_opens_in() {
+        let keys = [
+            "light",
+            "dark",
+            "jade",
+            "jade-deep",
+            "solarized-osaka",
+            "solarized-okinawa",
+            "ledger",
+            "term",
+        ];
+        // どのテーマの分かが分かる色と配色を、全部のテーマに入れておく
+        let colors: PrefMap = keys
+            .iter()
+            .map(|k| ((*k).to_owned(), json!({ "heading": k })))
+            .collect();
+        let schemes: PrefMap = keys
+            .iter()
+            .map(|k| ((*k).to_owned(), json!(format!("s-{k}"))))
+            .collect();
+        // テーマの値、前の版が使っていた分の鍵、開く側、反対の側
+        for (theme, used, side, other, standard) in [
+            (Some("light"), "light", "light", "dark", "dark"),
+            (Some("jade"), "jade", "light", "dark", "dark"),
+            (Some("ledger"), "ledger", "light", "dark", "dark"),
+            (Some("dark"), "dark", "dark", "light", "light"),
+            (Some("jade-deep"), "jade-deep", "dark", "light", "light"),
+            (
+                Some("solarized-osaka"),
+                "solarized-osaka",
+                "dark",
+                "light",
+                "light",
+            ),
+            (
+                Some("solarized-okinawa"),
+                "solarized-okinawa",
+                "dark",
+                "light",
+                "light",
+            ),
+            (Some("term"), "dark", "dark", "light", "light"),
+            (Some("知らないテーマ"), "dark", "dark", "light", "light"),
+            (None, "dark", "dark", "light", "light"),
+        ] {
+            let mut old = map(json!({ "mdColors": colors, "mdSchemeOf": schemes }));
+            if let Some(t) = theme {
+                old.insert("theme".to_owned(), json!(t));
+            }
+            // 前の jade-rs は、Jade を Light、Deep Jade を Dark として読んでいた
+            let used_in_jade_rs = match used {
+                "jade" => "light",
+                "jade-deep" => "dark",
+                k => k,
+            };
+            for (p, used) in [
+                (
+                    starting_prefs(Some(old.clone()), None, || None),
+                    used_in_jade_rs,
+                ),
+                (starting_prefs(None, None, || Some(old.clone())), used),
+            ] {
+                assert_eq!(p["appearance"], side, "{theme:?} の開く明暗");
+                for (side, from) in [(side, used), (other, standard)] {
+                    let stone = format!("stone-{side}");
+                    assert_eq!(
+                        p["mdColors"][&stone]["heading"], from,
+                        "{theme:?} の {stone} の色"
+                    );
+                    assert_eq!(
+                        p["mdSchemeOf"][&stone],
+                        format!("s-{from}"),
+                        "{theme:?} の {stone} の配色"
+                    );
+                }
+            }
+        }
+    }
+
+    /// Stone に選んだ分があれば、前の版の分で上書きしない
+    #[test]
+    fn md_colors_keep_what_stone_already_has() {
+        let p = starting_prefs(
+            Some(map(json!({
+                "mdColors": {
+                    "dark": { "heading": "#445566" },
+                    "stone-dark": { "heading": "#000000" }
+                },
+                "mdSchemeOf": { "dark": "s-dark", "stone-dark": "" }
+            }))),
+            None,
+            || None,
+        );
+        assert_eq!(p["mdColors"]["stone-dark"], json!({ "heading": "#000000" }));
+        assert_eq!(p["mdSchemeOf"]["stone-dark"], "");
+    }
+
+    /// 前の版で消した配色の色（design/before-stone の themes_gen.rs の若竹・翠夜）
+    fn old_preset(id: &str) -> Value {
+        match id {
+            "preset-wakatake" => json!({
+                "mark": "#5f8f7c", "heading": "#0f5d47", "strong": "#0b1f17", "em": "#14211c", "strike": "#7b8f87",
+                "code": "#9a3412", "link": "#1d5fa3", "quote": "#3f9575", "accent": "#c2410c"
+            }),
+            "preset-suiya" => json!({
+                "mark": "#74b39b", "heading": "#ffd38a", "strong": "#ffffff", "em": "#bfe6d6", "strike": "#86a399",
+                "code": "#ffb98a", "link": "#8cc8ff", "quote": "#3f9a78", "accent": "#5ee0b0"
+            }),
+            _ => panic!("{id}"),
+        }
+    }
+
+    /// 前の版の設定を作る。colors・schemes は、テーマの鍵 → 値
+    fn old_md(theme: &str, colors: &[(&str, Value)], schemes: &[(&str, &str)]) -> PrefMap {
+        let colors: PrefMap = colors
+            .iter()
+            .map(|(k, v)| ((*k).to_owned(), v.clone()))
+            .collect();
+        let schemes: PrefMap = schemes
+            .iter()
+            .map(|(k, v)| ((*k).to_owned(), json!(v)))
+            .collect();
+        map(json!({ "theme": theme, "mdColors": colors, "mdSchemeOf": schemes }))
+    }
+
+    /// (出さないテーマ、読み替える先、移し先の Stone、消した配色、替える配色)
+    const JADES: [(&str, &str, &str, &str, &str); 2] = [
+        (
+            "jade",
+            "light",
+            "stone-light",
+            "preset-wakatake",
+            "preset-asazakura",
+        ),
+        (
+            "jade-deep",
+            "dark",
+            "stone-dark",
+            "preset-suiya",
+            "preset-yoizuki",
+        ),
+    ];
+
+    /// Jade・Deep Jade を選んでいた人には、前に使っていた版の画面で見えていた書式の色と配色を移す。
+    /// 前の jade-rs（theme_entry）は、色と配色を別々に、light・dark の分、無ければ jade・jade-deep の分を読んだ。
+    /// Electron 版は、選んだテーマの分だけを読む
+    #[test]
+    fn jade_users_keep_the_colors_they_saw() {
+        for (jade, std, stone, _, _) in JADES {
+            let (a, b) = (
+                json!({ "heading": "#aaaaaa" }),
+                json!({ "heading": "#bbbbbb" }),
+            );
+            let both = [(std, a.clone()), (jade, b.clone())];
+            let both_s = [(std, "s-std"), (jade, "s-jade")];
+            // 場面、前の設定、前の jade-rs で見えていた色と配色、Electron 版で見えていた色と配色（無しは None）
+            let cases = [
+                (
+                    "light・dark だけ",
+                    old_md(jade, &both[..1], &both_s[..1]),
+                    (Some(&a), Some("s-std")),
+                    (None, None),
+                ),
+                (
+                    "両方",
+                    old_md(jade, &both, &both_s),
+                    (Some(&a), Some("s-std")),
+                    (Some(&b), Some("s-jade")),
+                ),
+                (
+                    "jade・jade-deep だけ",
+                    old_md(jade, &both[1..], &both_s[1..]),
+                    (Some(&b), Some("s-jade")),
+                    (Some(&b), Some("s-jade")),
+                ),
+                // 色はそのままで「別名で保存」（save_scheme は配色だけを書く）
+                (
+                    "別名で保存",
+                    old_md(jade, &both[1..], &both_s),
+                    (Some(&b), Some("s-std")),
+                    (Some(&b), Some("s-jade")),
+                ),
+                // 色を 1 つだけ変えた（set_md_color は色だけを書く）
+                (
+                    "1 色だけ変えた",
+                    old_md(jade, &both, &both_s[1..]),
+                    (Some(&a), Some("s-jade")),
+                    (Some(&b), Some("s-jade")),
+                ),
+            ];
+            for (name, old, jade_rs, electron) in cases {
+                for (from, p, (color, scheme)) in [
+                    (
+                        "jade-rs",
+                        starting_prefs(Some(old.clone()), None, || None),
+                        jade_rs,
+                    ),
+                    (
+                        "Electron 版",
+                        starting_prefs(None, None, || Some(old.clone())),
+                        electron,
+                    ),
+                ] {
+                    assert_eq!(
+                        p["mdColors"].get(stone),
+                        color,
+                        "{jade}・{name}・{from} の色"
+                    );
+                    assert_eq!(
+                        p["mdSchemeOf"].get(stone).and_then(Value::as_str),
+                        scheme,
+                        "{jade}・{name}・{from} の配色"
+                    );
+                    // 前の版の分は残す（Electron 版に戻したときのため）
+                    assert_eq!(p["mdColors"].get(jade), old["mdColors"].get(jade));
+                    assert_eq!(p["mdColors"].get(std), old["mdColors"].get(std));
+                    // 移すのは 1 回だけ。2 回目の起動は jade-rs の設定から始まるが、読み方を変えて入れ直さない
+                    assert_eq!(
+                        starting_prefs(Some(p.clone()), None, || None),
+                        p,
+                        "{jade}・{name}・{from} の 2 回目の起動"
+                    );
+                }
+            }
+        }
+    }
+
+    /// 移した後に配色を外した人（delete_scheme は、その配色の分を消す）に、次の起動で前の版の配色を入れ直さない
+    #[test]
+    fn removed_scheme_does_not_come_back() {
+        let old = old_md("jade", &[], &[("light", "s-own"), ("jade", "s-jade")]);
+        let mut p = starting_prefs(Some(old), None, || None);
+        p["mdSchemeOf"]
+            .as_object_mut()
+            .unwrap()
+            .retain(|_, v| v != "s-own");
+        let p = starting_prefs(Some(p), None, || None);
+        assert_eq!(p["mdSchemeOf"].get("stone-light"), None);
+    }
+
+    /// 消した標準の配色（若竹・翠夜）を選んでいた人は、配色の名前を明暗で Dawn・Dusk に替える。色は、元の配色のままなら
+    /// 替えた配色の色にし、1 つでも変えていれば（消していても）そのまま移す（自分で選んだ色を黙って消さない）
+    #[test]
+    fn dropped_presets_switch_to_dawn_or_dusk_but_keep_changed_colors() {
+        for (jade, std, stone, dropped, preset) in JADES {
+            let original = old_preset(dropped);
+            let mut upper = original.clone();
+            upper["heading"] = json!(original["heading"].as_str().unwrap().to_ascii_uppercase());
+            let mut changed = original.clone();
+            changed["link"] = json!("#123456");
+            let mut removed = original.clone();
+            removed.as_object_mut().unwrap().remove("link");
+            let new = Value::Object(preset_colors(preset));
+            assert_eq!(new.as_object().unwrap().len(), MD_KEYS.len());
+            // Jade の人も Light・Dark の人も同じ扱い
+            for theme in [jade, std] {
+                for (name, color, want) in [
+                    ("元のまま", &original, &new),
+                    ("大文字で書いた同じ色", &upper, &new),
+                    ("1 色変えた", &changed, &changed),
+                    ("1 色をテーマの色に戻した", &removed, &removed),
+                ] {
+                    let old = old_md(theme, &[(theme, color.clone())], &[(theme, dropped)]);
+                    for p in [
+                        starting_prefs(Some(old.clone()), None, || None),
+                        starting_prefs(None, None, || Some(old.clone())),
+                    ] {
+                        assert_eq!(p["mdSchemeOf"][stone], preset, "{theme}・{name}");
+                        assert_eq!(&p["mdColors"][stone], want, "{theme}・{name}");
+                    }
+                }
+            }
+            // jade の配色のまま 1 色だけ変えた人（色は light・dark の分、配色は jade・jade-deep の分）
+            let old = old_md(
+                jade,
+                &[(jade, original), (std, changed.clone())],
+                &[(jade, dropped)],
+            );
+            let p = starting_prefs(Some(old), None, || None);
+            assert_eq!(p["mdSchemeOf"][stone], preset);
+            assert_eq!(p["mdColors"][stone], changed);
+        }
+    }
 
     fn glass_after_migrate(v: serde_json::Value) -> (Option<Value>, Option<Value>) {
         let mut p = v.as_object().cloned().unwrap();
@@ -599,7 +1142,6 @@ mod tests {
 
     #[test]
     fn migrates_legacy_glass_like_electron() {
-        use serde_json::json;
         let on = (Some(Value::Bool(true)), None);
         let off = (Some(Value::Bool(false)), None);
         // windowGlass があれば、そのまま（テーマによらない）
@@ -635,46 +1177,119 @@ mod tests {
         assert_eq!(prefs_from_ui_state("壊れた"), None);
     }
 
+    /// 明暗の選び方の既定は「システムに合わせる」。前の版の値（theme・shape・accentColor）は読まない
     #[test]
-    fn theme_key_falls_back_to_dark() {
-        assert_eq!(theme_key_of(Some("solarized-osaka")), "solarized-osaka");
-        assert_eq!(theme_key_of(Some("ledger")), "ledger");
-        assert_eq!(theme_key_of(Some("term")), "dark");
-        assert_eq!(theme_key_of(Some("知らない")), "dark");
-        assert_eq!(theme_key_of(None), "dark");
+    fn appearance_defaults_to_system() {
+        assert_eq!(Appearance::of(None), Appearance::System);
+        assert_eq!(Appearance::of(Some("知らない")), Appearance::System);
+        assert_eq!(Appearance::of(Some("light")), Appearance::Light);
+        assert_eq!(Appearance::of(Some("dark")), Appearance::Dark);
+        assert_eq!(Appearance::of(Some("system")), Appearance::System);
     }
 
-    /// （jade-rs）Jade・Deep Jade は出さない（2026-12-01 のユーザーの決め）。設定に残っている人は、
-    /// 知らない値（dark）とせず、明るい Jade は Light、暗い Deep Jade は Dark として読む
     #[test]
-    fn dropped_jade_themes_read_as_light_and_dark() {
-        assert_eq!(theme_key_of(Some("jade")), "light");
-        assert_eq!(theme_key_of(Some("jade-deep")), "dark");
-        assert!(
-            !THEMES
-                .iter()
-                .any(|t| t.key == "jade" || t.key == "jade-deep")
+    fn theme_follows_appearance_and_system() {
+        assert_eq!(theme_key_of(Appearance::System, false), "stone-light");
+        assert_eq!(theme_key_of(Appearance::System, true), "stone-dark");
+        assert_eq!(theme_key_of(Appearance::Light, true), "stone-light");
+        assert_eq!(theme_key_of(Appearance::Dark, false), "stone-dark");
+    }
+
+    /// 消したテーマ・形・強調の色を選んでいた設定ファイル（前の版と Electron 版）を読んでも、Stone で開き、
+    /// その値は書き換えずに残る（Electron 版に戻せば元のテーマで開く）。明暗は existing_user_keeps_the_brightness_of_the_old_theme
+    #[test]
+    fn dropped_theme_and_shape_open_as_stone_default() {
+        for old in [
+            "light",
+            "dark",
+            "jade",
+            "jade-deep",
+            "solarized-osaka",
+            "solarized-okinawa",
+            "ledger",
+            "term",
+        ] {
+            let p =
+                map(serde_json::json!({ "theme": old, "shape": "block", "accentColor": "indigo" }));
+            let p = starting_prefs(Some(p), None, || None);
+            assert_eq!(p["theme"], old);
+            assert_eq!(p["shape"], "block");
+            assert_eq!(p["accentColor"], "indigo");
+        }
+    }
+
+    /// 始めの設定で決まる明暗。`again` は、その設定を保存して次に起動したときの明暗
+    fn appearance_at_start(
+        saved: Option<PrefMap>,
+        old_dark: Option<bool>,
+        electron: Option<PrefMap>,
+    ) -> (Appearance, Appearance) {
+        let of = |p: &PrefMap| Appearance::of(p.get("appearance").and_then(Value::as_str));
+        let theme = |p: &PrefMap| p.get("theme").cloned();
+        let before = saved.as_ref().or(electron.as_ref()).and_then(theme);
+        let first = starting_prefs(saved, old_dark, || electron);
+        // 前のテーマの値は書き換えない（Electron 版に戻せば、元のテーマで開く）
+        assert_eq!(theme(&first), before);
+        let again = starting_prefs(Some(first.clone()), None, || None);
+        (of(&first), of(&again))
+    }
+
+    /// 今の利用者は、前の版が見せていた明暗を引き継ぐ（2026-12-22 のユーザーの決め「明暗ひきついだほうがいいよ」）。
+    /// 前の版は、theme が無い・知らない値（Electron 版の古い term など）なら Dark で見せていた
+    #[test]
+    fn existing_user_keeps_the_brightness_of_the_old_theme() {
+        use Appearance::{Dark, Light};
+        for (old, want) in [
+            (json!({}), Dark),
+            (json!({ "theme": "term" }), Dark),
+            (json!({ "theme": "dark" }), Dark),
+            (json!({ "theme": "jade-deep" }), Dark),
+            (json!({ "theme": "solarized-osaka" }), Dark),
+            (json!({ "theme": "solarized-okinawa" }), Dark),
+            (json!({ "theme": "stone-dark" }), Dark),
+            (json!({ "theme": "light" }), Light),
+            (json!({ "theme": "jade" }), Light),
+            (json!({ "theme": "ledger" }), Light),
+            (json!({ "theme": "stone-light" }), Light),
+        ] {
+            let p = map(old.clone());
+            let saved = appearance_at_start(Some(p.clone()), None, None);
+            assert_eq!(saved, (want, want), "jade-rs の設定 {old}");
+            let electron = appearance_at_start(None, None, Some(p));
+            assert_eq!(electron, (want, want), "Electron 版の設定 {old}");
+        }
+    }
+
+    /// 新しく入れた人（設定が何も無い）は、システムに合わせる。2 回目の起動で、今の利用者と取り違えない
+    #[test]
+    fn new_user_follows_the_system_also_on_the_second_start() {
+        use Appearance::System;
+        assert_eq!(appearance_at_start(None, None, None), (System, System));
+    }
+
+    /// 明暗を選んだ人は、前のテーマ・ui.dark によらず選んだまま
+    #[test]
+    fn chosen_appearance_wins_over_the_old_theme() {
+        for a in Appearance::ALL {
+            let p = map(json!({ "theme": "ledger", "appearance": a.key() }));
+            assert_eq!(appearance_at_start(Some(p), Some(true), None), (a, a));
+        }
+    }
+
+    /// もっと前の版（明暗の 2 つだけ）の ui.dark は、前の版と同じく theme より勝つ
+    #[test]
+    fn older_ui_dark_wins_over_the_old_theme() {
+        use Appearance::{Dark, Light};
+        let theme = |t: &str| Some(map(json!({ "theme": t })));
+        assert_eq!(
+            appearance_at_start(theme("dark"), Some(false), None),
+            (Light, Light)
         );
-    }
-
-    #[test]
-    fn shape_key_falls_back_to_frame() {
-        assert_eq!(shape_key_of(Some("block")), "block");
-        assert_eq!(shape_key_of(Some("frame")), "frame");
-        // 帳面は選ぶ値ではない（テーマが決める）。知らない値・無しは窓枠
-        assert_eq!(shape_key_of(Some("ledger")), "frame");
-        assert_eq!(shape_key_of(Some("知らない")), "frame");
-        assert_eq!(shape_key_of(None), "frame");
-    }
-
-    #[test]
-    fn migrates_dark_only_when_theme_tone_differs() {
-        // 明暗が合っていれば、選んだテーマをそのまま使う
-        assert_eq!(migrated_theme(true, true), None);
-        assert_eq!(migrated_theme(false, false), None);
-        // 違うときは、前の版の明暗に合わせて dark・light にする
-        assert_eq!(migrated_theme(true, false), Some("dark"));
-        assert_eq!(migrated_theme(false, true), Some("light"));
+        assert_eq!(
+            appearance_at_start(theme("light"), Some(true), None),
+            (Dark, Dark)
+        );
+        assert_eq!(appearance_at_start(None, Some(false), None), (Light, Light));
     }
 
     #[test]
@@ -692,47 +1307,6 @@ mod tests {
         assert_eq!(md_overrides_of(None, "light"), []);
         // 表の形でなければ空
         assert_eq!(md_overrides_of(Some(&Value::from(3)), "light"), []);
-    }
-
-    /// （jade-rs）出さないテーマ（Jade・Deep Jade）の書式の色は、読み替える先（Light・Dark）の分が設定に無いときだけ、
-    /// 読むときに引き継ぐ（R170。Jade のときに選んでいた色・若竹などの配色が当たらなくならないように）。
-    /// 読み替える先の分があれば、そちらが勝つ（空の表でも。「このテーマの色をすべて戻す」の後）
-    #[test]
-    fn dropped_theme_md_colors_carry_over_when_target_has_none() {
-        let idx = |k: &str| MD_KEYS.iter().position(|(key, _)| *key == k).unwrap();
-        let v: Value = serde_json::from_str(
-            r##"{"jade":{"heading":"#0f5d47"},"jade-deep":{"heading":"#ffd38a"}}"##,
-        )
-        .unwrap();
-        assert_eq!(
-            md_overrides_of(Some(&v), "light"),
-            [(idx("heading"), 0x0f5d47ff)]
-        );
-        assert_eq!(
-            md_overrides_of(Some(&v), "dark"),
-            [(idx("heading"), 0xffd38aff)]
-        );
-        let v: Value =
-            serde_json::from_str(r##"{"light":{},"jade":{"heading":"#0f5d47"}}"##).unwrap();
-        assert_eq!(md_overrides_of(Some(&v), "light"), []);
-        // ほかのテーマには引き継がない
-        let v: Value = serde_json::from_str(r##"{"jade":{"heading":"#0f5d47"}}"##).unwrap();
-        assert_eq!(md_overrides_of(Some(&v), "ledger"), []);
-    }
-
-    #[test]
-    fn scheme_entry_replaces_only_that_theme() {
-        let table: Value =
-            serde_json::from_str(r##"{"dark":{"link":"#111111"},"light":{}}"##).unwrap();
-        let next = with_theme_entry(Some(table), "light", serde_json::json!({"mark": "#2563eb"}));
-        assert_eq!(next["light"]["mark"], "#2563eb");
-        // ほかのテーマの分は残る
-        assert_eq!(next["dark"]["link"], "#111111");
-        // 表が無ければ作る
-        assert_eq!(
-            with_theme_entry(None, "jade", Value::String("id".into())),
-            serde_json::json!({"jade": "id"})
-        );
     }
 
     /// 書式の色と保存した配色は、Electron 版と同じ形（mdColors・mdSchemes・mdSchemeOf）に書く。
@@ -768,7 +1342,8 @@ mod tests {
         assert_eq!(md_colors_of(t)["em"], "#112233");
     }
 
-    /// 「表示を既定に戻す」は外観・本文のページの設定だけを消す（ほかのページの設定・保存した配色・知らない項目は残す）
+    /// 「表示を既定に戻す」は外観・本文のページの設定だけを消す（ほかのページの設定・保存した配色・知らない項目は残す）。
+    /// 前の版の theme は、Electron 版が読むので残す
     #[test]
     fn reset_display_keeps_other_pages() {
         let mut p = PrefMap::new();
@@ -782,11 +1357,27 @@ mod tests {
         ] {
             p.insert(k.to_owned(), v);
         }
+        p.insert("appearance".into(), Value::from("dark"));
         p.insert("theme".into(), Value::from("ledger"));
         reset_display_of(&mut p);
         let mut keys: Vec<_> = p.keys().cloned().collect();
         keys.sort();
-        assert_eq!(keys, ["autoSaveDelay", "language", "知らない項目"]);
+        assert_eq!(
+            keys,
+            [
+                "appearance",
+                "autoSaveDelay",
+                "language",
+                "theme",
+                "知らない項目"
+            ]
+        );
+        // 明暗は消さずに「システムに合わせる」と書く（消すと、次の起動で前のテーマの明暗に戻る）
+        assert_eq!(p["appearance"], "system");
+        assert_eq!(
+            starting_prefs(Some(p), None, || None)["appearance"],
+            "system"
+        );
     }
 
     #[test]

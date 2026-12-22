@@ -2,7 +2,8 @@
 //! - 一覧のメモの右クリック →「ファイルを移動」で、移動先のフォルダ（今いるフォルダ・隠したフォルダは除く）を選ぶ
 //! - 移動先に同じ名前のメモがあれば移さない
 //! - 本文が参照する画像（`images/…`）は、移動先の images にコピーする（元の画像は残す）。履歴も新しい場所へ移す
-//! - 保存していない変更があるメモは、保存してから移す（Electron 版は保存と同時に移す）
+//! - 保存していない変更があるメモも断らない。保存してある中身のファイルを移し、未保存の変更は編集欄に残す。編集欄は新しい場所に
+//!   付け替わり、次の保存は新しい場所に書く（Electron 版の editor.js 290〜301 行の moveMemo。R110）
 
 use super::*;
 use crate::i18n::{tf, tr};
@@ -79,13 +80,6 @@ impl JadeApp {
     ) -> Result<(), String> {
         let vault = self.vault.clone().ok_or(tr("まだ読み込み中です"))?;
         let m = vault.memos().get(idx).ok_or(tr("メモが見つかりません"))?;
-        if self
-            .editors
-            .get(&m.file)
-            .is_some_and(|e| e.editor.read(cx).is_dirty())
-        {
-            return Err(tr("保存していない変更があります。保存してから移してください").into());
-        }
         if self.meta_locked_reason(idx, cx).is_some() {
             return Err(tr("閲覧専用のタブのメモは移せません（Ctrl+Shift+E で解除）").into());
         }
@@ -126,10 +120,10 @@ impl JadeApp {
                 crate::save_queue::resolve(&job_new, since),
                 crate::save_queue::resolve(&job_dir, since),
             ) else {
-                return Err(fail(jade_core::save::MISSING_TEXT.to_owned()));
+                return Err(fail(jade_core::save::missing_text().to_owned()));
             };
             if !dir.is_dir() {
-                return Err(fail(jade_core::save::MISSING_TEXT.to_owned()));
+                return Err(fail(jade_core::save::missing_text().to_owned()));
             }
             if new.exists() {
                 return Err(taken);
@@ -149,7 +143,7 @@ impl JadeApp {
         cx.spawn(async move |this, cx| {
             let moved = moved
                 .await
-                .unwrap_or_else(|_| Err(crate::save_queue::GONE_TEXT.to_owned()));
+                .unwrap_or_else(|_| Err(crate::save_queue::gone_text().to_owned()));
             let _ = this.update(cx, |this, cx| {
                 match moved {
                     Ok((seq, image_note)) => {

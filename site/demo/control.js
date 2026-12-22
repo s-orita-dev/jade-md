@@ -2,9 +2,8 @@
 // 名前の付いた操作だけで画面を動かす。site/demo/build.mjs が app/index.html に読ませる（defer。画面の組み立て app.js より先に動く）。
 //   jadeDemo.ready           画面ができた（初めのメモを開き終えた）ら解決する Promise
 //   jadeDemo.ops             run に渡せる操作の名前
-//   jadeDemo.setTheme(名前)  テーマを替える（設定の画面で替えるのと同じ道）。名前は Rust 版のテーマ（light・dark・solarized-osaka・
-//                            solarized-okinawa）。替え終わったら解決する。知らない名前と、動く画面では選べなくした帳面（ledger。
-//                            見た目を Rust 版に合わせていない。build.mjs の HIDDEN_THEMES）は reject
+//   jadeDemo.setTheme(名前)  テーマを替える（設定の画面で替えるのと同じ道）。名前は Rust 版のテーマ（stone-light・
+//                            stone-dark）。替え終わったら解決する。知らない名前は reject
 //   jadeDemo.run(名前)       操作を 1 つ行い、その場面になったら解決する。初めの画面（読み込んだ直後か reset の後）から 1 手動かす前提。
 //                            同じ操作を 2 度呼んでも、場面は同じ（開いている物を閉じない）。知らない名前・できなかったときは reject。
 //                            動かす前に、フォーカスが動く画面の外にあれば、初めの画面と同じく本文に置く（下の startFocus）
@@ -14,7 +13,7 @@
 //                            フォーカスを取らずに行う（下の quietly）。見る人がもう触った（埋め込まれて、holdFocus が解けた）後は reject
 //   jadeDemo.halt()          play の途中の、字を打つ場面を止める（外のページで再生を止めた時）
 // 埋め込まれた時（iframe）は、見る人が触るまで、自分からフォーカスを取らない（下の holdFocus。読み直しの後も同じ）。
-// 場面は、Rust 版の確かめ（site/demo/check/rust-scenes.mjs）と同じ手で作る。突き合わせの道具（check/look-check.mjs）もこの窓口で動かす。
+// 場面は、Rust 版の絵（site/shots-src の steps-fig-*.txt）と同じ手で作る。
 //   埋め込んだ時の振る舞いは check/embed-check.mjs が確かめる
 (function () {
   'use strict';
@@ -259,10 +258,9 @@
     async setTheme(name) {
       await ready;
       const { THEMES } = await import(at('themelist.js'));
-      // THEMES は、build.mjs が Rust 版の並びにそろえ、選べなくしたテーマ（HIDDEN_THEMES）を外した一覧
+      // THEMES は、build.mjs が Rust 版の 2 つに替えた一覧。明暗の欄（look.js）も合わせる
       if (!THEMES.some((t) => t.key === name)) throw new Error(`jadeDemo: 選べないテーマ「${name}」（選べるのは ${THEMES.map((t) => t.key).join('・')}）`);
-      const { setPref } = await import(at('prefs.js'));
-      setPref('theme', name);
+      await window.jadeLook.setAppearance(name === 'stone-light' ? 'light' : 'dark');
       // 読み直し（reset）でも同じテーマで始まるように、住所の ?theme= も替える（代役 shim.js が初めの状態に使う）
       const u = new URL(location.href);
       u.searchParams.set('theme', name);

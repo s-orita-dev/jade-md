@@ -42,6 +42,8 @@ pub(super) struct ApplyResult {
     pub overwritten: usize,
     /// 取り込めなかったもの（並びは jobs の順。画像のコピーの失敗はそのメモの後ろ）
     pub failed: Vec<String>,
+    /// 上書きできたメモ（仮想パス）。画面が、次の読み直しで必ず読む印（mark_reread）を付ける（R94）
+    pub reread: Vec<String>,
 }
 
 /// `jobs` を順に書く。前の版は `history` に残す
@@ -88,6 +90,7 @@ pub(super) fn apply_one(job: &ImportJob, history: Option<&Path>, r: &mut ApplyRe
     r.added += one.added;
     r.overwritten += one.overwritten;
     r.failed.extend(one.failed);
+    r.reread.extend(one.reread);
 }
 
 fn apply_one_inner(job: &ImportJob, history: Option<&Path>, r: &mut ApplyResult) {
@@ -126,8 +129,10 @@ fn apply_one_inner(job: &ImportJob, history: Option<&Path>, r: &mut ApplyResult)
             base.is_none(),
         ) {
             Ok(_) => {
-                if base.is_some() {
+                if let Target::Existing { file, .. } = target {
                     r.overwritten += 1;
+                    // 一覧が読んだ時と同じ目盛り・同じ大きさに上書きしても、次の読み直しで読ませる（R94。新しいメモは覚えが無いので要らない）
+                    r.reread.push(file.clone());
                 } else {
                     r.added += 1;
                 }
@@ -222,6 +227,7 @@ mod tests {
                     "F/x（未保存の変更があります）".into(),
                     "F/old（ファイルが他のアプリで更新されています）".into(),
                 ],
+                reread: Vec::new(),
             }
         );
         assert_eq!(fs::read_to_string(dest.join("題.md")).unwrap(), "一");
@@ -229,5 +235,51 @@ mod tests {
         assert_eq!(fs::read(dest.join("images").join("p.png")).unwrap(), b"png");
         assert_eq!(fs::read_to_string(&old).unwrap(), "old");
         let _ = fs::remove_dir_all(&dir);
+    }
+
+    /// 更新日時の目盛りが粗いドライブで、一覧が読んだ時と同じ目盛りの中で同じ大きさに上書きしても、取り込みの後の
+    /// 読み直しで新しい中身を読む（上書きしたファイルを reread で返し、画面がそれに mark_reread を付ける。R94）
+    #[test]
+    fn overwrite_is_reread_with_the_same_stamp() {
+        use jade_core::{IgnoreMatcher, ScanCache, scan_root_cached};
+        let tmp = tempfile::tempdir().unwrap();
+        let p = tmp.path().join("a.md");
+        fs::write(&p, "本文 #old\n").unwrap();
+        let ignore = IgnoreMatcher::default();
+        let (_, mut cache) = scan_root_cached(tmp.path(), "V", &ignore, &ScanCache::default());
+        let at = fs::metadata(&p).unwrap().modified().unwrap();
+        let base_ms = jade_core::save::disk_updated_ms(&p).unwrap();
+        let r = apply_jobs(
+            &[ImportJob::Write {
+                label: "V/a".into(),
+                target: Target::Existing {
+                    file: "V/a.md".into(),
+                    path: p.clone(),
+                    base_ms,
+                },
+                raw: None,
+                body: "本文 #new\n".into(),
+                images: Vec::new(),
+            }],
+            None,
+        );
+        assert_eq!((r.overwritten, r.failed.len()), (1, 0), "{:?}", r.failed);
+        assert_eq!(fs::read_to_string(&p).unwrap(), "本文 #new\n");
+        // 同じ目盛りに入った、の真似（更新日時を前と同じに戻す。大きさは前と同じ）
+        fs::File::options()
+            .write(true)
+            .open(&p)
+            .unwrap()
+            .set_modified(at)
+            .unwrap();
+        // 画面の mark_reread と同じく、返った仮想パスの覚えを古いことにする
+        for f in &r.reread {
+            cache.mark_stale(f);
+        }
+        let (fresh, _) = scan_root_cached(tmp.path(), "V", &ignore, &cache);
+        assert_eq!(
+            fresh.memos[0].body, "本文 #new\n",
+            "取り込みで上書きしたメモを読み直していない（一覧が古いまま残る）"
+        );
     }
 }

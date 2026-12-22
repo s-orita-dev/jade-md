@@ -79,6 +79,11 @@
 | 角印（帳面の形のステータスの 1 字） | A・H・D・X | 進・留・済・止。四角に 1 字で収めるため、英語の頭文字（Dropped は Done と重なるので X） |
 | 閲覧専用の印（タブの名前の後ろ） | (read-only)・(unsaved)・(preview tab: …) | |
 | 取り込みの「手元」「取込」 | Existing・Incoming | 差分の見出し |
+| 取り込みの種類・すること（新規・差分あり・同一 / 追加・上書き・別名で追加・取り込まない） | New・Different・Same / Add・Overwrite・Add as a copy・Skip | 取り込みの一覧の札と選ぶ欄 |
+| 帳面の状態の帯の 1 字（閲・編） | R・E | 閲覧専用・編集中。角印と同じく頭文字 |
+| コールアウトの種類（メモ・ヒント・重要・注意・警告） | Note・Tip・Important・Warning・Danger | 書き方の名前（NOTE・TIP・IMPORTANT・WARNING・DANGER）と同じ語 |
+| 終了（メニューの項目） | Exit | タイトルバーとトレイのメニュー。設定の値の「終了する」は Quit |
+| 並び順（名前順・更新日時（新しい順）） | Name・Date modified (newest first) | エクスプローラーの言い方 |
 | お知らせの枠の見出し（お知らせ・エラー） | Notice・Error | 下に出る知らせの枠の左上の小さな字 |
 | 書式ガイド（AGENTS.md） | format guide | フォルダの右クリック・パレット・知らせで同じ名前にする（formatting guide とは書かない） |
 | 段落の形式・挿入 | Paragraph style・Insert | 書式ツールバーと本文の右クリックの下の段 |
@@ -86,7 +91,7 @@
 | 箇条書き・番号付きリスト・チェックリスト・引用・区切り線 | Bulleted list・Numbered list・Checklist・Quote・Horizontal rule | |
 | 太字・斜体・太字＋斜体・取り消し線・装飾を解除 | Bold・Italic・Bold italic・Strikethrough・Clear formatting | |
 | 名前とキーの間（メニューの「見出し1　Ctrl+Alt+1」） | 半角の空白 2 つ（Heading 1  Ctrl+Alt+1） | 全角の空白は英語の文に残さない |
-| 置換・すべて置換・大文字・小文字を区別・正規表現 | Replace・Replace all・Match case・Regular expression | |
+| 置換・すべて置換・大文字・小文字を区別・正規表現 | Replace・Replace all・Match case・Regex | 正規表現はどこでも regex（検索欄の件数の所に「Invalid regex」が入る幅しか無いため、短い方に揃える） |
 | 列の寄せ方（左寄せ・中央・右寄せ・指定なし） | Column alignment (left・center・right・default) | メニューの項目は Left・Center・Right・Default |
 | 昇順（小さい順・あ→ん）・降順 | Ascending (A→Z)・Descending (Z→A) | |
 | 変数（{{名前}}） | variable（{{Name}}） | 入れる字も英語の名前にする |
@@ -135,7 +140,7 @@
 | 新しいメモの名前（「無題」）・日付の初期タイトル | `crates/jade-core/src/save.rs` の「無題」・`prefs.rs` の newMemoTitle | 英語の画面では「Untitled」。ファイル名に残るので、言語を替えても前のメモの名前は替えない | 小 |
 | 既定のステータス・テンプレートの中身・最初の Vault の見本のメモ | `templates.rs`・初めての起動（`main.rs`・firstrun） | 見本のメモとテンプレートは、英語の版を別に用意して、初めの言語で選ぶ | 中（英語の見本を書く） |
 | 書き出し（HTML・PDF）に入る文 | `export.rs`・`app/export_ops.rs`（目次・「出力日」など）・`<html lang>` | 書き出しの言語は画面の言語に合わせ、`lang="en"` にする | 中 |
-| トレイのメニュー | `resident.rs`（tray-icon のメニュー。起動の時に作る） | 言語を替えたら作り直す（今は起動の時だけ作るので、再起動まで日本語のまま） | 中（作り直す口を足す） |
+| トレイのメニュー | `resident.rs`（tray-icon のメニュー。起動の時に作る） | 言語を替えたら作り直す（今は起動の時だけ作るので、言語を替えても、再起動まで前の言語のまま） | 中（作り直す口を足す） |
 | OS に登録する文（エクスプローラーの右クリック・ジャンプリスト・関連付けの名前） | インストーラー（`tools/dist`）・レジストリに書く所 | インストーラーの言語で決める。後から替えない | 中〜大（インストーラーの英語） |
 | 更新の確認の窓・インストーラー | `self_update.rs`・`update_check.rs`・`tools/dist` | 画面の文は tr で。インストーラーは英語の版を足す | 中 |
 | WebView の中（Mermaid・式のエラー、HTML ブロック） | `apps/jade-gpui/assets/webview/*.html`・`webview/engine.rs` | ページの JS の文は、ページを開くときに言語を渡して切り替える | 中（JS の側に小さな表を足す） |

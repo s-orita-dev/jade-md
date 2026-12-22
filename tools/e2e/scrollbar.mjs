@@ -15,7 +15,7 @@ export async function barIn(app, box) {
   const strip = { x: box.x + box.w - 12, y: box.y, w: 12, h: box.h };
   await app.hover(box.x + box.w - 30, box.y + box.h / 2);
   const arrows = (await app.painted(strip)).paths.map((p) => p.bounds[1] + p.bounds[3] / 2).sort((a, b) => a - b);
-  assert.equal(arrows.length, 2, `バーの上下の矢印が 2 つでない（${arrows.length}。スクロールしない欄か、バーを描いていない）`);
+  assert.equal(arrows.length, 2, `バーの上下の矢印が 2 つでない（${arrows.length}。スクロールしない欄か、バーを描いていない。欄 ${JSON.stringify(box)}）`);
   return {
     axis: 'y',
     track: [arrows[0] + 6.5, arrows[1] - 6.5],

@@ -32,44 +32,14 @@ impl Ask {
     }
 }
 
-/// 確認の画面の題（形ごと。app/rename.rs のタグの名前の変更の題と同じ作り）
-fn ask_title(text: &str, head: crate::shape::Head) -> AnyElement {
-    match head {
-        crate::shape::Head::Line => div()
-            .absolute()
-            .top_0()
-            .left(px(18.))
-            .h(px(16.))
-            .px(px(5.))
-            .flex()
-            .items_center()
-            .bg(theme::panel())
-            .text_size(crate::style::fs_xs())
-            .child(text.to_owned())
-            .into_any_element(),
-        crate::shape::Head::Cut => div()
-            .mb(px(8.))
-            .flex()
-            .child(super::settings::cut_tag(
-                text,
-                theme::mix(theme::text(), theme::panel(), 26.0),
-                crate::style::fs_ui() + px(3.),
-                1.7,
-                // ダイアログの題の太さは --weight-title（style.css 890 行）
-                crate::style::weight_title(),
-            ))
-            .into_any_element(),
-        // 帳面: 箱の余白（上 16px・左右 20px）を打ち消して、上の端の幅いっぱいに伸ばす
-        _ if crate::ledger::on() => crate::ledger::dialog_title(text, 16., 20.)
-            .mb(px(8.))
-            .into_any_element(),
-        _ => div()
-            .mb(px(8.))
-            .text_size(crate::style::fs_ui() + px(3.))
-            .font_weight(FontWeight::SEMIBOLD)
-            .child(text.to_owned())
-            .into_any_element(),
-    }
+/// 確認の画面の題（dialog > h2。style.css 890 行）
+fn ask_title(text: &str) -> AnyElement {
+    div()
+        .mb(px(8.))
+        .text_size(crate::style::fs_ui() + px(3.))
+        .font_weight(FontWeight::SEMIBOLD)
+        .child(text.to_owned())
+        .into_any_element()
 }
 
 /// Enter で最初に押すボタン（Electron 版: 元に戻せない操作は、うっかり実行しないよう取り消し。ほかは主のボタン）
@@ -151,11 +121,7 @@ impl JadeApp {
 
     pub(super) fn render_ask(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
         let a = self.ask.as_ref()?;
-        let head = crate::shape::current().head;
-        let frame = head == crate::shape::Head::Line;
-        let block = head == crate::shape::Head::Cut;
         let count = a.buttons.len();
-        let ledger = theme::current().key == "ledger";
         let buttons = a.buttons.iter().enumerate().map(|(i, label)| {
             let primary = i == 0 && count > 1;
             let button = if primary {
@@ -167,16 +133,6 @@ impl JadeApp {
                 // E2E テストのときだけ、ボタンの枠を覚える（tools/e2e がクリックする）
                 .when_some(super::e2e::target(|| format!("ask:{label}")), |d, t| {
                     d.relative().child(t)
-                })
-                // 帳面は、右下 2px にぼかさない灰色の影（themes.css 367 行）
-                .when(ledger, |d| {
-                    d.shadow(vec![gpui::BoxShadow {
-                        color: gpui::rgb(0xc4c4c4).into(),
-                        offset: gpui::point(px(2.), px(2.)),
-                        // GPUI はぼかし 0 の影を描かないので、ほぼぼかさない 0.5px にする
-                        blur_radius: px(0.5),
-                        spread_radius: px(0.),
-                    }])
                 })
                 // Enter で押すボタン（フォーカスの印。style.css 1173 行の outline: 2px solid var(--accent)・outline-offset: 1px）
                 .when(i == a.focused, |d| {
@@ -224,39 +180,13 @@ impl JadeApp {
             .text_color(theme::text())
             .text_size(crate::style::fs_ui())
             .float_shadow()
-            .map(|d| {
-                if frame {
-                    // 窓枠: 透明な 9px の枠と 16px の余白。線の箱は縁から 8px 内に引く（shapes.css 315〜331 行）。
-                    //   題があれば、上の線に乗せ、その下は 24px（app/rename.rs と同じ）
-                    d.rounded(px(crate::shape::FRAME_BOX_RADIUS))
-                        .p(px(9. + 16.))
-                        .when(a.title.is_some(), |d| d.pt(px(9. + 24.)))
-                        .child(
-                            div()
-                                .absolute()
-                                .top(px(8.))
-                                .left(px(8.))
-                                .right(px(8.))
-                                .bottom(px(8.))
-                                .border_1()
-                                .border_color(crate::shape::fr_rest())
-                                .rounded(px(crate::shape::FRAME_BOX_RADIUS)),
-                        )
-                } else {
-                    d.rounded(crate::shape::radius_lg())
-                        .py(px(16.))
-                        .px(px(20.))
-                        .border_1()
-                        .border_color(if block {
-                            gpui::transparent_black().into()
-                        } else {
-                            theme::border()
-                        })
-                }
-            })
-            // 題（dialog > h2。dialogs.js 17 行）。窓枠は上の線に乗せる小さい文字、ブロックは斜めに切った札、
-            //   帳面は上の端の幅いっぱいの黒い帯（themes.css 633〜644 行。ledger.rs）、ほかは大きい文字（style.css 890 行）
-            .children(a.title.as_ref().map(|t| ask_title(t, head)))
+            .rounded(crate::shape::radius_lg())
+            .py(px(16.))
+            .px(px(20.))
+            .border_1()
+            .border_color(theme::border())
+            // 題（dialog > h2。dialogs.js 17 行）
+            .children(a.title.as_ref().map(|t| ask_title(t)))
             // 文（.ask-msg: 改行はそのまま、行の高さ 1.7）
             .child(
                 div()

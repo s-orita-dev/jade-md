@@ -49,10 +49,9 @@ fn set_scroll(id: EntityId, table: usize, x: f32, max: f32, window: &mut Window)
 /// セルの中の `[[メモ]]`・リンク・`#タグ`・脚注の番号は、クリックで開く・移る。右クリックで表の操作のメニュー。
 /// 列の幅は Electron 版の HTML の表と同じ考え方で決め、収まらない列は折り返す。それでも欄に収まらない表は
 /// 横に動かして見る（Shift+ホイール・横のホイール・下の横スクロールバー）
-/// 表のセルの字の大きさ（px）。窓枠・ブロックは本文の .95em（style.css 782 行）
+/// 表のセルの字の大きさ（px）。本文の .95em（style.css 782 行）
 fn cell_em(zoom: f32) -> f32 {
-    let font = if crate::shape::standard() { 0.95 } else { 1. };
-    14. * font * zoom
+    14. * 0.95 * zoom
 }
 
 /// 列ごとの、一番広い札の幅（px。札の左右の余白 TAG_GAP を含む）を、1 回の描画の中で表ごとに 1 回だけ測って覚える入れ物。
@@ -197,20 +196,12 @@ pub(super) fn render_table_row(
     let (pos, last) = ctx.table_pos.unwrap_or((0, false));
     let table = ix - pos;
     let id = ctx.weak.entity_id();
-    // 窓枠・ブロックは shapes.css の表（窓枠: 外枠と見出しの下の線だけ。ブロック: 線を引かず、見出しと 1 行おきを塗る）。
-    // 帳面はこれまでどおりの格子
-    let frame = crate::shape::standard() && !crate::shape::is_block();
-    let block = crate::shape::is_block();
-    let grid_line = if frame {
-        crate::shape::fr_rest()
-    } else {
-        theme::border()
-    };
-    // 文字の幅（半角 1 文字）から、列の幅を決める。窓枠・ブロックは .95em の文字に左右 12px の余白（style.css 782〜783 行）
-    let standard = crate::shape::standard();
-    let font = if standard { 0.95 } else { 1. };
+    // 表は外枠と見出しの下の線だけ（角丸の外枠）
+    let grid_line = theme::border();
+    // 文字の幅（半角 1 文字）から、列の幅を決める。.95em の文字に左右 12px の余白（style.css 782〜783 行）
+    let font = 0.95;
     let em = cell_em(ctx.zoom);
-    let pad_x = if standard { 12. } else { 8. };
+    let pad_x = 12.;
     let (natural, min) = crate::table::col_bounds(&t.cols, em, pad_x, ctx.table_tag_px.as_slice());
     let space = if ctx.editable { MD_SPACE } else { 0. };
     let (avail, scroll, hovered) = with_tables(id, |s| {
@@ -233,7 +224,7 @@ pub(super) fn render_table_row(
     let max_scroll = if avail > 0. { table_w - avail } else { 0. };
     let x = scroll.clamp(0., max_scroll.max(0.));
     // 表の上 4px・下 8px の余白（style.css 748 行 .cm-table-view）。広い表は、上に「Markdown で編集」の分を足す
-    let top_pad = if standard { 4. } else { 0. } + if cols.wide { WIDE_TOP } else { 0. };
+    let top_pad = 4. + if cols.wide { WIDE_TOP } else { 0. };
     let rec = ctx.table_rows.clone();
     let row = style::line_container(&LineKind::Text, ctx.zoom)
         // 本文の行の上下 1px の余白は付けない（上下の行の枠の線が途切れ、区切りの行の線が消えるため）
@@ -250,7 +241,7 @@ pub(super) fn render_table_row(
         )
         .id(("jade-table-row", ix))
         .when(pos == 0, |d| d.pt(px(top_pad)))
-        .when(standard && last, |d| d.pb(px(8.)))
+        .when(last, |d| d.pb(px(8.)))
         // マウスが乗っている表に「Markdown で編集」を出す（行ごとに描くので、どの行に乗っても同じ表とみなす）
         .on_mouse_move(move |_, window, _| {
             if with_tables(id, |s| s.hover.replace(table) != Some(table)) {
@@ -325,7 +316,7 @@ pub(super) fn render_table_row(
             .rounded(crate::shape::radius())
             .cursor_pointer()
             .when(!hovered, |d| d.opacity(0.))
-            .hover(|s| s.text_color(theme::text()).border_color(theme::accent()))
+            .hover(|s| s.text_color(theme::text()).border_color(theme::border_strong()))
             .tooltip(crate::tooltip::tip(
                 tr("表全体を Markdown の記号で編集（Ctrl+クリックでも、そのセルの位置から編集できます）"),
             ))
@@ -402,43 +393,30 @@ pub(super) fn render_table_row(
             });
         });
         return row
-            .h(px(if frame { 1. } else { 0. }))
+            .h(px(1.))
             .flex()
-            .child(wrap(
-                div().when(frame, |d| d.h(px(1.)).w(px(table_w)).bg(grid_line)),
-            ))
+            .child(wrap(div().h(px(1.)).w(px(table_w)).bg(grid_line)))
             .into_any_element();
     }
     let cells = crate::table::split_cells(&line.text);
     // 行の文字の中の式を、セルごとに分ける（セルをまたぐものは描かない）
     let mut maths = std::mem::take(&mut ctx.maths);
-    let r = px(FRAME_BOX_RADIUS);
+    let r = crate::shape::radius();
     let mut grid = div()
         .flex()
         .border_color(grid_line)
-        .map(|d| {
-            if frame {
-                d.border_l_1()
-                    .border_r_1()
-                    .when(t.header, |d| d.border_t_1().rounded_t(r))
-                    .when(last, |d| d.border_b_1().rounded_b(r))
-            } else if block {
-                // 本文の行は 1 行おきに薄く塗る（見出しの後の 2 つ目・4 つ目…。shapes.css 637 行）
-                let odd = pos >= 2 && (pos - 2) % 2 == 1;
-                d.when(t.header, |d| d.bg(crate::shape::blk()))
-                    .when(odd, |d| d.bg(theme::tint(theme::text(), 4.)))
-            } else {
-                d.border_l_1()
-            }
-        })
+        .border_l_1()
+        .border_r_1()
+        .when(t.header, |d| d.border_t_1().rounded_t(r))
+        .when(last, |d| d.border_b_1().rounded_b(r))
         // 表全体を選んでいる間は、表の全体を選択の色にする（style.css 551〜556 行の .cm-table-view.cm-sel。
         // セルの文字には選択の色を付けない: line_highlights に選択を渡していない）
         .when(ctx.table_selected, |d| d.bg(theme::selection()));
 
-    // 窓枠の角の 4 つのセルは、線の内側の角丸（角丸 − 線 1px）。角のセルに色が付いたとき（乗せる・検索の一致・編集）、
+    // 角の 4 つのセルは、線の内側の角丸（角丸 − 線 1px）。角のセルに色が付いたとき（乗せる・検索の一致・編集）、
     //   四角い角が角丸の線にかぶらないように（shapes.css 286〜293 行。編集中のセルの線も、この角丸に沿う）
     let ncols = cols.widths.len();
-    let inner_r = px(FRAME_BOX_RADIUS - 1.);
+    let inner_r = crate::shape::radius() - px(1.);
     for (c, (w, info)) in cols.widths.iter().zip(&t.cols).enumerate() {
         let (first_col, last_col) = (c == 0, c + 1 == ncols);
         let (raw, start) = match cells.get(c) {
@@ -462,30 +440,16 @@ pub(super) fn render_table_row(
             .id(("jade-table-cell", c))
             .flex_none()
             .w(px(*w))
-            .when(frame && t.header && first_col, |d| d.rounded_tl(inner_r))
-            .when(frame && t.header && last_col, |d| d.rounded_tr(inner_r))
-            .when(frame && last && first_col, |d| d.rounded_bl(inner_r))
-            .when(frame && last && last_col, |d| d.rounded_br(inner_r))
+            .when(t.header && first_col, |d| d.rounded_tl(inner_r))
+            .when(t.header && last_col, |d| d.rounded_tr(inner_r))
+            .when(last && first_col, |d| d.rounded_bl(inner_r))
+            .when(last && last_col, |d| d.rounded_br(inner_r))
             .pl(px(pad_x))
             .pr(px(crate::table::pad_right(info, pad_x)))
-            .map(|d| {
-                if standard {
-                    d.py(px(4.))
-                        .text_size(px(em))
-                        .line_height(gpui::relative(1.6))
-                        .when(t.header, |d| d.font_weight(style::weight_title()))
-                } else {
-                    d.border_r_1()
-                        .border_b_1()
-                        .border_color(grid_line)
-                        .when(t.header, |d| {
-                            d.border_t_1()
-                                .font_weight(gpui::FontWeight::BOLD)
-                                .bg(theme::code_bg())
-                                .when(ctx.table_selected, |d| d.bg(theme::selection()))
-                        })
-                }
-            })
+            .py(px(4.))
+            .text_size(px(em))
+            .line_height(gpui::relative(1.6))
+            .when(t.header, |d| d.font_weight(style::weight_title()))
             // 見出しは折り返さない（style.css の .cm-table-view th）
             .when(t.header, |d| d.whitespace_nowrap())
             .map(|d| match mark {
@@ -506,28 +470,17 @@ pub(super) fn render_table_row(
                 .key_context("CellEdit")
                 .relative()
                 .bg(theme::input_bg())
-                // 帳面のセル自身の格子の線（右・下、見出しは上も）も枠の色にする。線は中身の後に描くので（gpui の Style::paint）、
-                //   重ねた枠の上に黒い線が乗る
-                .when(!standard, |d| d.border_color(theme::accent()))
                 .child(input.clone())
                 .child(
                     div()
                         .absolute()
                         .inset_0()
-                        // 帳面のセルは、右・下（見出しは上も）に自分の格子の線（1px）を持つ。重ねた枠は線の内側の箱に置かれるので、
-                        //   線の上まで 1px 広げ、線と合わせて 2px にする（main の .border_2() は線を置き換えた。前は黒い線が緑の枠の外に
-                        //   残って二重に見えた。2026-12-03。cases/cell-wrap.test.mjs）
-                        .when(!standard, |d| {
-                            d.right(px(-1.))
-                                .bottom(px(-1.))
-                                .when(t.header, |d| d.top(px(-1.)))
-                        })
                         .border_2()
                         .border_color(theme::accent())
-                        .when(frame && t.header && first_col, |d| d.rounded_tl(inner_r))
-                        .when(frame && t.header && last_col, |d| d.rounded_tr(inner_r))
-                        .when(frame && last && first_col, |d| d.rounded_bl(inner_r))
-                        .when(frame && last && last_col, |d| d.rounded_br(inner_r)),
+                        .when(t.header && first_col, |d| d.rounded_tl(inner_r))
+                        .when(t.header && last_col, |d| d.rounded_tr(inner_r))
+                        .when(last && first_col, |d| d.rounded_bl(inner_r))
+                        .when(last && last_col, |d| d.rounded_br(inner_r)),
                 ),
 
             _ => {

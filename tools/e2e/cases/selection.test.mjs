@@ -155,10 +155,10 @@ describe('選択範囲の色が書式の部品に隠れない', () => {
   }
 
   const CASES = [
-    // すりガラス（windowGlass）は全テーマで使えるので、どのテーマも両方で確かめる
-    ...['light', 'dark', 'solarized-osaka', 'solarized-okinawa', 'ledger'].flatMap((theme) => [
-      { name: `${theme}（すりガラス）`, prefs: { theme, windowGlass: true } },
-      { name: `${theme}（不透明）`, prefs: { theme, windowGlass: false } },
+    // すりガラス（windowGlass）はどちらのテーマでも使えるので、明暗の両方で確かめる（2026-12-21 から、テーマは Stone Light・Stone Dark）
+    ...['light', 'dark'].flatMap((theme) => [
+      { name: `${theme}（すりガラス）`, prefs: { appearance: theme, windowGlass: true } },
+      { name: `${theme}（不透明）`, prefs: { appearance: theme, windowGlass: false } },
     ]),
   ];
   for (const c of CASES) {
@@ -181,7 +181,8 @@ describe('選択範囲の色が書式の部品に隠れない', () => {
           names.forEach((k, i) => {
             if (k.startsWith('tableCode')) return;
             if (k === 'th' || k.endsWith('Strip')) assert.ok(dist(during[i], X(sel, [999, 999, 999])) < 12, `${k} に選択の色が付いていません（${during[i]} / 選択の色 ${sel}）`);
-            else assert.ok(dist(during[i], before[i]) > 20, `${k} の背景が、選ぶ前と変わっていません（前 ${before[i]} / 後 ${during[i]}）`);
+            // 選んだ後が選択の色そのものなら付いている（Stone Dark のタグの地は選択の色と近く、前後の差は小さい）
+            else assert.ok(dist(during[i], before[i]) > 20 || dist(during[i], sel) < 6, `${k} の背景が、選ぶ前と変わっていません（前 ${before[i]} / 後 ${during[i]} / 選択の色 ${sel}）`);
           });
         } finally {
           await app.mouse('up', pos.x2, pos.y2);
@@ -212,11 +213,11 @@ describe('選択範囲の色が書式の部品に隠れない', () => {
 
   // 設定「カーソルのある行を強調する」: 強調は選択の色より下に敷くので、選んだ所は選択の色のまま。
   //   コードブロックの行では、コードの地の色の上に重ねる（地の色を消さない）
-  for (const theme of ['light', 'dark', 'solarized-osaka', 'solarized-okinawa', 'ledger']) {
+  for (const theme of ['light', 'dark']) {
     it(
       `${theme}: カーソルの行の強調は、行に色を付け（帳面は下の罫）、選択の色とコードブロックの地の色を隠さない`,
       async () => {
-        await setPrefs({ theme, windowGlass: false, activeLine: false });
+        await setPrefs({ appearance: theme, windowGlass: false, activeLine: false });
         // 行の中の、文字の無い所（行の真ん中）と、左端の帯と、行の下端。n は行の番号（1 から）
         //   行の箱は、強調をオフにして初めて測ったときのものを使う（強調の地も行の幅いっぱいの四角なので、オンで測ると箱が変わる）
         const boxes = new Map();
@@ -243,15 +244,8 @@ describe('選択範囲の色が書式の部品に隠れない', () => {
           };
           const off = await look(false);
           const on = await look(true);
-          if (theme === 'ledger') {
-            // 帳面は塗らずに、行の下に罫を 1 本引く
-            assert.ok(dist(on.lineEmpty, off.lineEmpty) <= 6, `帳面で、カーソルの行が塗られています（オフ ${off.lineEmpty} / オン ${on.lineEmpty}）`);
-            assert.ok(dist(on.lineRule, off.lineRule) > 60, `帳面で、カーソルの行の下に罫が引かれません（オフ ${off.lineRule} / オン ${on.lineRule}）`);
-            assert.ok(dist(on.codeRule, off.codeRule) > 60, `帳面で、コードブロックのカーソルの行の下に罫が引かれません（オフ ${off.codeRule} / オン ${on.codeRule}）`);
-          } else {
-            assert.ok(dist(on.lineEmpty, off.lineEmpty) > X(6, 1e9), `カーソルの行に色が付きません（オフ ${off.lineEmpty} / オン ${on.lineEmpty}）`);
-            assert.ok(dist(on.codeEmpty, off.codeEmpty) > 6, `コードブロックのカーソルの行に色が付きません（オフ ${off.codeEmpty} / オン ${on.codeEmpty}）`);
-          }
+          assert.ok(dist(on.lineEmpty, off.lineEmpty) > X(6, 1e9), `カーソルの行に色が付きません（オフ ${off.lineEmpty} / オン ${on.lineEmpty}）`);
+          assert.ok(dist(on.codeEmpty, off.codeEmpty) > 6, `コードブロックのカーソルの行に色が付きません（オフ ${off.codeEmpty} / オン ${on.codeEmpty}）`);
           assert.ok(dist(on.codeEmpty, off.codeEmpty) < X(60, -1), `コードブロックの地の色が消えています（オフ ${off.codeEmpty} / オン ${on.codeEmpty}）`);
           // 選んだ所（カーソルの行の中）は選択の色のまま。下の行から上へ選び、カーソル（選択の先）をその行に置く
           const sel = await selectionColor();
@@ -291,11 +285,11 @@ describe('選択範囲の色が書式の部品に隠れない', () => {
 
   it('テーマを切り替えると、Mermaid の図もそのテーマの色で描き直す', async () => {
     await app.select(0);
-    await setPrefs({ theme: 'light' });
+    await setPrefs({ appearance: 'light' });
     const light = await diagramColors();
-    await setPrefs({ theme: 'dark' });
+    await setPrefs({ appearance: 'dark' });
     await waitUntil(async () => (await diagramColors()) !== light, { timeout: 20000, message: 'ダークへ切り替えても、図の色が変わりません' });
-    await setPrefs({ theme: 'light' });
+    await setPrefs({ appearance: 'light' });
     await waitUntil(async () => (await diagramColors()) === X(light, '外した値'), { timeout: 20000, message: 'ライトへ戻しても、図の色が戻りません' });
   });
 });

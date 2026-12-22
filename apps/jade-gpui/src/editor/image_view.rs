@@ -340,7 +340,7 @@ fn image_grip(key: ImageKey, weak: WeakEntity<Editor>) -> gpui::Div {
         .size(px(14.))
         .border_r_3()
         .border_b_3()
-        .border_color(theme::accent())
+        .border_color(theme::muted())
         .rounded_br_sm()
         .cursor_nwse_resize()
         .opacity(0.)
@@ -712,24 +712,14 @@ impl Editor {
         let item = |id: usize, label: String| {
             div()
                 .id(("image-menu", id))
-                .px_3()
-                .py_1()
-                .rounded_sm()
-                .cursor_pointer()
-                .hover(|s| s.bg(theme::hover_bg()))
+                .map(crate::shape::menu_row)
                 .child(label)
         };
         let close = |this: &mut Self| this.image_ui.menu = None;
         let mut menu = div()
             .min_w(px(220.))
             .occlude()
-            .p_1()
-            .rounded_md()
-            .border_1()
-            .border_color(theme::border())
-            .bg(theme::bg())
-            .shadow_md()
-            .text_size(px(13.))
+            .map(crate::shape::menu_box)
             .on_mouse_down_out(cx.listener(|this, _, _, cx| {
                 this.image_ui.menu = None;
                 cx.notify();

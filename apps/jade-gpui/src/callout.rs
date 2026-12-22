@@ -28,12 +28,13 @@ impl CalloutKind {
     /// 1 行目の `> [!NOTE]` の代わりに見せる文字（印と、題が無ければ種類の名前）
     /// 種類の名前（窓枠・ブロックで、箱の上の線や札に出す）
     pub fn label(self) -> &'static str {
+        use crate::i18n::tr;
         match self {
-            Self::Note => "メモ",
-            Self::Tip => "ヒント",
-            Self::Important => "重要",
-            Self::Warning => "注意",
-            Self::Danger => "警告",
+            Self::Note => tr("メモ"),
+            Self::Tip => tr("ヒント"),
+            Self::Important => tr("重要"),
+            Self::Warning => tr("注意"),
+            Self::Danger => tr("警告"),
         }
     }
 }

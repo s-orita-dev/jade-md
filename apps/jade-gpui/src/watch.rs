@@ -5,6 +5,7 @@
 //! 監視を始められなかったルート（ネットワークドライブがまだつながっていない など）は `missing` に残し、
 //! 画面側が間を置いて `watch_root` で始め直す（Electron 版の main/vault.js 452 行の retryWatch）。
 
+use crate::i18n::tf;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
@@ -57,10 +58,9 @@ pub fn watch_root(root: &Root, dirty: Arc<AtomicBool>) -> Result<RecommendedWatc
             dirty.store(true, Ordering::Relaxed);
         }
     };
-    let mut w = notify::recommended_watcher(handler)
-        .map_err(|e| format!("{} を監視できません: {e}", root.name))?;
-    w.watch(&root.dir, RecursiveMode::Recursive)
-        .map_err(|e| format!("{} を監視できません: {e}", root.name))?;
+    let fail = |e: notify::Error| tf!("{name} を監視できません: {e}", name = root.name, e = e);
+    let mut w = notify::recommended_watcher(handler).map_err(fail)?;
+    w.watch(&root.dir, RecursiveMode::Recursive).map_err(fail)?;
     Ok(w)
 }
 

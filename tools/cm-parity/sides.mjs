@@ -148,6 +148,12 @@ export class CmSide {
     // Electron 版の未保存の印は、本文が保存した時の本文と違うか（renderer/editor.js 64 行 isKeyDirty）
     this.saved = text.replace(/\r\n?/g, '\n');
     await this.cm.load(text, this.w, this.h);
+    // jade-rs の本文のスクロールバーは、乗せている間だけ字の上に重ねて描き、本文の幅を取らない（scrollbar.rs の page）。
+    //   Electron 版はバーの幅を本文から取るので、長い本文で字の箱が 9px ほど狭くなり、下の確かめで毎回落ちていた
+    //   （2026-12-22。many の本文の 1 件ごとに両側を立ち上げ直し、短い表が 15 分で終わらなかった）。バーの幅だけ欄を広げる
+    await this.cm.eval(
+      `(() => { const sc = document.querySelector('.e-scroll'); sc.parentElement.style.width = (${this.w} + sc.offsetWidth - sc.clientWidth) + 'px'; })()`,
+    );
     // 本文の欄の幅を jade-rs と同じにする（.e-page の幅の上限。style.css 446 行の padding の分を足す）。
     //   jade-rs の行の枠（contentWidth）は余白を除いた字の箱なので、ふつうの行の左右の余白（左 6px・右 2px。
     //   style.css 531 行の説明）も足す。引用・コールアウトの行は余白が違うので読まない（2026-12-12 のレビュー）

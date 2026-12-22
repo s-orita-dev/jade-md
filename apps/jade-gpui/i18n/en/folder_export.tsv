@@ -1,0 +1,5 @@
+日本語	英語
+フォルダを作れません: {e}	Couldn’t create the folder: {e}
+書き出せません: {path}（{e}）	Couldn’t export {path} ({e})
+無題	Untitled
+画像をコピーできません: {name}（{e}）	Couldn’t copy the image {name} ({e})

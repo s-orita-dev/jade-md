@@ -2,16 +2,13 @@
 const fs = require('fs');
 const path = require('path');
 
-// 窓の中の大きさ（論理ピクセル。両方の版で同じにする）
+// 窓の中の大きさ（論理ピクセル。両方の版で同じにする）。縦に長いのは、下に隠れて見えないだけの文字を「出ていない」と数えないため
+//   （行の高さは両方の版で違うので、同じ窓でも見える所の終わりがずれる）
 const W = 1280;
-const H = 800;
+const H = 2400;
 
-// 撮る拡大率（両方の版で同じにする）。画面の拡大率のまま撮ると、125% と 100% で字の位置の刻みが変わり、字が見つかる・
-//   見つからないが入れ替わって、同じコミットで結果が変わった（2026-12-02）。Electron 版は --force-device-scale-factor、
-//   jade-gpui は JADE_E2E_SCALE で決め打ちにし、書き出しの場面ごとに撮った拡大率を残す（compare.mjs の scaleProblems）。
-//   関門は 1 で回す。run.mjs の --scale 1.25 は、環境変数 JADE_PARITY_SCALE で子のプロセスに渡す（125% の画面で隠れる差を洗うとき）
-const SCALE = Number(process.env.JADE_PARITY_SCALE || 1);
-if (!(SCALE >= 0.5 && SCALE <= 4)) throw new Error(`JADE_PARITY_SCALE は 0.5〜4 の数にします（${process.env.JADE_PARITY_SCALE}）`);
+// 撮る拡大率（画面の拡大率によらず、両方の版で同じにする。折り返しと「…」の場所が PC で変わらないように）
+const SCALE = 1;
 
 // 設定のページの並び（Electron 版の #settings-nav の data-pane の順。jade-gpui の #set-page-番号 の番号）
 const PAGES = ['look', 'editor', 'memo', 'list', 'window', 'info'];

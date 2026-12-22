@@ -1,0 +1,6 @@
+日本語	英語
+{days}日前	{days} {days|day|days} ago
+{h}時間前	{h} {h|hour|hours} ago
+{min}分前	{min} {min|minute|minutes} ago
+{time} の内容に戻しました（保存すると確定します。Ctrl+Z で取り消せます）	Restored the content from {time}. Save to keep it, or press Ctrl+Z to undo.
+たった今	Just now

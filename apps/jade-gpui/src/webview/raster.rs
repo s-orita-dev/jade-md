@@ -1,5 +1,6 @@
 //! SVG を画像にする（resvg）。GPUI の画像は BGRA（透明度は乗算前）なので、その形で返す。
 
+use crate::i18n::{tf, tr};
 use image::RgbaImage;
 use resvg::{tiny_skia, usvg};
 
@@ -51,15 +52,15 @@ impl Raster {
 
     /// SVG を `scale` 倍の画像にする
     pub fn render(&self, svg: &str, scale: Scale) -> Result<Rendered, String> {
-        let tree =
-            usvg::Tree::from_str(svg, &self.opt).map_err(|e| format!("SVG を読めません: {e}"))?;
+        let tree = usvg::Tree::from_str(svg, &self.opt)
+            .map_err(|e| tf!("SVG を読めません: {e}", e = e))?;
         let (w, h) = (tree.size().width(), tree.size().height());
         if !(w > 0. && h > 0.) {
-            return Err("SVG の大きさが 0 です".into());
+            return Err(tr("SVG の大きさが 0 です").into());
         }
         let k = scale.as_f32().min(MAX_SIDE / w).min(MAX_SIDE / h);
         let (pw, ph) = ((w * k).ceil().max(1.) as u32, (h * k).ceil().max(1.) as u32);
-        let mut pixmap = tiny_skia::Pixmap::new(pw, ph).ok_or("画像を作れません")?;
+        let mut pixmap = tiny_skia::Pixmap::new(pw, ph).ok_or(tr("画像を作れません"))?;
         resvg::render(
             &tree,
             tiny_skia::Transform::from_scale(k, k),
@@ -76,7 +77,7 @@ impl Raster {
             }
             px.swap(0, 2);
         }
-        let image = RgbaImage::from_raw(pw, ph, data).ok_or("画像を作れません")?;
+        let image = RgbaImage::from_raw(pw, ph, data).ok_or(tr("画像を作れません"))?;
         Ok(Rendered {
             image,
             size: (w, h),

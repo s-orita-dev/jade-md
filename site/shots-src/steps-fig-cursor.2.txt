@@ -1,4 +1,4 @@
-cclick 432 514
+cclick 421 521
 wait 900
 move 200 22
 wait 400

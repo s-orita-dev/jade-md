@@ -218,6 +218,8 @@ impl JadeApp {
                             c.child(
                                 canvas(move |b, _, _| at.set(b), |_, _, _, _| {})
                                     .absolute()
+                                    .top_0()
+                                    .left_0()
                                     .size_full(),
                             )
                             .relative()
@@ -307,25 +309,15 @@ impl JadeApp {
     }
 }
 
-/// ステータスの札に乗せたとき: 文字を濃く、枠を強調色にする（style.css 506 行の button.e-stchip:hover）。
-/// ブロックは枠の線を消したまま（shapes.css 708 行が 506 行に勝つ）
+/// ステータスの札に乗せたとき: 文字を濃く、枠を強調色にする（style.css 506 行の button.e-stchip:hover）
 fn chip_hover(s: gpui::StyleRefinement) -> gpui::StyleRefinement {
-    let s = s.text_color(theme::text());
-    if crate::shape::is_block() {
-        s
-    } else {
-        s.border_color(theme::accent())
-    }
+    s.text_color(theme::text())
+        .border_color(theme::border_strong())
 }
 
-/// 「+ タグ」「+ ステータス」に乗せたとき: ふだんはステータスの札と同じ（style.css 500 行の .e-tag-add:hover）。
-/// ブロックは、塗らない札を面の札（--blk）にする（shapes.css 713・714 行）
+/// 「+ タグ」「+ ステータス」に乗せたとき: ステータスの札と同じ（style.css 500 行の .e-tag-add:hover）
 fn add_hover(s: gpui::StyleRefinement) -> gpui::StyleRefinement {
-    if crate::shape::is_block() {
-        s.bg(crate::shape::blk()).text_color(theme::text())
-    } else {
-        chip_hover(s)
-    }
+    chip_hover(s)
 }
 
 /// タグの札の右クリックの項目

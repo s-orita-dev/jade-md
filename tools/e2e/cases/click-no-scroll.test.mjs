@@ -101,15 +101,4 @@ describe('（jade-rs）マウスで押してカーソルを入れただけでは
       same(e, after, '下の段落');
     }));
 
-  it('（jade-rs）帳面でも、見出し 2 の上の余白が切れた所で見出しの字を押して本文が送られない', () =>
-    withApp({ files: FILES }, async (app) => {
-      await app.resize(900, 700);
-      await app.area('shape', 'set_theme', { key: 'ledger' });
-      await app.waitFor((s) => s.shape.look.theme === 'ledger', { message: '帳面にならない' });
-      await app.openMemo('見出しのメモ');
-      const ix = ixOf('## 中の見出し 3');
-      const before = await cutTop(app, ix, 3);
-      const after = await clickLine(app, ix);
-      same(before, after, '帳面の見出し 2');
-    }));
 });

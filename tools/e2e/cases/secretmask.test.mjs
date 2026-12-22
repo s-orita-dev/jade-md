@@ -45,8 +45,8 @@ const CONFIGS = [
   { alwaysShowMarks: true },
   { alwaysShowMarks: true, activeLine: true },
   { alwaysShowMarks: true, lineNumbers: true, formatBar: true },
-  { alwaysShowMarks: true, lineNumbers: true, formatBar: true, activeLine: true, shape: 'block', theme: 'dark' },
-  { alwaysShowMarks: false, lineNumbers: true, formatBar: true, shape: 'block', theme: 'dark' },
+  { alwaysShowMarks: true, lineNumbers: true, formatBar: true, activeLine: true, appearance: 'dark' },
+  { alwaysShowMarks: false, lineNumbers: true, formatBar: true, appearance: 'dark' },
 ];
 
 // 窓全体に描いた字を、上から 1 行ずつの文字にする（字の下端が字の大きさの 6 割より離れたら別の行。左から並べる）

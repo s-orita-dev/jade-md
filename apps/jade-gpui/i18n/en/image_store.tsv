@@ -1,0 +1,5 @@
+日本語	英語
+この形式の画像は貼り付けられません	This image format can't be pasted.
+画像 {name} をコピーできませんでした: {e}	Couldn’t copy the image {name}: {e}
+画像 {name} を移せませんでした: {e}	Couldn’t move the image {name}: {e}
+画像が大きすぎます（20MBまで）	The image is too large (20 MB max).

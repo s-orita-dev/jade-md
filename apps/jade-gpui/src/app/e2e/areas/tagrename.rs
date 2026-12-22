@@ -43,14 +43,22 @@ pub(super) fn state(
 
 /// `tagrename.<名前>` の命令（知らない名前なら None）
 ///   - `row` {tag}: サイドバーのタグ欄の、そのタグの行の要素の id（`#tag-…`。app/side_panes.rs の pane_row の id）
+///   - `open` {tag}: タグの名前を変える画面を開く（スクロールバーのケースが、書き換えるメモの一覧を測る。scrollbar-drag-panels）
 pub(super) fn command(
-    _app: &mut JadeApp,
+    app: &mut JadeApp,
     name: &str,
     req: &Value,
-    _window: &mut Window,
-    _cx: &mut Context<JadeApp>,
+    window: &mut Window,
+    cx: &mut Context<JadeApp>,
 ) -> Option<Result<Value, String>> {
     match name {
+        "open" => Some(match req.get("tag").and_then(Value::as_str) {
+            Some(t) => {
+                app.open_tag_rename(t.to_owned(), window, cx);
+                Ok(Value::Null)
+            }
+            None => Err("tag が要ります".into()),
+        }),
         "row" => {
             let Some(tag) = req.get("tag").and_then(Value::as_str) else {
                 return Some(Err("tag が要ります".into()));

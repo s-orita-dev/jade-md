@@ -21,8 +21,8 @@ test('縮めるときの破れの種類: panic は場所のファイル、約束
 });
 import { PRESETS } from './e2e/random/app.mjs';
 
-test('アプリ全体の無作為の操作は、テーマごとの標準の配色 4 つ（朝桜・若竹・翠夜・宵月）を、色の付いた形で読む', () => {
-  assert.deepEqual(PRESETS.map((p) => p.name).sort(), ['宵月', '朝桜', '翠夜', '若竹'].sort());
+test('アプリ全体の無作為の操作は、テーマごとの標準の配色 2 つ（Dawn・Dusk）を、色の付いた形で読む', () => {
+  assert.deepEqual(PRESETS.map((p) => [p.name, p.appearance]).sort(), [['Dawn', 'light'], ['Dusk', 'dark']]);
   for (const p of PRESETS) {
     assert.ok(Object.keys(p.colors).length >= 5, `${p.name} の色が少ない`);
     assert.ok(Object.values(p.colors).every((c) => /^#[0-9a-f]{6}$/.test(c)), `${p.name} の色の形`);

@@ -7,14 +7,11 @@ use crate::i18n::{n_, tf, tr};
 use crate::palette::{Pick, Sub};
 use crate::quick_open::Mode;
 use crate::style::JadeStyled;
-use crate::titlebar_gen::{self as tb, Crumb};
-use gpui::{HighlightStyle, UnderlineStyle};
+use crate::titlebar_dims as tb;
+use gpui::HighlightStyle;
 
 /// 何も打たずに開いたとき、先頭に出す最近使ったコマンドの数（Electron 版の RECENT_COMMANDS）
 const RECENT_COMMANDS: usize = 5;
-
-/// 窓枠: すき間の塗りと結果の箱を重ねる幅（px）。端数の倍率の丸めの差（1 画素まで）を覆う
-const SEAM: f32 = 1.;
 
 /// 何も打っていない Ctrl+P の欄の下に出す案内（palette.js の hint）
 const HINT: &str =
@@ -258,23 +255,14 @@ impl JadeApp {
     /// コマンドパレットの、メモ・設定で中身が変わる候補（テンプレートごと・テーマごと・形・タグごと）。
     /// 出すかどうか（語を打ったときだけ・共有モード中）は palette::matches が決める
     fn palette_subs(&self) -> Vec<Sub> {
-        let theme = crate::prefs::theme_key();
-        let themes = crate::themes_gen::THEMES
-            .iter()
-            .filter(|t| t.key != theme)
-            .map(|t| Sub::Theme {
-                key: t.key,
-                name: t.name,
-            });
-        // 形を決めているテーマ（帳面）の間は、形を選べない（Electron 版と同じ）
-        let shape = crate::prefs::shape_key();
-        let shapes = crate::shapes_gen::SHAPES
-            .iter()
-            .filter(|s| crate::shapes_gen::STANDARD_SHAPES.contains(&s.key) && s.key != shape)
-            .filter(|_| crate::shape::fixed_by(&theme).is_none())
-            .map(|s| Sub::Shape {
-                key: s.key,
-                name: s.name,
+        // 明暗の選び方（今の選び方のほか）
+        let now = crate::prefs::appearance();
+        let themes = crate::prefs::Appearance::ALL
+            .into_iter()
+            .filter(|a| *a != now)
+            .map(|a| Sub::Theme {
+                key: a.key(),
+                name: a.label(),
             });
         let titles = self.vault.as_ref().map(|v| v.memos());
         let templates = self.template_memos().into_iter().filter_map(|memo| {
@@ -290,12 +278,7 @@ impl JadeApp {
         let update = self.update_ready.iter().map(|u| Sub::InstallUpdate {
             version: u.version.clone(),
         });
-        templates
-            .chain(themes)
-            .chain(shapes)
-            .chain(tags)
-            .chain(update)
-            .collect()
+        templates.chain(themes).chain(tags).chain(update).collect()
     }
 
     /// 開いているメモの見出し（編集中の中身から）
@@ -620,8 +603,7 @@ impl JadeApp {
                 Some(Pick::Sub(Sub::RenameTag { tag, .. })) => {
                     self.open_tag_rename(tag.clone(), window, cx)
                 }
-                Some(Pick::Sub(Sub::Theme { key, .. })) => self.apply_theme(key, cx),
-                Some(Pick::Sub(Sub::Shape { key, .. })) => self.apply_shape(key, cx),
+                Some(Pick::Sub(Sub::Theme { key, .. })) => self.apply_appearance(key, cx),
                 Some(Pick::Sub(Sub::InstallUpdate { .. })) => self.install_update(window, cx),
                 None => {}
             }
@@ -652,18 +634,15 @@ impl JadeApp {
         cx.notify();
     }
 
-    /// タイトルバーの中央の欄を、入力欄と、その下の結果の箱にしたもの（開いている間だけ。`crumb` はパンくずの面）
+    /// タイトルバーの中央の欄を、入力欄と、その下の結果の箱にしたもの（開いている間だけ）
     pub(super) fn render_palette(
         &self,
-        crumb: Crumb,
         window: &Window,
         cx: &mut Context<Self>,
     ) -> Option<AnyElement> {
         let quick = self.quick.as_ref()?;
         let text = quick.input.read(cx).text().to_owned();
         let (mode, query) = Mode::parse(&text);
-        let frame = crumb == Crumb::Outline;
-        let block = crumb == Crumb::Block;
         let input = div()
             // id は E2E が入力欄の枠を測るため（tools/e2e。Electron 版の #cmd-input）
             .id("quick-input")
@@ -671,42 +650,18 @@ impl JadeApp {
             .relative()
             .h(px(tb::CRUMB_H))
             .pl(px(tb::CMD_INPUT_PAD_X))
-            .pr(if block {
-                // 右端の探し方の札（いちばん長い名前）に、打った字が重ならない幅
-                px(tb::BLOCK_CMD_INPUT_FS * f32::from(style::fs_xs())
-                    + shape::CUT
-                    + tb::BLOCK_CMD_INPUT_EXTRA)
-            } else {
-                px(tb::CMD_INPUT_PAD_X)
-            })
+            .pr(px(tb::CMD_INPUT_PAD_X))
             .flex()
             .items_center()
             .rounded(shape::radius_lg())
             .text_size(style::fs_sm())
             // 入力欄の行の高さ（枠の内側いっぱい。指定しないと字の上が欠ける）
             .line_height(px(tb::CRUMB_H - 2.))
-            .map(|d| {
-                if block {
-                    // 線は無く、面の地と、左の強調色の帯
-                    d.bg(shape::blk()).child(
-                        div()
-                            .absolute()
-                            .left_0()
-                            .top_0()
-                            .bottom_0()
-                            .w(px(tb::BLOCK_CMD_BAR))
-                            .bg(theme::accent()),
-                    )
-                } else {
-                    // 帳面は枠の外に 1px の輪を足して 2px に見せる（themes.css 226 行の --focus-ring）
-                    d.bg(theme::input_bg())
-                        .border_1()
-                        .border_color(theme::accent())
-                        .children(crate::ledger::focus_ring().map(crate::ledger::focus_ring_layer))
-                }
-            })
-            .child(div().flex_1().min_w(px(0.)).child(quick.input.clone()))
-            .when(block, |d| d.child(kind_label(mode)));
+            // 入力中の欄なので、枠はフォーカスの線（shape::input_frame と同じ）
+            .bg(theme::input_bg())
+            .border_1()
+            .border_color(theme::focus_border())
+            .child(div().flex_1().min_w(px(0.)).child(quick.input.clone()));
         let max_h = (f32::from(window.viewport_size().height) * tb::CMD_LIST_MAX_VH)
             .min(tb::CMD_LIST_MAX_H);
         let list = div()
@@ -717,32 +672,15 @@ impl JadeApp {
             .bg(theme::panel())
             .rounded(shape::radius_lg())
             .float_shadow()
-            .when(!block, |d| {
-                d.p(px(tb::CMD_LIST_PAD)).border_1().border_color(if frame {
-                    shape::fr_rest()
-                } else {
-                    theme::border()
-                })
-            })
-            .when(frame, |d| d.pt(px(tb::FRAME_CMD_LIST_PAD_TOP)))
-            .children(self.palette_rows(quick, mode, query, block, cx))
+            .p(px(tb::CMD_LIST_PAD))
+            .border_1()
+            .border_color(theme::border())
+            .children(self.palette_rows(quick, mode, query, cx))
             .when(quick.items.is_empty(), |d| {
-                d.child(note_row(
-                    tr(mode.empty(self.doc.is_some(), query)),
-                    block,
-                    false,
-                ))
+                d.child(note_row(tr(mode.empty(self.doc.is_some(), query)), false))
             })
-            .when(mode == Mode::Memo, |d| {
-                d.child(note_row(tr(HINT), block, true))
-            });
-        let gap = if frame {
-            tb::FRAME_CMD_LIST_GAP
-        } else if block {
-            0.
-        } else {
-            tb::CMD_LIST_GAP
-        };
+            .when(mode == Mode::Memo, |d| d.child(note_row(tr(HINT), true)));
+        let gap = tb::CMD_LIST_GAP;
         // 結果の箱は後ろの画面（タブ・本文）の上に重ねるので、最後に描く。押しても入力欄のフォーカスを外さない
         let results = deferred(
             div()
@@ -752,22 +690,11 @@ impl JadeApp {
                 .top(px(tb::CRUMB_H))
                 .flex()
                 .flex_col()
-                // 窓枠: 入力欄と結果の箱のすき間を、タイトルバーの色で塗る（後ろのタブの上の端がのぞかないように）。
-                //   塗りは結果の箱の下へ 1px 伸ばし、箱を 1px 上げて重ねる。125% などの端数の倍率では、塗りの高さと箱の位置が
-                //   別々に丸められ、間に 1 画素の継ぎ目が空いて、後ろのタブの字が線のように透けた（E2E overlay-edge）。
-                //   Electron 版は箱自身の影で塗るので継ぎ目が無い（shapes.css 141 行の box-shadow: 0 -14px 0 var(--bar-bg)）
-                .child(
-                    div()
-                        .h(px(gap + if frame { SEAM } else { 0. }))
-                        .when(frame, |d| {
-                            d.bg(theme::bar_bg()).rounded_t(shape::radius_lg())
-                        }),
-                )
+                .child(div().h(px(gap)))
                 .child(
                     div()
                         .id("quick-results")
                         .relative()
-                        .when(frame, |d| d.mt(px(-SEAM)))
                         .occlude()
                         .on_mouse_down(MouseButton::Left, |_, window, _| window.prevent_default())
                         // 設定「動き」: 上から少し下りてくる（motion.css の #cmd-list の mo-pop-down）
@@ -781,39 +708,19 @@ impl JadeApp {
                             ),
                             "cmd-list",
                             crate::motion::Appear::PopDown,
-                        ))
-                        .when(frame, |d| {
-                            d.child(line_label(
-                                tf!("結果 · {count} 件", count = quick.items.len()),
-                                theme::muted(),
-                                theme::panel(),
-                            ))
-                        }),
+                        )),
                 ),
         );
         Some(
             div()
                 .relative()
                 .occlude()
-                .when(frame, |d| d.top(px(tb::FRAME_CMD_DROP)))
                 // 設定「動き」: 入力欄は薄い所から出す（motion.css 45 行の #cmd-input）
                 .child(crate::motion::fade_in(
                     input,
                     "cmd-input",
                     crate::motion::Appear::FadeFast,
                 ))
-                // 窓枠: 入力の箱の名前を上の線に乗せる。箱の線は中身の後に描かれるので、名前は箱の外（隣）に置く
-                .when(frame, |d| {
-                    d.child(
-                        line_label(
-                            tr(mode.title()).to_owned(),
-                            theme::accent_text(),
-                            theme::input_bg(),
-                        )
-                        // id は E2E が名前の位置を測るため（tools/e2e。Electron 版の #cmd::before）
-                        .id("cmd-title"),
-                    )
-                })
                 .child(results)
                 .into_any_element(),
         )
@@ -825,23 +732,14 @@ impl JadeApp {
         quick: &QuickOpen,
         mode: Mode,
         query: &str,
-        block: bool,
         cx: &mut Context<Self>,
     ) -> Vec<AnyElement> {
         let mut rows = Vec::new();
         for (i, &idx) in quick.items.iter().enumerate() {
             let on = i == quick.cursor;
             let pinned = i < quick.pinned;
-            // ブロックの選択中は、アイコン・薄い文字も強調色の上の文字の色（shapes.css 538 行）
-            let sub = if on && block {
-                theme::on_accent()
-            } else if on && crate::ledger::on() {
-                // 帳面の黒地の選択も、アイコン・キー・説明は白（themes.css 595〜598 行）
-                crate::shape::band_text()
-            } else {
-                theme::muted()
-            };
-            let mark = |text: String| marked(text, query, on && block);
+            let sub = theme::muted();
+            let mark = |text: String| marked(text, query);
             let detail = |text: String| {
                 div()
                     .flex_1()
@@ -859,13 +757,12 @@ impl JadeApp {
                     .text_color(sub)
                     .child(format!("H{}", h.level))
             };
-            let row =
-                palette_row(i, on, block).on_click(cx.listener(move |this, _, window, cx| {
-                    if let Some(q) = &mut this.quick {
-                        q.cursor = i;
-                    }
-                    this.submit_quick(window, cx);
-                }));
+            let row = palette_row(i, on).on_click(cx.listener(move |this, _, window, cx| {
+                if let Some(q) = &mut this.quick {
+                    q.cursor = i;
+                }
+                this.submit_quick(window, cx);
+            }));
             let row = match mode {
                 Mode::Memo => {
                     let Some(m) = self.vault.as_ref().and_then(|v| v.memos().get(idx)) else {
@@ -936,23 +833,9 @@ impl JadeApp {
     }
 }
 
-/// 候補の行の余白（上下, 左右。#cmd-list li の padding。ブロックは shapes.css 536 行）
-fn row_pad(block: bool) -> (f32, f32) {
-    if block {
-        (tb::BLOCK_CMD_ROW_PAD_Y, tb::BLOCK_CMD_ROW_PAD_X)
-    } else {
-        (tb::CMD_ROW_PAD_Y, tb::CMD_ROW_PAD_X)
-    }
-}
-
-/// 候補が無いときの案内・Ctrl+P の案内の行の余白（li.none・li.hint も #cmd-list li の padding を受ける）
-fn note_pad(block: bool) -> (f32, f32) {
-    row_pad(block)
-}
-
-/// 候補の行の枠（#cmd-list li。選択中は強調色を薄く敷く。ブロックは強調色のベタ塗りに太字）
-fn palette_row(i: usize, on: bool, block: bool) -> gpui::Stateful<gpui::Div> {
-    let (pad_y, pad_x) = row_pad(block);
+/// 候補の行の枠（#cmd-list li。選択中は選択の地）
+fn palette_row(i: usize, on: bool) -> gpui::Stateful<gpui::Div> {
+    let (pad_y, pad_x) = (tb::CMD_ROW_PAD_Y, tb::CMD_ROW_PAD_X);
     div()
         .id(("quick", i))
         .flex()
@@ -964,34 +847,15 @@ fn palette_row(i: usize, on: bool, block: bool) -> gpui::Stateful<gpui::Div> {
         .cursor_pointer()
         .text_size(style::fs_sm())
         .whitespace_nowrap()
-        .when(on && !block, |d| {
-            d.bg(theme::tint(theme::accent(), tb::CMD_ON_TINT))
-        })
-        .when(on && block, |d| {
-            d.bg(shape::accent_fill())
-                .text_color(theme::on_accent())
-                .font_weight(FontWeight::BOLD)
-        })
-        // 帳面の選択中は黒地に白（themes.css 588 行）
-        .map(|d| crate::ledger::pick(d, on))
+        .when(on, |d| d.bg(theme::selected_bg()))
 }
 
-/// 一致した語に印（mark）を付けた名前。ブロックの選択中は、地を塗らずに下線（shapes.css 539 行）
-fn marked(text: String, query: &str, underline: bool) -> AnyElement {
-    let style = if underline {
-        HighlightStyle {
-            underline: Some(UnderlineStyle {
-                thickness: px(1.),
-                ..Default::default()
-            }),
-            ..Default::default()
-        }
-    } else {
-        HighlightStyle {
-            background_color: Some(theme::found().into()),
-            color: Some(theme::mark_text().into()),
-            ..Default::default()
-        }
+/// 一致した語に印（mark）を付けた名前
+fn marked(text: String, query: &str) -> AnyElement {
+    let style = HighlightStyle {
+        background_color: Some(theme::found().into()),
+        color: Some(theme::mark_text().into()),
+        ..Default::default()
     };
     let marks = quick_open::marks(&text, query);
     div()
@@ -1004,126 +868,16 @@ fn marked(text: String, query: &str, underline: bool) -> AnyElement {
 }
 
 /// 候補が無いときの案内・Ctrl+P の案内の行（#cmd-list li.none・li.hint）
-fn note_row(text: &'static str, block: bool, hint: bool) -> impl IntoElement {
-    let (pad_y, pad_x) = note_pad(block);
+fn note_row(text: &'static str, hint: bool) -> impl IntoElement {
     div()
-        .py(px(pad_y))
-        .px(px(pad_x))
+        .py(px(tb::CMD_ROW_PAD_Y))
+        .px(px(tb::CMD_ROW_PAD_X))
         .text_size(style::fs_xs())
         .text_color(theme::muted())
-        .when(hint && !block, |d| {
+        .when(hint, |d| {
             d.mt(px(tb::CMD_HINT_TOP))
                 .border_t_1()
                 .border_color(theme::border())
         })
-        .when(hint && block, |d| d.bg(shape::blk()))
         .child(text)
-}
-
-/// 窓枠: 箱の上の線に乗せる名前。線より上の半分はタイトルバーの色、下の半分は箱の地（`below`）で、線を切る
-fn line_label(text: String, color: gpui::Rgba, below: gpui::Rgba) -> gpui::Div {
-    let h = tb::FRAME_CMD_LABEL_H;
-    let half = |top: bool, bg: gpui::Rgba| {
-        div()
-            .absolute()
-            .left_0()
-            .right_0()
-            .map(|d| if top { d.top_0() } else { d.bottom_0() })
-            .h(px(h / 2.))
-            .bg(bg)
-    };
-    div()
-        .absolute()
-        .left(px(tb::FRAME_CMD_LABEL_LEFT))
-        .top(px(-h / 2.))
-        .h(px(h))
-        .px(px(tb::FRAME_CMD_LABEL_PAD_X))
-        .child(half(true, theme::bar_bg()))
-        .child(half(false, below))
-        .child(
-            div()
-                .relative()
-                .line_height(px(h))
-                .text_size(style::fs_xs())
-                .text_color(color)
-                .whitespace_nowrap()
-                .child(text),
-        )
-}
-
-/// ブロック: 探し方の札の文字の色（探し方の種類ごと。--kind-memo・--kind-cmd・--kind-head。作り方は theme::palette_kind_of）
-pub(super) fn kind_color(mode: Mode) -> gpui::Rgba {
-    let kind = match mode {
-        Mode::Memo => theme::PaletteKind::Memo,
-        Mode::Command => theme::PaletteKind::Command,
-        Mode::Outline | Mode::AllHeadings => theme::PaletteKind::Heading,
-    };
-    theme::palette_kind_of(theme::current(), kind)
-}
-
-/// ブロック: 入力欄の右端の、探し方の札（左の端を斜めに切る。文字の色は探し方ごと）
-fn kind_label(mode: Mode) -> impl IntoElement {
-    let color = kind_color(mode);
-    let bg = theme::bar_bg();
-    div()
-        // id は E2E が札の位置と字の色を測るため（tools/e2e。Electron 版の #cmd::before）
-        .id("cmd-kind")
-        .absolute()
-        .top_0()
-        .bottom_0()
-        .right_0()
-        .pl(px(shape::CUT + tb::BLOCK_CMD_KIND_PAD_CUT))
-        .pr(px(tb::BLOCK_CMD_KIND_PAD_R))
-        .flex()
-        .items_center()
-        .child(
-            // clip-path: polygon(cut 0, 100% 0, 100% 100%, 0 100%)
-            canvas(
-                |_, _, _| (),
-                move |bounds: gpui::Bounds<Pixels>, _, window: &mut Window, _: &mut App| {
-                    let o = bounds.origin;
-                    let (w, h) = (bounds.size.width, bounds.size.height);
-                    let mut b = gpui::PathBuilder::fill();
-                    b.add_polygon(
-                        &[
-                            gpui::point(o.x + px(shape::CUT), o.y),
-                            gpui::point(o.x + w, o.y),
-                            gpui::point(o.x + w, o.y + h),
-                            gpui::point(o.x, o.y + h),
-                        ],
-                        true,
-                    );
-                    if let Ok(path) = b.build() {
-                        window.paint_path(path, bg);
-                    }
-                },
-            )
-            .absolute()
-            .top_0()
-            .bottom_0()
-            .left_0()
-            .right_0(),
-        )
-        .child(
-            div()
-                .relative()
-                .font_family(tb::BLOCK_TITLE_FONT)
-                .font_weight(FontWeight(tb::BLOCK_TITLE_WEIGHT))
-                .text_size(style::fs_xs())
-                .text_color(color)
-                .child(tr(mode.title())),
-        )
-}
-
-#[cfg(test)]
-mod note_tests {
-    use super::*;
-
-    #[test]
-    fn 案内の行は候補の行と同じ余白にする() {
-        // li.none・li.hint も #cmd-list li の padding を受ける。ブロックの形では 5px 12px（shapes.css 536 行）。
-        // ふつうの形の余白のままで、「一致するものがありません」の行が低かった（レビュー 9 の V19）
-        assert_eq!(note_pad(true), row_pad(true));
-        assert_eq!(note_pad(false), row_pad(false));
-    }
 }

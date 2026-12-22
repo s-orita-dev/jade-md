@@ -7,16 +7,17 @@ import { describe, it, before, after, App } from '../lib.mjs';
 describe('（jade-rs）表の横スクロールバー', () => {
   let app;
   before(async () => {
-    app = await App.launch({ files: { 'バー.md': 'x\n' }, prefs: { theme: 'light' } });
+    app = await App.launch({ files: { 'バー.md': 'x\n' }, prefs: { appearance: 'light' } });
     await app.openMemo('バー');
   });
   after(() => app?.close());
 
   it('（jade-rs）狭い窓で、欄に収まらない表を出しても落ちず、横スクロールバーを表の下に描く', async () => {
     await app.resize(600, 800);
-    // 1 つの続いた長い字（折り返せない）のセル。表が欄に収まらず、横スクロールバーが出る
+    // 長い文の列（最低 12em）を 3 つ並べ、狭くしない幅の合計でも欄に収まらない表にする。横スクロールバーが出る
+    //   （長い列 1 つだと、本文の余白しだいで 600px の窓に収まり、前提が崩れた。2026-12-22）
     const long = 'x'.repeat(80);
-    const text = ['先頭', '', '| 名前 | 値 |', '| --- | --- |', `| 例 | ${long} |`, '', '末尾'].join('\n');
+    const text = ['先頭', '', '| 名前 | 値 | 値 2 | 値 3 |', '| --- | --- | --- | --- |', `| 例 | ${long} | ${long} | ${long} |`, '', '末尾'].join('\n');
     await app.setDoc(text, 0);
     await new Promise((r) => setTimeout(r, 500));
     // 落ちていれば、ここで描いた物を読めない（App が panic を NG にする）

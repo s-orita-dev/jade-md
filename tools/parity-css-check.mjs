@@ -1,9 +1,9 @@
-// Electron 版 Jade の CSS（renderer/style.css・shapes.css・themes.css・motion.css）を規則ごとに分け、
+// Electron 版 Jade の CSS（renderer/style.css・motion.css）を規則ごとに分け、
 // jade-gpui のソースのコメントから引かれているかを調べる。
 //   引かれている: .rs・tools/gen-*.mjs のコメントに「style.css 304 行」「shapes.css 116〜124・506〜520 行」
 //                 のように、規則の行の範囲に入る行がある。行が無く「style.css の .e-title」とだけあれば、
 //                 その名前（.e-title）を持つ規則を「名前で引用」とする
-//   生成       : tools/gen-themes.mjs・gen-titlebar.mjs が読む規則（変数だけのテーマ・形のブロックと、道具に書いたセレクタ）
+//   生成       : tools/gen-icons.mjs に書いたセレクタの規則と、変数だけのブロック
 // 引かれていない規則は docs/parity-css.tsv に状態（済 / 未 / −）を書く。
 //   列: ファイル / 行 / セレクタ / 状態 / jade-gpui の場所 / メモ。ファイルとセレクタで引き当てる（同じセレクタが
 //   同じファイルに複数あれば、セレクタの後ろに「 #2」のように何番目かを付ける）
@@ -22,7 +22,8 @@ const argOf = (name) => (args.includes(name) ? args[args.indexOf(name) + 1] : un
 const jadeDir = argOf('--jade') ?? process.env.JADE_DIR ?? 'C:\\projects\\Jade';
 const gpuiRoot = argOf('--gpui') ?? root;
 const tablePath = argOf('--table') ?? join(root, 'docs', 'parity-css.tsv');
-const FILES = ['style.css', 'shapes.css', 'themes.css', 'motion.css'];
+// 形（shapes.css）とテーマ（themes.css）は jade-rs で持つ（2026-12-21 から。見た目の手本は Electron 版ではない）ので見ない
+const FILES = ['style.css', 'motion.css'];
 
 // ---------- CSS を規則に分ける（@media などの中も。行は 1 から） ----------
 export function parseCss(text) {
@@ -161,7 +162,7 @@ export function check({ jadeDir, gpuiRoot, tableText }) {
   // 引用（.rs のすべてと、生成の道具）
   const sources = walk(join(gpuiRoot, 'apps', 'jade-gpui', 'src'), '.rs')
     .concat(walk(join(gpuiRoot, 'crates', 'jade-core', 'src'), '.rs'))
-    .concat(['gen-themes.mjs', 'gen-titlebar.mjs'].map((f) => join(gpuiRoot, 'tools', f)));
+    .concat(['gen-icons.mjs'].map((f) => join(gpuiRoot, 'tools', f)));
   const cites = [];
   const genText = [];
   for (const f of sources) {

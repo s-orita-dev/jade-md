@@ -8,7 +8,7 @@ for (const motion of [false, true]) {
 describe(`（jade-rs）狭い窓の分割でサイドバーを開く（動き${motion ? 'あり' : 'なし'}）`, () => {
   let app;
   before(async () => {
-    app = await App.launch({ motion, prefs: { theme: 'dark', shape: 'frame' }, uiState: { tabs: [], rightTabs: [], showPanel: false } });
+    app = await App.launch({ motion, prefs: { appearance: 'dark' }, uiState: { tabs: [], rightTabs: [], showPanel: false } });
   });
   after(() => app?.kill());
 
@@ -70,7 +70,7 @@ describe(`（jade-rs）狭い窓の分割でサイドバーを開く（動き${m
 describe('（jade-rs）狭い窓の分割のサイドバーは、再起動の前後で同じ', () => {
   const FILES = { 'メモ.md': '# メモ\n本文\n', '別.md': '# 別\n' };
   const launchSplit = async () => {
-    const app = await App.launch({ files: FILES, prefs: { theme: 'light', shape: 'frame' }, uiState: { tabs: ['vault/メモ.md', 'vault/別.md'], rightTabs: [], showPanel: false } });
+    const app = await App.launch({ files: FILES, prefs: { appearance: 'light' }, uiState: { tabs: ['vault/メモ.md', 'vault/別.md'], rightTabs: [], showPanel: false } });
     await app.key('Ctrl+\\');
     await app.waitFor((s) => Array.isArray(s.other_tabs), { message: '分割になりません（前提）' });
     return app;
@@ -180,7 +180,7 @@ describe('（jade-rs）狭い窓の分割のサイドバーは、再起動の前
   it('（jade-rs）畳みの項目の無い古い ui-state で起動しても、分割とサイドバーが戻り、760px の分割では畳む', async () => {
     const app = await App.launch({
       files: FILES,
-      prefs: { theme: 'light', shape: 'frame' },
+      prefs: { appearance: 'light' },
       uiState: { tabs: ['vault/メモ.md'], rightTabs: ['vault/別.md'], showSidebar: true, showPanel: false },
     });
     try {

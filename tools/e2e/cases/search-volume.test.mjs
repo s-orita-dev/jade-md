@@ -194,7 +194,7 @@ describe('（jade-rs）カーソル・当たりを見せる位置', () => {
 describe('（jade-rs）サイドバーの検索の結果（量が多いとき）', () => {
   let app;
   before(async () => {
-    app = await App.launch({ files: bigVault(3000), prefs: { theme: 'dark', shape: 'block' } });
+    app = await App.launch({ files: bigVault(3000), prefs: { appearance: 'dark' } });
   });
   after(() => app?.kill());
 
@@ -266,7 +266,7 @@ describe('（jade-rs）サイドバーの検索の結果（量が多いとき）
 describe('（jade-rs）サイドバーの検索の結果を最後まで流す', () => {
   let app;
   before(async () => {
-    app = await App.launch({ files: bigVault(300), prefs: { theme: 'dark', shape: 'block' } });
+    app = await App.launch({ files: bigVault(300), prefs: { appearance: 'dark' } });
   });
   after(() => app?.kill());
 

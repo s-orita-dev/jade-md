@@ -40,6 +40,8 @@ pub(super) enum Act {
     Delete,
     /// 押しても何もしない（「（移動先がありません）」）
     Nothing,
+    /// 操作中のペインの n 番目のタブを選ぶ（「⋯」のタブの一覧）
+    GoTab(usize),
 }
 
 /// メモについての項目を出すための、メモの様子
@@ -267,21 +269,43 @@ pub(super) fn pane_entries(split: bool) -> Vec<Entry<Act>> {
     out
 }
 
-/// 狭い帯でたたんだ「…」の項目（jade-rs だけ。アプリバーを無くした形。docs/PARITY.md）: たたんだ ＋・鍵・分割と同じことができる。
-/// `lock` は閲覧専用の切り替えを出すときの、今の閲覧専用か（切り替えられないメモなら None）
-pub(super) fn more_entries(split: bool, lock: Option<bool>) -> Vec<Entry<Act>> {
-    let mut out = pane_entries(false);
-    if let Some(locked) = lock {
+/// 帯の「⋯」のメニュー: たたんだ道具（`folded`。＋・閲覧専用・分割を閉じる）と、入りきらないタブの一覧（`tabs` は
+/// （題, 選んでいるか）。入りきるときは空）。`lock` は閲覧専用を切り替えられるなら、今の閲覧専用か
+pub(super) fn more_entries(
+    folded: super::panes::Folded,
+    lock: Option<bool>,
+    tabs: &[(String, bool)],
+) -> Vec<Entry<Act>> {
+    let mut out = Vec::new();
+    if folded.new_tab {
+        out.extend(pane_entries(false));
+    }
+    if folded.lock
+        && let Some(locked) = lock
+    {
         out.push(if locked {
             Entry::item(tr("編集できるようにする"), Icon::LockOpen, Act::Lock)
         } else {
             Entry::item(tr("閲覧専用にする"), Icon::Lock, Act::Lock)
         });
     }
-    if split {
-        out.push(Entry::Sep);
+    if folded.unsplit {
+        if !out.is_empty() {
+            out.push(Entry::Sep);
+        }
         out.push(Entry::item(tr("分割を閉じる"), Icon::X, Act::Unsplit));
     }
+    if !tabs.is_empty() && !out.is_empty() {
+        out.push(Entry::Sep);
+    }
+    // 選んでいるタブには印を付ける（ブラウザのタブの一覧と同じ）
+    out.extend(tabs.iter().enumerate().map(|(i, (title, on))| {
+        Entry::item(
+            title.clone(),
+            if *on { Icon::Check } else { Icon::File },
+            Act::GoTab(i),
+        )
+    }));
     out
 }
 
@@ -517,14 +541,32 @@ impl JadeApp {
         ))
     }
 
+    /// 帯の「⋯」のメニューの項目。入りきらないタブがあるときは、操作中のペインのタブを全部並べる
+    pub(super) fn more_menu_entries(
+        &self,
+        folded: super::panes::Folded,
+        cx: &Context<Self>,
+    ) -> Vec<Entry<Act>> {
+        let tabs: Vec<(String, bool)> = if folded.tabs {
+            let active = self.tabs.active();
+            self.tabs
+                .items()
+                .iter()
+                .map(|t| (self.tab_name(&t.id, cx), active == Some(&t.id)))
+                .collect()
+        } else {
+            Vec::new()
+        };
+        more_entries(folded, self.lock_state(cx), &tabs)
+    }
+
     /// タブの帯の空き所・メモを開いていない画面の右クリックのメニュー（右クリックしたペインは、先に操作中になっている）
     pub(super) fn render_pane_menu(&self, cx: &Context<Self>) -> Option<AnyElement> {
         let pos = self.pane_menu?;
         let split = self.other.is_some();
-        let entries = if self.pane_more {
-            more_entries(split, self.lock_state(cx))
-        } else {
-            pane_entries(split)
+        let entries = match self.pane_more {
+            Some(folded) => self.more_menu_entries(folded, cx),
+            None => pane_entries(split),
         };
         Some(self.render_ctx_menu(
             pos,
@@ -533,6 +575,11 @@ impl JadeApp {
                 Act::NewMemo => window.dispatch_action(Box::new(NewMemo), cx),
                 Act::Unsplit => this.close_split(cx),
                 Act::Lock => this.toggle_lock(&ToggleLock, window, cx),
+                Act::GoTab(i) => {
+                    if let Some(e) = this.tabs.items().get(i).map(|t| t.id.clone()) {
+                        this.activate_tab(e, cx);
+                    }
+                }
                 _ => {}
             },
             |this| this.pane_menu = None,
@@ -790,15 +837,36 @@ mod tests {
     }
 
     #[test]
-    fn たたんだ_more_は_新規メモ_閲覧専用_分割を閉じる() {
+    fn たたんだ_more_は_たたんだ道具とタブの一覧だけを出す() {
+        use super::super::panes::Folded;
+        let all = Folded {
+            new_tab: true,
+            lock: true,
+            unsplit: true,
+            tabs: false,
+        };
         // たたんだ ＋・鍵・分割と同じことが、どれもできる
-        let got = |split, lock| labels(&more_entries(split, lock)).to_string();
-        assert!(got(true, Some(false)).contains("新規メモを追加"));
-        assert!(got(true, Some(false)).contains("閲覧専用にする"));
-        assert!(got(true, Some(true)).contains("編集できるようにする"));
-        assert!(got(true, None).contains("分割を閉じる"));
-        assert!(!got(false, None).contains("分割を閉じる"));
-        assert!(!got(false, None).contains("閲覧専用"));
+        let got = |f, lock| labels(&more_entries(f, lock, &[])).to_string();
+        assert!(got(all, Some(false)).contains("新規メモを追加"));
+        assert!(got(all, Some(false)).contains("閲覧専用にする"));
+        assert!(got(all, Some(true)).contains("編集できるようにする"));
+        assert!(got(all, None).contains("分割を閉じる"));
+        // たたんでいない道具は出さない（帯に出ている）
+        let lock_only = Folded {
+            lock: true,
+            ..Folded::default()
+        };
+        assert_eq!(
+            labels(&more_entries(lock_only, Some(false), &[])),
+            serde_json::json!(["閲覧専用にする"])
+        );
+        // タブの一覧は、道具の後ろに区切って並べる
+        let tabs = [("a".to_owned(), false), ("b".to_owned(), true)];
+        let l = labels(&more_entries(lock_only, Some(false), &tabs));
+        assert_eq!(l, serde_json::json!(["閲覧専用にする", "-", "a", "b"]));
+        // 開くときに送る先は、選んでいるタブ（印の付いた行）
+        let e = more_entries(lock_only, Some(false), &tabs);
+        assert_eq!(super::super::ctx_menu::checked_row(&e), Some(3));
     }
 
     #[test]

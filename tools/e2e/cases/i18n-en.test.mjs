@@ -3,11 +3,14 @@
 //   (c) 日本語の画面に無い崩れ（窓の外・はみ出し・重なり・字の切れ・縦に並ぶ。layout.mjs）が出ない、を見る。
 //   画面を訳したら SCREENS に 1 行足す（見る所 region・出し方 show・出るはずの英語 expect）
 import assert from 'node:assert/strict';
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { App, describe, it, X } from '../lib.mjs';
 import { BY_DESIGN, layoutDiff, layoutMarks } from '../layout.mjs';
 
 // かな・漢字と、日本語の文の記号（数の欄の「＋」のような、記号だけのボタンは数えない）
-const JA = /[\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Han}「」『』（）【】、。・：！？ー]+/gu;
+// 全角の空白（U+3000）も日本語の字として数える（英語の画面で、項目の名前とキーの間に全角の空白が出ていた。段 B のレビュー）
+const JA = /[\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Han}「」『』（）【】、。・：！？ー\u3000]+/gu;
 // 英語の画面でもそのまま出す日本語（tools/i18n/keep-ja.tsv のうち、ここで見る画面に出る物）
 const ALLOWED = ['日本語'];
 const FILES = {
@@ -19,6 +22,8 @@ const FILES = {
   'Budget.xlsx': 'dummy',
   // 表の右クリックのメニュー（editor/table_ops.rs）
   'Table.md': '# Table\n\n| Item | Count |\n|---|---|\n| milk | 2 |\n',
+  // 吹き出し（callout.rs。> [!TIP] の見出し）
+  'Callout.md': '# Callout\n\nSome text.\n\n> [!TIP]\n> Remember this.\n',
 };
 const W = 1280;
 const H = 800;
@@ -52,6 +57,17 @@ const bodyMenu = async (app) => {
   await settle(app);
   const at = await app.charCenter(FILES['Shopping list.md'].indexOf('milk') + 1);
   assert.ok(at, '本文の「milk」が描かれていません（前提）');
+  await app.clickAt(at.x, at.y, { button: 'right' });
+  await app.target('#ctx-list-0');
+};
+// 「milk」をダブルクリックで選んでから、その上を右クリックする（選んだときだけ出る書式の項目。context_menu.rs）
+const bodyMenuSelected = async (app) => {
+  await app.openMemo('Shopping list');
+  await settle(app);
+  const at = await app.charCenter(FILES['Shopping list.md'].indexOf('milk') + 1);
+  assert.ok(at, '本文の「milk」が描かれていません（前提）');
+  await app.clickAt(at.x, at.y, { clicks: 2 });
+  await app.waitFor((s) => s.doc && s.doc.selection[0] !== s.doc.selection[1], { message: '「milk」を選べません（前提）' });
   await app.clickAt(at.x, at.y, { button: 'right' });
   await app.target('#ctx-list-0');
 };
@@ -96,7 +112,8 @@ const SCREENS = [
       await app.waitFor((s) => s.focus === 'quick', { message: 'コマンドパレットが開く' });
     },
     hide: (app) => app.key('Escape'),
-    expect: ['Commands', 'New folder', 'Toggle sidebar'],
+    // 枠の線の上の名前の札（Commands）は、2026-12-21 に形を角丸の 1 つにして無くした
+    expect: ['New folder', 'Toggle sidebar'],
   },
   {
     name: 'Ctrl+P',
@@ -106,7 +123,7 @@ const SCREENS = [
       await app.waitFor((s) => s.focus === 'quick', { message: 'Ctrl+P の欄が開く' });
     },
     hide: (app) => app.key('Escape'),
-    expect: ['Find a note', '“@” Headings in this note', 'Shopping list'],
+    expect: ['“@” Headings in this note', 'Shopping list'],
   },
   {
     name: 'メモの右クリック',
@@ -245,6 +262,13 @@ const SCREENS = [
     expect: ['Paragraph style', 'Insert', 'Paste'],
   },
   {
+    name: '本文の右クリック（字を選んだとき）',
+    region: /^ctx-list-\d+$/,
+    show: bodyMenuSelected,
+    hide: (app) => app.key('Escape'),
+    expect: ['Bold', 'Italic', 'Ctrl+B', 'Copy'],
+  },
+  {
     name: '本文の右クリックの段落の形式の下の段',
     region: /^ctx-list-\d+$/,
     show: async (app) => {
@@ -289,6 +313,18 @@ const SCREENS = [
     },
     hide: (app) => app.key('Ctrl+W'),
     expect: ['Help'],
+  },
+  // ここから段 C（src の直下・jade-core）
+  {
+    name: '吹き出しの見出し（callout.rs）',
+    region: /^callout-label$/,
+    show: async (app) => {
+      await app.openMemo('Callout');
+      await settle(app);
+      await app.target('#callout-label');
+    },
+    hide: async () => {},
+    expect: ['Tip'],
   },
   {
     name: 'たたんだ「…」（more_entries）',
@@ -422,8 +458,40 @@ describe('（jade-rs）英語の画面', () => {
     assert.equal(problems.length, X(0, -1), `英語の画面の崩れが ${problems.length} 件:\n${problems.join('\n')}`);
   });
 
+  // 起動の言語（docs/i18n.md の「言語の決め方」）: 英語の Windows（JADE_OS_LANG=en）の上で、新しく入れた人は英語、
+  //   今の利用者（jade-gpui の設定があって言語を選んでいない・Electron 版から引き継いだ）は日本語のまま（2026-12-09 のユーザーの決め）
+  it('（jade-rs）英語の Windows で、新しく入れた人は英語、今の利用者と Electron 版から引き継いだ人は日本語で起動する', async () => {
+    const homeText = async (opts) => {
+      const app = await App.launch({ files: FILES, env: { JADE_OS_LANG: 'en' }, ...opts });
+      try {
+        await app.target('#home');
+        await settle(app);
+        return textOf(await glyphsOf(app, /^home$/));
+      } finally {
+        await app.close();
+      }
+    };
+    // JA は g 付き（match で使う）なので、ここでは g の無い写しで見る
+    const ja = new RegExp(JA.source, 'u');
+    const isEn = (t) => t.includes('New note') && !ja.test(t);
+    const fresh = await homeText({});
+    const current = await homeText({ prefs: { appearance: 'dark' } });
+    const fromElectron = await homeText({
+      beforeStart: (app) => {
+        // ケースの一時の APPDATA の下だけに置く（ユーザーの %APPDATA%\Jade には触らない）
+        mkdirSync(join(app.appData, 'Jade'), { recursive: true });
+        writeFileSync(join(app.appData, 'Jade', 'ui-state.json'), JSON.stringify({ prefs: { theme: 'dark' } }));
+      },
+    });
+    assert.deepEqual(
+      [isEn(fresh), isEn(current), isEn(fromElectron)],
+      [true, false, false],
+      `新しく入れた人: ${fresh.slice(0, 80)} / 今の利用者: ${current.slice(0, 80)} / Electron 版から: ${fromElectron.slice(0, 80)}`,
+    );
+  });
+
   // 配色の名前の重なりは、画面に出ている名前で見る（日本語の名前だけで見ると、英語の画面で標準の配色と同じ名前が 2 つ並ぶ）
-  it('（jade-rs）英語の画面でも、標準の配色と同じ名前（Evening moon）では保存できない', async () => {
+  it('（jade-rs）英語の画面でも、標準の配色と同じ名前（Dusk）では保存できない', async () => {
     const app = await App.launch({ files: FILES, prefs: { language: 'en' } });
     try {
       await app.resize(W, H);
@@ -441,12 +509,12 @@ describe('（jade-rs）英語の画面', () => {
       // 名前の欄は、出た時にフォーカスと全部の選択を持つ（settings.rs の open_scheme_name）
       await app.waitFor(named, { message: '名前の行が出ません' });
       await app.key('Ctrl+A');
-      await app.type('Evening moon');
+      await app.type('Dusk');
       await app.key('Enter');
-      const note = (s) => Object.keys(s.targets).find((k) => k.startsWith('md-scheme-state:') && k.includes('Evening moon'));
+      const note = (s) => Object.keys(s.targets).find((k) => k.startsWith('md-scheme-state:') && k.includes('Dusk'));
       await app.waitFor((s) => note(s) || !named(s), { message: '保存も注意も起きません' });
       const saved = (app.appFile('ui-state.json')?.prefs?.mdSchemes ?? []).map((x) => x.name);
-      assert.equal(saved.includes('Evening moon'), X(false, true), `標準の配色と同じ名前で保存できた（${saved.join(' / ')}）`);
+      assert.equal(saved.includes('Dusk'), X(false, true), `標準の配色と同じ名前で保存できた（${saved.join(' / ')}）`);
     } finally {
       app.kill();
     }

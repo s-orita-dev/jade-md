@@ -4,6 +4,7 @@
 //! 図と式は、HTML に埋め込む形（Mermaid の SVG・KaTeX の MathML）で返す。
 //! PDF と印刷は、組み立てた HTML を WebView2 で開いて、PrintToPdf・印刷の画面にする。
 
+use crate::i18n::tr;
 use std::path::PathBuf;
 
 use futures_channel::oneshot;
@@ -97,17 +98,17 @@ pub fn parse_pieces(json: &str, count: usize) -> Vec<Result<String, String>> {
     let fail = |why: String| vec![Err(why); count];
     let Ok(serde_json::Value::Array(items)) = serde_json::from_str::<serde_json::Value>(json)
     else {
-        return fail("描画の結果を読めません".into());
+        return fail(tr("描画の結果を読めません").into());
     };
     if items.len() != count {
-        return fail("描画の結果の数が合いません".into());
+        return fail(tr("描画の結果の数が合いません").into());
     }
     items
         .iter()
         .map(|v| match (v["ok"].as_str(), v["err"].as_str()) {
             (Some(ok), _) => Ok(ok.to_owned()),
             (None, Some(err)) => Err(error_line(err)),
-            _ => Err("描画の結果がありません".into()),
+            _ => Err(tr("描画の結果がありません").into()),
         })
         .collect()
 }

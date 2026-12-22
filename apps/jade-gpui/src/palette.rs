@@ -880,13 +880,8 @@ pub fn pick_text(command: Command) -> Option<&'static str> {
 pub enum Sub {
     /// テンプレートから新しいメモを作る（`memo` はテンプレートのメモの番号）
     Template { memo: usize, title: String },
-    /// テーマを変える（今のテーマは作らない）
+    /// 明暗の選び方を変える（今の選び方は作らない。`key` は prefs::Appearance の値、`name` は訳す前の名前）
     Theme {
-        key: &'static str,
-        name: &'static str,
-    },
-    /// 形を変える（今の形と、形の決まったテーマの間は作らない）
-    Shape {
         key: &'static str,
         name: &'static str,
     },
@@ -901,8 +896,7 @@ impl Sub {
         match self {
             // 頭の語は pick_text で入力欄に入れる語と同じ（英語でも「>」を除いてそろう。単体テストが確かめる）
             Self::Template { title, .. } => format!("{}{title}", tr(TEMPLATE_PREFIX)),
-            Self::Theme { name, .. } => format!("{}{name}", tr(THEME_PREFIX)),
-            Self::Shape { name, .. } => tf!("形を「{name}」にする", name = tr(name)),
+            Self::Theme { name, .. } => format!("{}{}", tr(THEME_PREFIX), tr(name)),
             Self::RenameTag { tag, memos } => format!(
                 "{}{}",
                 tr(TAG_PREFIX),
@@ -917,7 +911,7 @@ impl Sub {
     pub fn icon(&self) -> Icon {
         match self {
             Self::Template { .. } => Icon::File,
-            Self::Theme { .. } | Self::Shape { .. } => Icon::Palette,
+            Self::Theme { .. } => Icon::Palette,
             Self::RenameTag { .. } => Icon::Hash,
             Self::InstallUpdate { .. } => Icon::Download,
         }
@@ -927,20 +921,20 @@ impl Sub {
     fn anchor(&self) -> Command {
         match self {
             Self::Template { .. } => Command::PickTemplate,
-            Self::Theme { .. } | Self::Shape { .. } => Command::PickTheme,
+            Self::Theme { .. } => Command::PickTheme,
             Self::RenameTag { .. } => Command::PickTagToRename,
             Self::InstallUpdate { .. } => Command::OpenErrorLog,
         }
     }
 
-    /// 語を打ったときだけ出す（Electron 版の sub。形の切り替えは、いつも出す）
+    /// 語を打ったときだけ出す（Electron 版の sub。新しい版の知らせは、いつも出す）
     fn typed_only(&self) -> bool {
-        !matches!(self, Self::Shape { .. } | Self::InstallUpdate { .. })
+        !matches!(self, Self::InstallUpdate { .. })
     }
 
-    /// 共有モード中にも出す（テーマ・形だけ）
+    /// 共有モード中にも出す（明暗だけ）
     fn share(&self) -> bool {
-        matches!(self, Self::Theme { .. } | Self::Shape { .. })
+        matches!(self, Self::Theme { .. })
     }
 }
 
@@ -1192,22 +1186,15 @@ mod tests {
                 tag: "会議".into(),
                 memos: 2,
             },
-            Sub::Shape {
-                key: "block",
-                name: "ブロック",
+            Sub::Theme {
+                key: "dark",
+                name: "ダーク",
             },
         ];
-        // 何も打っていなければ、テンプレートごと・タグごとの候補は出さない。形の切り替えは出す（テーマの項目の後ろ）
+        // 何も打っていなければ、テンプレートごと・タグごと・明暗の候補は出さない
         let all = matches("", &editing(), &subs);
         assert!(!all.contains(&COMMANDS.len()));
-        let shape = all.iter().position(|&i| i == COMMANDS.len() + 2).unwrap();
-        assert_eq!(
-            pick(all[shape - 1], &subs).map(|p| match p {
-                Pick::Command(c) => c.label,
-                Pick::Sub(_) => "",
-            }),
-            Some("テーマを選ぶ…")
-        );
+        assert!(!all.contains(&(COMMANDS.len() + 2)));
         // 段を選ぶコマンドで入力欄に入れる文字は、Electron 版と同じ（palette.js 51・93 行、tagrename.js 190 行）
         assert_eq!(pick_text(Command::PickTemplate), Some(">テンプレート: "));
         assert_eq!(pick_text(Command::PickTheme), Some(">テーマ: "));
@@ -1237,7 +1224,7 @@ mod tests {
         let g = matches(TAG_PREFIX, &editing(), &subs);
         assert_eq!(g, vec![COMMANDS.len() + 1]);
         assert_eq!(subs[1].label(), "タグの名前: #会議（2 メモ）");
-        assert_eq!(subs[2].label(), "形を「ブロック」にする");
+        assert_eq!(subs[2].label(), "テーマ: ダーク");
         // 親の項目は、語で探せる
         assert_eq!(
             labels("テンプレート", false),

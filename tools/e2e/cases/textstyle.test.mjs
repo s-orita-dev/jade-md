@@ -43,12 +43,12 @@ async function reveal(app, name) {
   throw new Error(`${name} を見える所まで送れません`);
 }
 
-describe('字の色と大きさ（ライト・窓枠）', () => {
+describe('字の色と大きさ（ライト）', () => {
   let app;
   before(async () => {
     app = await App.launch({
       files: { 'ノート/a.md': '# a\n\n#会議 の本文\n', 'ノート/b.md': '# b\n\n#会議\n' },
-      prefs: { theme: 'light', shape: 'frame', windowGlass: false },
+      prefs: { appearance: 'light', windowGlass: false },
       uiState: { showPanel: true },
     });
     await app.openMemo('a');
@@ -61,58 +61,24 @@ describe('字の色と大きさ（ライト・窓枠）', () => {
     const glyphs = (await glyphsIn(app, `#${chip.id}`)).sort((a, b) => a.bounds[0] - b.bounds[0]);
     // 「#会議」と数字の「2」。数字は右の端の字
     const n = glyphs.at(-1);
-    // Light の --sub は jade-rs で紙・石・墨の色へ半分寄せた #686e76（apps/jade-gpui/themes/overrides.css。Electron 版は #656d76）
-    assert.equal(n.color, '#686e76ff', '数字の色が、ライトの --sub（#686e76）でない');
+    // --sub は、テーマの薄い字の色（状態の look.colors.muted。theme.rs の muted）
+    const sub = (await app.state()).look.colors.muted;
+    assert.equal(n.color, sub, `数字の色が、ライトの --sub（${sub}）でない`);
     assert.equal(n.font.size, 12, '数字の大きさが --fs-xs（12px）でない');
     assert.notEqual(glyphs[0].color, n.color, '名前（#会議）まで --sub の色になっている');
   });
 
-  it('（jade-rs）設定のテーマの表の「使用中」は --fs-xs（12px。style.css 1042 行の .th-pick）', async () => {
-    await openLook(app);
-    const s = await app.state();
-    const row = targetOf(s, 'theme:light:');
-    assert.ok(row, 'ライトの行がありません');
-    await reveal(app, row);
-    const b = await app.target(row);
-    // 操作の列（右の端の 104px。style.css 1037 行の .c-act）の字
-    const act = (await glyphsIn(app, row)).filter((g) => g.bounds[0] >= b.x + b.w - 104);
-    assert.ok(act.length >= 3, `「使用中」の字がありません（${act.length}）`);
-    assert.deepEqual(uniq(act.map((g) => g.font.size)), [12], '「使用中」の大きさが 12px でない');
-    await app.key('Escape');
-  });
 });
 
-describe('字の色と字体（帳面）', () => {
+describe('字の色（ライト・設定）', () => {
   let app;
   before(async () => {
-    app = await App.launch({ files: { 'ノート/a.md': '# a\n' }, prefs: { theme: 'ledger', shape: 'frame', windowGlass: false }, uiState: { showPanel: false } });
+    app = await App.launch({ files: { 'ノート/a.md': '# a\n' }, prefs: { appearance: 'light', windowGlass: false }, uiState: { showPanel: false } });
     await openLook(app);
   });
   after(() => app?.kill());
 
-  it('（jade-rs）帳面の設定の題「設定」は BIZ UDGothic（themes.css 637 行の font: 700 … "BIZ UDGothic"）', async (t) => {
-    // BIZ UDGothic は Windows 10 以降に元から入っているが、無い PC では、題はほかの字体で描かれる。PC に入っている字体の一覧
-    //   （settings.info の installed_fonts）に無ければ飛ばす（飛ばしたことは、回しの結果の「飛ばし」の数と、この理由に出る）
-    //   名前は、日本語の Windows では日本語の名前（BIZ UDゴシック）で返るので、両方の名前で見る
-    const hasBiz = (await app.area('settings', 'info')).installed_fonts.some((n) => n === 'BIZ UDGothic' || n === 'BIZ UDゴシック');
-    if (!hasBiz) {
-      t.skip('この PC に BIZ UDGothic（BIZ UDゴシック）が入っていない');
-      return;
-    }
-    const g = await glyphsIn(app, 'set-title');
-    assert.equal(g.length, 2, `題の字の数が 2 でない（${g.length}）`);
-    assert.deepEqual(uniq(g.map((x) => x.font.family)), ['BIZ UDGothic']);
-    assert.deepEqual(uniq(g.map((x) => x.font.weight)), [700]);
-  });
 
-  it('（jade-rs）帳面のテーマの表の見出しは --text-strong（#000000。themes.css 580 行）', async () => {
-    const s = await app.state();
-    const head = targetOf(s, 'theme-head:');
-    await reveal(app, head);
-    const g = await glyphsIn(app, head);
-    assert.ok(g.length >= 8, `見出しの字がありません（${g.length}）`);
-    assert.deepEqual(uniq(g.map((x) => x.color)), ['#000000ff'], '見出しの色が #000000 でない');
-  });
 
   it('（jade-rs）書式の色の「記号」の見本は 14px で、記号（## と **）だけが記号の色、ほかは本文の色（mdcolors.js 10 行の sample・style.css 1117 行）', async () => {
     const s = await app.state();
@@ -123,52 +89,12 @@ describe('字の色と字体（帳面）', () => {
     const g = (await glyphsIn(app, row)).filter((x) => !inside(reset, x)).sort((a, b) => a.bounds[0] - b.bounds[0]);
     assert.ok(g.length >= 8, `見本の字がありません（${g.length}）`);
     assert.deepEqual(uniq(g.map((x) => x.font.size)), [14], '見本の大きさが 14px でない');
-    // 「## 見出し・**太字**」: 帳面の --md-mark は --sub（#4d4d4d）、本文は --text（#111111）。並びは記号 2・字 4・記号 2・字 2・記号 2
-    const marks = '#4d4d4dff';
-    const text = '#111111ff';
+    // 「## 見出し・**太字**」: --md-mark は --sub（look.colors.muted）、本文は --text（look.colors.text）。並びは記号 2・字 4・記号 2・字 2・記号 2
+    const { muted: marks, text } = (await app.state()).look.colors;
     assert.deepEqual(g.map((x) => (x.color === marks ? 'm' : x.color === text ? 't' : x.color)).join(''), 'mmttttmmttmm', '記号と字の色の並び');
   });
 });
 
-describe('字の太さと字体（ライト・ブロック）', () => {
-  let app;
-  before(async () => {
-    app = await App.launch({ files: { 'ノート/a.md': '# a\n' }, prefs: { theme: 'light', shape: 'block', windowGlass: false }, uiState: { showPanel: false } });
-  });
-  after(() => app?.kill());
-
-  it('（jade-rs）ブロックのサイドバーの「一覧」の札は BIZ UDGothic・700・12px（shapes.css 485 行の #list-label）', async () => {
-    const g = await glyphsIn(app, '#list-label');
-    assert.equal(g.length, 2, `札の字の数が 2 でない（${g.length}）`);
-    assert.deepEqual(uniq(g.map((x) => `${x.font.family} ${x.font.weight} ${x.font.size}`)), ['BIZ UDGothic 700 12']);
-  });
-
-  it('（jade-rs）ブロックの設定の題と節の見出しは太さ 600（style.css 890 行の --weight-title・1003 行の .set-pane h3）', async () => {
-    await openLook(app);
-    const title = await glyphsIn(app, 'set-title');
-    assert.equal(title.length, 2, `題の字の数が 2 でない（${title.length}）`);
-    assert.deepEqual(uniq(title.map((x) => `${x.font.weight} ${x.font.size}`)), ['600 17'], '題「設定」の太さ・大きさ');
-    for (const name of ['head:テーマ', 'head:書式の色']) {
-      await reveal(app, name);
-      // 見出しの枠は行の幅いっぱい。札（左の端から 4 字ほど）の字だけを見る（枠の上の端に、ページの切り替えの字が掛かる）
-      const left = (await app.target(name)).x;
-      const g = (await glyphsIn(app, name)).filter((x) => x.bounds[0] < left + 100);
-      assert.ok(g.length >= 3, `${name} の字がありません`);
-      assert.deepEqual(uniq(g.map((x) => `${x.font.weight} ${x.font.size}`)), ['600 13.5'], `${name} の太さ・大きさ`);
-    }
-  });
-
-  it('（jade-rs）書式の色の「記号」の見本は 14px（style.css 1117 行の .md-color-sample）', async () => {
-    const s = await app.state();
-    const row = targetOf(s, 'md-row:mark:');
-    assert.ok(row, '記号の行がありません');
-    await reveal(app, row);
-    const reset = await app.target('#md-color-reset-0');
-    const g = (await glyphsIn(app, row)).filter((x) => !inside(reset, x));
-    assert.ok(g.length >= 8, `見本の字がありません（${g.length}）`);
-    assert.deepEqual(uniq(g.map((x) => x.font.size)), [14], '見本の大きさが 14px でない');
-  });
-});
 
 describe('設定の無い初回の起動', () => {
   let app;

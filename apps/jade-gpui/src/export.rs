@@ -21,6 +21,7 @@ use pulldown_cmark::{
 use regex::Regex;
 
 use crate::callout::CalloutKind;
+use crate::i18n::{tf, tr};
 use crate::image::{ImageRef, ImageTarget};
 use crate::webview::Piece;
 use crate::webview::sanitize::{image_mime, local_image, sanitize_output};
@@ -321,8 +322,8 @@ fn image_html(markup: &str, image: &ImageRef, dirs: Option<(&Path, &Path)>) -> S
             format!("<img src=\"{src}\" alt=\"{}\"{width}>", escape(alt))
         }
         None => format!(
-            "<span class=\"missing\">[画像が見つかりません: {}]</span>",
-            escape(&shown)
+            "<span class=\"missing\">[{}]</span>",
+            tf!("画像が見つかりません: {name}", name = escape(&shown))
         ),
     }
 }
@@ -433,8 +434,11 @@ impl Footnotes {
                 let body = match self.defs.iter().find(|(l, _)| l == label) {
                     Some((_, md)) => inline_markdown(md),
                     None => format!(
-                        "<span class=\"missing\">（脚注「{}」の説明がありません）</span>",
-                        escape(label)
+                        "<span class=\"missing\">{}</span>",
+                        tf!(
+                            "（脚注「{label}」の説明がありません）",
+                            label = escape(label)
+                        )
                     ),
                 };
                 format!(
@@ -704,11 +708,11 @@ fn backpedal_once(s: &str) -> &str {
 /// コールアウトの種類ごとの、色の名前・印・種類の名前（Electron 版 `livepreview.js` の `CALLOUT_TYPES`）
 fn callout_type(kind: CalloutKind) -> (&'static str, &'static str, &'static str) {
     match kind {
-        CalloutKind::Note => ("note", "📝", "メモ"),
-        CalloutKind::Tip => ("tip", "💡", "ヒント"),
-        CalloutKind::Important => ("important", "❗", "重要"),
-        CalloutKind::Warning => ("warning", "⚠", "注意"),
-        CalloutKind::Danger => ("danger", "⛔", "警告"),
+        CalloutKind::Note => ("note", "📝", kind.label()),
+        CalloutKind::Tip => ("tip", "💡", kind.label()),
+        CalloutKind::Important => ("important", "❗", kind.label()),
+        CalloutKind::Warning => ("warning", "⚠", kind.label()),
+        CalloutKind::Danger => ("danger", "⛔", kind.label()),
     }
 }
 
@@ -878,7 +882,7 @@ impl Plan {
             results
                 .get(piece)
                 .cloned()
-                .unwrap_or_else(|| Err("描けませんでした".into()))
+                .unwrap_or_else(|| Err(tr("描けませんでした").into()))
         };
         let content = |h: &Hold| match h {
             Hold::Raw(html) => html.clone(),
@@ -886,7 +890,11 @@ impl Plan {
                 Ok(svg) => format!("<div class=\"mermaid\">{svg}</div>"),
                 Err(why) => format!(
                     "<pre class=\"error\">{}</pre>",
-                    escape(&format!("図を描けませんでした: {why}\n\n{code}"))
+                    escape(&tf!(
+                        "図を描けませんでした: {why}\n\n{code}",
+                        why = why,
+                        code = code
+                    ))
                 ),
             },
             Hold::Math {

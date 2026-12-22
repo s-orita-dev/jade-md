@@ -52,7 +52,6 @@ Markdown の記号を常に表示する	Always show Markdown syntax
 共有モードを終了	Exit presentation mode
 共有モードを開始（ウェブ会議の画面共有向け）	Start presentation mode (for screen sharing in meetings)
 分割を閉じる	Close split
-形を「{name}」にする	Change shape to {name}
 情報パネル（アウトライン・バックリンク・タグ）の開閉	Toggle info panel (outline, backlinks, tags)
 戻る（前に見ていた場所へ）	Go back (to where you were)
 拡大	Zoom in

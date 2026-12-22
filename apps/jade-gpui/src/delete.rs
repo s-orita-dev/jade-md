@@ -1,6 +1,7 @@
 //! メモ・フォルダの削除（OS のごみ箱へ移す）と、元に戻す。
 //! OS のごみ箱へ移すのは、ここの to_trash だけ（E2E のときは、ユーザーのごみ箱ではなく一時フォルダのごみ箱へ移す。tools/e2e）
 
+use crate::i18n::tf;
 use std::fs::{self, OpenOptions};
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
@@ -14,8 +15,8 @@ pub struct Deleted {
 
 /// ファイルの中身を控えてから、ごみ箱へ移す
 pub fn move_to_trash(path: &Path) -> Result<Vec<u8>, String> {
-    let bytes = fs::read(path).map_err(|e| format!("読めませんでした: {e}"))?;
-    to_trash(path).map_err(|e| format!("ごみ箱へ移せませんでした: {e}"))?;
+    let bytes = fs::read(path).map_err(|e| tf!("読めませんでした: {e}", e = e))?;
+    to_trash(path).map_err(|e| tf!("ごみ箱へ移せませんでした: {e}", e = e))?;
     Ok(bytes)
 }
 

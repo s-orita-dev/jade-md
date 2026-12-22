@@ -246,6 +246,7 @@ impl Editor {
                     div()
                         .id(("pick", r * 16 + c))
                         .size(px(14.))
+                        .cursor_pointer()
                         .border_1()
                         .border_color(theme::border())
                         .when(on, |d| {
@@ -271,14 +272,9 @@ impl Editor {
             .flex_col()
             .gap_1()
             // 箱（.tbl-picker。style.css 872 行）: 地はパネルの色、角丸は浮く物の角丸、影は浮く物の影。
-            //   線は、窓枠は操作していない枠と同じ --fr-rest（shapes.css 303 行）、ブロックは引かない（shapes.css 642 行）、ほかは --line
             .rounded(crate::shape::radius_lg())
             .border_1()
-            .border_color(match crate::shape::current().head {
-                crate::shape::Head::Line => crate::shape::fr_rest(),
-                crate::shape::Head::Cut => gpui::transparent_black().into(),
-                _ => theme::border(),
-            })
+            .border_color(theme::border())
             .bg(theme::panel())
             .float_shadow()
             .on_mouse_down_out(cx.listener(|this, _, _, cx| {
@@ -323,13 +319,7 @@ impl Editor {
         let mut menu = div()
             .min_w(px(260.))
             .occlude()
-            .p_1()
-            .rounded_md()
-            .border_1()
-            .border_color(theme::border())
-            .bg(theme::bg())
-            .shadow_md()
-            .text_size(px(13.))
+            .map(crate::shape::menu_box)
             .on_mouse_down_out(cx.listener(|this, _, _, cx| {
                 this.table_menu = None;
                 cx.notify();
@@ -343,12 +333,8 @@ impl Editor {
                     menu.child(
                         div()
                             .id(("table-menu", i))
-                            .px_3()
-                            .py_1()
-                            .rounded_sm()
-                            .cursor_pointer()
+                            .map(crate::shape::menu_row)
                             .when(danger, |d| d.text_color(theme::error()))
-                            .hover(|s| s.bg(theme::hover_bg()))
                             .child(tr(label))
                             .on_click(cx.listener(move |this, _, window, cx| {
                                 this.table_menu = None;

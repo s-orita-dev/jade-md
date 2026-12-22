@@ -76,6 +76,10 @@ pub fn fit_columns(natural: &[f32], min: &[f32], avail: f32, space: f32) -> Colu
 /// コピーボタンのある列（長い文の列を除く）の、セルの右の余白（px。ボタンの場所。style.css の .cm-copy-col）
 const COPY_PAD: f32 = 64.;
 
+/// 列の幅に足す余裕（px）。全角だけのセルは、見積もりが実際の幅とちょうど同じになり、小数の丸めで足りなくなって折れる
+/// （「歯医 / 者」。2026-12-22。cases/table-fit.test.mjs）
+const ROUND_SLACK: f32 = 1.;
+
 /// セルの右の余白（px）。`pad` は左右のふだんの余白
 pub fn pad_right(col: &ColInfo, pad: f32) -> f32 {
     if col.copy && !col.long {
@@ -86,7 +90,7 @@ pub fn pad_right(col: &ColInfo, pad: f32) -> f32 {
 }
 
 /// 列ごとの、折り返さないときの幅と、それより狭くしない幅（px。セルの左右の余白を含む）。
-/// `em` は表の文字の大きさ、`pad` はセルの左右の余白。
+/// `em` は表の文字の大きさ、`pad` はセルの左右の余白。どちらの幅にも、丸めの余裕（ROUND_SLACK）を足す。
 /// 狭くしない幅は Electron 版の style.css と同じ: どのセルも 3em、長い文の列は 12em、見出しは折り返さない。
 /// 加えて、札の幅（`tag_px`。列ごとに、描くときに実際の字体で測った
 /// 一番広い札の幅。左右の余白を含む。px。Electron 版の style.css 316 行 .cm-tag の white-space: nowrap で、札の幅が
@@ -96,7 +100,7 @@ pub fn col_bounds(cols: &[ColInfo], em: f32, pad: f32, tag_px: &[f32]) -> (Vec<f
     cols.iter()
         .enumerate()
         .map(|(i, c)| {
-            let pads = pad + pad_right(c, pad);
+            let pads = pad + pad_right(c, pad) + ROUND_SLACK;
             let min = [
                 3. * em,
                 if c.long { 12. * em } else { 0. },
@@ -114,10 +118,18 @@ pub fn col_bounds(cols: &[ColInfo], em: f32, pad: f32, tag_px: &[f32]) -> (Vec<f
 /// この文字数以上のセルがある列を「長い文の列」とし、最低の幅を持たせる（Electron 版の table.js と同じ）
 const LONG_CELL: usize = 16;
 
-/// 1 文字の幅の見積もり（em の 10 分の 1）。全角は 1em、半角は .6em。
-/// 半角は字形で幅が違うので、多めに見積もる（少なく見積もると、収まるはずのセルが折り返してしまう）
+/// 1 文字の幅の見積もり（em の 10 分の 1）。全角と、全角の幅で描く記号（→・…・① など）は 1em、絵文字は 1.4em、半角は .6em。
+/// 半角は字形で幅が違うので、多めに見積もる（少なく見積もると、収まるはずのセルが折り返してしまう）。
+/// 大文字・= などは .8em、幅の広い W・M・m・@・% は 1em（一律 .6em では「WWW MMM」「HUD OGQ」が折れた。2026-12-22）
 fn char_width(c: char) -> usize {
-    if (c as u32) >= 0x1100 { 10 } else { 6 }
+    match c {
+        '\u{1f000}'.. => 14,
+        '\u{1100}'.. => 10,
+        'W' | 'M' | 'm' | '@' | '%' => 10,
+        'I' | 'J' => 6,
+        'A'..='Z' | 'w' | '=' | '+' | '<' | '>' | '~' | '&' => 8,
+        _ => 6,
+    }
 }
 
 /// 文字の幅の見積もり（em の 10 分の 1）
@@ -432,23 +444,28 @@ mod tests {
         };
         let (nat, min) = col_bounds(&[short, long_copy, url, short_copy], 10., 12., &[]);
         // 短い列も 3em は取る
-        assert_eq!(min[0], 30. + 24.);
+        assert_eq!(min[0], 30. + 24. + ROUND_SLACK);
         assert_eq!(nat[0], min[0]);
         // 長い文の列は 12em まで詰められる。コピーボタンの余白は取らない
-        assert_eq!(min[1], 120. + 24.);
-        assert_eq!(nat[1], 600. + 24.);
+        assert_eq!(min[1], 120. + 24. + ROUND_SLACK);
+        assert_eq!(nat[1], 600. + 24. + ROUND_SLACK);
         // URL などの英数字の続きも、途中で折り返すので詰める（Electron 版のセルの overflow-wrap: anywhere。R189）。
         //   長い文の列なので 12em まで
-        assert_eq!(min[2], 120. + 24.);
+        assert_eq!(min[2], 120. + 24. + ROUND_SLACK);
         // コピーボタンのある短い列は、右に 64px 空ける
-        assert_eq!(min[3], 30. + 12. + 64.);
+        assert_eq!(min[3], 30. + 12. + 64. + ROUND_SLACK);
     }
 
     #[test]
     fn estimates_text_width() {
         // 全角は 1em、半角は .6em（少なく見積もって、収まるセルを折り返さないように）
         assert_eq!(text_width("名前"), 20);
-        assert_eq!(text_width("abcdefghijklmnop10"), 108);
+        assert_eq!(text_width("abcdefghijklnop10"), 102);
+        // 幅の広い半角と、全角の幅で描く記号・絵文字
+        assert_eq!(text_width("WM@"), 30);
+        assert_eq!(text_width("HUD="), 32);
+        assert_eq!(text_width("→①"), 20);
+        assert_eq!(text_width("😀"), 14);
         assert_eq!(text_width("a 名"), 22);
     }
 

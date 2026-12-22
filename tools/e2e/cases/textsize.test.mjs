@@ -131,12 +131,14 @@ describe('画面の文字の大きさ', () => {
         .flatMap(([k, b]) => {
           const text = [...k.slice(prefix.length)].filter((c) => c.trim());
           const gs = all.filter((g) => inside(g, b)).sort((a, c) => a.bounds[0] - c.bounds[0]);
-          if (!gs.length || Math.abs(gs[0].bounds[0] - b[0]) > 12) return [];
+          if (!gs.length) return [];
+          // 12px ちょうどの余白が、小数の丸めで 12.00004 になる（2026-12-22）。0.5px まで許す
+          if (Math.abs(gs[0].bounds[0] - b[0]) > 12.5) return [];
           const line = gs.filter((g) => Math.abs(g.bounds[1] + g.bounds[3] / 2 - (gs[0].bounds[1] + gs[0].bounds[3] / 2)) < 4);
           return line.slice(0, text.length);
         });
     const [heads, labels, hints] = [of('head:'), of('label:'), of('hint:')];
-    assert.ok(heads.length && labels.length && hints.length, '設定の見出し・項目名・補足の字が見つからない（テストの準備を見直す）');
+    assert.ok(heads.length && labels.length && hints.length, `設定の見出し・項目名・補足の字が見つからない（テストの準備を見直す。見出し ${heads.length}・項目名 ${labels.length}・補足 ${hints.length}・字 ${all.length}・床 ${floor}）`);
     out.push(['設定の節の見出し', min(heads), '項目名', max(labels)]);
     out.push(['設定の節の見出し', min(heads), '補足', max(hints)]);
     await app.key('Escape');
@@ -184,7 +186,8 @@ describe('画面の文字サイズを大きくしたときの、サイドバー�
     //   jade-rs の欄の最小の高さは、見出しの行（窓枠は上の余白を含む）と下の線（app/side_panes.rs の min_h）
     const tagPane = await bounds('tag-pane');
     const rows = await bounds('tag-rows');
-    assert.ok(tagPane.bottom <= tagHead.bottom + 2 + X(0, -100), `タグの欄が見出しまで縮んでいない（欄の下 ${tagPane.bottom}px・見出しの下 ${tagHead.bottom}px・行 ${rows.h}px）`);
+    //   2026-12-21 から、見出しの下に 4px の空き（shape.rs の named_box_chrome）を残して止まる
+    assert.ok(tagPane.bottom <= tagHead.bottom + 4 + 2 + X(0, -100), `タグの欄が見出しまで縮んでいない（欄の下 ${tagPane.bottom}px・見出しの下 ${tagHead.bottom}px・行 ${rows.h}px）`);
     const [sx, sy, sw, sh] = (await app.state()).targets['status-pane'];
     const panes = { tag: tagPane, status: { x: sx, y: sy, w: sw, h: sh, bottom: sy + sh } };
     const heads = { tag: tagHead, status: await bounds('status-head') };

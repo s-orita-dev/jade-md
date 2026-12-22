@@ -199,7 +199,7 @@ impl JadeApp {
         window: &Window,
         cx: &mut Context<Self>,
     ) -> impl IntoElement {
-        use crate::titlebar_gen as tb;
+        use crate::titlebar_dims as tb;
         let max_w =
             (f32::from(window.viewport_size().width) * tb::TOAST_MAX_VW).min(tb::TOAST_MAX_W);
         let problems = self.problems_toast();
@@ -343,7 +343,7 @@ impl JadeApp {
 /// お知らせ 1 件の箱と文（#toast .toast-item。問題は赤い線と印）。ボタンは置く側が後ろに足す
 fn toast(id: &'static str, max_w: f32, error: bool, text: String) -> gpui::Stateful<gpui::Div> {
     use crate::style::JadeStyled;
-    use crate::titlebar_gen as tb;
+    use crate::titlebar_dims as tb;
     div()
         .id(id)
         .max_w(px(max_w))
@@ -357,12 +357,10 @@ fn toast(id: &'static str, max_w: f32, error: bool, text: String) -> gpui::State
         .border_color(if error {
             theme::error()
         } else {
-            theme::accent()
+            theme::border()
         })
         .rounded(shape::radius_lg())
         .float_shadow()
-        // 窓枠は線の上の名前、ブロックは左の帯（shape::toast_shape）
-        .map(|d| shape::toast_shape(d, error))
         .text_size(crate::style::fs_sm())
         .text_color(theme::toast_text())
         .when(error, |d| {
@@ -376,7 +374,7 @@ fn toast_action(
     label: &'static str,
     on_click: impl Fn(&gpui::ClickEvent, &mut Window, &mut App) + 'static,
 ) -> impl IntoElement {
-    use crate::titlebar_gen as tb;
+    use crate::titlebar_dims as tb;
     div()
         .id("toast-action")
         // E2E テストのときだけ、ボタンの枠を覚える（tools/e2e がクリックする）
@@ -387,7 +385,8 @@ fn toast_action(
         .py(px(tb::TOAST_ACTION_PAD_Y))
         .px(px(tb::TOAST_ACTION_PAD_X))
         .border_1()
-        .border_color(theme::accent())
+        // お知らせの地（墨）の上で浮かないよう、字の色を薄くした線にする
+        .border_color(theme::tint(theme::toast_text(), 40.))
         .rounded(shape::radius())
         .cursor_pointer()
         .whitespace_nowrap()
@@ -400,7 +399,7 @@ fn toast_close(
     group: impl Into<gpui::SharedString>,
     on_click: impl Fn(&gpui::ClickEvent, &mut Window, &mut App) + 'static,
 ) -> impl IntoElement {
-    use crate::titlebar_gen as tb;
+    use crate::titlebar_dims as tb;
     let group: gpui::SharedString = group.into();
     div()
         .id("toast-close")

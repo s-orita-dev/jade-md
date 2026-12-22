@@ -6,6 +6,8 @@
 
 use std::cell::{Cell, RefCell};
 
+use crate::i18n::{n_, tr};
+
 thread_local! {
     /// 共有モードの見せる範囲（フォルダの仮想パス）。共有モードでなければ None。GPUI の画面は 1 つのスレッドで動く
     static SCOPE: RefCell<Option<String>> = const { RefCell::new(None) };
@@ -29,20 +31,20 @@ pub fn first_locked_notice() -> bool {
 }
 
 /// 共有モード中に、ファイルを選ぶ画面を開こうとしたときの知らせ（Electron 版 format.js 158 行と同じ文）
-pub const PICK_BLOCKED: &str =
-    "共有モード中は、ファイルを選ぶ画面を開けません（他のフォルダ名が映るため）";
+const PICK_BLOCKED: &str =
+    n_("共有モード中は、ファイルを選ぶ画面を開けません（他のフォルダ名が映るため）");
 
 /// 共有モード中に、まだ無いメモへのリンクを押したときの知らせ（Electron 版 wiki.js 33 行と同じ文）
-pub const LINK_CREATE_BLOCKED: &str = "共有モード中は、リンク先のメモを作れません";
+const LINK_CREATE_BLOCKED: &str = n_("共有モード中は、リンク先のメモを作れません");
 
 /// ファイルを選ぶ画面を開くのを止めるか（止めるなら知らせる文）。挿入の「画像」「ファイルへのリンク…」が使う
 pub fn file_pick_blocked() -> Option<&'static str> {
-    is_sharing().then_some(PICK_BLOCKED)
+    is_sharing().then(|| tr(PICK_BLOCKED))
 }
 
 /// まだ無いメモへのリンクからメモを作るのを止めるか（止めるなら知らせる文）
 pub fn link_create_blocked() -> Option<&'static str> {
-    is_sharing().then_some(LINK_CREATE_BLOCKED)
+    is_sharing().then(|| tr(LINK_CREATE_BLOCKED))
 }
 
 /// 共有中も本文を編集できるか（共有モードでなければ false）

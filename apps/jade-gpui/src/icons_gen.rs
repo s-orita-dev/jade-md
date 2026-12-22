@@ -1,4 +1,4 @@
-//! 生成: tools/gen-themes.mjs（出典: Electron 版の icons.js の PATHS）。手で書き換えない
+//! 生成: tools/gen-icons.mjs（出典: Electron 版の icons.js の PATHS）。手で書き換えない
 
 #![allow(dead_code)]
 

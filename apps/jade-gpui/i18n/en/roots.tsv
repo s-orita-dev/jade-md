@@ -1,0 +1,9 @@
+日本語	英語
+APPDATA が設定されていません	APPDATA isn’t set.
+Jade で選んだフォルダ	Folders chosen in Jade
+roots.json が JSON ではありません: {e}	roots.json isn’t valid JSON: {e}
+roots.json が配列ではありません	roots.json isn’t an array.
+{file} を読めません（{e}）。開くフォルダを引数で指定してください	Couldn’t read {file} ({e}). Specify the folder to open as an argument.
+「{name}」（{dir}）と重なるため開けません	Can’t open it because it overlaps “{name}” ({dir}).
+ドライブ直下は開けません。中にフォルダを作って選んでください	Can’t open the root of a drive. Create a folder inside it and choose that.
+引数のフォルダ	Folders from the command line

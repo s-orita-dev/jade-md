@@ -56,3 +56,23 @@ test('本体のコードを変えてテストを変えていないコミット�
   ];
   assert.deepEqual(commitsWithoutTests(commits).map((c) => c.sha), ['a1', 'f6']);
 });
+
+// ファイルごと消したテストも、確かめの減りに数える（2026-12-22。形を 1 つにしたときに shape・text-ink・accent・block-cut の
+//   E2E をファイルごと消し、形と関係の無い検査も消えたのに、一覧に出なかった。消したファイルの名前が差分の --- の行にしか無いため）
+test('ファイルごと消したテストのファイルを、確かめの減りに名前付きで出す', () => {
+  const diff = [
+    'diff --git a/tools/e2e/cases/gone.test.mjs b/tools/e2e/cases/gone.test.mjs',
+    'deleted file mode 100644',
+    'index 1234567..0000000',
+    '--- a/tools/e2e/cases/gone.test.mjs',
+    '+++ /dev/null',
+    '@@ -1,3 +0,0 @@',
+    "-it('a', () => {",
+    '-  assert.equal(1, 1);',
+    '-});',
+  ].join('\n');
+  const rows = parseDiff(diff);
+  assert.deepEqual(rows.map((r) => r.file), Array(3).fill('tools/e2e/cases/gone.test.mjs'));
+  const hints = waitHints(rows).filter((h) => h.kind === '確かめの減り');
+  assert.deepEqual(hints, [{ where: 'tools/e2e/cases/gone.test.mjs', kind: '確かめの減り', text: '1 個減った（消した 1・足した 0。ファイルごと消した）' }]);
+});

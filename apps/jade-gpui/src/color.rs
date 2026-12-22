@@ -9,6 +9,24 @@ pub struct Hsv {
     pub v: f32,
 }
 
+/// 2 色（0xRRGGBB）の明るさの比（WCAG のコントラスト比。1〜21。Electron 版の contrast）
+pub fn contrast(a: u32, b: u32) -> f32 {
+    let lum = |c: u32| {
+        let [_, r, g, b] = c.to_be_bytes();
+        let ch = |v: u8| {
+            let v = f32::from(v) / 255.0;
+            if v <= 0.03928 {
+                v / 12.92
+            } else {
+                ((v + 0.055) / 1.055).powf(2.4)
+            }
+        };
+        0.2126 * ch(r) + 0.7152 * ch(g) + 0.0722 * ch(b)
+    };
+    let (x, y) = (lum(a), lum(b));
+    (x.max(y) + 0.05) / (x.min(y) + 0.05)
+}
+
 /// 0xRRGGBB → HSV（灰色は色相 0）
 pub fn to_hsv(rgb: u32) -> Hsv {
     let [_, r, g, b] = rgb.to_be_bytes().map(|c| f32::from(c) / 255.);

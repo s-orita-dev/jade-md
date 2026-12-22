@@ -177,7 +177,7 @@ async function onAndOff(app, size) {
 describe('（jade-rs）本文の幅を抑えたとき（pageFit オフ）も、本文は同じ形で組む', () => {
   let app;
   before(async () => {
-    app = await App.launch({ files: { '見本.md': DOC, 'images/縞.png': stripes() }, prefs: { theme: 'dark', shape: 'frame', pageFit: true }, uiState: { showPanel: false } });
+    app = await App.launch({ files: { '見本.md': DOC, 'images/縞.png': stripes() }, prefs: { appearance: 'dark', pageFit: true }, uiState: { showPanel: false } });
     await app.openMemo('見本');
   });
   after(async () => {
@@ -228,7 +228,7 @@ describe('（jade-rs）本文の幅を抑えたとき（pageFit オフ）も、�
 describe('（jade-rs）行番号を出して起動したときも、本文は同じ形で組む', () => {
   let app;
   before(async () => {
-    app = await App.launch({ files: { '見本.md': DOC, 'images/縞.png': stripes() }, prefs: { theme: 'dark', shape: 'frame', pageFit: true, lineNumbers: true }, uiState: { showPanel: false } });
+    app = await App.launch({ files: { '見本.md': DOC, 'images/縞.png': stripes() }, prefs: { appearance: 'dark', pageFit: true, lineNumbers: true }, uiState: { showPanel: false } });
     await app.openMemo('見本');
   });
   after(() => app?.kill());
@@ -243,7 +243,7 @@ describe('（jade-rs）行番号を出して起動したときも、本文は同
 describe('（jade-rs）ヘルプも、本文の幅を抑えたとき同じ形で組む', () => {
   let app;
   before(async () => {
-    app = await App.launch({ files: { 'a.md': '# a\n' }, prefs: { theme: 'dark', shape: 'frame', pageFit: true }, uiState: { showPanel: false } });
+    app = await App.launch({ files: { 'a.md': '# a\n' }, prefs: { appearance: 'dark', pageFit: true }, uiState: { showPanel: false } });
     await app.key('F1');
     await app.waitFor((s) => s.doc?.title === 'ヘルプ', { message: 'ヘルプが開かない' });
   });

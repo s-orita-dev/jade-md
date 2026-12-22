@@ -9,7 +9,7 @@ tag:{tag} で一覧を絞り込む（{memos} メモ・{uses} か所）	Filter th
 タグ	Tags
 バックリンク	Backlinks
 メモを開いてください	Open a note
-リンク	Link
+リンク\c情報パネルの見出し	Links
 保存すると表示されます	Shown after you save
 本文に #タグ と書くと付きます	Type #tag in a note to add a tag
 見出しがありません	No headings

@@ -30,7 +30,7 @@ describe('（jade-rs）SVG の一番外の地', () => {
         '黄.md': '図\n\n![図](images/yellow.svg)\n',
         'images/yellow.svg': svg('background: #ffff00'),
       },
-      prefs: { theme: 'dark', treeExts: 'svg' },
+      prefs: { appearance: 'dark', treeExts: 'svg' },
     });
   });
   after(() => app?.kill());

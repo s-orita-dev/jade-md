@@ -25,7 +25,7 @@ describe('（jade-rs）一番上の段の持ち場', () => {
   before(async () => {
     app = await App.launch({
       files: FILES,
-      prefs: { theme: 'light', shape: 'frame' },
+      prefs: { appearance: 'light' },
       uiState: { tabs: TABS, rightTabs: ['vault/メモ.md'], activeRight: false, showPanel: false },
     });
     await app.key('Ctrl+3');
@@ -85,7 +85,7 @@ describe('（jade-rs）一番上の段の持ち場', () => {
 
   // 狭い帯では ＋・鍵・分割を「…」1 つにたたむ（閲覧専用の間は鍵の印だけ残す）。「…」のメニューから同じことができる（app/panes.rs の top_row_folds）
   it('（jade-rs）狭い帯では ＋・鍵・分割を「…」にたたみ、「…」のメニューから閲覧専用と分割を閉じるができる。広げると戻る', async () => {
-    await app.setPrefs({ theme: 'light', shape: 'frame' });
+    await app.setPrefs({ appearance: 'light' });
     if (!(await app.state()).sidebar?.shown) await app.key('Ctrl+Shift+B');
     if (!Array.isArray((await app.state()).other_tabs)) {
       await app.key('Ctrl+\\');
@@ -214,7 +214,7 @@ describe('（jade-rs）「…」にたたむ境', () => {
   before(async () => {
     app = await App.launch({
       files: FILES,
-      prefs: { theme: 'dark', shape: 'block' },
+      prefs: { appearance: 'dark' },
       uiState: { tabs: TABS.slice(0, 2), rightTabs: ['vault/メモ.md'], activeRight: false, showPanel: false },
     });
     if (!Array.isArray((await app.state()).other_tabs)) throw new Error('分割で始まらない（前提）');
@@ -313,14 +313,13 @@ describe('（jade-rs）「…」にたたむ境', () => {
 //   140px ほど離れた）。窓枠でも、タブ・＋・鍵・分割は窓の一番上の段（目次と同じ高さの真ん中）に並び、本文の枠の上の線はその下を通る。
 //   ＋は、タブが無ければ最初のタブが始まる所に置く
 {
-  const opaqueTop = (q) => !!q.border_color && parseInt(q.border_color.slice(7, 9), 16) > 0 && q.border_widths[0] > 0;
   const mid = (b) => b.y + b.h / 2;
   describe('（jade-rs）窓枠の段と＋の位置', () => {
     let app;
     before(async () => {
       app = await App.launch({
         files: FILES,
-        prefs: { theme: 'light', shape: 'frame' },
+        prefs: { appearance: 'light' },
         uiState: { tabs: [], rightTabs: [], showPanel: false },
       });
     });
@@ -334,7 +333,7 @@ describe('（jade-rs）「…」にたたむ境', () => {
       return e ? { x: e.visible[0], y: e.visible[1], w: e.visible[2], h: e.visible[3] } : null;
     };
 
-    it('（jade-rs）窓枠の形で、タブ・＋・鍵・分割を閉じるの縦の真ん中は目次と同じで、本文の枠の上の線はタブの下を通る（分割の左右とも）', async () => {
+    it('（jade-rs）タブ・＋・鍵・分割を閉じるの縦の真ん中は目次と同じ（分割の左右とも）', async () => {
       const found = [];
       await app.resize(1280, H);
       await app.key('Ctrl+N');
@@ -348,15 +347,7 @@ describe('（jade-rs）「…」にたたむ境', () => {
         if (!b) found.push(`${id} が見えない`);
         else if (Math.abs(mid(b) - mid(info)) > 1) found.push(`${id} の縦の真ん中 ${mid(b)} が、目次の ${mid(info)} と違う`);
       }
-      for (const [pane, tab] of [['pane-l', 'tab-l-0'], ['pane-r', 'tab-r-0']]) {
-        const p = (await app.elements(pane)).find((e) => e.id === pane);
-        const t = await box(tab);
-        const [x, y, w] = p.bounds;
-        const { quads } = await app.send('painted', { x, y, w, h: 80 });
-        const ys = quads.filter((q) => opaqueTop(q) && q.bounds[2] > w * 0.5).map((q) => q.bounds[1]);
-        const line = ys.length ? Math.min(...ys) : null;
-        if (line === null || !t || line < t.y + t.h) found.push(`${pane} の枠の上の線 y ${line} が、タブの下の端 ${t && t.y + t.h} より下に無い`);
-      }
+      // 本文の枠の上の線は、窓枠の形と一緒に無くした（2026-12-21。面の明暗だけで分ける）
       // 後始末: 分割を閉じ、タブを閉じる
       await app.click('#tab-close-pane-0');
       await app.waitFor((s) => !s.other_tabs, { message: '分割が閉じない（後始末）' });
@@ -404,7 +395,7 @@ const MANY_TABS = Object.keys(MANY).map((f) => `vault/${f}`);
     before(async () => {
       app = await App.launch({
         files: MANY,
-        prefs: { theme: 'light', shape: 'frame' },
+        prefs: { appearance: 'light' },
         uiState: { tabs: MANY_TABS.slice(0, 2), rightTabs: MANY_TABS.slice(2), activeRight: false, showPanel: false },
       });
     });
@@ -448,7 +439,7 @@ for (const shape of ['frame', 'block']) {
     before(async () => {
       app = await App.launch({
         files: MANY,
-        prefs: { theme: 'light', shape },
+        prefs: { appearance: 'light', shape },
         uiState: { tabs: MANY_TABS.slice(0, 1), rightTabs: MANY_TABS.slice(1), activeRight: false, showPanel: false },
       });
     });

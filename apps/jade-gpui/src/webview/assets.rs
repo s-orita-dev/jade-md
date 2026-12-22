@@ -4,6 +4,7 @@
 //! そのため、実行ファイルの中の同梱物を、版ごとのフォルダ（`%LOCALAPPDATA%\jade-gpui\webview\<版>\`）へ書き出す。
 //! 出典と版は `assets/webview/README.md`。
 
+use crate::i18n::tf;
 use std::path::{Path, PathBuf};
 
 /// 同梱物（フォルダの中での場所, 中身）
@@ -218,10 +219,10 @@ pub fn export(dir: &Path) -> Result<(), String> {
         }
         if let Some(parent) = path.parent() {
             std::fs::create_dir_all(parent)
-                .map_err(|e| format!("{} を作れません: {e}", parent.display()))?;
+                .map_err(|e| tf!("{path} を作れません: {e}", path = parent.display(), e = e))?;
         }
         std::fs::write(&path, bytes)
-            .map_err(|e| format!("{} を書き出せません: {e}", path.display()))?;
+            .map_err(|e| tf!("{path} を書き出せません: {e}", path = path.display(), e = e))?;
     }
     Ok(())
 }

@@ -9,10 +9,8 @@
 import assert from 'node:assert/strict';
 import { describe, it, before, after, App, X } from '../lib.mjs';
 
-const CASES = [
-  ...['light', 'dark'].flatMap((theme) => ['frame', 'block'].map((shape) => ({ theme, shape }))),
-  { theme: 'ledger', shape: 'frame' },
-];
+// 明暗の 2 つ（2026-12-21 から、テーマは Stone Light・Stone Dark だけ）
+const CASES = ['light', 'dark'].map((look) => ({ look, theme: `stone-${look}` }));
 
 describe('すりガラスの地の重なり', () => {
   let app;
@@ -26,8 +24,8 @@ describe('すりガラスの地の重なり', () => {
   after(() => app?.kill());
 
   for (const c of CASES) {
-    it(`（jade-rs）${c.theme}・${c.shape}: 一番上の段の空き所は、タブの帯・窓の持ち場の左・トグルの右のどこも同じ色（地を二重に塗らない）`, async () => {
-      await app.setPrefs({ theme: c.theme, shape: c.shape, windowGlass: true });
+    it(`（jade-rs）${c.look}: 一番上の段の空き所は、タブの帯・窓の持ち場の左・トグルの右のどこも同じ色（地を二重に塗らない）`, async () => {
+      await app.setPrefs({ appearance: c.look, windowGlass: true });
       await app.waitFor((s) => s.theme === c.theme, { message: 'テーマが変わる' });
       await app.send('frame');
       const zone = await app.target('#win-zone');

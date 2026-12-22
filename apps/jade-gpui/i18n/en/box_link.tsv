@@ -1,0 +1,7 @@
+日本語	英語
+Box Drive が見つかりません	Box Drive isn’t installed.
+Box Drive のフォルダの外にあります	It’s outside the Box Drive folder.
+Box Drive の情報を読めませんでした（{e}）	Couldn’t read Box Drive’s data ({e}).
+Box Drive の情報（sync.db）が見つかりません	Box Drive’s data (sync.db) wasn’t found.
+Box 上の場所が見つかりません。作ったばかりで、まだ Box に上がっていない可能性があります（少し待ってから試してください）	Couldn’t find it on Box. If it was just created, it may not be uploaded to Box yet. Wait a moment, then try again.
+キャッシュの場所が分かりません	Couldn’t find the cache folder.

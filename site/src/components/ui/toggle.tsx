@@ -8,7 +8,7 @@ import { cn } from "cn"
 // page.css の .try が決める。押したボタンは地を塗る）。角・影・光は付けない（DESIGN.md 3 章）。
 // フォーカスは、ページのほかの部品と同じ 2px の線（shadcn/ui の既定の 3px の輪は、ぼかした影に見えるので使わない）
 const toggleVariants = cva(
-  "group/toggle cursor-pointer bg-transparent text-left transition-colors duration-[120ms] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mint disabled:pointer-events-none disabled:opacity-50 motion-reduce:transition-none",
+  "group/toggle cursor-pointer bg-transparent text-left transition-colors duration-[120ms] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:pointer-events-none disabled:opacity-50 motion-reduce:transition-none",
   {
     variants: {
       variant: {

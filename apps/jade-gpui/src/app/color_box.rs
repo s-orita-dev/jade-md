@@ -419,6 +419,9 @@ fn knob(left: Pixels, top: Pixels, size: f32, fill: gpui::Rgba) -> gpui::Div {
 pub(super) fn bounds_of(cell: Rc<Cell<Bounds<Pixels>>>) -> impl IntoElement {
     gpui::canvas(move |bounds, _, _| cell.set(bounds), |_, _, _, _| ())
         .absolute()
+        // 位置が無いと、親の余白の内側から始まり、余白の分だけずれる
+        .top_0()
+        .left_0()
         .size_full()
 }
 

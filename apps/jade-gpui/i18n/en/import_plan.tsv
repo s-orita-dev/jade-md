@@ -1,2 +1,15 @@
 日本語	英語
+frontmatterが違う / 手元が新しい	Frontmatter differs / existing is newer
 {label}（{e}）	{label} ({e})
+{name}（UTF-8 でないため取り込みません）	{name} (not UTF-8, so it isn’t imported)
+{name}（大きすぎます）	{name} (too large)
+メモ（Markdown・テキスト）	Notes (Markdown, text)
+上書き	Overwrite
+別名で追加	Add as a copy
+取り込まない	Skip
+同一	Same
+差分あり	Different
+新規	New
+本文が違う / 取込側が新しい	Text differs / incoming is newer
+本文が違う / 手元が新しい	Text differs / existing is newer
+追加	Add

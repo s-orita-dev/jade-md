@@ -12,7 +12,7 @@ const LONG = 'とても長い名前のメモでタブの幅には収まらない
 describe('タブの名前', () => {
   let app;
   before(async () => {
-    app = await App.launch({ files: Object.fromEntries([...TITLES, LONG].map((t) => [`${t}.md`, `# ${t}\n`])), prefs: { theme: 'light', windowGlass: false } });
+    app = await App.launch({ files: Object.fromEntries([...TITLES, LONG].map((t) => [`${t}.md`, `# ${t}\n`])), prefs: { appearance: 'light', windowGlass: false } });
     // マウスをタブから離しておく
     await app.mouse('move', 600, 500);
   });
@@ -26,12 +26,11 @@ describe('タブの名前', () => {
     const { glyphs } = await app.painted(`#tab-l-${i}`);
     return { tab: s.tabs[i], glyphs: glyphs.filter((g) => g.bounds[0] + g.bounds[2] <= close.x) };
   }
-  // 窓枠・ブロック・帳面（帳面は形の設定によらない）。最後は起動のときの形（light・窓枠）に戻す
-  const LOOKS = [['block', 'light'], ['block', 'ledger'], ['frame', 'light']];
-  async function setLook(shape, theme) {
-    await app.area('shape', 'set_shape', { key: shape });
-    await app.area('shape', 'set_theme', { key: theme });
-    await app.waitFor((s) => s.shape.look.chosen === shape && s.shape.look.theme === theme, { message: `${shape}・${theme} にならない` });
+  // 明暗の 2 つ（2026-12-21 から、形は角丸の 1 つ）。最後は起動のときの明暗（light）に戻す
+  const LOOKS = ['dark', 'light'];
+  async function setLook(look) {
+    await app.setPrefs({ appearance: look });
+    await app.waitFor((s) => s.theme === `stone-${look}`, { message: `${look} にならない` });
   }
   const cut = (g) => g.visible[2] < g.bounds[2] - 0.01 || g.visible[3] < g.bounds[3] - 0.01;
 
@@ -40,15 +39,15 @@ describe('タブの名前', () => {
       `仮開きのタブの斜体の名前（${title}）は、最後の文字の右端が切れない`,
       async () => {
         await app.openMemo(title);
-        // （jade-rs）タブの見た目は形ごとに違う（窓枠・ブロック・帳面は左に番号の箱）ので、3 つの形で見る
+        // （jade-rs）明暗の両方で見る
         const cuts = [];
-        for (const [shape, theme] of LOOKS) {
-          await setLook(shape, theme);
+        for (const look of LOOKS) {
+          await setLook(look);
           const { tab, glyphs } = await nameGlyphs();
           assert.equal(tab.preview, true, '仮開きのタブになっていません');
-          assert.ok(glyphs.length > 0, `${shape}・${theme}: 名前の字が描かれていません`);
+          assert.ok(glyphs.length > 0, `${look}: 名前の字が描かれていません`);
           const n = glyphs.filter(cut).length;
-          if (n > 0) cuts.push(`${shape}・${theme} で ${n} 字`);
+          if (n > 0) cuts.push(`${look} で ${n} 字`);
         }
         assert.deepEqual(cuts, X([], ['切れていないはずの字']), `名前の右端が切り取られています（一部が見えない字: ${cuts.join('、')}）`);
       },

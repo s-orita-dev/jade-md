@@ -18,6 +18,8 @@
 #![deny(clippy::string_slice)]
 
 use std::path::{Path, PathBuf};
+
+use crate::i18n::{n_, tr};
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicU64, Ordering};
 
@@ -54,8 +56,13 @@ static APPLIED: AtomicU64 = AtomicU64::new(0);
 const KEEP_MOVES: usize = 4096;
 
 /// 保存の仕事が、結果を返さずに終わったとき（panic など）の文（書けたとは扱わない。未保存のまま知らせる）
-pub const GONE_TEXT: &str =
-    "保存の仕事が途中で止まったため、書けませんでした（未保存のまま残しています）";
+const GONE_TEXT: &str =
+    n_("保存の仕事が途中で止まったため、書けませんでした（未保存のまま残しています）");
+
+/// 今の言語の `GONE_TEXT`
+pub fn gone_text() -> &'static str {
+    tr(GONE_TEXT)
+}
 
 /// 画面のスレッドが当て終えた移動の番号（書き込みを頼む時に写し、resolve に渡す）
 pub fn applied() -> u64 {

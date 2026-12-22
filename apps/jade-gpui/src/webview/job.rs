@@ -3,6 +3,7 @@
 //! 編集欄は `Book::lookup` で結果を頼む。結果があれば返し、無ければ待ち行列に積む。
 //! 描く側（別のスレッド）は `next_job` で仕事を 1 つ受け取り、終わったら `finish` で結果を返す。
 
+use crate::i18n::{tf, tr};
 use std::collections::HashMap;
 use std::sync::Arc;
 
@@ -104,13 +105,13 @@ pub fn error_line(why: &str) -> String {
         .lines()
         .map(str::trim)
         .find(|l| !l.is_empty())
-        .unwrap_or("原因が分かりません");
+        .unwrap_or(tr("原因が分かりません"));
     line.strip_prefix("Error: ").unwrap_or(line).to_owned()
 }
 
 /// 描けなかった図の下に出す 1 行（Electron 版の「図を描けませんでした: <エラーの 1 行目>」と同じ）
 pub fn failure_note(why: &str) -> String {
-    format!("図を描けませんでした: {}", error_line(why))
+    tf!("図を描けませんでした: {why}", why = error_line(why))
 }
 
 /// 画像の上の、押せる所（画像の左上を原点にした CSS px。HTML ブロックのリンクと `<summary>`）

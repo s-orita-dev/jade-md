@@ -10,6 +10,7 @@ use std::path::PathBuf;
 use super::*;
 use crate::i18n::{tf, tr};
 use crate::import_plan::{self, Action, Existing, Kind, PlanItem};
+use crate::style::JadeStyled as _;
 
 pub(super) struct ImportBox {
     items: Vec<PlanItem>,
@@ -27,7 +28,7 @@ impl JadeApp {
         //   OS の窓は画面のスレッドで開く（GPUI と同じ）ので、今の描画が終わってから開く
         cx.spawn(async move |this, cx| {
             let opts = crate::file_pick::Open {
-                filter: import_plan::IMPORT_FILTER,
+                filter: import_plan::IMPORT_FILTER.map(|(name, spec)| (tr(name), spec)),
                 multiple: true,
                 ..Default::default()
             };
@@ -253,14 +254,19 @@ impl JadeApp {
                 })
                 .await
                 .unwrap_or_else(|_| super::import_apply::ApplyResult {
-                    failed: vec![crate::save_queue::GONE_TEXT.to_owned()],
+                    failed: vec![crate::save_queue::gone_text().to_owned()],
                     ..Default::default()
                 });
                 r.added += one.added;
                 r.overwritten += one.overwritten;
                 r.failed.extend(one.failed);
+                r.reread.extend(one.reread);
             }
             let _ = this.update(cx, |this, cx| {
+                // 上書きしたメモは、下の読み直しで必ず読む（目盛りの粗いドライブで一覧が古いまま残らないよう。R94）
+                for f in &r.reread {
+                    this.mark_reread(f);
+                }
                 // 箱は、取り込んだ中身を読み直し終えるまで出したまま（下の start_loading）
                 let (before, was) = (this.load_seq, this.reloading);
                 // 取り込めた数はお知らせで、取り込めなかったものは確認の窓で（importer.js 132・133 行の toast と alert。同じ文）
@@ -295,7 +301,7 @@ impl JadeApp {
         }
         let n = b.items.iter().filter(|i| i.action != Action::Skip).count();
         let (sel_bg, hover_bg) = row_colors();
-        let sel_text = crate::ledger::on().then(crate::shape::band_text);
+        let sel_text: Option<gpui::Rgba> = None;
         let rows: Vec<_> =
             b.items
                 .iter()
@@ -452,11 +458,11 @@ impl JadeApp {
             .flex()
             .flex_col()
             .gap_2()
-            .bg(theme::bg())
+            .bg(theme::panel())
             .border_1()
             .border_color(theme::border())
-            .rounded_md()
-            .shadow_lg()
+            .rounded(shape::radius_lg())
+            .float_shadow()
             .text_size(px(13.))
             .child(
                 div()
@@ -592,10 +598,6 @@ fn badge_colors(kind: Kind) -> (Option<gpui::Rgba>, gpui::Rgba) {
 
 /// 行の地: 選んだ行と、乗せた行（style.css 944・945 行）
 fn row_colors() -> (gpui::Rgba, gpui::Rgba) {
-    // 帳面は、選んだ行を墨の黒地（字は白）、乗せた行を墨の 7%（themes.css 594・602 行）
-    if crate::ledger::on() {
-        return (theme::text_strong(), theme::tint(theme::text_strong(), 7.));
-    }
     (
         theme::tint(theme::accent(), 16.),
         theme::tint(theme::accent(), 7.),

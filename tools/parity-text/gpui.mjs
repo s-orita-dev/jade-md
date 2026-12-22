@@ -1,6 +1,6 @@
-// jade-gpui（release 版）を隠したウィンドウで起動し、場面ごとに、描いた字・四角（地と枠の線）を JSON に書く
+// jade-gpui（release 版）を隠したウィンドウで起動し、場面ごとに、描いた字と、字を隠す四角を JSON に書く
 //   （字の突き合わせの道具。README.md）。起動と操作は E2E の道具（tools/e2e/lib.mjs）。設定は一時フォルダ。
-// 使い方: node gpui.mjs <theme> <shape> <out.json>
+// 使い方: node gpui.mjs <out.json>
 import { readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
@@ -9,13 +9,13 @@ import { App } from '../e2e/lib.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const { stampTimes, W, H, SCALE, PAGES } = createRequire(import.meta.url)('./common.cjs');
-const [theme, shape, out] = process.argv.slice(2);
+const [out] = process.argv.slice(2);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const steps = JSON.parse(readFileSync(join(HERE, 'scenes.json'), 'utf8')).steps;
 
 const app = await App.launch({
   fixture: join(HERE, '..', 'visual', 'vault'),
-  prefs: { theme, shape, windowGlass: false, hotkey: '' },
+  prefs: { appearance: 'light', windowGlass: false, hotkey: '' },
   // Electron 版の初めの状態（情報パネルは閉じている）にそろえる
   uiState: { showPanel: false },
   beforeStart: (a) => stampTimes(a.vault),
@@ -62,27 +62,35 @@ try {
       // マウスは、どの物にも乗らない所へ（Electron 版の書き出しと同じ所）
       await app.hover(2, Math.floor(H / 2));
       await app.send('frame');
-      const p = await app.painted({ x: 0, y: 0, w: W, h: H });
-      // 字に役（タブ・場所の行）を付ける（compare.mjs の matchText が、同じ字が 2 か所に出る所で役の字で当てる）
-      const roles = (await app.elements(''))
-        .filter((e) => e.visible)
-        .map((e) => ({ role: /^tab-[lr]-\d+$/.test(e.id) ? 'tab' : /^path-row(-2)?$/.test(e.id) ? 'path' : null, r: e.visible }))
-        .filter((e) => e.role);
-      const roleOf = (g) => {
-        const [x, y] = [g.bounds[0] + g.bounds[2] / 2, g.bounds[1] + g.bounds[3] / 2];
-        return roles.find(({ r }) => x >= r[0] && x < r[0] + r[2] && y >= r[1] && y < r[1] + r[3])?.role;
+      const frame = async () => {
+        const p = await app.painted({ x: 0, y: 0, w: W, h: H });
+        return { glyphs: p.glyphs, quads: p.quads };
       };
-      const glyphs = p.glyphs.map((g) => {
-        const role = roleOf(g);
-        return role ? { ...g, role } : g;
-      });
-      // 撮った拡大率も残す（決め打ちが効かずに撮った回を、比べる前に落とす。compare.mjs の scaleProblems）
-      scenes[s.shot] = { glyphs, quads: p.quads, scale: (await app.state()).scale };
+      const frames = [await frame()];
+      // 設定の箱とパレットの一覧は高さに上限があり、下の物は送らないと出ない。動かなくなるまで送りながら、全部を集めて、先頭へ戻す
+      //   （設定は、ページを替えても送った位置が残る。Electron 版も同じ）
+      const st = await app.state();
+      const scroller = st.settings !== null ? '#set-body' : st.quick !== null ? '#quick-list' : null;
+      if (scroller) {
+        const to = async (d) => {
+          await app.scroll(scroller, d);
+          await app.hover(2, Math.floor(H / 2));
+          await app.send('frame');
+          return frame();
+        };
+        for (let n = 0; n < 40; n++) {
+          const next = await to(300);
+          if (JSON.stringify(next.glyphs) === JSON.stringify(frames.at(-1).glyphs)) break;
+          frames.push(next);
+        }
+        await to(-20000);
+      }
+      scenes[s.shot] = { frames };
     }
   }
 } finally {
   await app.close();
 }
 writeFileSync(out, JSON.stringify(scenes));
-console.log(`gpui ${theme}/${shape}: ${Object.entries(scenes).map(([k, v]) => `${k}=${v.glyphs.length}`).join(' ')}`);
+console.log(`gpui: ${Object.entries(scenes).map(([k, v]) => `${k}=${v.frames.length}`).join(' ')}`);
 process.exit(0);

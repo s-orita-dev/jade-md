@@ -5,6 +5,7 @@
 //! スレッドは、WebView2 を起こす → 待ち行列の仕事を空になるまで描く → メッセージを待つ、を繰り返す。
 //! 終わるときは必ず `Close()` を呼ぶ（呼ばずにプロセスを終えると msedgewebview2.exe が残り、次の起動が 0x800700AA で失敗する）。
 
+use crate::i18n::{tf, tr};
 use std::panic::AssertUnwindSafe;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -56,10 +57,10 @@ impl Engine {
                 run(shared, ready_tx, &q);
                 let _ = done_tx.send(());
             })
-            .map_err(|e| format!("スレッドを起こせません: {e}"))?;
+            .map_err(|e| tf!("スレッドを起こせません: {e}", e = e))?;
         let thread_id = ready_rx
             .recv()
-            .map_err(|_| "スレッドが起きる前に終わりました".to_owned())?;
+            .map_err(|_| tr("スレッドが起きる前に終わりました").to_owned())?;
         Ok(Self {
             thread_id,
             quit,
@@ -89,7 +90,7 @@ fn run(shared: &'static Shared, ready: mpsc::Sender<u32>, quit: &AtomicBool) {
         let _ = PeekMessageW(&mut msg, None, WM_USER, WM_USER, PM_NOREMOVE);
         let _ = ready.send(GetCurrentThreadId());
         if let Err(e) = CoInitializeEx(None, COINIT_APARTMENTTHREADED).ok() {
-            shared.kill(&format!("COM を初期化できません: {e:?}"));
+            shared.kill(&tf!("COM を初期化できません: {e}", e = format!("{e:?}")));
             return;
         }
     }
@@ -97,7 +98,7 @@ fn run(shared: &'static Shared, ready: mpsc::Sender<u32>, quit: &AtomicBool) {
     let (page, site) = match open_page() {
         Ok(p) => p,
         Err(e) => {
-            shared.kill(&format!("WebView2 を起こせません: {e}"));
+            shared.kill(&tf!("WebView2 を起こせません: {e}", e = e));
             unsafe { CoUninitialize() };
             return;
         }
@@ -133,7 +134,7 @@ fn run(shared: &'static Shared, ready: mpsc::Sender<u32>, quit: &AtomicBool) {
             let result = std::panic::catch_unwind(AssertUnwindSafe(|| {
                 run_job(shared, &page, &site, &mut raster, &job)
             }))
-            .unwrap_or_else(|_| Err("描画中に異常が起きました".into()));
+            .unwrap_or_else(|_| Err(tr("描画中に異常が起きました").into()));
             trace.line(&format!(
                 "job {:?} svg={} ok={} {:.1}ms",
                 job.source.kind,
@@ -210,7 +211,7 @@ fn run_job(
                     );
                     let out: serde_json::Value =
                         serde_json::from_str(&page.eval(&expr)?).map_err(err)?;
-                    let svg = out["svg"].as_str().ok_or("式の SVG がありません")?;
+                    let svg = out["svg"].as_str().ok_or(tr("式の SVG がありません"))?;
                     (svg.into(), out["baseline"].as_f64().unwrap_or(0.) as f32)
                 }
             }
@@ -231,7 +232,7 @@ fn run_task(page: &Page, site: &Path, printer: &mut Option<Page>, task: Task) {
     // どの仕事も、途中で panic しても、WebView2 のスレッドを巻き込まない
     fn guard<T>(f: impl FnOnce() -> Res<T>) -> Res<T> {
         std::panic::catch_unwind(AssertUnwindSafe(f))
-            .unwrap_or_else(|_| Err("出力中に異常が起きました".into()))
+            .unwrap_or_else(|_| Err(tr("出力中に異常が起きました").into()))
     }
     match task {
         Task::Pieces { pieces, reply } => {
@@ -389,7 +390,7 @@ fn run_html(
     // 撮り終えたら、置いた HTML は必ず片付ける（失敗しても残さない）
     let shot = page.eval(&expr).and_then(|json| {
         let v: serde_json::Value = serde_json::from_str(&json).map_err(err)?;
-        let num = |k: &str| v[k].as_f64().ok_or_else(|| format!("{k} がありません"));
+        let num = |k: &str| v[k].as_f64().ok_or_else(|| tf!("{k} がありません", k = k));
         let (w, h) = (num("w")?, num("h")?);
         // 画面の拡大率（dpr）の窓では、clip の scale に dpr がさらに掛かる（画像の大きさは CSS px × scale × dpr）。
         // 画像を、頼まれた倍率の大きさにするため、dpr で割る
@@ -403,7 +404,7 @@ fn run_html(
     let _ = page.eval("htmlClear()");
     let (v, size, png) = shot?;
     let mut rgba = image::load_from_memory_with_format(&png, image::ImageFormat::Png)
-        .map_err(|e| format!("撮った画像を読めません: {e}"))?
+        .map_err(|e| tf!("撮った画像を読めません: {e}", e = e))?
         .to_rgba8();
     // GPUI の画像は BGRA。PNG は透明度を乗算していない RGBA なので、赤と青を入れ替えるだけでよい
     for px in rgba.as_chunks_mut::<4>().0 {
@@ -537,7 +538,7 @@ impl Page {
             }),
         )
         .map_err(err)?;
-        let env = rx.recv().map_err(err)?.ok_or("environment が空です")?;
+        let env = rx.recv().map_err(err)?.ok_or(tr("environment が空です"))?;
         let page = Page::attach(&env, site)?;
         page.open_stage()?;
         Ok(page)
@@ -563,7 +564,7 @@ impl Page {
             }),
         )
         .map_err(err)?;
-        let controller = rx.recv().map_err(err)?.ok_or("controller が空です")?;
+        let controller = rx.recv().map_err(err)?.ok_or(tr("controller が空です"))?;
 
         let webview = unsafe {
             controller
@@ -617,9 +618,9 @@ impl Page {
     fn open_document(&self, site: &Path, html: &str) -> Res<()> {
         let dir = site.join("export");
         std::fs::create_dir_all(&dir)
-            .map_err(|e| format!("{} を作れません: {e}", dir.display()))?;
+            .map_err(|e| tf!("{path} を作れません: {e}", path = dir.display(), e = e))?;
         std::fs::write(dir.join("doc.html"), html)
-            .map_err(|e| format!("出力の HTML を書けません: {e}"))?;
+            .map_err(|e| tf!("出力の HTML を書けません: {e}", e = e))?;
         self.navigate(&format!("https://{HOST}/export/doc.html"))?;
         // 画像と字体が読み終わるまで待つ
         self.eval(
@@ -634,7 +635,8 @@ impl Page {
         self.open_document(site, html)?;
         self.print_to_pdf(&tmp, layout)?;
         // 保存先へは、できあがってから移す（失敗した書き込みで、保存先に壊れたファイルを残さない）
-        std::fs::copy(&tmp, to).map_err(|e| format!("{} へ書けません: {e}", to.display()))?;
+        std::fs::copy(&tmp, to)
+            .map_err(|e| tf!("{path} へ書けません: {e}", path = to.display(), e = e))?;
         let _ = std::fs::remove_file(&tmp);
         Ok(())
     }
@@ -732,7 +734,7 @@ impl Page {
         .map_err(err)?;
         match rx.recv().map_err(err)?.map_err(err)? {
             true => Ok(()),
-            false => Err("PDF を作れませんでした".into()),
+            false => Err(tr("PDF を作れませんでした").into()),
         }
     }
 
@@ -763,7 +765,7 @@ impl Page {
                 "fromSurface": true
             }),
         )?;
-        let b64 = v["data"].as_str().ok_or("撮った画像がありません")?;
+        let b64 = v["data"].as_str().ok_or(tr("撮った画像がありません"))?;
         base64::Engine::decode(&base64::engine::general_purpose::STANDARD, b64).map_err(err)
     }
 }
@@ -774,7 +776,7 @@ fn js_error(details: &serde_json::Value) -> String {
         .as_str()
         .or_else(|| details["exception"]["value"].as_str())
         .or_else(|| details["text"].as_str())
-        .unwrap_or("JS の例外");
+        .unwrap_or(tr("JS の例外"));
     error_line(text)
 }
 

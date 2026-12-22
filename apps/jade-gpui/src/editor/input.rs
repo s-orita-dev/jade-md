@@ -1368,7 +1368,7 @@ impl Editor {
                 None => crate::save_queue::resolve(&path, since),
             };
             let Some(path) = now else {
-                let missing = SaveError::Io(jade_core::save::MISSING_TEXT.to_owned());
+                let missing = SaveError::Io(jade_core::save::missing_text().to_owned());
                 return (path, text, Err(missing), None);
             };
             // 本文が参照する貼った画像を、メモのフォルダの images へ移す（移せなくても本文は保存する）。本文が画像を参照する
@@ -1515,7 +1515,7 @@ impl Editor {
         let (_, again) = self.saving.finish();
         cx.emit(EditorEvent::SaveFailed(crate::i18n::tf!(
             "保存できませんでした。\n{e}",
-            e = tr(crate::save_queue::GONE_TEXT)
+            e = crate::save_queue::gone_text()
         )));
         if let Some(req) = again
             && self.body_dirty()

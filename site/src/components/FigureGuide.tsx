@@ -55,8 +55,8 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
 /** 動く画面を重ねる、絵の枠の幅の下限（これより狭いと、アプリの字が読めない） */
 const LIVE_MIN = 700
 /** 動く画面のテーマ（絵と同じ） */
-const LIVE_THEME = "solarized-osaka"
-/** 動く画面の場所。テーマは住所の ?theme= で渡す（初めから Solarized Osaka で組むので、暗い既定のテーマが一瞬も出ない）。
+const LIVE_THEME = "stone-dark"
+/** 動く画面の場所。テーマは住所の ?theme= で渡す（絵と同じ Stone Dark で組む）。
  *  置き場所 /demo/<中身の印>/ は、ビルドが決める（astro.config.mjs の DEMO_BASE。中身が変われば URL が変わり、ブラウザーに残った古い物を読まない） */
 const LIVE_SRC = `${import.meta.env.PUBLIC_DEMO_BASE}app/index.html?theme=${LIVE_THEME}`
 /** 「試す」を押してから、動く画面の準備（読み込み・読み直し）を待つ長さの上限。戻しの読み直しと、読み込みの待ちを合わせてこの長さ
@@ -488,7 +488,7 @@ export default function FigureGuide() {
           ) : (
             <span>
               <span className="st">
-                配っている Jade の画面です（テーマは<span className="ph">「Solarized Osaka」</span>）。
+                配っている Jade の画面です（テーマは<span className="ph">「Stone Dark」</span>）。
               </span>
               {/* 動く画面を出さない狭い幅でこそ要る文なので、どの幅でも出す（幅 800px 以下で隠していた。2026-12-11、figfit.mjs が見る） */}
               <span className="st">

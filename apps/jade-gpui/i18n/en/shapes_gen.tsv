@@ -1,7 +1,0 @@
-日本語	英語
-Ledger は帳面の形で固定です	Ledger always uses the Ledger shape.
-ブロック	Block
-帳面	Ledger
-欄と浮いて出る物を、1px の枠の線の上に名前を乗せた箱にします。操作している枠だけ、線が強調色になります	Fields and pop-ups become boxes with a 1 px outline and the name on the line. The box you are using gets an accent-colored line.
-窓枠	Frame
-線を引かず、塗った面と、端を斜めに切った札で区切ります。選択中は強調色で塗ります	No lines. Areas are set apart by filled panels and tags with angled corners. Selected items are filled with the accent color.

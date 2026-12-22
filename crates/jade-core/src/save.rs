@@ -14,6 +14,7 @@ use std::io::{ErrorKind, Write};
 use std::path::{Path, PathBuf};
 use std::time::UNIX_EPOCH;
 
+use crate::i18n::{n_, tf, tr};
 use crate::textfile;
 
 #[derive(Debug, Clone, PartialEq)]
@@ -28,12 +29,11 @@ pub enum SaveError {
 impl std::fmt::Display for SaveError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            SaveError::Conflict => write!(f, "ファイルが他のアプリで更新されています"),
+            SaveError::Conflict => f.write_str(tr("ファイルが他のアプリで更新されています")),
             // Electron 版の main/vault.js 495 行の BROKEN（頭の「BROKEN: 」は画面側の目印なので除く）
-            SaveError::Broken => write!(
-                f,
+            SaveError::Broken => f.write_str(tr(
                 "このファイルは UTF-8 として読めない部分があります。文字化けを防ぐため保存しません（UTF-8 で保存し直してから編集してください）"
-            ),
+            )),
             // 書けなかった理由はそのまま。画面側が「保存できませんでした。」と改行を前に付ける（editor.js 221 行）
             SaveError::Io(e) => write!(f, "{e}"),
         }
@@ -80,7 +80,7 @@ pub fn file_stem_from_body(body: &str) -> String {
         "CON", "PRN", "AUX", "NUL", "COM1", "COM2", "COM3", "LPT1", "LPT2", "LPT3",
     ];
     if cleaned.is_empty() || cleaned.starts_with('.') {
-        "無題".to_owned()
+        tr("無題").to_owned()
     } else if reserved.iter().any(|r| r.eq_ignore_ascii_case(&cleaned)) {
         format!("{cleaned}_")
     } else {
@@ -95,7 +95,7 @@ pub fn memo_name_error(name: &str) -> Option<&'static str> {
         "CON", "PRN", "AUX", "NUL", "COM1", "COM2", "COM3", "LPT1", "LPT2", "LPT3",
     ];
     if name.trim().is_empty() {
-        Some("名前を入力してください")
+        Some(tr("名前を入力してください"))
     } else if name.chars().any(|c| {
         matches!(c, '\\' | '/' | ':' | '*' | '?' | '"' | '<' | '>' | '|') || c.is_control()
     }) || name.ends_with('.')
@@ -103,12 +103,12 @@ pub fn memo_name_error(name: &str) -> Option<&'static str> {
     {
         // 使えない文字と、末尾の . ・前後の空白（Windows が消してしまう）は、Electron 版の state.js 104 行の
         // NAME_CHARS_MSG と同じ文にする（Electron 版は fileSafeName で変わる名前をこの文で断る）
-        Some("\\ / : * ? \" < > | は使えません（末尾の「.」も不可）")
+        Some(tr("\\ / : * ? \" < > | は使えません（末尾の「.」も不可）"))
     } else if name.starts_with('.') {
         // . で始まる名前は読み込みの対象外になる（Electron 版には無い決まり）
-        Some("名前の先頭の . は使えません")
+        Some(tr("名前の先頭の . は使えません"))
     } else if reserved.iter().any(|r| r.eq_ignore_ascii_case(name)) {
-        Some("この名前は Windows で使えません")
+        Some(tr("この名前は Windows で使えません"))
     } else {
         None
     }
@@ -232,7 +232,7 @@ pub fn save_memo_keeping(
     };
     // 作ってよいのは新しいメモの最初の保存だけ（create）。ほかで無ければ、移動・削除されたので書かない（古い場所に作り直さない）
     if current.is_none() && !create {
-        return Err(SaveError::Io(MISSING_TEXT.to_owned()));
+        return Err(SaveError::Io(missing_text().to_owned()));
     }
     if current.as_ref().is_some_and(|c| c.broken) {
         return Err(SaveError::Broken);
@@ -287,7 +287,7 @@ pub fn save_memo_keeping(
         fs::read(path).map_err(|e| SaveError::Io(readback_failed_text(path, &e.to_string())))?;
     if textfile::decode(&back).text != text {
         return Err(SaveError::Io(
-            "保存した内容を読み戻すと食い違いました".to_owned(),
+            tr("保存した内容を読み戻すと食い違いました").to_owned(),
         ));
     }
     Ok(Saved {
@@ -298,13 +298,19 @@ pub fn save_memo_keeping(
 }
 
 /// 書こうとしたメモのファイル（かフォルダ）が無いときの文（移動・削除された。作るのは新しいメモの最初の保存だけ）
-pub const MISSING_TEXT: &str = "このメモのファイルが見つかりません（移動・削除されました）";
+const MISSING_TEXT: &str = n_("このメモのファイルが見つかりません（移動・削除されました）");
+
+/// 今の言語の `MISSING_TEXT`（表は jade-core の物なので、jade-gpui の tr では引けない。呼ぶ側はこの関数を使う）
+pub fn missing_text() -> &'static str {
+    tr(MISSING_TEXT)
+}
 
 /// 保存した後に読み戻せなかったときの文（main/vault.js 541 行）
 fn readback_failed_text(path: &Path, e: &str) -> String {
-    format!(
-        "保存した内容を読み戻せませんでした: {}: {e}",
-        path.display()
+    tf!(
+        "保存した内容を読み戻せませんでした: {path}: {e}",
+        path = path.display(),
+        e = e
     )
 }
 
@@ -318,12 +324,12 @@ fn write_atomic_checked(
     crate::slow_io::pause();
     let dir = path
         .parent()
-        .ok_or_else(|| SaveError::Io("保存先のフォルダがありません".to_owned()))?;
+        .ok_or_else(|| SaveError::Io(tr("保存先のフォルダがありません").to_owned()))?;
     // フォルダを作るのは、新しいメモの最初の保存だけ（消した・名前を変えたフォルダを作り直さない）
     if make_dirs {
         fs::create_dir_all(dir).map_err(|e| SaveError::Io(e.to_string()))?;
     } else if !dir.is_dir() {
-        return Err(SaveError::Io(MISSING_TEXT.to_owned()));
+        return Err(SaveError::Io(missing_text().to_owned()));
     }
     let name = path.file_name().and_then(|n| n.to_str()).unwrap_or("memo");
     let tmp = dir.join(format!(".{name}.{}.tmp", std::process::id()));
@@ -749,7 +755,7 @@ mod tests {
         let p = d.join("消えた").join("m.md");
         let r = save_memo_keeping(&p, None, "本文", Some(1.0), false, false, |_| None);
         assert!(
-            matches!(&r, Err(SaveError::Io(e)) if e == MISSING_TEXT),
+            matches!(&r, Err(SaveError::Io(e)) if e == missing_text()),
             "{r:?}"
         );
         assert!(!d.join("消えた").exists(), "消えたフォルダが作り直された");

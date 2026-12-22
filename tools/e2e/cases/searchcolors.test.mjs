@@ -7,8 +7,8 @@
 import assert from 'node:assert/strict';
 import { describe, it, before, after, App, X } from '../lib.mjs';
 
-// テーマの --mark-text（themes.css 50・71・94・117・151 行）
-const MARK_TEXT = { light: '#1f2328', dark: '#f6e3a1', 'solarized-osaka': '#ffd54d' };
+// 明暗の 2 つ。一致した語の字の色は、そのテーマの --mark-text（状態の look.colors.mark_text。theme.rs の mark_text）
+const LOOKS = ['light', 'dark'];
 const TERM = '引用';
 
 describe('サイドバーの検索の結果の字の色', () => {
@@ -42,14 +42,14 @@ describe('サイドバーの検索の結果の字の色', () => {
   }
   const colorsOf = (glyphs, chars) => [...new Set(glyphs.filter((g) => chars.includes(g.font.text)).map((g) => g.color))];
 
-  for (const theme of Object.keys(MARK_TEXT)) {
-    for (const shape of ['block', 'frame']) {
-      it(`（jade-rs）${theme}・${shape}: 一致した語（題と一致した行）は --mark-text の字。選んだメモの場所の行は、選択の字の色`, async () => {
-        await app.setPrefs({ theme, shape });
-        await app.waitFor((s) => s.theme === theme, { message: 'テーマが変わる' });
+  for (const look of LOOKS) {
+    {
+      it(`（jade-rs）${look}: 一致した語（題と一致した行）は --mark-text の字。選んだメモの場所の行は、選択の字の色`, async () => {
+        await app.setPrefs({ appearance: look });
+        await app.waitFor((s) => s.theme === `stone-${look}`, { message: 'テーマが変わる' });
         const bs = await blocks();
         assert.equal(bs.length, 2, '検索の結果のメモの塊が 2 つ出ていない');
-        const want = X(`${MARK_TEXT[theme]}ff`, '#000000ff');
+        const want = X((await app.state()).look.colors.mark_text, '#000000ff');
         for (const b of bs) {
           const marks = colorsOf(b.glyphs, ['引', '用']);
           assert.ok(marks.length > 0, `${b.id}: 一致した語の字が描かれていない`);

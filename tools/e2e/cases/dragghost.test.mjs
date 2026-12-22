@@ -6,8 +6,8 @@
 import assert from 'node:assert/strict';
 import { describe, it, before, after, App } from '../lib.mjs';
 
-// テーマの --text（themes.css 42・109・143 行。dark は jade-rs で Slate の字に上書き: apps/jade-gpui/themes/overrides.css）
-const THEMES = { dark: '#edebe6', 'solarized-osaka': '#9fabad' };
+// 明暗の 2 つ。字の色は、そのテーマの字の色（状態の look.colors.text。theme.rs の text）と比べる
+const LOOKS = ['light', 'dark'];
 const TITLE = '運ぶ札';
 const center = (b) => [b.x + b.w / 2, b.y + b.h / 2];
 
@@ -35,13 +35,13 @@ async function ghostGlyphs(app, name) {
 }
 const uniq = (list) => [...new Set(list)];
 
-for (const [theme, text] of Object.entries(THEMES)) {
-  describe(`運ぶ札の字（${theme}）`, () => {
+for (const look of LOOKS) {
+  describe(`運ぶ札の字（${look}）`, () => {
     let app;
     before(async () => {
       app = await App.launch({
         files: { [`ノート/${TITLE}.md`]: `# ${TITLE}\n`, 'ノート/b.md': '# b\n' },
-        prefs: { theme, windowGlass: false },
+        prefs: { appearance: look, windowGlass: false },
         uiState: { showPanel: false, favorites: [`vault/ノート/${TITLE}.md`] },
       });
       await app.openMemo(TITLE);
@@ -49,22 +49,24 @@ for (const [theme, text] of Object.entries(THEMES)) {
     });
     after(() => app?.kill());
 
-    it(`（jade-rs）タブを運ぶ札の字は、テーマの字の色（${text}）で、タブと同じ字体・大きさ`, async () => {
+    it(`（jade-rs）タブを運ぶ札の字は、テーマの字の色で、タブと同じ字体・大きさ`, async () => {
       const tab = (await app.painted('#tab-l-0')).glyphs.filter((g) => g.font);
       assert.ok(tab.length >= TITLE.length, 'タブの字がありません');
       const g = await ghostGlyphs(app, '#tab-l-0');
       assert.equal(g.length, TITLE.length, `札の字の数が ${TITLE.length} でない（${g.length}）`);
-      assert.deepEqual(uniq(g.map((x) => x.color)), [`${text}ff`], '札の字の色');
+      const text = (await app.state()).look.colors.text;
+      assert.deepEqual(uniq(g.map((x) => x.color)), [text], '札の字の色');
       assert.deepEqual(uniq(g.map((x) => `${x.font.family} ${x.font.size}`)), uniq(tab.map((x) => `${x.font.family} ${x.font.size}`)), '札の字体・大きさがタブと違う');
     });
 
-    it(`（jade-rs）お気に入りを運ぶ札の字は、テーマの字の色（${text}）で、タブの札と同じ字体・大きさ`, async () => {
+    it(`（jade-rs）お気に入りを運ぶ札の字は、テーマの字の色で、タブの札と同じ字体・大きさ`, async () => {
       const tab = (await app.painted('#tab-l-0')).glyphs.filter((g) => g.font);
       const row = (await app.elements('fav-')).find((e) => /^fav-\d+$/.test(e.id) && e.visible);
       assert.ok(row, 'お気に入りの行がありません');
       const g = await ghostGlyphs(app, `#${row.id}`);
       assert.equal(g.length, TITLE.length, `札の字の数が ${TITLE.length} でない（${g.length}）`);
-      assert.deepEqual(uniq(g.map((x) => x.color)), [`${text}ff`], '札の字の色');
+      const text = (await app.state()).look.colors.text;
+      assert.deepEqual(uniq(g.map((x) => x.color)), [text], '札の字の色');
       assert.deepEqual(uniq(g.map((x) => `${x.font.family} ${x.font.size}`)), uniq(tab.map((x) => `${x.font.family} ${x.font.size}`)), '札の字体・大きさがタブと違う');
     });
   });

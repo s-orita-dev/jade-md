@@ -333,14 +333,6 @@ describe('（jade-rs）編集中のセルの枠は、窓枠・ブロック・帳
   //   持つ（table_view.rs の border_r_1・border_b_1）。窓枠・ブロックのセルは線を持たない
   for (const [name, grow, set] of [
     ['窓枠', 0, async () => {}],
-    ['ブロック', 0, async (app) => {
-      await app.area('shape', 'set_shape', { key: 'block' });
-      await app.waitFor((s) => s.shape.look.chosen === 'block', { message: '形が block にならない' });
-    }],
-    ['帳面', 1, async (app) => {
-      await app.area('shape', 'set_theme', { key: 'ledger' });
-      await app.waitFor((s) => s.shape.look.theme === 'ledger', { message: '帳面にならない' });
-    }],
   ]) {
     it(`（jade-rs）${name}: 緑の枠が、セルの箱（${grow ? '格子の線を含む' : '線の無い箱'}）と同じ所にある`, () =>
       withApp({ files: FILES }, async (app) => {

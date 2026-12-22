@@ -24,6 +24,8 @@ export const TOP_H = 36;
 /** 窓の持ち場の、目次と窓のボタンの間（app/titlebar.rs の ZONE_GAP と同じ）。窓の持ち場に接する道具の組も、この間で並ぶ */
 export const ZONE_GAP = 4;
 /** ペインの道具どうしの間（app/panes.rs の TOOLS_GAP）と、タブの並びと道具の間の空きの下限（SPACER_MIN） */
+// タブの幅の下限（panes.rs の TAB_MIN_W）
+const TAB_MIN_W = 96;
 const TOOLS_GAP = 4;
 const SPACER_MIN = 16;
 /** ブロック・帳面の帯のボタンの外の余白（＋・分割を閉じる・「…」は左右 4px、閲覧専用は 2px。app/panes.rs の topbar_button_el） */
@@ -207,11 +209,18 @@ export async function topRowProblems(app, label = '') {
     const strip = full.get(`tab-strip-${side}`);
     if (!paneTabs.length || !strip) continue;
     const allShown = paneTabs.every(([id, b]) => (vis.get(id)?.w ?? 0) >= b.w - 1);
-    const keep = allShown ? Math.max(...paneTabs.map(([, b]) => b.x + b.w)) - strip.x : Math.max(...paneTabs.map(([, b]) => b.w));
     const limit = pane === edgePane ? zone.x - ZONE_GAP : more.x + more.w;
     const btn = more.w;
     const frame = more.h < 23;
     const pads = frame ? 0 : BTN_MARGIN * 2 + LOCK_MARGIN * 2 + (split ? BTN_MARGIN * 2 : 0);
+    // 見えていないタブがあれば、「⋯」はタブの一覧を出すので、出ていてよい（2026-12-21 から）。ただし、下限の幅のタブ 1 枚・「⋯」・空き・
+    //   ＋・鍵・分割を並べる幅があるなら、一番よく使う＋はたたまない（たたむのは使う頻度の低い順。panes.rs の fold_count）
+    if (!allShown) {
+      const needPlus = TAB_MIN_W + btn + SPACER_MIN + btn + btn + (split ? TOOLS_GAP + btn : 0) + pads;
+      if (limit - strip.x >= needPlus + 2 && !vis.get(`tab-new-${pane}`)) say(`tab-more-${pane}: タブ・＋・鍵・分割を並べる幅（${Math.round(limit - strip.x)}px ≧ ${Math.round(needPlus)}px）があるのに＋をたたんでいる`);
+      continue;
+    }
+    const keep = Math.max(...paneTabs.map(([, b]) => b.x + b.w)) - strip.x;
     const need = keep + btn + SPACER_MIN + btn + (split ? TOOLS_GAP + btn : 0) + pads;
     if (limit - strip.x >= need + 2) say(`tab-more-${pane}: タブ・＋・鍵・分割を並べる幅（${Math.round(limit - strip.x)}px ≧ ${Math.round(need)}px）があるのに「…」にたたんでいる`);
   }

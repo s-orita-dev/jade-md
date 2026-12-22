@@ -318,14 +318,21 @@ pub fn slash_query(before: &str) -> Option<(usize, &str)> {
 }
 
 /// 検索語に合うコマンド（COMMANDS の添字）。名前・別名の語の前方一致を先に、
-/// 次に名前の一部に含むもの。それぞれの中は一覧の順（Electron 版の slashMatches と同じ）
+/// 次に名前の一部に含むもの。それぞれの中は一覧の順（Electron 版の slashMatches と同じ）。
+/// 英語の画面では、その後に日本語の名前の前方一致・一部に含むもの（日本語を打つ人が英語の画面で使うとき。
+/// 日本語の画面では引かないので、並びと手間は変わらない）
 pub fn slash_matches(query: &str) -> Vec<usize> {
+    slash_matches_in(jade_core::i18n::lang(), query)
+}
+
+fn slash_matches_in(lang: crate::i18n::Lang, query: &str) -> Vec<usize> {
     let q = query.to_lowercase();
     let mut prefix = Vec::new();
     let mut contains = Vec::new();
+    let (mut ja_prefix, mut ja_contains) = (Vec::new(), Vec::new());
     for (i, c) in COMMANDS.iter().enumerate() {
         // 英語の画面では英語の名前で絞り込む（パレットと同じ。palette.rs の consider に tr(entry.label) を渡す）
-        let label = crate::i18n::tr(c.label).to_lowercase();
+        let label = crate::i18n::tr_in(lang, c.label).to_lowercase();
         let starts = label.starts_with(&q)
             || c.keys
                 .split_whitespace()
@@ -334,9 +341,19 @@ pub fn slash_matches(query: &str) -> Vec<usize> {
             prefix.push(i);
         } else if label.contains(&q) {
             contains.push(i);
+        } else if lang != crate::i18n::Lang::Ja {
+            // 日本語の名前は、英語の名前・別名に当たらなかったときだけ見る（英語の当たりを先に並べる）
+            let ja = c.label.to_lowercase();
+            if ja.starts_with(&q) {
+                ja_prefix.push(i);
+            } else if ja.contains(&q) {
+                ja_contains.push(i);
+            }
         }
     }
     prefix.extend(contains);
+    prefix.extend(ja_prefix);
+    prefix.extend(ja_contains);
     prefix
 }
 
@@ -353,6 +370,28 @@ mod tests {
         assert_eq!(slash_query("/etc/hosts"), None);
         assert_eq!(slash_query("a/b"), None);
         assert_eq!(slash_query("/h2 x"), None);
+    }
+
+    /// 英語の画面でも、日本語の名前（「表」「見出し」）を打てば当たる。英語の名前・別名の当たりを先に並べる（段 B のレビューの指摘 3）
+    #[test]
+    fn 英語の画面でも日本語の名前で当たる() {
+        use crate::i18n::Lang;
+        let labels = |q: &str| -> Vec<&str> {
+            slash_matches_in(Lang::En, q)
+                .into_iter()
+                .map(|i| COMMANDS[i].label)
+                .collect()
+        };
+        assert_eq!(labels("表"), vec!["表"]);
+        assert_eq!(
+            labels("見出し"),
+            vec!["見出し1", "見出し2", "見出し3", "見出し4"]
+        );
+        // 英語の名前の前方一致が先（Table は英語の名前、hyou は別名）
+        assert_eq!(labels("table").first(), Some(&"表"));
+        assert_eq!(labels("hyou"), vec!["表"]);
+        // 日本語の画面は今のまま（日本語の名前と別名だけ）
+        assert_eq!(slash_matches_in(Lang::Ja, "表"), slash_matches("表"));
     }
 
     #[test]

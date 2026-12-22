@@ -45,6 +45,7 @@ mod tab_prune;
 mod tag_field;
 mod template_menu;
 mod titlebar;
+pub(crate) use settings::is_dark_appearance;
 /// 一番上の段の高さ（アプリの外の部品が、段の下に置くため。editor/lightbox.rs）
 pub(crate) use titlebar::TOP_H;
 mod undo;
@@ -560,12 +561,14 @@ pub struct JadeApp {
     /// 右クリックのメニューの本体の枠と、下の段の枠（前に描いたもの。下の段を本体の横に出す・下の段を押したのを外と見ない。app/ctx_menu.rs）
     ctx_body: Rc<std::cell::Cell<gpui::Bounds<Pixels>>>,
     ctx_sub_box: Rc<std::cell::Cell<gpui::Bounds<Pixels>>>,
+    /// スクロールするメニュー（ctx_menu.rs の MENU_MAX_H を越えるもの）の送り
+    ctx_scroll: gpui::ScrollHandle,
     /// 一覧のメモ以外のファイルの右クリックのメニュー（出した位置, ファイルの仮想パス。番号は読み直しで変わる）
     file_menu: Option<(Point<Pixels>, String)>,
     /// タブの帯の空き所・メモを開いていない画面の右クリックのメニュー（出した位置）
     pane_menu: Option<Point<Pixels>>,
     /// pane_menu を、狭い帯でたたんだ「…」から出したか（項目に閲覧専用を足す。menus.rs の more_entries）
-    pane_more: bool,
+    pane_more: Option<panes::Folded>,
     /// 「このメモの履歴」の画面（開いているときだけ）
     history: Option<HistoryBox>,
     /// 開いている設定画面
@@ -767,7 +770,7 @@ impl JadeApp {
         // 変数付きコピーで前回入れた値
         crate::vars::set_remembered(ui.var_values.clone());
         // 設定（初めての起動なら、Electron 版の設定を写して始める）
-        crate::prefs::init(ui.prefs.clone());
+        crate::prefs::init(ui.prefs.clone(), ui.dark);
         // 画面の言語（設定と Windows の表示言語。docs/i18n.md）
         crate::i18n::apply_pref();
         // ライブプレビュー（記号を隠す）は、「記号を常に表示する」にしていれば使わない
@@ -778,10 +781,7 @@ impl JadeApp {
         crate::editor::preview::set_format_bar(crate::prefs::format_bar());
         crate::editor::preview::set_line_wrap(crate::prefs::line_wrap());
         crate::style::set_text_prefs(crate::prefs::text_prefs());
-        // テーマ: 設定の theme を使う。前の版（ライト・ダークだけ）の ui.dark があれば、明暗が違うときだけ引き継ぐ
-        if let Some(dark) = ui.dark {
-            crate::prefs::migrate_dark(dark);
-        }
+        // テーマ: 明暗の選び方（appearance）と Windows の明暗で決める。前の版の ui.dark・theme は、prefs::init が明暗に移す
         settings::activate_theme();
         let mut this = Self {
             focus_handle: cx.focus_handle(),
@@ -930,9 +930,10 @@ impl JadeApp {
             ctx_sub: None,
             ctx_body: Default::default(),
             ctx_sub_box: Default::default(),
+            ctx_scroll: gpui::ScrollHandle::new(),
             file_menu: None,
             pane_menu: None,
-            pane_more: false,
+            pane_more: None,
             history: None,
             settings: None,
             active_left: true,
@@ -1013,7 +1014,9 @@ impl Render for JadeApp {
             // 最後の入力がマウスかキーか（:focus-visible の決め方。app/settings.rs の open_settings）
             .capture_any_mouse_down(cx.listener(|this, _, _, _| this.pointer_last = true))
             // 一番上の段の部品は「つかんで動かす所」の上を隠す（occlude）ので、押しても根の上の capture は届かない。
-            //   窓に直に聞いて、押したのがマウスかを覚える（設定の歯車を押して開くと、キーの印が出ていた。E2E settings）
+            //   窓に直に聞いて、押したのがマウスかを覚える（設定の歯車を押して開くと、キーの印が出ていた。E2E settings）。
+            //   描いていない右クリックのメニュー（古い読み直しの結果の間）も、ここで閉じる（外を受ける幕が無く、外を押しても閉じない。
+            //   ctx_menu.rs の close_hidden_menus）。行・何も無い所の右クリックがメニューを決めるのは、この後（Bubble）
             .child({
                 let this = cx.entity().downgrade();
                 gpui::canvas(
@@ -1022,7 +1025,11 @@ impl Render for JadeApp {
                         let this = this.clone();
                         window.on_mouse_event(move |_: &gpui::MouseDownEvent, phase, _, cx| {
                             if phase == gpui::DispatchPhase::Capture {
-                                this.update(cx, |a, _| a.pointer_last = true).ok();
+                                this.update(cx, |a, _| {
+                                    a.pointer_last = true;
+                                    a.close_hidden_menus();
+                                })
+                                .ok();
                             }
                         });
                     },
@@ -1165,7 +1172,7 @@ impl Render for JadeApp {
                         || self.render_sidebar(window, cx).into_any_element(),
                         window,
                     ))
-                    .child(self.render_panes_area(self.focus_aside(window, cx), window, cx))
+                    .child(self.render_panes_area(window, cx))
                     .children(crate::motion::panel(
                         "info-panel",
                         self.show_panel && !sharing,
@@ -1289,135 +1296,27 @@ fn chrono_like_now() -> String {
 /// 状態の印（status.js のアイコン。一覧・ホーム・タイトルの下の札）。色は style.css 139〜141・415・507〜509 行:
 /// 進行中は強調色（サイドバーは --side-accent）、保留は --warn、完了・中止は薄い文字の色
 fn status_mark(s: Status, place: shape::Place) -> gpui::Div {
-    status_mark_on(s, place, false)
+    status_mark_on(s, place)
 }
 
-/// 印の幅（一覧で、印の分だけ行を左へ出すのに使う）。帳面の角印は、アイコンより 2px 大きい
-fn status_mark_w() -> f32 {
-    if shape::current().seal {
-        seal_px()
-    } else {
-        14.
-    }
-}
+/// 印の幅（一覧で、印の分だけ行を左へ出すのに使う）
+const STATUS_MARK_W: f32 = 14.;
 
-/// 角印の 1 辺（themes.css 376 行の --han: max(16px, --fs-ui + 2px)）
-fn seal_px() -> f32 {
-    (f32::from(style::fs_ui()) + 2.).max(16.)
-}
-
-/// 帳面の角印の字・地・枠・字の色（themes.css 382〜395 行）。`on_dark` は黒地の行（選択中のメモ・絞り込み中のステータス）
-fn seal_look(s: Status, on_dark: bool) -> (&'static str, gpui::Rgba, gpui::Rgba, gpui::Rgba) {
-    const WHITE: u32 = 0xffffffff;
-    const BLACK: u32 = 0x000000ff;
-    /// 保留の黄（--amber）と、完了の朱（--shu）
-    const AMBER: u32 = 0xf2b400ff;
-    const SHU: u32 = 0xd7391fff;
-    let clear: gpui::Rgba = gpui::transparent_black().into();
-    match s {
-        // 進: 緑の塗りに白字。黒地では、緑の縁が沈むので白い枠で囲む
-        Status::Active => (
-            crate::i18n::tr("進"),
-            theme::accent(),
-            if on_dark {
-                gpui::rgba(WHITE)
-            } else {
-                theme::accent()
-            },
-            gpui::rgba(WHITE),
-        ),
-        // 留: 黄の塗りに黒字
-        Status::OnHold => (
-            crate::i18n::tr("留"),
-            gpui::rgba(AMBER),
-            gpui::rgba(BLACK),
-            gpui::rgba(BLACK),
-        ),
-        // 済: 朱の枠と朱の字。黒地では白い地に押す
-        Status::Done => (
-            crate::i18n::tr("済"),
-            if on_dark {
-                gpui::rgba(WHITE)
-            } else {
-                theme::bg()
-            },
-            gpui::rgba(SHU),
-            gpui::rgba(SHU),
-        ),
-        // 止: 灰の枠と字。黒地では明るい灰にして、地は塗らない
-        Status::Dropped if on_dark => (
-            crate::i18n::tr("止"),
-            clear,
-            gpui::rgba(0xc4c4c4ff),
-            gpui::rgba(0xc4c4c4ff),
-        ),
-        Status::Dropped => (
-            crate::i18n::tr("止"),
-            theme::bg(),
-            gpui::rgba(0x858585ff),
-            gpui::rgba(0x6b6b6bff),
-        ),
-    }
-}
-
-/// 帳面の角印（themes.css 371〜395 行）。アイコンの代わりに 1 文字の印を出す。字で読めるので、色が見分けられなくても状態が分かる
-fn seal_mark(s: Status, on_dark: bool) -> gpui::Div {
-    let (ch, bg, line, fg) = seal_look(s, on_dark);
-    let size = seal_px();
-    // 済は判を押したように傾ける（ledger.rs。字は SVG で描いて回す）
-    if s == Status::Done {
-        return crate::ledger::seal_done(size, bg, line);
-    }
-    // 字は --fs-ui の 0.75 倍で、10.5px より小さくしない
-    let font = (f32::from(style::fs_ui()) * 0.75).max(10.5);
-    style::with_fonts(div(), &["BIZ UDPGothic", "Yu Gothic UI", "Meiryo"])
-        .flex_none()
-        .size(px(size))
-        .flex()
-        .items_center()
-        .justify_center()
-        .border(px(1.5))
-        .border_color(line)
-        .bg(bg)
-        .text_color(fg)
-        .text_size(px(font))
-        .line_height(px(font))
-        .font_weight(FontWeight::BOLD)
-        .child(ch)
-}
-
-/// `on_dark`: 黒地の行（帳面の選択中のメモ・絞り込み中のステータス）に置く印か。帳面の角印だけが見る
-fn status_mark_on(s: Status, place: shape::Place, on_dark: bool) -> gpui::Div {
-    if shape::current().seal {
-        return seal_mark(s, on_dark);
-    }
+/// サイドバーか右の欄に置く状態の印
+fn status_mark_on(s: Status, place: shape::Place) -> gpui::Div {
     let side = matches!(place, shape::Place::Side);
-    let (name, color) = match s {
-        Status::Active if side => (Icon::StatusActive, theme::side_accent()),
-        Status::Active => (Icon::StatusActive, theme::accent_text()),
-        Status::OnHold if side => (Icon::StatusHold, theme::side_warn()),
-        Status::OnHold => (Icon::StatusHold, theme::warn()),
-        Status::Done => (Icon::StatusDone, muted_in(side)),
-        Status::Dropped => (Icon::StatusDropped, muted_in(side)),
+    let color = match s {
+        Status::Active if side => theme::side_accent(),
+        Status::Active => theme::accent_text(),
+        Status::OnHold if side => theme::side_warn(),
+        Status::OnHold => theme::warn(),
+        Status::Done | Status::Dropped => muted_in(side),
     };
-    icon(name, 14.)
-        .text_color(color)
-        // ブロックの塗った行では、印の後ろにサイドバーの地の丸を敷く（shapes.css 494・502 行）
-        .map(|d| shape::mark_backdrop(d, on_dark && side))
+    icon(status_icon(s), STATUS_MARK_W).text_color(color)
 }
 
-/// ステータスの欄の行の印。ブロックの絞り込み中は、印を状態の色でなくサイドバーの文字の色にする（shapes.css 503 行）
-fn status_row_mark(s: Status, active: bool) -> gpui::Div {
-    if !(active && shape::is_block()) || shape::current().seal {
-        return status_mark_on(s, shape::Place::Side, active);
-    }
-    shape::mark_backdrop(
-        icon(status_icon(s), 14.).text_color(theme::side_text()),
-        true,
-    )
-}
-
-fn status_icon(s: Status) -> Icon {
+/// 状態の印の絵（E2E の look の領域も、どの絵かを読むのに使う）
+pub(super) fn status_icon(s: Status) -> Icon {
     match s {
         Status::Active => Icon::StatusActive,
         Status::OnHold => Icon::StatusHold,
@@ -1437,7 +1336,7 @@ pub(super) fn drag_ghost() -> gpui::Div {
         .py_1()
         .bg(theme::bg())
         .border_1()
-        .border_color(theme::accent())
+        .border_color(theme::border_strong())
         .rounded(shape::radius())
 }
 
@@ -1459,12 +1358,9 @@ enum ChipKind {
     Add,
 }
 
-/// タイトルの下の札。角丸は形の --radius-chip、文字は --fs-xs。
-/// 窓枠は線で囲み、ブロックは線を消して面で見せる（shapes.css 708〜714 行）
+/// タイトルの下の札。角丸は --radius-chip、文字は --fs-xs、線で囲む
 fn chip(kind: ChipKind, label: impl Into<SharedString>) -> gpui::Div {
-    let block = shape::is_block();
     let line = match kind {
-        _ if block => gpui::transparent_black().into(),
         ChipKind::Tag => theme::tint(theme::accent(), 30.),
         ChipKind::Status(_) | ChipKind::Add => theme::border(),
     };
@@ -1488,12 +1384,9 @@ fn chip(kind: ChipKind, label: impl Into<SharedString>) -> gpui::Div {
             .bg(theme::tint(theme::accent(), 12.)),
         ChipKind::Status(s) => el
             .pl(px(shape::STATUS_CHIP_PAD_LEFT))
-            .when(block, |d| d.bg(shape::blk()))
             .child(status_mark(s, shape::Place::Panel)),
-        ChipKind::Add => el.when(!block, |d| d.border_dashed()),
+        ChipKind::Add => el.border_dashed(),
     };
-    // 帳面のタグ・ステータスの札は、点線の枠と薄い黄（ledger.rs）
-    let el = crate::ledger::chip(el, !matches!(kind, ChipKind::Add));
     el.child(chip_label(label.into()))
 }
 
@@ -1652,32 +1545,6 @@ mod tests {
         let mut d = chip_label("進行中".into());
         let ws = d.text_style().as_ref().and_then(|t| t.white_space);
         assert_eq!(ws, Some(gpui::WhiteSpace::Nowrap));
-    }
-
-    /// 帳面の角印は、状態を 1 文字で見せる（themes.css 382〜385 行）。黒地の行では、沈まない色に替える（393〜395 行）
-    #[test]
-    fn ledger_seal_shows_one_letter_per_status() {
-        let letter = |s| seal_look(s, false).0;
-        assert_eq!(
-            [
-                letter(Status::Active),
-                letter(Status::OnHold),
-                letter(Status::Done),
-                letter(Status::Dropped)
-            ],
-            ["進", "留", "済", "止"]
-        );
-        let white = gpui::rgba(0xffffffff);
-        // 進: 黒地では白い枠で囲む。済: 黒地では白い地に押す。止: 黒地では地を塗らない
-        assert_eq!(seal_look(Status::Active, true).2, white);
-        assert_ne!(seal_look(Status::Active, false).2, white);
-        assert_eq!(seal_look(Status::Done, true).1, white);
-        assert_eq!(seal_look(Status::Dropped, true).1.a, 0.);
-        // 留は、どの地でも黄の塗りに黒字
-        assert_eq!(
-            seal_look(Status::OnHold, true),
-            seal_look(Status::OnHold, false)
-        );
     }
 
     fn node(path: &str, own: bool, children: Vec<TagNode>) -> TagNode {

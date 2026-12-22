@@ -11,7 +11,7 @@ use std::time::UNIX_EPOCH;
 
 use regex::Regex;
 
-use crate::i18n::tf;
+use crate::i18n::{n_, tf, tr};
 
 /// 一度に取り込むファイルの数の上限
 pub const MAX_FILES: usize = 2000;
@@ -120,7 +120,7 @@ pub fn read_paths(paths: &[PathBuf]) -> (Vec<ImportFile>, Vec<String>) {
             }
         };
         if meta.len() > MAX_SIZE {
-            errors.push(format!("{name}（大きすぎます）"));
+            errors.push(tf!("{name}（大きすぎます）", name = name));
             continue;
         }
         let bytes = match std::fs::read(&path) {
@@ -134,7 +134,7 @@ pub fn read_paths(paths: &[PathBuf]) -> (Vec<ImportFile>, Vec<String>) {
         // UTF-8 でないファイルは、化けた中身で手元のメモを作る・上書きしないよう、取り込まない
         //   （Electron 版は化けたまま取り込む: main/files.js 74 行）
         if decoded.broken {
-            errors.push(format!("{name}（UTF-8 でないため取り込みません）"));
+            errors.push(tf!("{name}（UTF-8 でないため取り込みません）", name = name));
             continue;
         }
         let text = decoded.text;
@@ -171,9 +171,9 @@ pub enum Kind {
 impl Kind {
     pub fn label(self) -> &'static str {
         match self {
-            Kind::New => "新規",
-            Kind::Diff => "差分あり",
-            Kind::Same => "同一",
+            Kind::New => tr("新規"),
+            Kind::Diff => tr("差分あり"),
+            Kind::Same => tr("同一"),
         }
     }
 
@@ -200,10 +200,10 @@ pub enum Action {
 impl Action {
     pub fn label(self) -> &'static str {
         match self {
-            Action::Add => "追加",
-            Action::Overwrite => "上書き",
-            Action::Rename => "別名で追加",
-            Action::Skip => "取り込まない",
+            Action::Add => tr("追加"),
+            Action::Overwrite => tr("上書き"),
+            Action::Rename => tr("別名で追加"),
+            Action::Skip => tr("取り込まない"),
         }
     }
 }
@@ -247,7 +247,9 @@ impl PlanItem {
 }
 
 /// 取り込むファイルを選ぶ窓の種類の絞り込み（表示名, 拡張子のパターン。Electron 版の main/files.js 92 行）
-pub const IMPORT_FILTER: Option<(&str, &str)> = Some(("メモ（Markdown・テキスト）", "*.md;*.txt"));
+/// 表示名は n_ の鍵（窓に渡す所で tr を引く）
+pub const IMPORT_FILTER: Option<(&str, &str)> =
+    Some((n_("メモ（Markdown・テキスト）"), "*.md;*.txt"));
 
 /// 取り込むメモと手元のメモのタイトルが同じか。前後の空白と大文字・小文字は区別しない
 /// （Electron 版の state.js 96 行の sameTitle。Windows のファイル名も大文字・小文字を区別しない）
@@ -286,15 +288,17 @@ pub fn plan(
                 Some(e) => {
                     // 履歴は持たないので、更新日時が新しい方を推奨にする。本文が同じなら、既定は取り込まない
                     let newer = f.updated_ms > e.updated_ms && f.body != e.body;
-                    let what = if e.body != f.body {
-                        "本文"
+                    // 英語は語の順が違うので、組み合わせごとに 1 つの文にする（本文が同じなら、取込側が新しいことは無い）
+                    let note = tr(if e.body != f.body {
+                        if newer {
+                            n_("本文が違う / 取込側が新しい")
+                        } else {
+                            n_("本文が違う / 手元が新しい")
+                        }
                     } else {
-                        "frontmatter"
-                    };
-                    let note = format!(
-                        "{what}が違う / {}が新しい",
-                        if newer { "取込側" } else { "手元" }
-                    );
+                        n_("frontmatterが違う / 手元が新しい")
+                    })
+                    .to_owned();
                     let action = if newer {
                         Action::Overwrite
                     } else {

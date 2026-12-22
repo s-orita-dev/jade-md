@@ -17,9 +17,9 @@ const BUTTON_H: f32 = 24.;
 /// 帯の上下の余白（.e-formatbar の padding 3px 8px）
 const PAD_Y: f32 = 3.;
 
-/// ツールバーの高さ。ブロックの形は下の線が無い分 1px 低い
+/// ツールバーの高さ（下の線の 1px を含む）
 fn bar_height() -> f32 {
-    BUTTON_H + PAD_Y * 2. + if shape::is_block() { 0. } else { 1. }
+    BUTTON_H + PAD_Y * 2. + 1.
 }
 
 /// ボタンと一覧の項目ですること。`/` コマンドに無いもの（装飾を解除）を足す
@@ -186,6 +186,15 @@ fn after_removal(marks: &[Range<usize>], p: usize) -> usize {
 }
 
 /// 名前にキーを添える（ボタンの説明は「太字 (Ctrl+B)」、右クリックの項目は「太字　Ctrl+B」。format.js と同じ）
+/// 右クリックのメニューで、項目の名前とキーの間に置く空白。日本語は Electron 版と同じ全角の空白、
+/// 英語は半角 2 つ（表の「見出し1　Ctrl+Alt+1」→「Heading 1  Ctrl+Alt+1」と同じ）
+pub(super) fn key_gap(lang: crate::i18n::Lang) -> &'static str {
+    match lang {
+        crate::i18n::Lang::Ja => "　",
+        crate::i18n::Lang::En => "  ",
+    }
+}
+
 pub(super) fn with_key(label: &str, key: &str, open: &str, close: &str) -> String {
     if key.is_empty() {
         label.to_owned()
@@ -289,7 +298,6 @@ impl Editor {
         if !preview::format_bar() || crate::share::is_sharing() {
             return None;
         }
-        let block = shape::is_block();
         // 閲覧専用・鍵の間は、薄くして押せなくする（Electron 版の .pane.locked .e-formatbar button）
         let off = self.readonly || self.locked;
         // .e-formatbar .iconbtn: padding 4px 6px・角は --radius・文字の色は --sub（乗せると --text と --hover の地）
@@ -319,10 +327,9 @@ impl Editor {
             .items_center()
             .gap(px(2.))
             .overflow_hidden()
-            // ブロックは下の線が無く、帯の地（shapes.css の data-shape="block"）。
-            // ほかは地を塗らず、枠の地（本文の地。すりガラスの間は半透明）を見せる（窓枠・すりガラスは transparent）
-            .when(block, |d| d.bg(theme::bar_bg()))
-            .when(!block, |d| d.border_b_1().border_color(theme::border()));
+            // 地を塗らず、枠の地（本文の地。すりガラスの間は半透明）を見せる
+            .border_b_1()
+            .border_color(theme::border());
         for (i, (icon, label, key, action)) in INLINE.iter().enumerate() {
             let action = *action;
             bar =
@@ -340,10 +347,10 @@ impl Editor {
         bar = bar.child(
             div()
                 .flex_none()
-                .w(px(if block { 3. } else { 1. }))
+                .w(px(1.))
                 .h(px(16.))
                 .mx(px(4.))
-                .bg(if block { shape::blk() } else { theme::border() }),
+                .bg(theme::border()),
         );
         for (i, (icon, tip, menu)) in MENU_BUTTONS.into_iter().enumerate() {
             let open = self.format_menu == Some(menu);
@@ -375,22 +382,13 @@ impl Editor {
 
     /// 段落の形式・挿入の一覧（Electron 版の右クリックメニュー #ctxmenu と .ctx-item）
     fn render_format_menu(&self, menu: BarMenu, cx: &mut Context<Self>) -> impl IntoElement {
-        let block = shape::is_block();
-        // 枠の線: 窓枠は --fr-rest、ブロックは引かずに面と影で浮かせる（shapes.css 303・642）。ブロックは余白も 0
-        let line = if block {
-            gpui::transparent_black().into()
-        } else if shape::standard() {
-            shape::fr_rest()
-        } else {
-            theme::border()
-        };
         let mut list = div()
             .min_w(px(200.))
             .occlude()
-            .when(!block, |d| d.p(px(4.)))
+            .p(px(4.))
             .rounded(shape::radius_lg())
             .border_1()
-            .border_color(line)
+            .border_color(theme::border())
             .bg(theme::panel())
             .float_shadow()
             .text_size(style::fs_sm())
@@ -408,18 +406,12 @@ impl Editor {
                     .flex()
                     .items_center()
                     .gap(px(8.))
-                    .px(px(if block { 12. } else { 10. }))
-                    .py(px(if block { 6. } else { 5. }))
+                    .px(px(10.))
+                    .py(px(5.))
                     .rounded(shape::radius())
                     .cursor_pointer()
                     .whitespace_nowrap()
-                    .hover(move |s| {
-                        s.bg(if block {
-                            shape::blk()
-                        } else {
-                            theme::hover_bg()
-                        })
-                    })
+                    .hover(move |s| s.bg(theme::hover_bg()))
                     .child(
                         div()
                             .text_color(theme::muted())
@@ -438,6 +430,17 @@ impl Editor {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// 英語の画面の右クリックで、名前とキーの間に全角の空白を出さない（表の「Heading 1  Ctrl+Alt+1」と同じ半角 2 つ）。
+    /// 日本語は今のまま全角の空白（段 B のレビューの指摘 1）
+    #[test]
+    fn 右クリックの名前とキーの間は_言語の空白() {
+        use crate::i18n::{Lang, tr_in};
+        let en = with_key(tr_in(Lang::En, "太字"), "Ctrl+B", key_gap(Lang::En), "");
+        assert_eq!(en, "Bold  Ctrl+B");
+        let ja = with_key("太字", "Ctrl+B", key_gap(Lang::Ja), "");
+        assert_eq!(ja, "太字　Ctrl+B");
+    }
 
     /// 本文の `sel` で装飾を解除した後の本文
     fn cleared(body: &str, sel: Range<usize>) -> String {

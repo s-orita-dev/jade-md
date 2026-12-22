@@ -42,7 +42,7 @@ describe('（jade-rs）タブの帯の約束', () => {
     // 切り抜きの形: 左右に分割し、左の帯にタブ 4 つ（2 つ目と 3 つ目が同じ名前）、右に 1 つ。Dark・ブロック
     app = await App.launch({
       files: TWINS,
-      prefs: { theme: 'dark', shape: 'block' },
+      prefs: { appearance: 'dark' },
       uiState: { tabs: ['vault/週の予定.md', 'vault/仕事/メモ.md', 'vault/メモ.md', 'vault/家/買い物.md'], rightTabs: ['vault/📝 下書き.md'], activeRight: false, showPanel: true },
     });
     // 2 つ目のタブを選ぶ（名前の字の所を押す。真ん中は閉じるボタンに重なることがある）
@@ -66,7 +66,7 @@ describe('（jade-rs）タブの帯の約束', () => {
         }
       }
     }
-    await app.setPrefs({ theme: 'dark', shape: 'block', uiSize: 13 });
+    await app.setPrefs({ appearance: 'dark', uiSize: 13 });
     await app.resize(1280, 800);
     // サイドバー・情報パネルを閉じて開く
     for (const key of ['Ctrl+Shift+B', 'Ctrl+Shift+O', 'Ctrl+Shift+B', 'Ctrl+Shift+O']) {
@@ -223,7 +223,7 @@ describe('（jade-rs）タブの数と印', () => {
   before(async () => {
     app = await App.launch({
       files,
-      prefs: { theme: 'dark', shape: 'block' },
+      prefs: { appearance: 'dark' },
       uiState: { tabs: all, pinned: [all[1], all[8]], locked: [all[2]], showPanel: false },
     });
   });
@@ -268,24 +268,25 @@ describe('（jade-rs）タブの数と印', () => {
   });
 });
 
-// ブロックの、操作中のペインの選んだタブは強調色の塗りで、鍵とフォルダ名の見分けの色を字の色にそろえる
-//   （shapes.css 561 行の .pane.active .tab.on :is(.lock, .dir) { color: inherit }）。jade-rs は見分けをいつも薄い灰色にしていた
-describe('（jade-rs）ブロックの選んだタブの見分け', () => {
+// 2026-12-21: タブに下限の幅（96px）を付けたら、題の短いタブ（「改名」）の閉じるボタンがタブの真ん中に来て、
+//   タブの真ん中を押すとタブを閉じる確認が出た（drafts.test.mjs が落ちた）。閉じるボタンはタブの右の端に置く
+describe('（jade-rs）題の短いタブ', () => {
   let app;
   before(async () => {
-    app = await App.launch({ files: TWINS, prefs: { theme: 'dark', shape: 'block' }, uiState: { tabs: ['vault/仕事/メモ.md', 'vault/メモ.md'], showPanel: false } });
-    const t = await app.target('#tab-l-0');
-    await app.clickAt(t.x + 20, t.y + t.h / 2);
-    await app.waitFor((s) => s.doc?.file === 'vault/仕事/メモ.md', { message: '見分けの付くタブを選べません（前提）' });
+    app = await App.launch({ files: { 'あ.md': 'あ\n', '改名.md': '改名\n' } });
   });
   after(() => app?.kill());
 
-  it('（jade-rs）操作中のペインの選んだタブでは、見分けのフォルダ名も題と同じ字の色', async () => {
-    const g = (await app.painted('#tab-l-0')).glyphs.filter((x) => x.font && x.visible);
-    const size = Math.max(...g.map((x) => x.font.size));
-    const title = [...new Set(g.filter((x) => x.font.size === size).map((x) => x.color))];
-    const hint = [...new Set(g.filter((x) => x.font.size < size).map((x) => x.color))];
-    assert.ok(hint.length, '見分けの字がありません（前提）');
-    assert.deepEqual(hint, X(title, ['#00000000']), '見分けのフォルダ名の色が、題の色と違う');
+  it('（jade-rs）題の短いタブの真ん中を押すと、そのタブを選ぶ（閉じない）。閉じるボタンはタブの右の端にある', async () => {
+    await app.openMemo('改名');
+    await app.type('x');
+    await app.openMemo('あ');
+    await app.type('y');
+    const tab = await app.target('#tab-l-0');
+    const close = await app.target('#tab-close-l-0');
+    assert.ok(tab.x + tab.w - (close.x + close.w) <= 12, `閉じるボタンがタブの右の端に無い: タブ ${JSON.stringify(tab)}・ボタン ${JSON.stringify(close)}`);
+    await app.click('#tab-l-0');
+    await app.waitFor((s) => s.doc?.title === '改名', { message: 'タブの真ん中を押しても、そのタブを選ばない' });
+    assert.equal((await app.state()).ask, null, 'タブの真ん中を押したら、閉じる確認が出た');
   });
 });

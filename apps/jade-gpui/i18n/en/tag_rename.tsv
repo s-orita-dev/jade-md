@@ -1,0 +1,6 @@
+日本語	英語
+#{to} は既にあります。同じタグにまとめます	#{to} already exists. The tags will be merged.
+{notes} 件のメモ・{places} か所を書き換えます	Updates {places} {places|place|places} in {notes} {notes|note|notes}.
+新しいタグ名を入れてください	Enter a new tag name.
+書き換えるメモがありません	No notes to update.
+空白・記号（, . # | など）は使えません。数字だけ・色コードの形（fff など）もタグになりません	Spaces and symbols (such as , . # |) aren’t allowed. Numbers alone and color codes (such as fff) aren’t tags.

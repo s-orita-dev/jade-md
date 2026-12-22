@@ -329,7 +329,6 @@ impl Editor {
             this.close_preview(cx);
             cx.emit(EditorEvent::OpenSpan(SpanKind::Wiki(target.clone())));
         });
-        let frame = crate::shape::is_frame();
         let note = p.head.as_ref().is_some_and(|(_, _, found)| !found);
         // 編集欄の中に、リンクの左端にそろえて、リンクの 6px 下へ置く（下に入らず、上に入れば上。編集欄の外にははみ出さない。
         // Electron 版の place と同じ）。下にも上にも全部は入らないときは、リンクに被せず、空きに合わせて中身の欄を縮める
@@ -341,7 +340,7 @@ impl Editor {
         let chrome = p
             .chrome
             .get()
-            .unwrap_or_else(|| preview_chrome_estimate(frame, p.head.is_some(), note));
+            .unwrap_or_else(|| preview_chrome_estimate(p.head.is_some(), note));
         let has_body = p.body.is_some();
         let h = chrome
             + if has_body {
@@ -380,17 +379,11 @@ impl Editor {
             .flex_col()
             .rounded(crate::shape::radius_lg())
             .border_1()
-            // 窓枠: 線は操作していない枠と同じ色。題とフォルダ名は上の線に乗せる（shapes.css 303・384 行）
-            .border_color(if frame {
-                crate::shape::fr_rest()
-            } else {
-                theme::border()
-            })
+            .border_color(theme::border())
             .bg(theme::panel())
             .float_shadow()
             .text_color(theme::text())
-            .when(frame, |d| d.pt(px(PREVIEW_FRAME_PAD)))
-            .when(!frame, |d| d.overflow_hidden())
+            .overflow_hidden()
             // 中身の高さを求めるまでは見せない（fit_preview_height）
             .when(!p.measured, |d| d.opacity(0.));
         let card = match &p.head {
@@ -412,7 +405,6 @@ impl Editor {
             ),
             Some((title, folder, found)) => {
                 // 題とフォルダ名（.lp-head・.lp-title・.lp-folder）。題のクリックでそのメモを開く
-                let on_line = |d: gpui::Div| d.when(frame, |d| d.px(px(5.)).bg(theme::panel()));
                 let head = div()
                     .id("link-preview-title")
                     .group("lp-head")
@@ -424,33 +416,20 @@ impl Editor {
                     .text_size(style::fs_sm())
                     .font_weight(gpui::FontWeight::SEMIBOLD)
                     .on_click(open)
-                    .map(|d| {
-                        if frame {
-                            d.absolute()
-                                .top(px(-9.))
-                                .left(px(10.))
-                                .right(px(10.))
-                                .line_height(px(16.))
-                        } else if crate::shape::is_block() {
-                            d.px(px(12.)).py(px(7.)).bg(crate::shape::blk())
-                        } else {
-                            d.px(px(12.))
-                                .py(px(7.))
-                                .border_b_1()
-                                .border_color(theme::border())
-                        }
-                    })
-                    .child(on_line(
+                    .px(px(12.))
+                    .py(px(7.))
+                    .border_b_1()
+                    .border_color(theme::border())
+                    .child(
                         div()
                             .min_w_0()
                             .overflow_hidden()
                             .whitespace_nowrap()
                             .text_ellipsis()
-                            .when(frame, |d| d.text_color(theme::accent_text()))
                             .group_hover("lp-head", |s| s.text_color(theme::link()).underline())
                             .child(title.clone()),
-                    ))
-                    .child(on_line(
+                    )
+                    .child(
                         div()
                             .ml_auto()
                             .flex_none()
@@ -459,7 +438,7 @@ impl Editor {
                             .font_weight(gpui::FontWeight::NORMAL)
                             .text_size(style::fs_xs())
                             .child(folder.clone()),
-                    ));
+                    );
                 card.child(head)
                     // 見出しが見つからなければ、メモ全体を出していると知らせる（.lp-note）
                     .when(!found, |d| {
@@ -828,9 +807,7 @@ impl Editor {
                     )
                 }
             };
-            // ブロック・帳面の選んでいる行は、塗りの上なので行の字の色のまま（shapes.css 651 行・themes.css 596 行）
-            let plain = i == c.cursor && (shape::is_block() || crate::ledger::on());
-            let matched = matched_range(&label, query).filter(|_| !plain).map(|r| {
+            let matched = matched_range(&label, query).map(|r| {
                 (
                     r,
                     gpui::HighlightStyle {
@@ -883,7 +860,7 @@ impl Editor {
                                 .flex_none()
                                 .pl(px(16.))
                                 .text_size(style::fs_xs())
-                                .text_color(crate::shape::complete_sub(i == c.cursor))
+                                .text_color(crate::shape::complete_sub())
                                 .child(detail),
                         )
                     }),
@@ -911,8 +888,6 @@ impl Editor {
             .font_ui()
             .text_size(style::fs_sm())
             .line_height(gpui::relative(1.5))
-            // 窓枠は上の線に「入力候補」、ブロックは線と余白を消す（shape::complete_box）
-            .map(crate::shape::complete_box)
             .child(crate::scrollbar::scroll_handle(
                 "complete-list-sb",
                 list,
@@ -1347,16 +1322,12 @@ fn link_hit(
     }
 }
 
-/// 窓枠の小窓の上の余白（題を上の線に乗せる分。shapes.css 384 行の padding-top）
-const PREVIEW_FRAME_PAD: f32 = 10.;
 /// 小窓の高さの上限（style.css 853 行の max-height）
 const PREVIEW_MAX_H: f32 = 420.;
 
-/// 小窓の題の行の高さ（窓枠は上の線に乗せるので、上の余白だけ）
-fn preview_head_h(frame: bool, has_head: bool) -> Pixels {
-    if frame {
-        px(PREVIEW_FRAME_PAD)
-    } else if has_head {
+/// 小窓の題の行の高さ
+fn preview_head_h(has_head: bool) -> Pixels {
+    if has_head {
         // .lp-head: padding 7px 12px、文字は fs_sm の 1.5 倍の行
         style::fs_sm() * 1.5 + px(14.)
     } else {
@@ -1374,8 +1345,8 @@ const PREVIEW_BODY_PAD: f32 = 14.;
 
 /// 小窓の、中身の欄を除いた高さの見積もり（題・注記・枠線 1px ずつ）。描く前の置き直しにだけ使う。
 /// 描いた後は、描いた小窓の高さから求めた値（LinkPreview の chrome）を使う
-fn preview_chrome_estimate(frame: bool, has_head: bool, note: bool) -> Pixels {
-    preview_head_h(frame, has_head) + if note { preview_note_h() } else { px(0.) } + px(2.)
+fn preview_chrome_estimate(has_head: bool, note: bool) -> Pixels {
+    preview_head_h(has_head) + if note { preview_note_h() } else { px(0.) } + px(2.)
 }
 
 /// 中身の一覧の高さの上限（小窓の上限 420px から、題・注記・枠線（chrome）と、中身の欄の上下の余白を除いたもの）

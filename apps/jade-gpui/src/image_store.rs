@@ -4,6 +4,7 @@
 //! - メモを保存したときに、本文が参照する画像を、メモのフォルダの `images` へ移す
 //! - 本文からは `![画像](images/名前)` で参照する（VS Code などでもそのまま表示できる）
 
+use crate::i18n::{tf, tr};
 use std::collections::hash_map::RandomState;
 use std::hash::{BuildHasher, Hasher};
 use std::path::{Path, PathBuf};
@@ -74,10 +75,10 @@ fn new_image_name(ext: &str) -> String {
 /// 画像を `dir` に保存して、ファイル名を返す
 pub fn save_image_in(dir: &Path, data: &[u8], ext: &str) -> Result<String, String> {
     if data.len() as u64 > MAX_IMAGE {
-        return Err("画像が大きすぎます（20MBまで）".into());
+        return Err(tr("画像が大きすぎます（20MBまで）").into());
     }
     if !IMAGE_EXTS.contains(&ext) {
-        return Err("この形式の画像は貼り付けられません".into());
+        return Err(tr("この形式の画像は貼り付けられません").into());
     }
     std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
     let name = new_image_name(ext);
@@ -152,7 +153,11 @@ pub fn sync_images(body: &str, staging: &Path, memo_dir: &Path) -> Result<(), St
         let moved = std::fs::create_dir_all(memo_dir.join(IMAGE_DIR))
             .and_then(|_| move_file(&staged, &dest));
         if let Err(e) = moved {
-            first_err.get_or_insert(format!("画像 {name} を移せませんでした: {e}"));
+            first_err.get_or_insert(tf!(
+                "画像 {name} を移せませんでした: {e}",
+                name = name,
+                e = e
+            ));
         }
     }
     first_err.map_or(Ok(()), Err)
@@ -172,7 +177,11 @@ pub fn copy_images(body: &str, src_dir: &Path, dest_dir: &Path) -> Result<(), St
         let r = std::fs::create_dir_all(dest_dir.join(IMAGE_DIR))
             .and_then(|_| std::fs::copy(&from, &dest).map(|_| ()));
         if let Err(e) = r {
-            first_err.get_or_insert(format!("画像 {name} をコピーできませんでした: {e}"));
+            first_err.get_or_insert(tf!(
+                "画像 {name} をコピーできませんでした: {e}",
+                name = name,
+                e = e
+            ));
         }
     }
     first_err.map_or(Ok(()), Err)

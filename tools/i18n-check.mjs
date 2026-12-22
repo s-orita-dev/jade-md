@@ -161,7 +161,7 @@ export function testRanges(code) {
 // リテラルの前の呼び出し（tr・n_・tf）。無ければ null
 function wrapperOf(code, start) {
   const before = code.slice(Math.max(0, start - 60), start);
-  const m = before.match(/(?:^|[^A-Za-z0-9_])(tr|n_|tf!)\(\s*$/);
+  const m = before.match(/(?:^|[^A-Za-z0-9_])(tr|n_|tf!|trc!)\(\s*$/);
   return m ? m[1].replace('!', '') : null;
 }
 
@@ -250,15 +250,26 @@ export function japaneseLiterals(src, file = '') {
   const { code, literals } = lexRust(src);
   const tests = testRanges(code);
   const out = [];
-  for (const l of literals) {
-    if (l.byte || !JA.test(l.value)) continue;
-    if (tests.some(([a, b]) => l.start >= a && l.start <= b)) continue;
+  // trc!("日本語", "文脈") の文脈の文（画面に出ないので数えない）の始まり
+  const contexts = new Set();
+  literals.forEach((l, i) => {
+    if (l.byte || !JA.test(l.value) || contexts.has(l.start)) return;
+    if (tests.some(([a, b]) => l.start >= a && l.start <= b)) return;
     const wrap = wrapperOf(code, l.start);
     const line = src.slice(0, l.start).split('\n').length;
     const before = code.slice(Math.max(0, l.start - 300), l.start);
     const kept = wrap ? null : (KEEP_RULES.find((r) => r.test(before, file))?.why ?? null);
-    out.push({ file, line, value: l.value, wrap, kept, args: wrap === 'tf' ? tfArgs(code, l.end) : [], start: l.start, end: l.end });
-  }
+    let value = l.value;
+    if (wrap === 'trc') {
+      // 鍵は「日本語 + \u0001 + 文脈」（apps/jade-gpui/src/i18n.rs の trc!。表では \c と書く）
+      const ctx = literals[i + 1];
+      if (ctx && /^\s*,\s*$/.test(code.slice(l.end, ctx.start))) {
+        contexts.add(ctx.start);
+        value = `${l.value}\u0001${ctx.value}`;
+      }
+    }
+    out.push({ file, line, value, wrap, kept, args: wrap === 'tf' ? tfArgs(code, l.end) : [], start: l.start, end: l.end });
+  });
   return out;
 }
 
@@ -272,8 +283,9 @@ export const escTsv = (s) =>
     .replace(/\n/g, '\\n')
     .replace(/\t/g, '\\t')
     .replace(/\r/g, '\\r')
+    .replace(/\u0001/g, '\\c')
     .replace(/^ +| +$/g, (m) => '\\s'.repeat(m.length));
-export const unescTsv = (s) => s.replace(/\\(.)/g, (m, e) => ({ n: '\n', t: '\t', r: '\r', s: ' ', '\\': '\\' })[e] ?? m);
+export const unescTsv = (s) => s.replace(/\\(.)/g, (m, e) => ({ n: '\n', t: '\t', r: '\r', s: ' ', c: '\u0001', '\\': '\\' })[e] ?? m);
 
 // 英語の表を読む。[{ key, en, line }] と問題
 export function parseTable(text, name = '') {
@@ -314,7 +326,8 @@ export function checkTable(name, text, wrapped) {
     }
     if (!r.en.trim()) problems.push(`${at}: 「${r.key}」の訳が空`);
     if (NOT_EN.test(r.en)) problems.push(`${at}: 「${r.key}」の訳にかな・漢字・全角の記号が残っている: ${r.en}`);
-    if (r.en.includes('"')) problems.push(`${at}: 「${r.key}」の訳の引用符は “ ” にする（まっすぐの " は使わない。docs/i18n-glossary.md）: ${r.en}`);
+    // 鍵にもまっすぐの " がある行は、引用ではなく字そのもの（名前に使えない字の一覧「\ / : * ? " < > |」）
+    if (r.en.includes('"') && !r.key.includes('"')) problems.push(`${at}: 「${r.key}」の訳の引用符は “ ” にする（まっすぐの " は使わない。docs/i18n-glossary.md）: ${r.en}`);
     // {n}px も、埋めると 14px になるので止める
     if (/[\d}]px\b/.test(r.en)) problems.push(`${at}: 「${r.key}」の訳の数と px の間に空白を置く（1 px。docs/i18n-glossary.md）: ${r.en}`);
     const lead = (s) => s.match(/^\s*/)[0];

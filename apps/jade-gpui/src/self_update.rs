@@ -7,6 +7,7 @@
 //! インストーラーで入れたもの（exe の隣にアンインストーラーがある）だけを入れ替える。zip を展開して使う人・開発中の exe
 //! （target\release\jade-gpui.exe）は、Electron 版の zip の人と同じく、新しい版があることを知らせるだけにする
 
+use crate::i18n::{tf, tr};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::sync::{LazyLock, Mutex};
@@ -33,14 +34,15 @@ pub fn installer(dir: &Path, file: Option<&str>) -> Result<PathBuf, String> {
     // Windows の区切り（\ と /）のどちらで書かれても、名前だけを取る
     let name = raw.rsplit(['\\', '/']).next().unwrap_or_default();
     if !INSTALLER_NAME.is_match(name) {
-        return Err(format!(
-            "{} のファイル名が正しくありません: {raw}",
-            crate::update_check::LATEST
+        return Err(tf!(
+            "{latest} のファイル名が正しくありません: {raw}",
+            latest = crate::update_check::LATEST,
+            raw = raw
         ));
     }
     let path = dir.join(name);
     if !path.is_file() {
-        return Err(format!("{} が見つかりません", path.display()));
+        return Err(tf!("{path} が見つかりません", path = path.display()));
     }
     Ok(path)
 }
@@ -199,19 +201,21 @@ fn copy_installer_with(
 ) -> Result<PathBuf, String> {
     let err = |what: &str, e: std::io::Error| format!("{what}: {e}");
     let _lock = PLACE_LOCK.lock().unwrap_or_else(|e| e.into_inner());
-    let name = src.file_name().ok_or("インストーラーの名前がありません")?;
+    let name = src
+        .file_name()
+        .ok_or(tr("インストーラーの名前がありません"))?;
     let dest = dest_dir.join(name);
-    std::fs::create_dir_all(dest_dir).map_err(|e| err("置き場所を作れません", e))?;
+    std::fs::create_dir_all(dest_dir).map_err(|e| err(tr("置き場所を作れません"), e))?;
     let size = std::fs::metadata(src)
-        .map_err(|e| err("インストーラーを読めません", e))?
+        .map_err(|e| err(tr("インストーラーを読めません"), e))?
         .len();
     if std::fs::metadata(&dest).map(|m| m.len()).ok() != Some(size) {
         let mut part = dest.clone().into_os_string();
         part.push(".part");
         retry_busy(retry, || std::fs::copy(src, &part))
-            .map_err(|e| err("インストーラーを写せません", e))?;
+            .map_err(|e| err(tr("インストーラーを写せません"), e))?;
         retry_busy(retry, || std::fs::rename(&part, &dest))
-            .map_err(|e| err("インストーラーを置けません", e))?;
+            .map_err(|e| err(tr("インストーラーを置けません"), e))?;
     }
     let left = remove_others(dest_dir, name, retry);
     let denied: Vec<String> = left

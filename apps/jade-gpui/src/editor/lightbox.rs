@@ -586,11 +586,7 @@ impl Editor {
         let item = |id: usize, label: &'static str| {
             div()
                 .id(("lightbox-menu", id))
-                .px_3()
-                .py_1()
-                .rounded_sm()
-                .cursor_pointer()
-                .hover(|s| s.bg(theme::hover_bg()))
+                .map(crate::shape::menu_row)
                 .child(label)
         };
         let path = self.lightbox.as_ref().map(|lb| lb.path.clone());
@@ -604,14 +600,7 @@ impl Editor {
             .top(pos.y)
             .min_w(px(200.))
             .occlude()
-            .p_1()
-            .rounded_md()
-            .border_1()
-            .border_color(theme::border())
-            .bg(theme::bg())
-            .text_color(theme::text())
-            .shadow_md()
-            .text_size(px(13.))
+            .map(crate::shape::menu_box)
             .child(
                 item(0, tr("画像をコピー")).on_click(cx.listener(move |this, _, _, cx| {
                     Self::close_lightbox_menu(this);

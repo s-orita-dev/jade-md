@@ -1,14 +1,14 @@
 // テーマの色の組（字と地）の WCAG のコントラスト比を出す。見た目の点検（docs/ui-checklist.md の C1・C2・C3）の下調べ用。
-//   node tools/ui-contrast.mjs            全テーマ（強調の色の表も含む）の組を TSV で出す
+//   node tools/ui-contrast.mjs            全テーマの組を TSV で出す
 //   node tools/ui-contrast.mjs --fail     4.5 未満（補足の字は 3.0 未満）の組だけを出す
-// 値は apps/jade-gpui/src/themes_gen.rs（tools/gen-themes.mjs が作る）から読む。半透明の色は、組の地に重ねてから比べる。
+// 値は apps/jade-gpui/src/theme_table.rsから読む。半透明の色は、組の地に重ねてから比べる。
 // 画面に描いた色ではなく、テーマの値の比なので、字の太さ・大きさ・すりガラスの透けは入らない（それは画像で見る）。
-// すりガラスの表（GLASS_THEMES・ACCENT_GLASS_THEMES）の半透明の地は、透けた先を入れずに比べるので目安にとどめる。
+// すりガラスの表（GLASS_THEMES）の半透明の地は、透けた先を入れずに比べるので目安にとどめる。
 import { readFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const src = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '..', 'apps', 'jade-gpui', 'src', 'themes_gen.rs'), 'utf8');
+const src = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '..', 'apps', 'jade-gpui', 'src', 'theme_table.rs'), 'utf8');
 
 // `key: "…"` から次の `key: "` までを 1 つのテーマとし、その中の `c: Colors { … }` の値を読む
 function themes() {

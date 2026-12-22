@@ -6,9 +6,9 @@ use gpui::{Div, FontFallbacks, FontWeight, HighlightStyle, Pixels, div, prelude:
 
 use crate::doc::{self, DocLine, LineKind, SpanKind};
 use crate::inline::Inline;
-use crate::shapes_gen::{FS_SM, FS_XS, Fs, FsCalc};
+use crate::shape::{FS_SM, FS_XS, Fs, FsCalc};
 use crate::theme;
-use crate::themes_gen::{FONT_MONO, FONT_UI};
+use crate::theme_table::{FONT_MONO, FONT_UI};
 
 /// 文字の装飾 1 つ
 #[derive(Clone)]
@@ -332,8 +332,7 @@ fn highlights(
         let color = match &s.kind {
             SpanKind::Wiki(w) if link_exists(&w.target) => theme::link(),
             SpanKind::Wiki(_) => theme::link_missing(),
-            // 帳面のタグは墨の字（themes.css 554 行 .cm-tag）
-            SpanKind::Tag(_) if crate::ledger::on() => theme::text().into(),
+
             SpanKind::Tag(_) => theme::tag(),
             SpanKind::Url(_) => theme::link(),
         };
@@ -985,7 +984,7 @@ mod tests {
         assert_eq!(calc_px(FS_XS, 12.0), 12.0);
         assert_eq!(calc_px(FS_XS, 17.0), 15.0);
         // 文字数の帯の高さは --fs-xs の式（--st-h: --fs-xs × 1.6 + 6px）
-        let st = crate::shapes_gen::STATUS_BAR_H;
+        let st = crate::shape::STATUS_BAR_H;
         assert!((calc_px(st, 14.0) - (12.0 * 1.6 + 6.0)).abs() < 1e-4);
     }
 

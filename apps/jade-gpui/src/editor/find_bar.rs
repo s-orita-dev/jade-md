@@ -326,7 +326,6 @@ impl Editor {
     pub(super) fn render_find_bar(&self, window: &Window, cx: &mut Context<Self>) -> Option<Div> {
         let f = self.find.as_ref()?;
         let count = find_count(&f.query, f.matches.len(), f.current, f.error.as_deref());
-        let block = shape::is_block();
         let editable = !self.readonly && !self.locked;
 
         // 線のアイコンだけのボタン（style.css 53 行の .iconbtn と 848 行の 2px 6px）
@@ -363,9 +362,9 @@ impl Editor {
                     .cursor_pointer()
                     .map(|d| {
                         if on {
-                            d.text_color(theme::accent_text())
-                                .bg(theme::tint(theme::accent(), 16.))
-                                .border_color(theme::tint(theme::accent(), 55.))
+                            d.text_color(theme::text_strong())
+                                .bg(theme::selected_bg())
+                                .border_color(theme::border())
                         } else {
                             d.text_color(theme::muted())
                                 .border_color(gpui::Rgba::default())
@@ -394,18 +393,13 @@ impl Editor {
                 .border_1()
                 .border_color(if bad {
                     theme::error()
-                } else if focused && !block {
-                    theme::accent()
-                } else if block {
-                    gpui::Rgba::default()
+                } else if focused {
+                    // フォーカスのある欄だけ濃い灰色の枠（shape::input_frame と同じ）
+                    theme::focus_border()
                 } else {
                     theme::border()
                 })
-                .bg(if block {
-                    theme::mix(theme::text(), theme::input_bg(), 7.)
-                } else {
-                    theme::input_bg()
-                })
+                .bg(theme::input_bg())
                 .relative()
                 .child(input.clone())
                 // 検索の欄（type="search"）は、文字があれば右端に消すボタン（×）を出す
@@ -429,20 +423,8 @@ impl Editor {
                             }),
                     )
                 })
-                // ブロックのフォーカスの印は、左の内側の 3px の強調色（shapes.css 403 行の --focus-ring: inset 3px 0 0）
-                .when(block && focused && !bad, |d| {
-                    d.child(
-                        div()
-                            .absolute()
-                            .left_0()
-                            .top_0()
-                            .bottom_0()
-                            .w(px(3.))
-                            .bg(theme::accent()),
-                    )
-                })
         };
-        // 文字のボタン（style.css 14〜18 行の button と 845 行。ブロックは --blk の地、shapes.css 434 行）
+        // 文字のボタン（style.css 14〜18 行の button と 845 行）
         let button = |id: &'static str, label: &'static str, title: &'static str| {
             div()
                 .id(id)
@@ -451,10 +433,10 @@ impl Editor {
                 .rounded(shape::radius())
                 .border_1()
                 .border_color(theme::border())
-                .bg(if block { shape::blk() } else { theme::btn_bg() })
+                .bg(theme::btn_bg())
                 .text_size(style::fs_xs())
                 .cursor_pointer()
-                .hover(|s| s.border_color(theme::accent()))
+                .hover(|s| s.border_color(theme::border_strong()))
                 .child(label)
                 .tooltip(tip(title))
         };
@@ -587,13 +569,7 @@ impl Editor {
             .py(px(5.))
             .bg(theme::panel())
             .border_1()
-            .border_color(if block {
-                gpui::Rgba::default()
-            } else if shape::current().pane_frame {
-                shape::fr_rest()
-            } else {
-                theme::border()
-            })
+            .border_color(theme::border())
             .rounded(shape::radius_lg())
             .float_shadow()
             .text_size(style::fs_ui())

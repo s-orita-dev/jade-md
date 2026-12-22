@@ -5,6 +5,7 @@
 //!   （よそのツールの書き方（相対パス・`![[名前]]`）の画像は、書き出し先で同じ場所に置けるとは限らないので書き出さない）
 //! - ファイル名・フォルダ名に使えない文字は全角にする
 
+use crate::i18n::{tf, tr};
 use std::path::{Path, PathBuf};
 use std::sync::LazyLock;
 
@@ -44,7 +45,7 @@ pub fn safe_name(s: &str) -> String {
         .collect();
     let t = wide.trim_end_matches(['.', ' ']).trim();
     if t.is_empty() {
-        "無題".into()
+        tr("無題").into()
     } else {
         t.to_owned()
     }
@@ -104,16 +105,21 @@ pub fn export_folder(
     files: &[ExportFile],
 ) -> Result<PathBuf, String> {
     let root = unique_path(&dest.join(safe_name(root_name)), false);
-    std::fs::create_dir_all(&root).map_err(|e| format!("フォルダを作れません: {e}"))?;
+    std::fs::create_dir_all(&root).map_err(|e| tf!("フォルダを作れません: {e}", e = e))?;
     for f in files {
         let dir = f
             .dirs
             .iter()
             .fold(root.clone(), |d, s| d.join(safe_name(s)));
-        std::fs::create_dir_all(&dir).map_err(|e| format!("フォルダを作れません: {e}"))?;
+        std::fs::create_dir_all(&dir).map_err(|e| tf!("フォルダを作れません: {e}", e = e))?;
         let path = unique_path(&dir.join(format!("{}.md", safe_name(&f.name))), true);
-        std::fs::write(&path, &f.content)
-            .map_err(|e| format!("書き出せません: {}（{e}）", path.display()))?;
+        std::fs::write(&path, &f.content).map_err(|e| {
+            tf!(
+                "書き出せません: {path}（{e}）",
+                path = path.display(),
+                e = e
+            )
+        })?;
         // 本文が参照する images の画像を、書き出し先のメモのフォルダの images にコピーする
         for name in crate::image_store::referenced_images(&f.body) {
             let src = Some(f.memo_dir.join(crate::image_store::IMAGE_DIR).join(name))
@@ -123,9 +129,10 @@ pub fn export_folder(
                 continue;
             };
             let images = dir.join(crate::image_store::IMAGE_DIR);
-            std::fs::create_dir_all(&images).map_err(|e| format!("フォルダを作れません: {e}"))?;
+            std::fs::create_dir_all(&images)
+                .map_err(|e| tf!("フォルダを作れません: {e}", e = e))?;
             std::fs::copy(&src, images.join(name))
-                .map_err(|e| format!("画像をコピーできません: {name}（{e}）"))?;
+                .map_err(|e| tf!("画像をコピーできません: {name}（{e}）", name = name, e = e))?;
         }
     }
     Ok(root)

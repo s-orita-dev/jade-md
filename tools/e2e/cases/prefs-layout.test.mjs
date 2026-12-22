@@ -72,19 +72,14 @@ const VARIANTS_FULL = [
   ['書式のバー', { formatBar: true }],
   ['フルパス', { sidePath: true }],
   ['フォント 明朝', { uiFont: 'yu-mincho', docFont: 'yu-mincho' }],
-  ['テーマ light', { theme: 'light' }],
-  ['テーマ solarized-osaka', { theme: 'solarized-osaka' }],
-  ['テーマ solarized-okinawa', { theme: 'solarized-okinawa' }],
-  ['テーマ 帳面', { theme: 'ledger' }],
-  ['形 ブロック', { shape: 'block' }],
+  ['テーマ light', { appearance: 'light' }],
   // 効き合いそうな組
   ['画面の文字 17・ステータスバー・書式のバー', { uiSize: 17, statusBar: true, formatBar: true }],
   ['本文の文字 22・行番号・記号', { docSize: 22, lineNumbers: true, alwaysShowMarks: true }],
-  ['帳面・画面の文字 17', { theme: 'ledger', uiSize: 17 }],
-  ['ブロック・画面の文字 17', { shape: 'block', uiSize: 17 }],
+  ['ライト・画面の文字 17', { appearance: 'light', uiSize: 17 }],
 ];
 // ふだん回す分（形の寸法に効く物の両端と、効き合いの組）
-const QUICK = new Set(['折り返し オフ', '折り返し オフ・本文の領域 オフ・行番号', '画面の文字 17', '本文の文字 22', 'タイトルの文字 40', '行間 2.6', '本文の幅 600', '行番号', 'ステータスバー', '書式のバー', 'テーマ 帳面', '形 ブロック', '画面の文字 17・ステータスバー・書式のバー', '帳面・画面の文字 17']);
+const QUICK = new Set(['折り返し オフ', '折り返し オフ・本文の領域 オフ・行番号', '画面の文字 17', '本文の文字 22', 'タイトルの文字 40', '行間 2.6', '本文の幅 600', '行番号', 'ステータスバー', '書式のバー', 'テーマ light', '画面の文字 17・ステータスバー・書式のバー', 'ライト・画面の文字 17']);
 const VARIANTS = FULL ? VARIANTS_FULL : VARIANTS_FULL.filter(([n]) => QUICK.has(n));
 
 // 画面（名前, 出す, 片付ける）。ホームは、何も開いていない起動の直後

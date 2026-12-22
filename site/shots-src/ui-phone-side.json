@@ -1,7 +1,6 @@
 {
   "prefs": {
-    "theme": "solarized-osaka",
-    "shape": "frame",
+    "appearance": "dark",
     "windowGlass": false,
     "hotkey": "",
     "captureHotkey": ""

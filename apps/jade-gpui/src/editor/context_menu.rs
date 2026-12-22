@@ -254,7 +254,12 @@ fn entries(s: &Spot) -> Vec<Entry> {
             rest.extend(format_bar::INLINE.iter().map(|(ic, label, key, act)| {
                 item(
                     *ic,
-                    format_bar::with_key(tr(label), key, "　", ""),
+                    format_bar::with_key(
+                        tr(label),
+                        key,
+                        format_bar::key_gap(jade_core::i18n::lang()),
+                        "",
+                    ),
                     Act::Bar(*act),
                 )
             }));
@@ -363,29 +368,6 @@ impl ContextMenu {
                 Entry::Sep => "-".to_owned(),
             })
             .collect()
-    }
-}
-
-/// 形ごとのメニューの見た目（style.css 867〜885 行・shapes.css 303・642〜648 行・themes.css 353 行）
-#[derive(Clone, Copy)]
-enum Look {
-    /// 窓枠: 枠の線は --fr-rest
-    Frame,
-    /// ブロック: 線なし・余白 0・項目 6px 12px・乗せると --blk・区切りは --blk の 2px の帯
-    Block,
-    /// 帳面: 区切りは --line-soft の 1px の破線
-    Ledger,
-}
-
-impl Look {
-    fn current() -> Self {
-        if crate::shape::is_block() {
-            Look::Block
-        } else if crate::shape::current().key == "ledger" {
-            Look::Ledger
-        } else {
-            Look::Frame
-        }
     }
 }
 
@@ -543,7 +525,7 @@ impl Editor {
         // 右の一覧は画面の高さの 6 割で止めてスクロールする（.ctx-sub の max-height: 60vh）
         let max_h = window.viewport_size().height * 0.6;
         let list = self
-            .menu_list(&menu.entries, 0, &menu.open, Look::current(), max_h, cx)
+            .menu_list(&menu.entries, 0, &menu.open, max_h, cx)
             .on_mouse_down_out(cx.listener(|this, _, _, cx| {
                 if this.context_menu.as_ref().is_some_and(|m| m.hovered == 0) {
                     this.context_menu = None;
@@ -561,24 +543,17 @@ impl Editor {
         entries: &[Entry],
         depth: usize,
         open: &[usize],
-        look: Look,
         max_h: Pixels,
         cx: &mut Context<Self>,
     ) -> gpui::Stateful<gpui::Div> {
-        let block = matches!(look, Look::Block);
-        let line = match look {
-            Look::Frame => crate::shape::fr_rest(),
-            Look::Block => gpui::transparent_black().into(),
-            Look::Ledger => theme::border(),
-        };
         let mut list = div()
             .id(gpui::SharedString::from(format!("ctx-list-{depth}")))
             .min_w(px(if depth > 0 { 180. } else { 200. }))
             .occlude()
-            .when(!block, |d| d.p(px(4.)))
+            .p(px(4.))
             .rounded(crate::shape::radius_lg())
             .border_1()
-            .border_color(line)
+            .border_color(theme::border())
             .bg(theme::panel())
             .float_shadow()
             .text_size(crate::style::fs_sm())
@@ -606,7 +581,7 @@ impl Editor {
         }
         for (i, entry) in entries.iter().enumerate() {
             let id = gpui::SharedString::from(format!("ctx-item-{depth}-{i}"));
-            // .ctx-item: 5px 10px の余白（ブロックは 6px 12px）・8px の間・角は --radius
+            // .ctx-item: 5px 10px の余白・8px の間・角は --radius
             let row = |ic: Option<Icon>, label: String, danger: bool| {
                 div()
                     .id(id.clone())
@@ -614,19 +589,13 @@ impl Editor {
                     .flex()
                     .items_center()
                     .gap(px(8.))
-                    .px(px(if block { 12. } else { 10. }))
-                    .py(px(if block { 6. } else { 5. }))
+                    .px(px(10.))
+                    .py(px(5.))
                     .rounded(crate::shape::radius())
                     .cursor_pointer()
                     .whitespace_nowrap()
                     .when(danger, |d| d.text_color(theme::error()))
-                    .hover(move |s| {
-                        s.bg(if block {
-                            crate::shape::blk()
-                        } else {
-                            theme::hover_bg()
-                        })
-                    })
+                    .hover(move |s| s.bg(theme::hover_bg()))
                     .children(ic.map(|ic| {
                         let c = if danger {
                             theme::error()
@@ -638,7 +607,7 @@ impl Editor {
                     .child(label)
             };
             list = match entry {
-                Entry::Sep => list.child(sep(look)),
+                Entry::Sep => list.child(sep()),
                 Entry::Item {
                     icon,
                     label,
@@ -678,7 +647,7 @@ impl Editor {
                             .when(is_open, |d| {
                                 // 画面の下にはみ出すなら、上へずらして画面に収める
                                 // （deferred は入れ子にできない。GPUI が「cannot call defer_draw during deferred drawing」で止まる）
-                                let list = self.menu_list(items, depth + 1, open, look, max_h, cx);
+                                let list = self.menu_list(items, depth + 1, open, max_h, cx);
                                 d.child(
                                     div()
                                         .absolute()
@@ -722,20 +691,9 @@ impl Editor {
     }
 }
 
-/// 区切り（.ctx-sep）。ブロックは --blk の 2px の帯、帳面は --line-soft の破線
-fn sep(look: Look) -> gpui::Div {
-    match look {
-        Look::Frame => div().h(px(1.)).mx(px(6.)).my(px(4.)).bg(theme::border()),
-        Look::Block => div().h(px(2.)).my(px(4.)).bg(crate::shape::blk()),
-        // 高さ 0 の要素には線が描かれないので、1px の高さに上の線だけを引く
-        Look::Ledger => div()
-            .h(px(1.))
-            .mx(px(6.))
-            .my(px(4.))
-            .border_t_1()
-            .border_dashed()
-            .border_color(theme::line_soft()),
-    }
+/// 区切り（.ctx-sep）
+fn sep() -> gpui::Div {
+    div().h(px(1.)).mx(px(6.)).my(px(4.)).bg(theme::border())
 }
 
 /// 本文の #タグ の右クリックの「タグの名前を変える…」。名前を変える画面はアプリが出す

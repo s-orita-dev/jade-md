@@ -7,7 +7,7 @@
 //     ・描いたタブの数が、持っているタブの数と同じ。同じタブ（同じ id）を 2 回描かない
 //     ・タブの四角どうしが重ならない。並びの順に左から並ぶ
 //     ・閉じるボタンが自分のタブの四角の中にある。タブが帯の中に全部見えているなら、閉じるボタンも全部見えている（押せる）
-//     ・題を「…」で切るのは、タブが最大の幅に達したときだけ
+//     ・題を「…」で切るのは、タブが上限の幅に達したときだけ。上限は帯のタブで同じ（96〜240px）
 //     ・タブの字が、どれかのタブの四角の中に収まる。字どうしが重ならない（同じ所に題が 2 つ描かれていない）
 //     ・タブの見えている所が、帯のボタン（＋・閲覧専用・分割を閉じる）に重ならない
 //     ・何も運んでいないなら、タブが運ぶ途中の薄さでなく、落とす先の層も出ていない
@@ -22,8 +22,9 @@ const center = (g) => [g.x + g.w / 2, g.y + g.h / 2];
 const hits = (b, [x, y]) => x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h;
 // 運んでいる間のタブの字の不透明度（DRAGGING_TAB_OPACITY 0.45 → 0x73）より濃い所で分ける
 const FAINT_ALPHA = 0xc0;
-// タブの最大の幅（style.css 349 行 .tab の max-width。panes.rs の render_tabs）
-const TAB_MAX_W = 280;
+// タブの幅の上限と下限（panes.rs の TAB_MAX_W・TAB_MIN_W。入りきらないときは、帯の幅をタブの数で分けた幅を上限にする）
+const TAB_MAX_W = 240;
+const TAB_MIN_W = 96;
 
 // 帯の id の並び（左のペインは 1、右は 0。panes.rs の render_tabs の id）
 const sideIx = (side) => (side === 'l' ? 1 : 0);
@@ -113,17 +114,28 @@ export async function tabStripProblems(app, s = null) {
         }
       }
     }
-    // 題を「…」で切るのは、タブが最大の幅（280px。style.css 349 行）に達したときだけ。それより狭いのに切れているなら、
-    //   タブの幅が中身より小さく計られている（R121 の、見分けが短いときの現れ。閉じるボタンは中に残り、題だけが切れる）。
+    // 題を「…」で切るのは、タブが上限の幅に達したときだけ。上限は帯のタブで同じ（TAB_MIN_W〜TAB_MAX_W。panes.rs の tab_cap_of）なので、
+    //   題の切れたタブは、どれも同じ幅で、ほかのタブより狭くない。それより狭いのに切れているなら、タブの幅が中身より小さく
+    //   計られている（R121 の、見分けが短いときの現れ。閉じるボタンは中に残り、題だけが切れる）。
     //   見分け（字が小さい）の「…」は、見分けの最大の幅（120px）で切れることがあるので、題の大きさの字だけを見る
+    const cutTabs = [];
     for (const [i, e] of tabs) {
-      if (e.bounds[2] >= TAB_MAX_W - 1) continue;
       const b = box(e.bounds);
       const own = mine.filter((g) => within(g, b));
       const size = Math.max(0, ...own.map((g) => g.size ?? 0));
       const cut = own.find((g) => g.text === '…' && (g.size ?? 0) >= size);
       const title = (want[i] ?? '').split('/').pop();
-      if (cut && !title.includes('…')) out.push(`${name}のペイン: タブ ${i} ${span(b)} は最大の幅より狭いのに、題が「…」で切れている`);
+      if (cut && !title.includes('…')) cutTabs.push([i, b]);
+    }
+    if (cutTabs.length) {
+      const cap = Math.max(...cutTabs.map(([, b]) => b.w));
+      if (cap < TAB_MIN_W - 1 || cap > TAB_MAX_W + 1) out.push(`${name}のペイン: 題の切れたタブの幅 ${Math.round(cap)}px が、上限の幅の範囲（${TAB_MIN_W}〜${TAB_MAX_W}px）の外`);
+      for (const [i, b] of cutTabs) {
+        if (b.w < cap - 1) out.push(`${name}のペイン: タブ ${i} ${span(b)} は上限の幅（${Math.round(cap)}px）より狭いのに、題が「…」で切れている`);
+      }
+      for (const [i, e] of tabs) {
+        if (e.bounds[2] > cap + 1) out.push(`${name}のペイン: タブ ${i} ${span(box(e.bounds))} が、題の切れたタブの上限の幅（${Math.round(cap)}px）より広い`);
+      }
     }
     // 運ぶ途中の薄さが残っていない（何も運んでいないとき）
     if (!s.drag) {

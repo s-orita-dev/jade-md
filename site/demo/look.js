@@ -142,7 +142,33 @@
   };
 })();
 
-// 場所の行（パンくず）と探す窓: 場所の行（パンくず）と探す窓は、Rust 版では操作中のペインの窓枠の中の一番上にある（apps/jade-gpui/src/app/titlebar.rs の
+// 明暗（Rust 版の設定「明暗」。apps/jade-gpui/src/prefs.rs の Appearance）: テーマは Stone Light・Stone Dark の 2 つで、どちらを使うかをこれで
+//   決める。設定の画面（下の「明暗」の欄）とコマンドパレット（build.mjs の appPalette）が使う。初めは、ページが渡したテーマの方
+//   （shim.js の ?theme=）。選んだ値は、ほかの設定と同じく、このページの中だけに置く
+(function () {
+  'use strict';
+  const system = matchMedia('(prefers-color-scheme: dark)');
+  const themeOf = (key) => (key === 'light' || (key === 'system' && !system.matches) ? 'stone-light' : 'stone-dark');
+  let appearance = new URLSearchParams(location.search).get('theme') === 'stone-light' ? 'light' : 'dark';
+  const apply = async () => {
+    const { setPref } = await import(new URL('prefs.js', document.baseURI).href);
+    setPref('theme', themeOf(appearance));
+  };
+  const listeners = [];
+  Object.assign(window.jadeLook, {
+    APPEARANCES: [['system', 'システムに合わせる'], ['light', 'ライト'], ['dark', 'ダーク']],
+    appearance: () => appearance,
+    setAppearance(key) {
+      appearance = key;
+      listeners.forEach((f) => f());
+      return apply();
+    },
+    onAppearance: (f) => listeners.push(f),
+  });
+  system.addEventListener('change', () => appearance === 'system' && apply());
+})();
+
+// 場所の行（パンくず）と探す窓: 場所の行（パンくず）と探す窓は、Rust 版では操作中のペインの本文の欄の一番上にある（apps/jade-gpui/src/app/titlebar.rs の
 //   render_path_row・render_pane_palette）。Electron 版では一番上の段の真ん中（#cmd）。#cmd は元の場所（#titlebar の中）に置いたまま、
 //   操作中のペインの枠（.content）の位置を :root の変数（--pane-fx・--pane-fy・--pane-fw）に書き、look.css がその位置へ重ねる。
 //   DOM を動かさないのは、パレットのクリック・フォーカスの扱い（palette.js）と、クリックの伝わり方を変えないため
@@ -181,6 +207,56 @@
   addEventListener('resize', place);
   watch();
 
+  // 入りきらないタブの「⋯」（apps/jade-gpui/src/app/panes.rs の render_tabs・menus.rs の more_entries）: タブの幅の上限を、並びの幅をタブの数で
+  //   分けた幅（96〜240px）にし、それでも入りきらなければ、段の右に「⋯」を出す。押すとタブの一覧が開き、選ぶとそのタブへ移る。
+  //   Rust 版は、窓がもっと狭いと閲覧専用・分割を閉じる・＋も「⋯」にたたむが、動く画面の幅（1128px）では起きないので、一覧だけを作る
+  const TAB_MIN = 96, TAB_MAX = 240, TAB_GRIP = 56;
+  function fitTabs(pane) {
+    const bar = pane.querySelector('.topbar');
+    const strip = bar.querySelector('.tabbar');
+    let more = bar.querySelector('.demo-more');
+    if (!more) {
+      more = Object.assign(document.createElement('button'), { className: 'iconbtn demo-more', title: 'その他の操作', hidden: true });
+      more.innerHTML = '<svg class="ico" width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><circle cx="3" cy="8" r="1.5"/><circle cx="8" cy="8" r="1.5"/><circle cx="13" cy="8" r="1.5"/></svg>';
+      more.addEventListener('click', async (e) => {
+        e.stopPropagation(); // 外を押したときに閉じる手（ctxmenu.js）が、開いた直後に閉じないように
+        const { openContextMenu } = await import(new URL('ctxmenu.js', document.baseURI).href);
+        const at = more.getBoundingClientRect();
+        const items = [...strip.children].map((tab) => ({
+          label: tab.querySelector('.name').textContent,
+          icon: tab.classList.contains('on') ? 'check' : 'file',
+          // 一覧を開いている間にタブが描き直されても、同じメモのタブを押す
+          action: () => [...strip.children].find((t) => t.dataset.id === tab.dataset.id)?.click(),
+        }));
+        openContextMenu(items, at.left, at.bottom + 4);
+      });
+      (bar.querySelector('.btn-lock') ?? bar.lastElementChild).after(more);
+    }
+    const tabs = strip.children.length;
+    const cs = getComputedStyle(bar);
+    const others = [...bar.children].filter((el) => el !== strip && el !== more && !el.classList.contains('tb-spacer'));
+    const outer = (el) => (el.offsetWidth ? el.offsetWidth + parseFloat(getComputedStyle(el).marginLeft) + parseFloat(getComputedStyle(el).marginRight) : 0);
+    const room = bar.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - TAB_GRIP - others.reduce((w, el) => w + outer(el), 0);
+    const crowded = tabs * TAB_MIN > room;
+    more.hidden = !crowded;
+    bar.toggleAttribute('data-tight', tabs * TAB_MAX > room);
+    bar.style.setProperty('--tab-cap', `${Math.min(TAB_MAX, Math.max(TAB_MIN, (crowded ? room - 36 : room) / Math.max(1, tabs)))}px`);
+  }
+  const fitAllTabs = () => panes.querySelectorAll(':scope > .pane').forEach(fitTabs);
+  const tabSizes = new ResizeObserver(fitAllTabs);
+  const tabChanges = new MutationObserver(watchTabs);
+  function watchTabs() {
+    tabChanges.disconnect();
+    tabSizes.disconnect();
+    tabChanges.observe(panes, { childList: true });
+    for (const bar of panes.querySelectorAll('.topbar')) {
+      tabChanges.observe(bar.querySelector('.tabbar'), { childList: true });
+      tabSizes.observe(bar);
+    }
+    fitAllTabs();
+  }
+  watchTabs();
+
   // 一覧・タグ・ステータスの行の高さ（--tree-row-h・--tag-row-h）。Rust 版（GPUI）は、行の高さを物理ピクセルに丸めて並べる
   //   （125% では 30 → 30.4、26 → 26.4。半分は上へ）。動く画面は、ホームページで Rust 版の絵（125% で撮る。site/shots-src/README.md）
   //   と入れ替えて見せるので、見る人の倍率ではなく、絵と同じ 125% で丸める（見る人の倍率で丸めると、100% では 30px になり、図 1 で
@@ -190,6 +266,12 @@
   const snap = (v) => Math.round(v * SHOT_SCALE) / SHOT_SCALE + 'px';
   style.setProperty('--tree-row-h', snap(30));
   style.setProperty('--tag-row-h', snap(26));
+
+  // スクロールバーの幅（--doc-bar。重ねて出すブラウザーでは 0）。look.css の「本文のスクロールバー」が使う
+  const probe = Object.assign(document.createElement('div'), { style: 'position:absolute;visibility:hidden;width:60px;height:60px;overflow-y:scroll' });
+  document.body.append(probe);
+  style.setProperty('--doc-bar', probe.offsetWidth - probe.clientWidth + 'px');
+  probe.remove();
 
   // 起動したときのフォーカスは、Electron 版のまま本文に置く（前回のタブを開くときに本文へ移し、カーソルは本文の先頭）。ホームページの
   //   Rust 版の絵は、どれも起動して Ctrl+P で同じメモを開き直した所から撮る（site/shots-src/steps-fig*.txt。本文にフォーカスがあり、
@@ -270,37 +352,21 @@
   setText(fit.querySelector('.hint'), 'オフにすると、本文を上の「本文の幅」までに抑えて、左に寄せて置きます');
   setText(document.getElementById('pref-format-bar').nextSibling, '本文の上に書式ツールバーを表示する');
 
-  // 強調の色（Rust 版だけ。settings.rs 2397〜2461 行の render_accent_row）: 形の行のすぐ下。Light・Dark では、翡翠（既定）と 4 色から
-  //   選び、:root の data-accent で色を替える（rust/accents.css。Rust 版と同じ値）。ほかのテーマの間は選べない欄にし、選んでいた色は覚える。
-  //   選んだ色は、ほかの設定と同じく、このページの中だけに置く（読み直すと既定に戻る。shim.js）
-  const ACCENTS = [['jade', '翡翠（既定）'], ['indigo', 'Indigo'], ['sky', 'Sky'], ['coral', 'Coral'], ['sage', 'Sage']];
-  let accent = 'jade';
-  const accentSelect = make('select', { id: 'demo-accent' });
-  const accentHint = make('span', { className: 'hint' });
-  const accentRow = make('div', { className: 'set-row' });
-  accentRow.append(make('label', { htmlFor: accentSelect.id, textContent: '強調の色' }), accentSelect, accentHint);
-  settingsRow('pref-shape').after(accentRow);
-  accentSelect.addEventListener('change', () => {
-    accent = accentSelect.value;
-    paintAccent();
-  });
-  // テーマの表は、設定画面を開くたび・テーマを変えるたびに描き直される（prefs.js 445 行）。使用中の行（tr.on）から、今のテーマを読む
-  const themeRows = document.getElementById('theme-table').tBodies[0];
-  function paintAccent() {
-    const on = themeRows.querySelector('tr.on');
-    if (!on) return;
-    const name = on.querySelector('.c-name').textContent;
-    const free = on.dataset.themeKey === 'light' || on.dataset.themeKey === 'dark'; // theme.rs 78 行の accent_selectable
-    const choices = free ? ACCENTS : [[accent, `${name} の色（固定）`]];
-    accentSelect.replaceChildren(...choices.map(([key, text]) => new Option(text, key, false, key === accent)));
-    accentSelect.disabled = !free;
-    accentHint.textContent = free
-      ? 'リンク・タグ・選んだ行とタブの塗り・ボタンなどの色です。Light・Dark で選べます'
-      : `${name} は色が決まっているので、強調の色は選べません。Light・Dark に戻すと、選んでいた色（${ACCENTS.find(([key]) => key === accent)[1]}）に戻ります`;
-    if (accent === 'jade') delete document.documentElement.dataset.accent;
-    else document.documentElement.dataset.accent = accent;
-  }
-  new MutationObserver(paintAccent).observe(themeRows, { childList: true });
+  // 明暗（settings.rs の render_appearance_row）: テーマの表と形の欄（look.css が隠す）の代わりに、外観のページの初めに置く
+  const { APPEARANCES } = window.jadeLook;
+  const appearanceSelect = make('select', { id: 'demo-appearance' });
+  appearanceSelect.append(...APPEARANCES.map(([key, name]) => new Option(name, key)));
+  const appearanceRow = make('div', { className: 'set-row' });
+  appearanceRow.append(
+    make('label', { htmlFor: appearanceSelect.id, textContent: '明暗' }),
+    appearanceSelect,
+    make('span', { className: 'hint', textContent: '「システムに合わせる」は、Windows の明暗の設定に合わせて Stone Light と Stone Dark を切り替えます' }),
+  );
+  settingsRow('pref-shape').after(appearanceRow);
+  const showAppearance = () => (appearanceSelect.value = window.jadeLook.appearance());
+  appearanceSelect.addEventListener('change', () => window.jadeLook.setAppearance(appearanceSelect.value));
+  window.jadeLook.onAppearance(showAppearance);
+  showAppearance();
 
   // 項目名の横の ⓘ（詳しい説明）: Rust 版の文にする。'' は ⓘ を出さない（Rust 版は「ツリーに出す拡張子」に ⓘ が無い）。
   //   形は、Electron 版がほかの欄に付けた ⓘ（prefs.js 268 行の .pref-tip）を写す
@@ -383,16 +449,17 @@
   //   列は 12em 以上、見出しは折り返さない幅以上で、左右の余白 12px（値のコピーボタンのある列は右 64px）を足す。欄（右に「Markdown
   //   で編集」の 128px を空ける）に収まらなければ、最小の幅と見積もりの幅の間で縮める。Electron 版は、表を字の実際の幅で組む
   //   （auto の表。style.css 782〜783 行）ので、同じ表でも列が狭い（2026-12-08、サンプルの表で Rust 版 598px・動く画面 541px）。
-  //   窓枠の形だけ（帳面は Rust 版も余白と字の大きさが違う）。札（#タグ）の幅は、Rust 版は字体で測るが、ここでは描いた札の幅を使う
+  //   札（#タグ）の幅は、Rust 版は字体で測るが、ここでは描いた札の幅を使う
   const TABLE_LONG = 16; // table.rs 115 行 LONG_CELL
   const TABLE_COPY_PAD = 64; // table.rs 77 行 COPY_PAD
-  const TABLE_PAD = 12; // table_view.rs の pad_x（窓枠）
+  const TABLE_PAD = 12; // table_view.rs の pad_x
   const TABLE_MD_SPACE = 128; // table_view.rs 10 行 MD_SPACE
   const LINE_PAD_L = 6; // style.rs 384 行（look.css の「本文の表」の左の余白）
   const LINE_PAD_R = 2; // style.rs 385 行
   const trimSpace = (s) => s.replace(/^\p{White_Space}+|\p{White_Space}+$/gu, '');
   // 字の幅の見積もり（em の 10 分の 1。table.rs 119 行 char_width）
-  const textWidth = (s) => [...s].reduce((w, ch) => w + (ch.codePointAt(0) >= 0x1100 ? 10 : 6), 0);
+  const charWidth = (ch) => (ch >= '\u{1f000}' && ch.length > 1 ? 14 : ch >= '\u1100' || /[WMm@%]/.test(ch) ? 10 : /[A-HK-Zw=+<>~&]/.test(ch) ? 8 : 6);
+  const textWidth = (s) => [...s].reduce((w, ch) => w + charWidth(ch), 0);
   // 行の中のセルの文字（table.rs 165 行 split_cells: 先頭・末尾の | は区切り、\| は区切らない、前後の空白を除く）
   function splitCells(line) {
     let start = line.length - line.replace(/^\p{White_Space}+/u, '').length;
@@ -417,12 +484,6 @@
     const head = table?.rows[0];
     if (!head) return;
     tableSizes.observe(table);
-    // 窓枠でない形・帳面は、Electron 版の組み方のまま（前に組んだ幅は外す）
-    if (document.documentElement.dataset.shape !== 'frame' || document.documentElement.dataset.theme === 'ledger') {
-      table.style.tableLayout = table.style.width = '';
-      for (const cell of head.cells) cell.style.width = '';
-      return;
-    }
     cmModule ??= await import(new URL('vendor/codemirror.js', document.baseURI).href);
     const view = cmModule.EditorView.findFromDOM(wrap);
     const pos = Number(head.cells[0]?.dataset.pos);
@@ -499,8 +560,6 @@
   }).observe(panes, { childList: true, subtree: true });
   fitAll(panes);
   for (const content of panes.querySelectorAll('.cm-content')) contentSizes.observe(content);
-  // 形・テーマを替えたとき（:root の data-shape・data-theme）も組み直す（窓枠でなくなった表は、Electron 版の組み方に戻す）
-  new MutationObserver(() => fitAll(panes)).observe(document.documentElement, { attributes: true, attributeFilter: ['data-shape', 'data-theme'] });
 
   // 本文のカーソルの縦線の長さ: Rust 版は、カーソルを段の行の高さいっぱいに描く（editor/render.rs 2094〜2100 行。本文の行では
   //   28.8px）。CodeMirror は、字の高さで描く（vendor/codemirror.js の RectangleMarker.forRange。coordsAtPos の上と下）ので、本文の

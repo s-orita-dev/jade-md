@@ -2,6 +2,7 @@
 
 use super::*;
 use crate::i18n::{n_, tf, tr};
+use crate::style::JadeStyled as _;
 use crate::tag_rename;
 
 /// タグの名前を変える確認の画面（Electron 版の tagrename.js の #tagrename-dialog）。入力のたびに数え直す
@@ -82,11 +83,11 @@ impl JadeApp {
                         .flex()
                         .flex_col()
                         .gap_1()
-                        .bg(theme::bg())
+                        .bg(theme::panel())
                         .border_1()
                         .border_color(theme::border())
-                        .rounded_md()
-                        .shadow_lg()
+                        .rounded(crate::shape::radius_lg())
+                        .float_shadow()
                         .child(
                             div()
                                 .text_xs()
@@ -402,7 +403,7 @@ impl JadeApp {
         cx.spawn_in(window, async move |this, cx| {
             let renamed = renamed
                 .await
-                .unwrap_or_else(|_| Err(crate::save_queue::GONE_TEXT.to_owned()));
+                .unwrap_or_else(|_| Err(crate::save_queue::gone_text().to_owned()));
             let _ = this.update_in(cx, |this, window, cx| {
                 match renamed {
                     Ok(seq) => {
@@ -578,7 +579,7 @@ impl JadeApp {
             jobs.into_iter()
                 .map(|(path, raw, body, base)| {
                     let path = crate::save_queue::resolve(&path, since).ok_or_else(|| {
-                        jade_core::save::SaveError::Io(jade_core::save::MISSING_TEXT.to_owned())
+                        jade_core::save::SaveError::Io(jade_core::save::missing_text().to_owned())
                     })?;
                     // 前の版は、履歴のスレッドで残す。残せなかったら history_move が errors.log に残す
                     crate::history_move::save_memo(
@@ -620,7 +621,7 @@ impl JadeApp {
                         None => failed.push(tf!(
                             "{label}（{e}）",
                             label = label(&t.file),
-                            e = crate::save_queue::GONE_TEXT
+                            e = crate::save_queue::gone_text()
                         )),
                     }
                 }
@@ -739,7 +740,7 @@ impl JadeApp {
     ) -> AnyElement {
         use super::settings::{button, checkbox};
         const TITLE: &str = n_("タグの名前を変える");
-        let block = crate::shape::current().head == crate::shape::Head::Cut;
+
         let to = r
             .input
             .read(cx)
@@ -750,7 +751,7 @@ impl JadeApp {
         let (msg, is_error) = t.check.message(&to);
         let can_apply = t.check.can_apply() && !t.plan.targets.is_empty();
         let sm = crate::style::fs_sm();
-        let title = super::dialog_box::title(tr(TITLE), "tr-title", 14.);
+        let title = super::dialog_box::title(tr(TITLE), 14.);
         // 書き換えるメモの一覧（多ければ「他 N 件」）と、未保存の編集があるため変えないメモ
         let row = |name: String, note: String| {
             div()
@@ -803,14 +804,7 @@ impl JadeApp {
                 .overflow_y_scroll()
                 .rounded(crate::shape::radius())
                 .border_1()
-                .map(|d| {
-                    if block {
-                        d.border_color(gpui::transparent_black())
-                            .bg(theme::tint(theme::text(), 4.0))
-                    } else {
-                        d.border_color(theme::border())
-                    }
-                })
+                .border_color(theme::border())
                 .text_size(sm)
                 .children(rows)
         });
@@ -918,7 +912,7 @@ impl JadeApp {
             .occlude()
             .w(px(600.))
             .max_w(gpui::relative(0.92))
-            .map(|d| super::dialog_box::card(d, 24.))
+            .map(super::dialog_box::card)
             .child(title)
             .child(body);
         // 窓の真ん中に、暗い幕（--backdrop）の上に出す。幕を押しても閉じない（Electron 版の dialog と同じ）。
@@ -1006,7 +1000,7 @@ impl JadeApp {
                 }
             })
             .await
-            .unwrap_or_else(|_| Err(crate::save_queue::GONE_TEXT.to_owned()));
+            .unwrap_or_else(|_| Err(crate::save_queue::gone_text().to_owned()));
             let _ = this.update(cx, |this, cx| {
                 this.deleting.remove(&file);
                 let seq = moved.as_ref().ok().map(|(seq, _)| *seq);
