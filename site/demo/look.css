@@ -6,11 +6,12 @@
    寸法の出どころは Rust 版のコード（shape.rs・titlebar.rs・panes.rs・sidebar.rs・settings.rs）と、Rust 版の絵（site/public/shots）
    ========================================================= */
 
-/* ---------- 形（shape.rs）: ボタン・欄・タブ・行は 8px、浮く物と箱は 12px、札は 6px。フォーカスは灰色の細い線だけ（theme.rs の
+/* ---------- 形（shape.rs）: ボタン・欄・タブ・行は 8px、浮く物と箱は 12px、札は端まで丸い。フォーカスは灰色の細い線だけ（theme.rs の
    border_strong・focus_border: 線の色に字の色を 25%・50% 混ぜる） ---------- */
 :root[data-shape] {
-  --radius: 8px; --radius-lg: 12px; --radius-chip: 6px; --radius-dot: 50%; --tab-mark-y: 0px;
+  --radius: 8px; --radius-lg: 12px; --radius-chip: 999px; --radius-dot: 50%; --tab-mark-y: 0px;
   --focus-ring: 0 0 0 0 transparent;
+  --font-gothic: "Noto Sans JP", "Yu Gothic UI", "Meiryo UI", "Segoe UI", sans-serif;
   --line-strong: color-mix(in srgb, var(--text) 25%, var(--line));
   --line-focus: color-mix(in srgb, var(--text) 50%, var(--line));
 }
@@ -21,7 +22,7 @@ button:focus-visible, select:focus-visible, input[type="range"]:focus-visible, .
 :is(#splitter, .vsplit, #pane-divider::before):hover, .vsplit.dragging, body.resizing :is(#splitter, #pane-divider::before) { background: var(--line-strong); opacity: 1; }
 
 /* 選んだ物・乗せた物の地: 強調色を薄く敷かず、テーマの選択の地と乗せた地をそのまま使う（ダイアログ・パレット・情報パネル・補完） */
-#cmd-list li.on, #settings-nav button.on, .ip-h.cur, #hist-list li.sel, .imp-row.sel, #findbar .opt.on { background: var(--selection); }
+#settings-nav button.on, .ip-h.cur, #hist-list li.sel, .imp-row.sel, #findbar .opt.on { background: var(--selection); }
 .ip-h:hover, #hist-list li:hover, .imp-row:hover, #settings-nav button:hover,
 :is(.e-body, #help-body) .cm-tooltip-autocomplete > ul > li[aria-selected] { background: var(--hover); }
 #findbar .opt.on { color: var(--text-strong); box-shadow: inset 0 0 0 1px var(--line); }
@@ -33,27 +34,38 @@ button:focus-visible, select:focus-visible, input[type="range"]:focus-visible, .
    アプリバーを無くした 1 本の段に、持ち場を 3 つ置く: 左の持ち場（サイドバーのトグル）、ペインの持ち場（ペインごとのタブの段）、
    窓の持ち場（目次・最小化・最大化・閉じる）。Electron 版のタイトルバー（style.css 219 行）は流れから外して段の上に重ね、
    地を塗らず、押せない物にする（下のタブを押せるように）。中の物（窓の持ち場・場所の行）だけを押せるようにする */
-#titlebar { position: fixed; inset: 0 0 auto 0; z-index: 60; height: 36px; display: block; background: none; border: 0; pointer-events: none; }
+#titlebar { position: fixed; inset: 0 0 auto 0; z-index: 60; height: 40px; display: block; background: none; border: 0; pointer-events: none; }
 #titlebar .tb-brand { display: none; }
 /* 窓の持ち場: 右上に [目次] 4px [—][□][×]（titlebar.rs の render_top_controls・ZONE_GAP 4。目次は 28px の箱に 16px の絵） */
-#titlebar .tb-actions { position: absolute; top: 0; right: 0; height: 36px; gap: 0; pointer-events: auto; }
+#titlebar .tb-actions { position: absolute; top: 0; right: 0; height: 40px; gap: 0; pointer-events: auto; }
 #titlebar .tb-actions #btn-info { width: 28px; height: 28px; padding: 0; justify-content: center; align-self: center; }
 #titlebar .tb-actions #btn-info .ico { width: 16px; height: 16px; }
+/* 窓のボタンの絵は、上から 8px（titlebar_dims.rs の WIN_ICON_TOP） */
+#titlebar .tb-actions .win-btn .ico { transform: translateY(2px); }
 
 /* ---------- 左の持ち場とサイドバーの頭の行（titlebar.rs の render_top_corner。sidebar.rs の頭の行）----------
-   Electron 版の左端の帯（#rail。style.css 68 行）は無くし、トグルを左上（左 8・上 4 の 28px の箱）、歯車をサイドバーの頭の行の右
+   Electron 版の左端の帯（#rail。style.css 68 行）は無くし、トグルを左上（左 8・上 6 の 28px の箱）、歯車をサイドバーの頭の行の右
    （右 12）に置く。トグルはサイドバーを閉じても同じ位置。歯車はサイドバーの物なので、閉じると隠れる */
-#rail { position: fixed; left: 0; top: 0; z-index: 61; width: var(--side-w, 280px); height: 36px; padding: 0; border: 0; background: none; display: block; pointer-events: none; }
-#rail .iconbtn { position: absolute; top: 4px; width: 28px; height: 28px; margin: 0; padding: 0; justify-content: center; pointer-events: auto; }
+#rail { position: fixed; left: 0; top: 0; z-index: 61; width: var(--side-w, 280px); height: 40px; padding: 0; border: 0; background: none; display: block; pointer-events: none; }
+#rail .iconbtn { position: absolute; top: 6px; width: 28px; height: 28px; margin: 0; padding: 0; justify-content: center; pointer-events: auto; }
 #rail .iconbtn .ico { width: 16px; height: 16px; }
 #rail #btn-sidebar { left: 8px; }
 #rail #btn-settings { right: 12px; }
 body.sidebar-collapsed #rail #btn-settings { display: none; }
 
-/* ---------- サイドバー: 窓の上の端から。頭の行（36px。titlebar.rs の SIDE_HEAD_H）の下に検索の行。欄の間に線を引かない ---------- */
-#sidebar { padding-top: 36px; border-right: 0; }
-/* 検索の欄: 幅いっぱい。左に虫めがね（絵は look.js が足す）。sidebar.rs の render_sidebar */
-#searchrow { position: relative; padding: 2px 8px 4px; }
+/* ---------- サイドバー: 窓の上の端から。頭の行（40px。titlebar.rs の SIDE_HEAD_H）の下に検索の行。欄の間に線を引かない ---------- */
+#sidebar { padding-top: 40px; border-right: 0; }
+/* 検索の行と、一覧を絞り込む欄（sidebar.rs の search_slot）: 同じ高さの場所に、ふだんは Ctrl+P の窓を開く行を、使っている間
+   （字が入っている・フォーカスがある）だけ欄を出す。行は look.js が足す */
+#searchrow { position: relative; height: calc(var(--tree-row-h, 30px) + 6px); padding: 0 8px; display: flex; align-items: center; box-sizing: border-box; }
+#sidebar #demo-open-search:not(:hover) { background: none; }
+#demo-open-search { display: flex; align-items: center; gap: 7px; width: 100%; height: var(--tree-row-h, 30px); padding: 0 10px; border: 0; border-radius: var(--radius); background: none; color: var(--side-text); font: inherit; text-align: left; cursor: pointer; }
+#demo-open-search:hover { background: var(--side-hover); }
+#demo-open-search > .ico, #demo-open-search > kbd { color: var(--side-sub); }
+#demo-open-search > span { flex: 1; }
+#demo-open-search > kbd { font: inherit; font-size: var(--fs-xs); border: 0; background: none; padding: 0; }
+#searchrow:has(#search:not(:placeholder-shown), #search:focus) #demo-open-search { display: none; }
+#searchrow:not(:has(#search:not(:placeholder-shown), #search:focus)) :is(#search, .demo-nav-icon) { position: absolute; opacity: 0; pointer-events: none; }
 #search { padding: 5.2px 10px 5.2px 33px; }
 #sidebar #search:not(:focus, .invalid) { border-color: transparent; }
 #searchrow > .ico { position: absolute; left: 18px; top: 50%; margin-top: -8.5px; color: var(--side-sub); pointer-events: none; }
@@ -84,7 +96,8 @@ body.sidebar-collapsed #rail #btn-settings { display: none; }
 #demo-side :is(li, .tag-row, #tagpane-head):hover > .n { opacity: 1; }
 /* 中の行（ステータス・タグ）: 名前か印の左は 33px（INNER_PL）。子のあるタグの矢印は、名前の左の空き */
 #demo-side .tag-row { padding-left: calc(33px + var(--d, 0) * 16px); }
-#demo-side .tag-row.active { background: var(--side-sel-bg); color: var(--side-sel-text); }
+#demo-side .tag-row.active { background: var(--side-sel-bg); color: var(--side-sel-text); box-shadow: var(--shadow); }
+#demo-side li.sel { box-shadow: var(--shadow); }
 #demo-side .tag-row > .arrow { position: absolute; left: calc(13px + var(--d, 0) * 16px); top: 0; width: 18px; height: 100%; align-items: center; justify-content: center; }
 #demo-side .arrow .ico { width: 12px; height: 12px; }
 #demo-side :is(.status-row > .arrow, .tag-row > .hash) { display: none; }
@@ -108,24 +121,31 @@ body.sidebar-collapsed #rail #btn-settings { display: none; }
 #demo-side li.folder .arrow { width: 12px; }
 #demo-side li:is(.folder, .memo) > .ico { display: none; }
 #demo-side li.memo > .st { order: 1; margin: 0; }
+/* 進行中は、行の多くに付くので小さな点だけ（sidebar.rs の row_status） */
+#demo-side li.memo > .st.st-active { width: 14px; height: 14px; display: grid; place-items: center; }
+#demo-side li.memo > .st.st-active > * { display: none; }
+#demo-side li.memo > .st.st-active::after { content: ''; width: 5px; height: 5px; border-radius: 50%; background: var(--side-sub); }
 #demo-side #favlist > li.memo > .st { display: none; }
 
 /* ---------- ペインの持ち場: タブの段を一番上の段に置く（panes.rs の render_tabs・tab_look）----------
-   選んだタブは、上だけ角丸 8px の、本文と同じ地。段の下に線は引かない */
+   選んだタブは、サイドバーの選択中の行と同じ、角丸 8px・高さ 28 の札（tab_look）。段の下に線は引かない。
+   本文の欄は、窓の地の上に置いた角丸 12px の 1 枚の紙（pane_frame。右と下に 8px の空き。サイドバーが無ければ左にも） */
 #app { background: var(--bar-bg); }
-.content { background: var(--bg); }
-.topbar { height: 36px; border-bottom: 0; }
-.tab { max-width: var(--tab-cap, 240px); gap: 8px; padding: 0 8px 0 14px; border-right: 0; border-radius: var(--radius) var(--radius) 0 0; }
-.topbar:not([data-tight]) .tab .x { margin-left: 30px; }
-.tab.on { color: var(--text-strong); }
+.pane > .content { margin: 0 8px 8px 0; background: var(--bg); border: 1px solid var(--line-soft); border-radius: var(--radius-lg); box-shadow: var(--shadow); overflow: hidden; }
+body.sidebar-collapsed section.pane:first-of-type > .content { margin-left: 8px; }
+.pane { border: 0 !important; background: none; }
+#pane-divider::before { background: none; }
+.topbar { height: 40px; border-bottom: 0; background: none; }
+.tabbar { align-items: center; gap: 4px; }
+.tab { max-width: var(--tab-cap, 240px); height: 28px; gap: 8px; padding: 0 6px 0 12px; border-right: 0; border-radius: var(--radius); }
+.topbar:not([data-tight]) .tab .x { margin-left: 26px; }
+.tab.on { background: var(--side-sel-bg); color: var(--side-sel-text); box-shadow: var(--shadow); }
 body.split .pane:not(.active) .tab.on { background: var(--hover); color: var(--text); box-shadow: none; }
 /* 窓の持ち場に接するペイン（情報パネルを閉じているときの、右端のペイン）は、鍵・分割を窓の持ち場の左に寄せる
    （窓の持ち場の幅 170 = 28 + 4 + 46 × 3） */
 body.info-collapsed section.pane:last-of-type > .topbar { padding-right: 170px; }
 /* サイドバーを閉じたときは、左上のトグルの分（CORNER_PAD 8 + 28 + CORNER_GAP 12 = 48）を、最初のペインのタブの前に空ける */
 body.sidebar-collapsed section.pane:first-of-type > .topbar { padding-left: 48px; }
-/* 本文の欄の一番上の 26px は、場所の行（titlebar.rs の PATH_ROW_H） */
-.pane > .content { padding-top: 26px; }
 /* 入りきらないタブの「⋯」（panes.rs の more_dots。look.js が足す） */
 /* 段のボタン（panes.rs の topbar_button）: 16px の絵に、上下 4・左右 6 の余白だけ */
 .topbar > .iconbtn { padding: 4px 6px; }
@@ -136,20 +156,47 @@ body:not(.info-collapsed) section.pane:last-of-type > .topbar { padding-right: 8
 .demo-more[hidden] { display: none; }
 
 /* ---------- 情報パネル: 一番上の段の下から ---------- */
-#infopanel { margin-top: 36px; }
+#infopanel { margin-top: 40px; }
 .ip-sec + .ip-sec { border-top: 0; }
 
-/* ---------- 場所の行（パンくず）: 操作中のペインの、本文の欄の一番上 ----------
-   titlebar.rs の render_path_row: 高さ 26・左右 14・小さい字・左寄せ・枠も地も無い。押すとメモの検索（Ctrl+P）。
-   位置は look.js が書く変数（--pane-fx・--pane-fy・--pane-fw: 操作中のペインの .content の枠）から出す */
-#titlebar #cmd { position: fixed; left: var(--pane-fx, 280px); top: var(--pane-fy, 36px); width: var(--pane-fw, 848px); height: 26px; pointer-events: auto; }
-:root[data-shape] #cmd-crumb { justify-content: flex-start; height: 26px; padding: 0 14px; border: 0; border-radius: 0; background: transparent; font-size: var(--fs-xs); }
-#cmd-crumb .ico { width: 12px; height: 12px; }
-/* 探す窓（Ctrl+P）を開いている間: 場所の行の所から、高さ 42 のバーの色の帯を本文の上に重ね、その中に左寄せで幅 560 の入力欄
-   （titlebar.rs の render_pane_palette: 左右の余白 10・入力欄の幅の上限 CENTER_MAX 560） */
-:root[data-shape] #titlebar #cmd:has(> #cmd-input:not([hidden])) { left: calc(var(--pane-fx, 280px) + 10px); top: calc(var(--pane-fy, 36px) + 8px); width: min(560px, calc(var(--pane-fw, 848px) - 20px)); }
-#titlebar:has(#cmd-input:not([hidden]))::before { content: ''; position: fixed; left: var(--pane-fx, 280px); top: var(--pane-fy, 36px); width: var(--pane-fw, 848px); height: 42px; background: var(--bar-bg); }
+/* ---------- 場所の行（titlebar.rs の render_path_row）----------
+   題の上の、メモのフォルダの小さな行（look.js の .demo-path）。Electron 版のパンくず（#cmd-crumb）は出さない */
+#cmd-crumb { display: none; }
+.demo-path { height: calc(var(--fs-xs) * 1.6); margin: 0 6px 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-xs); line-height: 1.6; color: var(--sub); cursor: pointer; }
+.demo-path:hover { color: var(--text); }
+/* 本文の幅（設定の「本文の幅」。既定 780）までに抑えて真ん中に置く。style.rs の side_pad と同じく、左右の余白だけで決める。
+   ブラウザーのバーの幅（--doc-bar）は、アプリでは中身に重なるので、右の余白から引く */
+.pane .e-page {
+  --spare: max(0px, (100% + var(--doc-bar, 0px) - var(--page-width, 780px)) / 2);
+  max-width: none; margin: 0; padding-top: 34px;
+  padding-left: calc(clamp(16px, 4%, 40px) + var(--spare)); padding-right: calc(clamp(16px, 4%, 40px) + var(--spare) - var(--doc-bar, 0px));
+}
+:root[data-page-fit] .pane .e-page { --spare: 0px; }
+.home { max-width: 780px; margin: 0 auto; }
 
+/* ---------- 検索の窓（Ctrl+P とコマンドパレット。quick.rs の render_palette）----------
+   窓の真ん中に浮かせた、幅 600・角丸 16 の 1 つの箱に、高さ 52 の入力欄と結果を並べる。後ろは薄い幕（押すと閉じる。Electron 版の blur） */
+#titlebar #cmd { position: static; pointer-events: none; }
+#titlebar:has(#cmd-input:not([hidden])) { height: 100%; background: #2b2a271a; pointer-events: auto; }
+:root[data-theme="stone-dark"] #titlebar:has(#cmd-input:not([hidden])) { background: #00000059; }
+#titlebar #cmd:has(> #cmd-input:not([hidden])) {
+  position: fixed; left: 50%; top: min(14vh, 120px); width: min(600px, calc(100vw - 32px)); margin-left: calc(min(600px, 100vw - 32px) / -2); box-sizing: border-box; pointer-events: auto;
+  background: var(--panel); border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 20px 48px #3a2f1a2e;
+}
+:root[data-theme="stone-dark"] #titlebar #cmd:has(> #cmd-input:not([hidden])) { box-shadow: 0 20px 48px #00000099; }
+:root[data-shape] #cmd-input { width: 100%; height: 52px; padding: 0 20px 0 50px; box-sizing: border-box; border: 0; border-radius: 16px 16px 0 0; background: none; box-shadow: none; font-size: calc(var(--fs-ui) + 2px); }
+#cmd > .demo-nav-icon { position: absolute; left: 20px; top: 17px; width: 18px; height: 18px; color: var(--sub); display: none; }
+#cmd:has(> #cmd-input:not([hidden])) > .demo-nav-icon { display: block; }
+:root[data-shape] #cmd-list { position: static; width: auto; max-height: min(440px, calc(100vh - min(14vh, 120px) - 92px)); margin: 0; padding: 0 8px 8px; box-sizing: border-box; border: 0; border-radius: 0 0 16px 16px; background: none; box-shadow: none; }
+#cmd-list li { gap: 12px; padding: 7px 12px; border-radius: var(--radius); }
+#cmd-list li .ico { width: 16px; height: 16px; }
+#cmd-list li.on { background: var(--hover); }
+#cmd-list li .d { flex: none; max-width: 60%; margin-left: auto; }
+#cmd-list li .d + kbd { margin-left: 0; }
+#cmd-list li mark { background: none; color: var(--text-strong); font-weight: 700; }
+#cmd-list li.demo-create kbd { margin-left: auto; padding: 1px 6px; border: 0; border-radius: 6px; background: var(--chip); font-family: inherit; }
+#cmd-list li.demo-create:hover { background: var(--hover); }
+#cmd-list li.demo-sec { padding: 10px 12px 5px; line-height: 1.75; font-size: var(--fs-xs); color: var(--sub); cursor: default; background: none; }
 
 /* ---------- サイドバーの細かい所 ---------- */
 /* 並べ替え・新規フォルダのボタン: 絵を包む <i> を無いものとして扱い、ボタンの高さを絵と余白だけにする（窓のボタンと同じ扱い。style.css 247 行） */
@@ -201,19 +248,27 @@ body * { letter-spacing: 0 !important; }
    Rust 版の絵（本文にフォーカスがあり、カーソルは本文の先頭）と同じに見せるため、操作中のペインの本文のカーソルを描く。
    CodeMirror は、フォーカスが無いとカーソルを隠す */
 :root[data-demo-idle] .pane.active .cm-editor > .cm-scroller > .cm-cursorLayer .cm-cursor { display: block; }
-/* 題と札の下: 本文の 1 行目は、Electron 版より 1.6px 下から始まる（render.rs の render_page_head） */
-.e-tags { margin-bottom: 15.6px; }
+/* 題と札の下（render.rs の render_page_head） */
+.e-tags { margin-bottom: 14px; }
+/* 本文の中のタグの札は、題の下の札と違い、角丸 6px */
+:is(.e-body, #help-body) .cm-tag { border-radius: 6px; }
 /* 本文のスクロールバーは、Rust 版では本文の右の余白に重なる（幅を取らない）。ブラウザーのバーの幅（look.js が測る）を、右の余白から引く */
-.e-page { padding-right: calc(clamp(16px, 4%, 40px) - var(--doc-bar, 0px)); }
-/* 右下の表示（panes.rs の render_doc_footer）: 薄い線の小さな箱 */
-:root:not([data-status-bar]) .e-status { background: var(--panel); border: 1px solid var(--line); }
-/* コールアウト（editor/render.rs の callout_row・callout_head）: 右の角は 8px。題の前に種類の名前を小さく */
-:is(.e-body, #help-body) .cm-line.cm-callout-first { border-top-right-radius: var(--radius); }
-:is(.e-body, #help-body) .cm-line:is(.cm-callout-last, .cm-callout-folded) { border-bottom-right-radius: var(--radius); }
+#help-body .e-page, .helpview .e-page { padding-right: calc(clamp(16px, 4%, 40px) - var(--doc-bar, 0px)); }
+/* 右下の表示（panes.rs の render_doc_footer）: 紙の隅に、字だけを置く */
+:root:not([data-status-bar]) .e-status { right: 14px; bottom: 8px; padding: 1px 6px; background: var(--bg); border: 0; }
+/* コールアウト（editor/render.rs の callout_row・callout_head）: 左の線を引かず、種類の色の 12% の面を角丸 12px の箱にする。題の前に
+   種類の印（絵は look.js が data-kind を付け、ここで出す）。2 行目からは、題の左にそろえる */
+:is(.e-body, #help-body) .cm-line.cm-callout { --co-icon: url(icons/info.svg); --under-bg: color-mix(in srgb, var(--co) 12%, transparent); border-left: 0; padding-left: 42px; padding-right: 16px; }
+:is(.e-body, #help-body) .cm-line.cm-callout-first { padding-top: 9px; padding-left: 16px; border-radius: var(--radius-lg) var(--radius-lg) 0 0; color: color-mix(in srgb, var(--co) 60%, var(--text)); }
+:is(.e-body, #help-body) .cm-line:is(.cm-callout-last, .cm-callout-folded) { padding-bottom: 10px; border-bottom-left-radius: var(--radius-lg); border-bottom-right-radius: var(--radius-lg); }
 :is(.e-body, #help-body) .cm-callout-mark { display: none; }
-:is(.e-body, #help-body) .cm-callout-label { display: inline-block; font-size: 0; padding-right: 6px; }
-:is(.e-body, #help-body) .cm-callout-label::before { content: attr(data-label); font-size: var(--fs-xs); line-height: 1.5; font-weight: 400; }
-:is(.e-body, #help-body) .cm-callout-title .tok-quote { color: inherit; }
+:is(.e-body, #help-body) .cm-callout-label { display: inline-block; width: 23px; height: 19px; padding: 0; font-size: 0; vertical-align: -2px; }
+:is(.e-body, #help-body) .cm-callout-label::before { content: ''; display: block; width: 17px; height: 17px; background: currentColor; -webkit-mask: var(--co-icon) center / 17px no-repeat; mask: var(--co-icon) center / 17px no-repeat; }
+:is(.e-body, #help-body) .cm-line.cm-callout-tip { --co-icon: url(icons/status-done.svg); }
+:is(.e-body, #help-body) .cm-line.cm-callout-important { --co-icon: url(icons/star.svg); }
+:is(.e-body, #help-body) .cm-line.cm-callout-warning { --co-icon: url(icons/warn.svg); }
+:is(.e-body, #help-body) .cm-line.cm-callout-danger { --co-icon: url(icons/status-dropped.svg); }
+:is(.e-body, #help-body) .cm-callout-title, :is(.e-body, #help-body) .cm-callout-title .tok-quote { color: inherit; }
 /* チェックリストの箱: Rust 版は 13px の角丸 2px の箱を自分で描く。済んでいないものは本文の地に補助の色の線、済んだものは書式の強調色の
    塗りに白い 11px のチェック（editor/render.rs の ListMark::Task）。Electron 版はブラウザのチェックボックス（style.css 673 行） */
 :is(.e-body, #help-body) .cm-task {
@@ -233,16 +288,12 @@ body * { letter-spacing: 0 !important; }
 /* コードブロックの中の {{変数}}: Rust 版は地の札を敷かず、字は強調色の 600 で、コードの色付けの色より後に当てる（style.rs の Deco::Var） */
 :is(.e-body, #help-body) .cm-line.cm-codeblock .cm-var { background: none; }
 :is(.e-body, #help-body) .cm-line.cm-codeblock .cm-var [class*="tok-"] { color: inherit; }
-/* 本文の表（editor/render/table_view.rs の render_table_row）: 角丸 8px の外枠と、見出しの下の線だけ。見出しに地を敷かない。
+/* 本文の表（editor/render/table_view.rs の render_table_row）: 箱では囲まず、行の下の細い線だけ。見出しは補助の色。
    行の左の余白（6px。style.rs の LINE_PAD_L）の内側に置き、表の左の線を本文の字の左端にそろえる */
 :is(.e-body, #help-body) .cm-table-view { padding-left: 6px; }
-:is(.e-body, #help-body) .cm-table-view table { border-collapse: separate; border-spacing: 0; border: 1px solid var(--line); border-radius: var(--radius); }
-:is(.e-body, #help-body) .cm-table-view :is(th, td) { border: 0; }
-:is(.e-body, #help-body) .cm-table-view th { --under-bg: transparent; border-bottom: 1px solid var(--line); }
-:is(.e-body, #help-body) .cm-table-view tr:first-child > :first-child { border-top-left-radius: 7px; }
-:is(.e-body, #help-body) .cm-table-view tr:first-child > :last-child { border-top-right-radius: 7px; }
-:is(.e-body, #help-body) .cm-table-view tbody tr:last-child > :first-child { border-bottom-left-radius: 7px; }
-:is(.e-body, #help-body) .cm-table-view tbody tr:last-child > :last-child { border-bottom-right-radius: 7px; }
+:is(.e-body, #help-body) .cm-table-view table { border-collapse: separate; border-spacing: 0; border: 0; }
+:is(.e-body, #help-body) .cm-table-view :is(th, td) { border: 0; border-bottom: 1px solid var(--line); }
+:is(.e-body, #help-body) .cm-table-view th { --under-bg: transparent; color: var(--sub); font-weight: 500; }
 .e-body .cm-cell-input { outline: 1px solid var(--line-focus); outline-offset: -1px; border-radius: 6px; }
 /* 広い表（右に「Markdown で編集」の分を空けると収まらない表。table.js の wide）の上の余白: Rust 版は、ふだんの上の 4px に、ボタンを
    置く 28px を足す（table_view.rs の top_pad） */
@@ -307,3 +358,12 @@ body * { letter-spacing: 0 !important; }
 /* 説明の列の幅: Rust 版は、余白を含めて行の 32%。Electron 版は、説明の無い行の空の列（::after）だけ、32% が中身の幅になる
    （style.css 7 行の box-sizing は *::after に当たらない） */
 #settings-dialog .set-row::after { box-sizing: border-box; }
+
+/* ---------- 札（mod.rs の chip・tag_field.rs）: 端まで丸い薄い地だけ。× は、乗せたときだけ右上の角に ---------- */
+.e-tags :is(.tag-chip, .e-stchip, .e-tag-add) { position: relative; padding: 2px 10px; border: 0; }
+.e-tags :is(.tag-chip, .e-stchip) { background: var(--chip); }
+.e-tags .tag-chip { color: var(--md-accent, var(--text)); }
+.e-tags .e-stchip { padding-left: 7px; }
+.e-tags .e-tag-add { background: none; }
+.e-tags .e-tag-x { position: absolute; right: -7px; top: -6px; width: 16px; height: 16px; padding: 2px; border-radius: 50%; background: var(--hover); opacity: 0; }
+.e-tags .tag-chip:hover .e-tag-x { opacity: 1; }

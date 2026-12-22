@@ -1,6 +1,6 @@
 // 体験版の自動の再生（FigureGuide.tsx）を確かめる。1 つでも外れれば、終了コード 1。
 // 見る物（2026-12-12、ユーザーの指示「ユーザーがアプリを操作したら止まる感じで」で、体験版が台本どおりに自分で動くようにした時に足した）:
-//   再生           … 開いて体験版が見えていると、誰も触らなくても動く。40 秒の間に、「試す」のボタンが 4 つ以上押した状態（aria-pressed）になり、
+//   再生           … 開いて体験版が見えていると、誰も触らなくても動く。40 秒の間に、「試す」の 3 つのボタンが全部押した状態（aria-pressed）になり、
 //                    本文に字が打たれる（動く画面の本文に「戻せるかの確かめ」が出る）
 //   フォーカス     … 動いている間（40 秒）、外のページのフォーカスと送った量が、少しも変わらない（フォーカスが無い時と、外のリンクにある時）。
 //                    終わりにスペースを押すと、外のページに届く（キーが動く画面に入らない）。DESIGN.md 4.1「自分からフォーカスを取らない」
@@ -110,7 +110,7 @@ try {
     await p.eval(`scrollTo({ top: 60, behavior: 'instant' })`);
     const list = await watch(p, 40000);
     const ops = new Set(list.flatMap((s) => (s.pressed ? [s.pressed] : [])));
-    if (want('再生')) report(ops.size >= 4 && list.some((s) => s.typed), '再生', `押した状態になったボタン ${[...ops].join('・') || '無し'}、字を打った ${list.some((s) => s.typed)}、読み直し ${list.at(-1).loads} 回`);
+    if (want('再生')) report(ops.size >= 3 && list.some((s) => s.typed), '再生', `押した状態になったボタン ${[...ops].join('・') || '無し'}、字を打った ${list.some((s) => s.typed)}、読み直し ${list.at(-1).loads} 回`);
     if (want('フォーカス')) {
       const off = list.find((s) => s.focus !== 'body' || s.y !== 60);
       // 字の出るキーは text を付けて送る。届いた先は、外のページの keydown で見る（送った量は、頭の無い Edge で長く置いた後に
@@ -142,8 +142,8 @@ try {
       await p.cmd('Input.dispatchMouseEvent', { type: 'mouseReleased', x, y, button: 'left', clickCount: 1 });
     }],
     ['キー', '触ると止まる（Tab で入ってキー）', async (p) => {
-      // 「試す」の最後のボタンから Tab で、次の部品（「初めの画面に戻す」の所か動く画面）へ。動く画面に入るまで押す
-      await p.eval(`document.querySelector('.try[data-op="vars"]').focus({ preventScroll: true })`);
+      // 入手のボタンから Tab で、次の部品（動く画面）へ。動く画面に入るまで押す
+      await p.eval(`document.querySelector('.first .btn').focus({ preventScroll: true })`);
       for (let i = 0; i < 4 && (await p.eval(STATE)).focus !== 'iframe'; i++) await p.key('Tab', 'Tab', 9);
       await p.key('ArrowDown', 'ArrowDown', 40);
     }],
@@ -215,20 +215,21 @@ try {
     await p.close();
   }
   if (want('準備の前')) {
-    // 動く画面の準備ができる前に「試す」の「情報パネル」を押し、準備の後にその操作が済んでから「初めの画面に戻す」を押す。
+    // 動く画面の準備ができる前に「試す」の「図のあるメモを開く」を押し、準備の後にその操作が済んでから「初めの画面に戻す」を押す。
     // 戻した後 15 秒、自動の再生は始まらない（見る人がもう手を出した。2026-12-12 のレビューで、戻すと勝手に始まっていた）
     // 押した時に動く画面が重なっていたかは、押した瞬間にページの中で取る（押す前に取ると、押すまでの間に重なることがある）
     const p = await open({ before: async (q) => {
       await q.eval(`addEventListener('pointerdown', () => { window.__liveAtPress ??= document.querySelector('#screen').classList.contains('is-live'); }, true)`);
-      await q.click('.try[data-op="panel"]');
+      await q.click('.try[data-op="diagram"]');
     } });
     const early = { live: await p.eval(`window.__liveAtPress`) };
     let s = await p.eval(STATE);
-    for (let t = 0; t < 15000 && !(s.pressed === 'panel' && s.slot === '初めの画面に戻す' && s.screen.split('|')[0].indexOf('info-collapsed') < 0); t += 200) { await sleep(200); s = await p.eval(STATE); }
+    for (let t = 0; t < 15000 && !(s.pressed === 'diagram' && s.slot === '初めの画面に戻す' && s.screen.includes('デプロイの流れ')); t += 200) { await sleep(200); s = await p.eval(STATE); }
     if (early.live) report(false, '準備の前に試す', '押した時に、もう動く画面が重なっていた（準備の前に押せていない）');
-    else if (s.pressed !== 'panel' || s.slot !== '初めの画面に戻す') report(false, '準備の前に試す', `準備の後に「情報パネル」の操作が済まない（押した状態「${s.pressed}」・押す所「${s.slot}」）`);
+    else if (s.pressed !== 'diagram' || s.slot !== '初めの画面に戻す') report(false, '準備の前に試す', `準備の後に「図のあるメモを開く」の操作が済まない（押した状態「${s.pressed}」・押す所「${s.slot}」）`);
     else {
       const loads = s.loads;
+      await sleep(1500); // 「試す」を押すと体験版の上の端まで送る。その動きの途中で押すと、ボタンの外を押す
       await p.click('#reset');
       for (let i = 0; i < 150 && !((s = await p.eval(STATE)).live && s.loads > loads); i++) await sleep(200);
       await sleep(1000);
@@ -242,7 +243,7 @@ try {
     // それを押すと、また動く（場面のボタンが押した状態になるか、本文に字が打たれる）。2026-12-12 のレビューで、押しても窓口の play が
     // 断られ（入った時に、動く画面の holdFocus が解けている）、何も動かずに押す所だけ替わっていた
     const p = await open();
-    await p.eval(`scrollTo({ top: 60, behavior: 'instant' }); document.querySelector('.try[data-op="vars"]').focus({ preventScroll: true })`);
+    await p.eval(`scrollTo({ top: 60, behavior: 'instant' }); document.querySelector('.first .btn').focus({ preventScroll: true })`);
     for (let i = 0; i < 4 && (await p.eval(STATE)).focus !== 'iframe'; i++) await p.key('Tab', 'Tab', 9);
     await sleep(600);
     const s = await p.eval(STATE);

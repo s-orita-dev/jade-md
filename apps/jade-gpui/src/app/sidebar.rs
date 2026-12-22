@@ -229,6 +229,9 @@ impl JadeApp {
         cx: &mut Context<Self>,
     ) -> impl IntoElement {
         let side_w = self.side_width(window);
+        // 絞り込みの欄は、使っている間（フォーカスがある・語が入っている）だけ出す。ふだんは Ctrl+P の窓を開く行にする
+        let filtering = !self.search.read(cx).text().is_empty()
+            || self.search.focus_handle(cx).is_focused(window);
         self.sync_side_list(cx);
         let list_el: AnyElement = if self.vault.is_none() {
             div().flex_1().into_any_element()
@@ -344,47 +347,69 @@ impl JadeApp {
                         })),
                     ),
             )
-            // 検索欄（幅いっぱい。左に虫めがね）。上の余白は、上の頭の行があるので取らない
-            .child(
-                div()
-                    .px(px(super::side_list::GUTTER))
-                    .pt(px(2.))
-                    .pb(px(4.))
-                    .flex()
-                    .items_center()
-                    // 吹き出しは Electron 版の index.html 46 行の title と同じ（検索の書き方）
-                    .child(
-                        div()
-                            .id("search-field")
-                            .flex_1()
-                            .min_w_0()
-                            .tooltip(crate::tooltip::tip(tr(SEARCH_TIP)))
-                            .relative()
-                            .child(self.search.clone())
+            // 検索の行（Ctrl+P の窓を開く）
+            .when(!filtering, |d| {
+                d.child(
+                    search_slot().child(
+                        super::side_panes::row_box("search-open".into(), 10., false)
+                            .tooltip(crate::tooltip::tip(tr(
+                                "メモを名前と本文から探す（一覧を絞り込むのは Ctrl+Shift+F）",
+                            )))
+                            .on_click(cx.listener(|_, _, window, cx| {
+                                window.dispatch_action(Box::new(super::OpenQuick), cx)
+                            }))
+                            .child(icon(Icon::Search, 15.).text_color(theme::side_muted()))
+                            .child(super::side_panes::row_name(tr("検索")))
                             .child(
                                 div()
-                                    .absolute()
-                                    .left(px(10.))
-                                    .top_0()
-                                    .h_full()
-                                    .flex()
-                                    .items_center()
-                                    .child(icon(Icon::Search, 15.).text_color(theme::side_muted())),
-                            )
-                            // 条件にできない語があれば、枠を --danger にする（style.css 78 行の #search.invalid）。
-                            // 欄の枠の上に、同じ形の赤い枠を重ねる
-                            .when(!self.query_errors.is_empty(), |d| {
-                                d.child(
+                                    .flex_none()
+                                    .text_size(crate::style::fs_xs())
+                                    .text_color(theme::side_muted())
+                                    .child("Ctrl+P"),
+                            ),
+                    ),
+                )
+            })
+            // 一覧を絞り込む欄（幅いっぱい。左に虫めがね）。上の余白は、上の頭の行があるので取らない
+            .when(filtering, |d| {
+                d.child(
+                    search_slot()
+                        // 吹き出しは Electron 版の index.html 46 行の title と同じ（検索の書き方）
+                        .child(
+                            div()
+                                .id("search-field")
+                                .flex_1()
+                                .min_w_0()
+                                .tooltip(crate::tooltip::tip(tr(SEARCH_TIP)))
+                                .relative()
+                                .child(self.search.clone())
+                                .child(
                                     div()
                                         .absolute()
-                                        .inset_0()
-                                        .border_1()
-                                        .border_color(theme::error())
-                                        .rounded(crate::shape::radius()),
+                                        .left(px(10.))
+                                        .top_0()
+                                        .h_full()
+                                        .flex()
+                                        .items_center()
+                                        .child(
+                                            icon(Icon::Search, 15.).text_color(theme::side_muted()),
+                                        ),
                                 )
-                            }),
-                    ),
-            )
+                                // 条件にできない語があれば、枠を --danger にする（style.css 78 行の #search.invalid）。
+                                // 欄の枠の上に、同じ形の赤い枠を重ねる
+                                .when(!self.query_errors.is_empty(), |d| {
+                                    d.child(
+                                        div()
+                                            .absolute()
+                                            .inset_0()
+                                            .border_1()
+                                            .border_color(theme::error())
+                                            .rounded(crate::shape::radius()),
+                                    )
+                                }),
+                        ),
+                )
+            })
             // 検索の条件にできなかった語（#search-error）。1 行に並べ、詳しい理由は乗せたときの吹き出しに出す（list.js 610 行）
             .when_some(search_error_text(&self.query_errors), |d, (line, tip)| {
                 d.child(
@@ -1122,6 +1147,16 @@ impl JadeApp {
     }
 }
 
+/// 検索の行と、一覧を絞り込む欄の置き場所。どちらを出しても同じ高さにする（入れ替わるときに、下の一覧がずれないように）
+fn search_slot() -> gpui::Div {
+    div()
+        .flex_none()
+        .px(px(super::side_list::GUTTER))
+        .h(tree_row_h() + px(6.))
+        .flex()
+        .items_center()
+}
+
 /// 一覧に何も無いときの文（Electron 版の list.js 571 行の li.none）。検索・ステータス・タグで絞って 0 件のときに出す。
 /// 読み込む前（Vault が無い）は出さない。`rows` は一覧の行の数
 fn empty_list_text(has_vault: bool, rows: usize) -> Option<&'static str> {
@@ -1141,8 +1176,12 @@ fn memo_indent(depth: usize) -> f32 {
 /// 行の右端のステータスの印。形だけでは分からないので、吹き出しに名前を出す
 fn row_status(s: Status) -> gpui::Stateful<gpui::Div> {
     // id は E2E が印の位置を測るため（tools/e2e/cases/status.test.mjs）
-    status_mark_on(s, crate::shape::Place::Side)
-        .flex_none()
+    // 進行中は、行の多くに付くので小さな点だけにする
+    let mark = match s {
+        Status::Active => icon(Icon::Dot, STATUS_MARK_W).text_color(theme::side_muted()),
+        _ => status_mark_on(s, crate::shape::Place::Side),
+    };
+    mark.flex_none()
         .id("row-st")
         .tooltip(crate::tooltip::tip(s.display()))
 }

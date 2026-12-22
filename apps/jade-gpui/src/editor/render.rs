@@ -187,7 +187,7 @@ impl Editor {
         // 題とタグの欄（app/render.rs）はこの編集欄より先に描くので、余白が前の描画から変わったときも描き直す
         // （分割の直後に、題だけが前の余白のまま残っていた）
         let before = self.page_pad.get();
-        let pad = self.page_pad.observe(viewport_w);
+        let pad = self.page_pad.observe(viewport_w, page_width);
         {
             let moved = pad != before;
             let list = self.list_state.clone();
@@ -215,8 +215,7 @@ impl Editor {
             wait: self.rich_wait.clone(),
             weak: weak.clone(),
             focus: focus.clone(),
-            width_px: (page_width.map_or(viewport_w, |w| viewport_w.min(w)) - 2. * f32::from(pad))
-                .max(0.),
+            width_px: (viewport_w - 2. * f32::from(pad)).max(0.),
             dir: self
                 .path
                 .parent()
@@ -617,14 +616,22 @@ impl Editor {
                             line_revealed(read_only, frozen_reveal.as_ref(), &shown_rows, l)
                         })
                     };
-                    // 行を紙の余白の内側に置く。設定「本文の領域」をオフにしたときは、「本文の幅」までに抑え、左に寄せたまま置く
-                    //   （Electron 版の .e-page は max-width と margin: 0。style.css 426・446 行）。前は flex の行で真ん中に寄せて
-                    //   いて、コールアウトの題の行が中身の最小の幅で組まれ、題の字が 1 字ずつ縦に並んだ（tools/e2e/cases/pagefit.test.mjs）
+                    // 行を紙の余白の内側に置く。「本文の幅」までに抑えて真ん中に置く分も、この余白に入っている（style::PagePad）。
+                    //   flex の行で真ん中に寄せてはいけない（コールアウトの題の行が中身の最小の幅で組まれ、題の字が 1 字ずつ
+                    //   縦に並んだ。tools/e2e/cases/pagefit.test.mjs）
                     let on_page = |row: gpui::AnyElement| {
+                        let (weak, focus) = (weak.clone(), focus.clone());
                         div()
                             .w_full()
                             .px(pad)
-                            .when_some(page_width, |d, w| d.max_w(px(w)))
+                            // 本文の左右の広い余白を押したら、その高さの行の頭・終わりにカーソルを入れる
+                            .on_mouse_down(MouseButton::Left, move |ev, window, cx| {
+                                let pressed =
+                                    weak.update(cx, |this, cx| this.press_side_margin(ev, pad, cx));
+                                if pressed.unwrap_or(false) {
+                                    window.focus(&focus);
+                                }
+                            })
                             .child(row)
                             .into_any_element()
                     };
@@ -1609,7 +1616,10 @@ fn render_line(ix: usize, line: &DocLine, mut ctx: LineCtx) -> gpui::AnyElement 
         _ => None,
     };
     let styled = match callout_head_on {
-        Some(k) => callout_head(k, styled),
+        Some(k) => {
+            let untitled = crate::callout::head(&line.text).is_some_and(|h| h.untitled);
+            callout_head(k, untitled, ctx.zoom, styled)
+        }
         None => styled,
     };
 
@@ -2490,37 +2500,65 @@ fn tag_range(conceal: Option<&preview::Concealed>, r: &Range<usize>) -> Range<us
     (shown.start + gap).min(shown.end)..shown.end
 }
 
-/// コールアウトの行の箱（style.css 605〜611 行）: 種類の色の 10% の面と、左の 3px の線。`last` は箱の最後の行
+/// コールアウトの印の大きさと、印と字の間
+const CALLOUT_ICON: f32 = 17.;
+const CALLOUT_GAP: f32 = 9.;
+
+/// コールアウトの行の箱: 種類の色の薄い面だけの、角丸の箱。左の線は引かない（Electron 版とはわざと違える。2026-12-22）。
+/// 2 行目からは、題の字の左にそろえる（印の分だけ下げる）。`last` は箱の最後の行
 fn callout_row(d: Div, kind: CalloutKind, head: bool, last: bool) -> Div {
     let co = theme::callout(kind);
-    let r = crate::shape::radius();
-    d.pl(px(14.))
-        .pr(px(12.))
+    let r = crate::shape::radius_lg();
+    d.pl(px(16.))
+        .pr(px(16.))
+        .when(!head, |d| d.pl(px(16. + CALLOUT_ICON + CALLOUT_GAP)))
         .when(head, |d| d.font_weight(gpui::FontWeight::SEMIBOLD))
-        .bg(theme::tint(co, 10.))
-        .border_l(px(3.))
-        .border_color(co)
-        .when(head, |d| d.pt(px(6.)).rounded_tr(r))
-        .when(last, |d| d.pb(px(6.)).rounded_br(r))
+        .bg(theme::tint(co, 12.))
+        .when(head, |d| d.pt(px(9.)).rounded_t(r))
+        .when(last, |d| d.pb(px(10.)).rounded_b(r))
 }
 
-/// コールアウトの題の行の、種類の名前と題。どちらも種類の色（.cm-callout-title）
-fn callout_head(kind: CalloutKind, title: gpui::AnyElement) -> gpui::AnyElement {
-    let co = theme::callout(kind);
+/// コールアウトの種類の印
+fn callout_icon(kind: CalloutKind) -> crate::icons::Icon {
+    use crate::icons::Icon;
+    match kind {
+        CalloutKind::Note => Icon::Info,
+        CalloutKind::Tip => Icon::StatusDone,
+        CalloutKind::Important => Icon::Star,
+        CalloutKind::Warning => Icon::Warn,
+        CalloutKind::Danger => Icon::StatusDropped,
+    }
+}
+
+/// コールアウトの題の行の、種類の印と題。どちらも、種類の色に本文の字の色を混ぜた、地の上で読める色。題を書いていなければ種類の名前を出す
+fn callout_head(
+    kind: CalloutKind,
+    untitled: bool,
+    zoom: f32,
+    title: gpui::AnyElement,
+) -> gpui::AnyElement {
+    let co = theme::mix(theme::callout(kind), theme::text(), 60.);
     div()
         .flex()
         .items_center()
         .text_color(co)
         .child(
             div()
-                // id は E2E が名前の位置と地を測るため（tools/e2e。Electron 版の .cm-callout-label）
+                // id は E2E が印の位置を測るため（tools/e2e。Electron 版の .cm-callout-label）
                 .id("callout-label")
                 .flex_none()
-                .pr(px(6.))
-                .text_size(style::fs_xs())
-                .font_weight(gpui::FontWeight::NORMAL)
-                .line_height(gpui::relative(1.5))
-                .child(kind.label()),
+                .flex()
+                .items_center()
+                .tooltip(crate::tooltip::tip(kind.label()))
+                .child(
+                    div()
+                        .w(px(CALLOUT_ICON + CALLOUT_GAP))
+                        .child(crate::icons::icon(
+                            callout_icon(kind),
+                            CALLOUT_ICON * zoom.clamp(0.8, 1.2),
+                        )),
+                )
+                .when(untitled, |d| d.child(kind.label())),
         )
         .child(div().min_w_0().child(title))
         .into_any_element()

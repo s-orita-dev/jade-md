@@ -86,7 +86,7 @@ describe('右クリックのメニューの下の段', () => {
 
   // 一覧の空き所のメニュー（blank_menu）だけ、Esc で閉じなかった（R215）。Electron 版は renderer/ctxmenu.js の Esc で、どのメニューも閉じる
   it('（jade-rs）一覧の空き所を右クリックして出るメニューは、Esc で閉じる', async () => {
-    await app.click('#search-field');
+    await app.openFilter();
     await app.waitFor((s) => s.focus === 'search', { message: '検索の欄にフォーカスが入りません' });
     await app.type('kakuninn');
     await app.clickAt(100, 300, { button: 'right' });

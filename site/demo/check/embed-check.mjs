@@ -244,9 +244,9 @@ try {
           ],
           `中のフォーカス ${idle.inner}・document.hasFocus() ${idle.hasFocus}`,
         );
-        const at = await page.eval(inFrame(`(() => { const b = document.getElementById('search').getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2]; })()`));
+        const at = await page.eval(inFrame(`(() => { const b = document.getElementById('demo-open-search').getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2]; })()`));
         const search = await click(...at);
-        report(`${theme} 触った後（検索欄を押す）`, [...(search.inner !== '#search' ? [`フォーカスが検索欄に入らない（${search.inner}）`] : []), ...wokeOff(search)]);
+        report(`${theme} 触った後（検索の行を押す）`, [...(search.inner !== '#cmd-input' ? [`フォーカスが検索の窓に入らない（${search.inner}）`] : []), ...wokeOff(search)]);
       });
     }
 

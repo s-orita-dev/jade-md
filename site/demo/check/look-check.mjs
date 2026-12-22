@@ -139,8 +139,17 @@ try {
             const x = Math.min(...runs.map((r) => r.rect[0]));
             const y = Math.min(...runs.map((r) => r.rect[1]));
             const band = [x, y, Math.max(...runs.map((r) => r.rect[0] + r.rect[2])) - x, Math.max(...runs.map((r) => r.rect[1] + r.rect[3])) - y];
-            const inkHave = inkProfile(img, band, dpr);
+            const row1 = [band[0], band[1], band[2], Math.min(band[3], CODE_INK.rowH - 2)];
+            const inkHave = inkProfile(img, row1, dpr);
+            const near = (a, b) => a.every((v, i) => Math.abs(v - b[i]) <= CODE_INK.tol);
             const off = runs.flatMap(({ text, rect }) => {
+              if (rect[1] > y + CODE_INK.rowH / 2) {
+                const p = inkProfile(img, rect, dpr);
+                const far = (c) => c.reduce((s, v, i) => s + Math.abs(v - rgbOf(p.bg)[i]), 0);
+                const core = inkColumns(p, rect[0], rect[2], dpr).sort((a, b) => far(b) - far(a))[0];
+                const second = inkWant.second.split(',').filter(Boolean).map(rgbOf);
+                return core && !second.some((c) => near(core, c)) ? [`「${text}」 2 段目の色 ${core} が Rust 版の 2 段目に無い`] : [];
+              }
               const cols = (profile, scale) => inkColumns(profile, rect[0], rect[2], scale);
               const why = inkMismatch(cols(inkWant, record.scale), rgbOf(inkWant.bg), cols(inkHave, dpr), rgbOf(inkHave.bg), CODE_INK.tol);
               return why ? [`「${text}」 ${why}`] : [];

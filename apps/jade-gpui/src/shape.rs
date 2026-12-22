@@ -20,7 +20,7 @@ use crate::theme;
 pub const RADIUS: f32 = 8.;
 /// 浮く物（メニュー・確認の画面・パレット）と箱の角丸
 pub const RADIUS_LG: f32 = 12.;
-/// 札（タグ・ステータス）の角丸
+/// 小さなボタンの角丸
 pub const RADIUS_CHIP: f32 = 6.;
 
 /// ボタン・入力欄・タブ・一覧の行の角丸
@@ -33,7 +33,7 @@ pub fn radius_lg() -> Pixels {
     px(RADIUS_LG)
 }
 
-/// 札の角丸
+/// 小さなボタンの角丸
 pub fn radius_chip() -> Pixels {
     px(RADIUS_CHIP)
 }
@@ -64,6 +64,9 @@ pub fn menu_row(d: gpui::Stateful<Div>) -> gpui::Stateful<Div> {
 }
 
 // ---------- 部品の寸法 ----------
+
+/// 本文の紙と、窓の端・隣の紙との間
+pub const PAPER_GAP: f32 = 8.0;
 
 /// 式の元にする文字の段（画面の小さい文字・画面の文字）
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -104,16 +107,16 @@ pub const TREE_ROW_H: f32 = 30.0;
 pub const TREE_INDENT: f32 = 16.0;
 
 /// 札（タグ・ステータス・「+ タグ」）の上下の余白
-pub const CHIP_PAD_Y: f32 = 1.0;
+pub const CHIP_PAD_Y: f32 = 2.0;
 
 /// 札の左右の余白
-pub const CHIP_PAD_X: f32 = 8.0;
+pub const CHIP_PAD_X: f32 = 10.0;
 
 /// 札の中の、印と文字のすき間
 pub const CHIP_GAP: f32 = 4.0;
 
 /// ステータスの札の左の余白（印の分だけ詰める）
-pub const STATUS_CHIP_PAD_LEFT: f32 = 6.0;
+pub const STATUS_CHIP_PAD_LEFT: f32 = 7.0;
 
 /// 文字数の帯の高さ
 pub const STATUS_BAR_H: FsCalc = FsCalc {
@@ -125,9 +128,11 @@ pub const STATUS_BAR_H: FsCalc = FsCalc {
 
 // ---------- 部品 ----------
 
-/// サイドバーの選択中の行（一覧のメモ・絞り込み中のタグとステータス）。テーマの選択の地と字の色
+/// 選択中の行とタブ（一覧のメモ・絞り込み中のタグとステータス・開いているタブ）。本文の紙と同じ地を、ごく薄い影で浮かせる
 pub fn side_selected<T: Styled>(el: T) -> T {
-    el.bg(theme::side_selected_bg())
+    use crate::style::JadeStyled as _;
+    el.float_shadow()
+        .bg(theme::side_selected_bg())
         .text_color(theme::side_selected_text())
 }
 

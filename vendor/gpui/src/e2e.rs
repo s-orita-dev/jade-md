@@ -84,8 +84,8 @@ fn readable(id: &ElementId) -> bool {
     )
 }
 
-/// div の prepaint から呼ぶ（E2E のときだけ覚える）
-pub(crate) fn record_element(id: &GlobalElementId, bounds: Bounds<Pixels>, mask: Bounds<Pixels>) {
+/// div の prepaint から呼ぶ（E2E のときだけ覚える）。jade-rs が自前で持つ要素（スクロールバー）も呼ぶ
+pub fn record_element(id: &GlobalElementId, bounds: Bounds<Pixels>, mask: Bounds<Pixels>) {
     if !e2e_enabled() {
         return;
     }

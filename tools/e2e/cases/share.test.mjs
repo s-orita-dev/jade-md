@@ -111,8 +111,8 @@ describe('共有モード', () => {
   // 前のタイトルバーのパンくずは、共有中も出て、押すとパレットが開いた。アプリバーを無くした形（2026-12-02）の場所の行も同じ
   //   （束 A では共有中に場所の行を出さなくなっていた。束 A のレビュー）
   it('（jade-rs）共有中も、開いているメモの場所の行が出て、押すとパレットが開く', async () => {
-    assert.ok(await app.shown('#path-row'), '共有中に場所の行が出ない');
-    await app.click('#path-row');
+    assert.ok(await app.shown('#path-place'), '共有中に場所の行が出ない');
+    await app.click('#path-place');
     await app.waitFor((s) => s.quick !== null, { message: '場所の行を押しても、パレットが開かない' });
     await app.key('Escape');
     await app.waitFor((s) => s.quick === null, { message: 'パレットが閉じない' });

@@ -1,5 +1,0 @@
-cclick 1334 753
-wait 900
-move 200 22
-wait 400
-cshot vars-filled

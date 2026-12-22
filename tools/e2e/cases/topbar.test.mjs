@@ -172,7 +172,7 @@ describe('（jade-rs）一番上の段の持ち場', () => {
       await settle();
       found.push(...(await topRowProblems(app, `パレット・幅 ${w}`)));
       await app.key('Escape');
-      await app.click('#search-field');
+      await app.openFilter();
       await app.type('メモ');
       await settle();
       found.push(...(await topRowProblems(app, `サイドバーの検索・幅 ${w}`)));

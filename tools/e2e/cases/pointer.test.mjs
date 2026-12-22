@@ -95,6 +95,7 @@ describe('文字の上のポインター（I ビーム）', () => {
       got.表のセル = await cursorOn('#jade-table-row-8/jade-table-cell-0');
       got['HTML のブロック'] = await cursorOnHtmlBlock();
       got.タイトル欄 = await cursorOn('#title-field');
+      await app.openFilter();
       got['一覧の検索欄'] = await cursorOn('#search-field');
       await app.key('Ctrl+F');
       got['メモ内の検索欄'] = await cursorOn('#find-input');

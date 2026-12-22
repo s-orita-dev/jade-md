@@ -267,7 +267,7 @@ pub const ITEMS: &[Item] = &[
         Page::Editor,
         n_("レイアウト"),
         n_("本文の幅"),
-        number(600.0, 1600.0, 20.0, "px", 900.0),
+        number(600.0, 1600.0, 20.0, "px", 780.0),
     ),
     hinted(
         item(
@@ -279,10 +279,10 @@ pub const ITEMS: &[Item] = &[
             n_("本文の領域"),
             Kind::Toggle {
                 text: n_("編集欄の幅いっぱいに使う"),
-                def: true,
+                def: false,
             },
         ),
-        n_("オフにすると、本文を上の「本文の幅」までに抑えて、左に寄せて置きます"),
+        n_("オフにすると、本文を上の「本文の幅」までに抑えて、真ん中に置きます"),
     ),
     // GPUI 版だけの設定（2026-12-03 のユーザーの決め）。Electron 版はいつも折り返す（mdeditor.js 144 行の
     //   EditorView.lineWrapping）。オフの手本は、CodeMirror 6 から lineWrapping を外した動き（editor/render/hscroll.rs）

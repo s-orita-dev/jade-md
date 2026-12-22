@@ -1,7 +1,7 @@
 // 「コマンドプロンプトと Jade」の節（2026-12-12、ユーザーの指示「左にコマンドプロンプトでのテキスト、右に Jade の左ペインとアウトラインを
 // 閉じた状態でのマークダウンでの見た目」）。左のコマンドプロンプトで、コマンドを 1 字ずつ打ち、出る字を行ごとに出す。echo が作業メモ.md に
 // 1 行足すたびに、右の Jade の絵を、その行を足した所の絵に替える（Jade がファイルを読み直す 0.4 秒を待つ。help.md「外部での変更」）。
-// 台本は src/data/cmd.ts、右の絵は Rust 版で本当に読み直させて撮った物（site/shots-src/cmd/take.ps1）。
+// 台本は src/data/cmd.ts、右の絵は Rust 版で本当に読み直させて撮った物（site/shots-src/take.mjs）。
 //
 // HTML には、終わりの形（全部のコマンドと出る字、右は全部の行の絵）を初めから書く。JavaScript が無い時・動きを減らす設定・撮影（?still）では、
 // そのまま（<html> の motion-ok が無い）。動かす時は、組み立てた時に初めの形にして、節が画面に半分入ったら（節が画面より高い時は、画面の高さの半分が節で埋まったら）1 回だけ動かす。
@@ -9,7 +9,7 @@
 // カーソルの点滅は、動いている間と、終えてから 5 秒だけ（点滅が 5 秒より長く続かない。WCAG 2.2.2）
 import { useEffect, useRef, useState } from "react"
 import { CMD_STEPS, PROMPT } from "@/data/cmd"
-import { CMD_SHOTS, px } from "@/data/shots"
+import { CMD_SHOTS, DARK, px } from "@/data/shots"
 
 /** どこまで出したか。step はコマンドの番号（CMD_STEPS.length は、全部を終えて次のプロンプトが出た所）、chars は打った字の数、
  *  out は出した行の数（-1 は、まだ Enter を押していない）。shot は右の絵の番号 */
@@ -136,9 +136,10 @@ export default function CmdPair() {
       </div>
       <div className="cmdjade">
         {CMD_SHOTS.map((s, n) => (
+          <picture key={s.src}>
+          <source media={DARK} srcSet={s.src} {...px(s)} />
           <img
-            key={s.src}
-            src={s.src}
+            src={s.light}
             {...px(s)}
             loading="lazy"
             data-on={n === at.shot ? "" : undefined}
@@ -151,6 +152,7 @@ export default function CmdPair() {
                 : ""
             }
           />
+          </picture>
         ))}
       </div>
     </div>

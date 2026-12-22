@@ -48,6 +48,7 @@ fn modal_rule(action: &dyn gpui::Action) -> Option<ModalKey> {
         (TypeId::of::<CloseQuick>(), Pass),
         (TypeId::of::<CancelTagAdd>(), Pass),
         // ほかは、Electron 版と同じくすべて止める（タブ・ペイン・戻る進む・新規・保存・検索・パレット・拡大・ヘルプ・共有モードなど）
+        (TypeId::of::<CreateFromQuick>(), Block),
         (TypeId::of::<FocusSearch>(), Block),
         (TypeId::of::<SelectNext>(), Block),
         (TypeId::of::<SelectPrev>(), Block),

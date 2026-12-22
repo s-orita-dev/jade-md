@@ -97,12 +97,77 @@ mod tests {
     }
 
     #[test]
+    fn body_line_keeps_the_word_in_view() {
+        // 語が行の後ろにあっても、頭を切って見えるようにする
+        assert_eq!(
+            around_hit(
+                "サーバーの設定を変える前に、必ずバックアップを取る。",
+                "バックアップ"
+            ),
+            "…変える前に、必ずバックアップを取る。"
+        );
+        // 前が短ければ切らない。行の頭の記号は出さない
+        assert_eq!(around_hit("- [x] 連絡した", "連絡"), "連絡した");
+        assert_eq!(around_hit("", "語"), "");
+    }
+
+    #[test]
+    fn first_line_with_returns_the_line_head() {
+        assert_eq!(first_line_with("ああ\n# 目印\n目印", "目印"), Some(7));
+        assert_eq!(first_line_with("本文", "目印"), None);
+    }
+
+    #[test]
     fn touch_moves_to_front() {
         let mut r = vec!["a".to_owned(), "b".to_owned()];
         touch(&mut r, "b");
         touch(&mut r, "c");
         assert_eq!(r, ["c", "b", "a"]);
     }
+}
+
+/// 本文に語があるメモ 1 つ
+#[derive(Debug, Clone, PartialEq)]
+pub struct BodyHit {
+    /// メモの番号
+    pub memo: usize,
+    /// 語のある行の、語のまわりの字
+    pub text: String,
+    /// 本文の中の、その行の頭の位置（バイト）
+    pub offset: usize,
+}
+
+/// 行の中の、語のまわりだけを取り出す。語より前が長ければ頭を「…」で切る（右の端で切られても、語が見えるように）
+pub fn around_hit(line: &str, query: &str) -> String {
+    const BEFORE: usize = 8;
+    const MAX: usize = 60;
+    let line = line
+        .trim()
+        .trim_start_matches(['-', '*', '+', '>', '#', ' ']);
+    let line = ["[ ] ", "[x] ", "[X] "]
+        .iter()
+        .find_map(|m| line.strip_prefix(m))
+        .unwrap_or(line)
+        .trim();
+    let at = marks(line, query).first().map_or(0, |r| r.start);
+    let before = line[..at].chars().count();
+    if before <= BEFORE {
+        return line.chars().take(MAX).collect();
+    }
+    let rest: String = line.chars().skip(before - BEFORE).take(MAX).collect();
+    format!("…{rest}")
+}
+
+/// 語のどれかがある最初の行の、頭の位置（バイト）
+pub fn first_line_with(body: &str, query: &str) -> Option<usize> {
+    let mut start = 0;
+    for line in body.split('\n') {
+        if !marks(line, query).is_empty() {
+            return Some(start);
+        }
+        start += line.len() + 1;
+    }
+    None
 }
 
 /// Ctrl+P の見出しの候補 1 つ

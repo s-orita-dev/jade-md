@@ -240,8 +240,11 @@ impl JadeApp {
             // frontmatter のタグ。札のクリックでそのタグで絞り込み、× で外す
             .children(tags.into_iter().map(|t| {
                 let (q, r) = (t.clone(), t.clone());
-                chip(ChipKind::Tag, format!("#{t}"))
+                chip(ChipKind::Tag, t.clone())
                     .id(("tag", stable_id(&t)))
+                    .group("tag-chip")
+                    .relative()
+                    .hover(chip_hover)
                     .flex()
                     .items_center()
                     .gap_1()
@@ -254,15 +257,19 @@ impl JadeApp {
                         })
                     })
                     .on_click(cx.listener(move |this, _, _, cx| this.search_tag(&q, cx)))
-                    // 外すボタン（.e-tag-x。札の文字の色で薄く、乗せると濃く）。札の右の余白は詰める
-                    .pr(px(3.))
+                    // 外すボタン。札に乗せたときだけ、右上の角に重ねて出す（ふだんは名前だけにする。名前の字には重ねない）
                     .child(
                         div()
                             .id(("tag-x", stable_id(&t)))
-                            .p(px(1.))
-                            .rounded(crate::shape::radius_chip())
-                            .opacity(0.6)
-                            .hover(|s| s.opacity(1.).bg(theme::tint(theme::accent(), 22.)))
+                            .absolute()
+                            .right(px(-7.))
+                            .top(px(-6.))
+                            .p(px(2.))
+                            .rounded_full()
+                            .bg(theme::hover_bg())
+                            .opacity(0.)
+                            .group_hover("tag-chip", |s| s.opacity(1.))
+                            .hover(|s| s.text_color(theme::text()))
                             .child(icon(Icon::X, 12.))
                             .on_click(cx.listener(move |this, _, _, cx| {
                                 cx.stop_propagation();
@@ -309,13 +316,12 @@ impl JadeApp {
     }
 }
 
-/// ステータスの札に乗せたとき: 文字を濃く、枠を強調色にする（style.css 506 行の button.e-stchip:hover）
+/// 札に乗せたとき: 文字を濃く、地を一段濃く
 fn chip_hover(s: gpui::StyleRefinement) -> gpui::StyleRefinement {
-    s.text_color(theme::text())
-        .border_color(theme::border_strong())
+    s.text_color(theme::text()).bg(theme::hover_bg())
 }
 
-/// 「+ タグ」「+ ステータス」に乗せたとき: ステータスの札と同じ（style.css 500 行の .e-tag-add:hover）
+/// 「+ タグ」「+ ステータス」に乗せたとき: ほかの札と同じ
 fn add_hover(s: gpui::StyleRefinement) -> gpui::StyleRefinement {
     chip_hover(s)
 }

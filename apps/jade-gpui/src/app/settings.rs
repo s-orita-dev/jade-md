@@ -2651,7 +2651,7 @@ const DISABLED_OPACITY: f32 = 0.45;
 /// 滑り棒が効かない間か。「編集欄の幅いっぱいに使う」がオンの間は、本文の幅は使わないので、本文の幅の滑り棒を
 /// 押せなくする（prefs.js 426 行の pref-page-width.disabled。数の欄は Electron 版と同じく打てるまま。R183）
 fn slider_disabled(key: &str) -> bool {
-    key == "pageWidth" && crate::prefs::bool_or("pageFit", true)
+    key == "pageWidth" && crate::prefs::bool_or("pageFit", false)
 }
 
 /// 選択欄の右端の下向きの矢印の大きさ（Electron 版は OS の select の矢印で、幅 約 10px）

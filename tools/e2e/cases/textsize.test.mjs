@@ -132,8 +132,8 @@ describe('画面の文字の大きさ', () => {
           const text = [...k.slice(prefix.length)].filter((c) => c.trim());
           const gs = all.filter((g) => inside(g, b)).sort((a, c) => a.bounds[0] - c.bounds[0]);
           if (!gs.length) return [];
-          // 12px ちょうどの余白が、小数の丸めで 12.00004 になる（2026-12-22）。0.5px まで許す
-          if (Math.abs(gs[0].bounds[0] - b[0]) > 12.5) return [];
+          // 12px の余白に、字の左の余白（Noto Sans JP のカナで 1〜2px）が足される
+          if (Math.abs(gs[0].bounds[0] - b[0]) > 15) return [];
           const line = gs.filter((g) => Math.abs(g.bounds[1] + g.bounds[3] / 2 - (gs[0].bounds[1] + gs[0].bounds[3] / 2)) < 4);
           return line.slice(0, text.length);
         });

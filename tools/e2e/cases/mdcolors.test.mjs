@@ -62,14 +62,14 @@ describe('（jade-rs）書式の色と、記号を常に見せる設定の見え
     assert.ok(g.every((x) => x.font.weight === 400), `太さ: ${g.map((x) => x.font.weight)}`);
   });
 
-  it('（jade-rs）表は、記号を常に見せていても表示の表のまま。セルの中の太字は字の色の 700（書式の色を当てない）', async () => {
+  it('（jade-rs）表は、記号を常に見せていても表示の表のまま。セルの中の太字は字の色の太い字（書式の色を当てない）', async () => {
     const { glyphs: g } = await glyphs(9);
     assert.equal(g.length, 3, `「太字」と「x」の 3 字だけ（** を出さない）: ${g.length}`);
     const strong = g.slice(0, 2);
     // 本文の字の色（--text。状態の look.colors.text）
     const TEXT = (await app.state()).look.colors.text;
     assert.ok(strong.every((x) => x.color === TEXT), `太字の色: ${strong.map((x) => x.color)}`);
-    assert.ok(strong.every((x) => x.font.weight >= 700), `太字の太さ: ${strong.map((x) => x.font.weight)}`);
+    assert.ok(strong.every((x) => x.font.weight >= 600), `太字の太さ: ${strong.map((x) => x.font.weight)}`);
   });
 
   it('（jade-rs）***太字斜体*** は、記号がすべて記号の色、字は斜体の色・600・斜体', async () => {

@@ -1,4 +1,4 @@
-// 本番のページの「試す」の行: 7 つのボタンを 1 つずつ押し、体験版の動く画面がその操作をしたかを確かめる。1 つでも外れれば、終了コード 1。
+// 本番のページの「試す」の行: 3 つのボタンを 1 つずつ押し、体験版の動く画面がその操作をしたかを確かめる。1 つでも外れれば、終了コード 1。
 // 見る物（2026-12-11 に、番号の印と「画面の見方」の一覧を外し、体験版の上に「試す」の行を置いた形に合わせて書き直した。
 // 前は、一覧の行を選んでから「試す」を押し、印が消えるかを見ていた。下絵 C（c）は、もう見ない）:
 // 動く画面を重ねる形は、動きを減らす設定（prefers-reduced-motion: reduce）で開く。自動の再生（FigureGuide.tsx。2026-12-12）を始めず、
@@ -43,17 +43,13 @@ const STATE = `(() => {
 })()`;
 // 操作ごとに、動く画面がその場面になったか
 const ACTS = {
-  cursor: (s) => s.h2.startsWith('## '),
-  panel: (s) => s.panel > 100,
-  find: (s) => s.cmd === '手順',
   diagram: (s) => s.title === 'デプロイの流れ' && s.mermaid,
   tag: (s) => s.search === 'tag:infra',
-  settings: (s) => s.settings,
   vars: (s) => s.vars,
 };
 // 動く画面を読み込まない形で、押すと替わる絵（Rust 版で撮った物。窓 1128px を拡大率 1.25 で撮って 1410px）
-const STILL = { find: /\/shots\/fig-find\.png$/, vars: /\/shots\/fig-vars\.png$/ };
-const FIRST = /\/shots\/fig\.png$/;
+const STILL = { tag: /\/shots\/fig-tag(-light)?\.png$/, vars: /\/shots\/fig-vars(-light)?\.png$/ };
+const FIRST = /\/shots\/fig(-light)?\.png$/;
 const NATURAL = 1410;
 // 押してから絵に替わるまでの上限（FigureGuide.tsx の RELOAD_LIMIT 15 秒に、描き替えと測る間合いの分を足す）
 const LIMIT = 16500;
@@ -71,7 +67,7 @@ try {
   const ops = await p.eval(`[...document.querySelectorAll('.try[data-op]')].map((e) => e.dataset.op)`);
   let s = await p.eval(STATE);
   console.log('初め', JSON.stringify(s));
-  if (ops.length !== 7 || ops.some((op) => !ACTS[op])) { bad++; console.log(`NG 「試す」のボタンが 7 つ・知っている操作でない: ${ops.join(',')}`); }
+  if (ops.length !== 3 || ops.some((op) => !ACTS[op])) { bad++; console.log(`NG 「試す」のボタンが 3 つ・知っている操作でない: ${ops.join(',')}`); }
   if (!s.live || s.acted || s.slot !== '再生する' || s.pressed) { bad++; console.log('NG 初めの状態'); }
   for (const [i, op] of ops.entries()) {
     await p.eval(press(op));
@@ -108,13 +104,13 @@ try {
   let early = null;
   for (let i = 0; i < 1500 && early === null; i++) {
     early = await r0.eval(`(() => { const box = document.querySelector('#screen'); if (!box || !box.querySelector('iframe')) return null;
-      if (box.classList.contains('is-live')) return 'late'; ${press('find')}; return 'pressed'; })()`);
+      if (box.classList.contains('is-live')) return 'late'; ${press('tag')}; return 'pressed'; })()`);
     if (early === null) await sleep(10);
   }
   let pre = null;
-  for (let i = 0; i < 100; i++) { pre = await r0.eval(STATE); if (pre.live && ACTS.find(pre)) break; await sleep(200); }
+  for (let i = 0; i < 100; i++) { pre = await r0.eval(STATE); if (pre.live && ACTS.tag(pre)) break; await sleep(200); }
   const img = await r0.eval(`document.querySelector('#shot').getAttribute('src')`);
-  const e = early === 'pressed' && pre.live && ACTS.find(pre) && pre.pressed === 'find' && pre.slot === '初めの画面に戻す';
+  const e = early === 'pressed' && pre.live && ACTS.tag(pre) && pre.pressed === 'tag' && pre.slot === '初めの画面に戻す';
   if (!e) bad++;
   console.log((e ? 'ok  ' : 'NG  ') + `準備の前（${early === 'pressed' ? '準備の前に押せた' : early === 'late' ? '押す前に準備ができた' : '動く画面の箱ができない'}）`, JSON.stringify({ ...pre, img }));
   await r0.close();
@@ -136,16 +132,16 @@ try {
     for (let i = 0; i < 300; i++) { if (await t.eval(`!!document.querySelector('#screen iframe')`)) break; await sleep(100); }
     if (how === '戻しの読み直し') {
       for (let i = 0; i < 200; i++) { if ((await t.eval(STATE)).live) break; await sleep(100); }
-      await t.eval(press('cursor'));
+      await t.eval(press('diagram'));
       await sleep(1500);
       holding = true;
     }
     const t0 = Date.now();
-    await t.eval(press('find'));
+    await t.eval(press('tag'));
     let swapped = null;
     for (let i = 0; i < 200 && swapped === null; i++) {
       const src = await t.eval(`document.querySelector('#shot').getAttribute('src')`);
-      if (STILL.find.test(src)) swapped = Date.now() - t0;
+      if (STILL.tag.test(src)) swapped = Date.now() - t0;
       else await sleep(200);
     }
     const quick = swapped !== null && swapped <= LIMIT;
@@ -175,10 +171,10 @@ try {
     if (!agree) bad++;
     console.log((agree ? 'ok  ' : 'NG  ') + `時間切れ（${how}）の後で準備ができた: ${s2.live ? '動く画面' : '絵'}`, JSON.stringify({ ...s2, img: img2 }));
     // 準備ができた後に別のボタンを押すと、動く画面がその操作をする（絵のままに留まらない）
-    await t.eval(press('panel'));
+    await t.eval(press('diagram'));
     let s3 = null;
-    for (let i = 0; i < 60; i++) { s3 = await t.eval(STATE); if (s3.live && ACTS.panel(s3)) break; await sleep(200); }
-    const next = s3.live && ACTS.panel(s3) && s3.pressed === 'panel';
+    for (let i = 0; i < 60; i++) { s3 = await t.eval(STATE); if (s3.live && ACTS.diagram(s3)) break; await sleep(200); }
+    const next = s3.live && ACTS.diagram(s3) && s3.pressed === 'diagram';
     if (!next) bad++;
     console.log((next ? 'ok  ' : 'NG  ') + `時間切れ（${how}）の後に押す`, JSON.stringify(s3));
     await t.cmd('Fetch.disable');

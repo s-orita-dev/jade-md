@@ -3,7 +3,7 @@
 //   並び、枠の上の線をはみ出した。行を幅の箱に包む所（editor/render.rs の on_page）が、本文の幅が無いときと違う組み方をしていた。
 //   確かめ方: 同じ本文を、①オンで、行の幅が X になる窓 と ②オフで、本文の幅を X にして、窓はそれより広く の 2 通りで描き、
 //   行ごとに、高さと、描いた字の位置（行の左上の端から）を比べる。幅が同じなら、どの物も同じに組めるはず。
-//   Electron 版は、本文の幅を抑えても、題と本文を左に寄せて置く（style.css 426・446 行の .e-page。margin: 0）
+//   本文の幅を抑えたときは、題と本文を真ん中に置く（Electron 版は左に寄せる。わざと違える。2026-12-22）
 import assert from 'node:assert/strict';
 import { describe, it, before, after, App } from '../lib.mjs';
 import { encodeRgbaPng } from '../../bench-image-lib.mjs';
@@ -206,17 +206,17 @@ describe('（jade-rs）本文の幅を抑えたとき（pageFit オフ）も、�
     assert.deepEqual(differences(on, off, { sameX: true }), [], '窓が狭いのに、オフでオンと違う形で組む行がある');
   });
 
-  // 題（タイトルの欄）と本文の行は、同じ左の端から始まる（Electron 版は、どちらも左に寄せる。style.css 426・446 行）
-  it('（jade-rs）本文の幅を抑えても、題と本文の行は左に寄せ、左の端がそろう', async () => {
+  // 題（タイトルの欄）と本文の行は、同じ左の端から始まり、紙の真ん中に置く
+  it('（jade-rs）本文の幅を抑えると、題と本文の行は紙の真ん中に来て、左の端がそろう', async () => {
     await app.resize(1900, 900);
-    await app.setPrefs({ pageFit: true });
-    const fitRow = (await settled(app)).get('ln-2').x;
     await app.setPrefs({ pageFit: false, pageWidth: 700 });
     await settled(app);
     const row = await app.target('#ln-2');
     const title = (await app.elements('title')).find((e) => e.id === 'title-field' || e.id === 'title') ?? null;
     await app.setPrefs({ pageFit: true });
-    assert.ok(Math.abs(row.x - fitRow) <= 1, `本文の行が左に寄っていない（オン ${fitRow}・オフ ${row.x}）`);
+    const paper = await app.target('#page-sb');
+    const [left, right] = [row.x - paper.x, paper.x + paper.w - (row.x + row.w)];
+    assert.ok(left > 200 && Math.abs(left - right) <= 2, `本文の行が真ん中に無い（左 ${left}・右 ${right}）`);
     assert.ok(title, '題の欄が見つからない');
     assert.ok(Math.abs(title.bounds[0] - row.x) <= 8, `題の欄の左 ${title.bounds[0]} と本文の行の左 ${row.x} が離れている`);
   });

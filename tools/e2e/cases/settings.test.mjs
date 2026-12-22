@@ -678,16 +678,16 @@ describe('設定 → フォントの日本語と英字', () => {
     assert.match((await info(app)).font_doc.join(', '), X(new RegExp(`^${esc(mono.name)}, Meiryo`), new RegExp(`^Meiryo, ${esc(mono.name)}`)));
     // 日本語を「テーマに合わせる」にしても、英字はそのまま。日本語はテーマの既定（ゴシック体）
     await choose(app, 'docFont', 'テーマに合わせる');
-    assert.match((await info(app)).font_doc.join(', '), new RegExp(`^${esc(mono.name)}, Yu Gothic UI`));
+    assert.match((await info(app)).font_doc.join(', '), new RegExp(`^${esc(mono.name)}, Noto Sans JP, Yu Gothic UI`));
     await choose(app, 'docFontLatin', '日本語と同じフォント');
-    assert.match((await info(app)).font_doc.join(', '), /^Yu Gothic UI/);
+    assert.match((await info(app)).font_doc.join(', '), /^Noto Sans JP, Yu Gothic UI/);
   });
 
   it('画面のフォントも分けて選べ、再起動しても残る', async () => {
     await page(app, 'look');
     const mono = await installedMono(app);
     await choose(app, 'uiFontLatin', mono.label);
-    assert.match((await info(app)).font_ui.join(', '), X(new RegExp(`^${esc(mono.name)}, `), /^Yu Gothic UI/));
+    assert.match((await info(app)).font_ui.join(', '), X(new RegExp(`^${esc(mono.name)}, `), /^Noto Sans JP/));
     await app.key('Escape');
     await app.restart();
     assert.match((await info(app)).font_ui.join(', '), new RegExp(`^${esc(mono.name)}, `), '再起動したら英字のフォントが外れた');

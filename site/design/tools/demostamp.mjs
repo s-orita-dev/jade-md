@@ -78,7 +78,7 @@ try {
   if (!live) report(false, '読む物', '30 秒待っても、体験版が重ならない');
   else {
     // 「試す」で、後から読む物（control.js の import など）も読ませる。押すたびに初めの画面へ読み直す
-    for (const op of ['vars', 'panel']) {
+    for (const op of ['vars', 'diagram']) {
       await p.click(`.try[data-op="${op}"]`);
       await sleep(3000);
     }

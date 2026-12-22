@@ -124,7 +124,7 @@ describe('メモのステータス', () => {
 
   it('検索の status: で絞り込める（値でも名前でも。- で除外）', async () => {
     const found = async (q, want) => {
-      await app.click('#search-field');
+      await app.openFilter();
       await app.key('Ctrl+A');
       if (q) await app.type(q);
       else await app.key('Backspace');

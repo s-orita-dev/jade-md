@@ -220,7 +220,7 @@ pub(super) fn render_table_row(
             wide: false,
         }
     };
-    let table_w = cols.total() + 2.;
+    let table_w = cols.total();
     let max_scroll = if avail > 0. { table_w - avail } else { 0. };
     let x = scroll.clamp(0., max_scroll.max(0.));
     // 表の上 4px・下 8px の余白（style.css 748 行 .cm-table-view）。広い表は、上に「Markdown で編集」の分を足す
@@ -401,14 +401,11 @@ pub(super) fn render_table_row(
     let cells = crate::table::split_cells(&line.text);
     // 行の文字の中の式を、セルごとに分ける（セルをまたぐものは描かない）
     let mut maths = std::mem::take(&mut ctx.maths);
-    let r = crate::shape::radius();
     let mut grid = div()
         .flex()
+        // 箱では囲まず、行の下の細い線だけで分ける（見出しの下の線は、区切りの行が引く）
         .border_color(grid_line)
-        .border_l_1()
-        .border_r_1()
-        .when(t.header, |d| d.border_t_1().rounded_t(r))
-        .when(last, |d| d.border_b_1().rounded_b(r))
+        .when(!t.header, |d| d.border_b_1())
         // 表全体を選んでいる間は、表の全体を選択の色にする（style.css 551〜556 行の .cm-table-view.cm-sel。
         // セルの文字には選択の色を付けない: line_highlights に選択を渡していない）
         .when(ctx.table_selected, |d| d.bg(theme::selection()));
@@ -449,7 +446,10 @@ pub(super) fn render_table_row(
             .py(px(4.))
             .text_size(px(em))
             .line_height(gpui::relative(1.6))
-            .when(t.header, |d| d.font_weight(style::weight_title()))
+            .when(t.header, |d| {
+                d.font_weight(gpui::FontWeight::MEDIUM)
+                    .text_color(theme::muted())
+            })
             // 見出しは折り返さない（style.css の .cm-table-view th）
             .when(t.header, |d| d.whitespace_nowrap())
             .map(|d| match mark {

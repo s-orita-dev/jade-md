@@ -20,7 +20,7 @@
 /** 窓の持ち場の左の掴み代（app/titlebar.rs の GRIP と同じ） */
 export const GRIP = 56;
 /** 一番上の段の高さ（app/titlebar.rs の TOP_H と同じ） */
-export const TOP_H = 36;
+export const TOP_H = 40;
 /** 窓の持ち場の、目次と窓のボタンの間（app/titlebar.rs の ZONE_GAP と同じ）。窓の持ち場に接する道具の組も、この間で並ぶ */
 export const ZONE_GAP = 4;
 /** ペインの道具どうしの間（app/panes.rs の TOOLS_GAP）と、タブの並びと道具の間の空きの下限（SPACER_MIN） */

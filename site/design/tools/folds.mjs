@@ -1,12 +1,9 @@
 // 畳んだ節（<details class="fold">）の開き方を確かめる。1 つでも外れれば、終了コード 1。2026-12-11、細かい説明を畳んだ時に足した。
 // 見る物（幅 1440×900 と 375×812）:
-//   初め     … 節は全部閉じている。「画面の見方」（#guide）は、どの幅でも出ていて、畳む節の先頭にある（2026-12-11 の直しの 1 回目で、
-//              「試す」の説明の段落を無くしたので、幅 801px 以上でも出すようにした）。
-//              summary の高さが 56px（幅 800px 以下は 48px）以上。「試す」の行は、幅 801px 以上で出ていて、800px 以下で出ていない
+//   初め     … 節は全部閉じている。summary の高さが 56px（幅 800px 以下は 48px）以上。「試す」の行は、幅 801px 以上で出ていて、800px 以下で出ていない
 //   ?open    … 節が全部開く
-//   リンク   … 注の「zip 版と入れ方」（#get）を押すと、#get が開き、画面の上の方（上から 1/3 まで）に送られる。
-//              「画面の見方」の中の「変数付きコピー」（#vars）を押すと、#vars が開き、画面の上の方に送られる
-//   #id      … 住所に #vars を付けて開くと、#vars が開き、画面の上の方に送られる（ほかの節は閉じたまま）
+//   リンク   … 上の帯の「入れ方」（#get）を押すと、#get が開き、画面の上の方（上から 1/3 まで）に送られる
+//   #id      … 住所に #keys を付けて開くと、#keys が開き、画面の上の方に送られる（ほかの節は閉じたまま）
 //   後から   … 読み込んだ後に住所の #id を替えると（hashchange）、その節が開いて送られる。戻る（history.back）で前の #id に
 //              戻った時も、閉じていたその節が開く
 //   無い id  … 住所に、無い id（#nope）を付けても、どの節も開かず、ページの誤りも出ない
@@ -77,31 +74,27 @@ try {
         if (x.open) errs.push(`初めから ${x.id} が開いている`);
         if (x.shown && x.h < min) errs.push(`${x.id} の summary が ${x.h}px（${min}px 以上）`);
       }
-      const guide = s.f.find((x) => x.id === 'guide');
-      if (!guide) errs.push('「画面の見方」（#guide）が無い');
-      else if (!guide.shown) errs.push(`幅 ${W}px で「画面の見方」が出ていない`);
-      else if (s.f[0].id !== 'guide') errs.push(`「画面の見方」が畳む節の先頭でない（先頭は ${s.f[0].id}）`);
       if (s.tries !== W > 800) errs.push(`幅 ${W}px で「試す」の行が${s.tries ? '出ている' : '出ていない'}`);
 
-      // リンク: 注の「zip 版と入れ方」
-      await p.eval(`document.querySelector('.meta a[href="#get"]').click()`);
+      // リンク: 上の帯の「入れ方」
+      await p.eval(`document.querySelector('.ext a[href="#get"]').click()`);
       await settle(p);
       s = await p.eval(state('get'));
-      if (!s.f.find((x) => x.id === 'get').open) errs.push('「zip 版と入れ方」を押しても、#get が開かない');
-      near(s, '「zip 版と入れ方」を押した後の #get');
+      if (!s.f.find((x) => x.id === 'get').open) errs.push('「入れ方」を押しても、#get が開かない');
+      near(s, '「入れ方」を押した後の #get');
 
-      // 後から: 住所の #id を替える・戻る。#faq を開いてから閉じ、#speed へ替えてから戻ると、#faq がまた開く
+      // 後から: 住所の #id を替える・戻る。#faq を開いてから閉じ、#more へ替えてから戻ると、#faq がまた開く
       await p.eval(`location.hash = '#faq'`);
       await settle(p);
       s = await p.eval(state('faq'));
       if (!s.f.find((x) => x.id === 'faq').open) errs.push('読み込んだ後に住所を #faq に替えても、#faq が開かない');
       near(s, '住所を #faq に替えた後の #faq');
-      await p.eval(`document.getElementById('faq').open = false; location.hash = '#speed'`);
+      await p.eval(`document.getElementById('faq').open = false; location.hash = '#more'`);
       await settle(p);
       await p.eval(`history.back()`);
       await settle(p);
       s = await p.eval(state('faq'));
-      if (!s.f.find((x) => x.id === 'faq').open) errs.push('#speed から戻っても、#faq が開かない');
+      if (!s.f.find((x) => x.id === 'faq').open) errs.push('#more から戻っても、#faq が開かない');
       near(s, '戻った後の #faq');
 
       // 無い id: どの節の開き方も変わらない
@@ -120,24 +113,14 @@ try {
       noErrors(p, '壊れた住所（#%E3）へ替えた時・そのリンクを押した時');
       await p.close();
 
-      // リンク: 「画面の見方」の中の「変数付きコピー」
-      p = await open(base);
-      await p.eval(`document.getElementById('guide').open = true; document.querySelector('#guide a[href="#vars"]').click()`);
-      await settle(p);
-      s = await p.eval(state('vars'));
-      if (!s.f.find((x) => x.id === 'vars').open) errs.push('「画面の見方」の「変数付きコピー」を押しても、#vars が開かない');
-      near(s, '「画面の見方」の「変数付きコピー」を押した後の #vars');
-      noErrors(p, '「画面の見方」の「変数付きコピー」');
-      await p.close();
-
       // #id
-      p = await open(withHash('#vars'));
+      p = await open(withHash('#keys'));
       await settle(p);
-      s = await p.eval(state('vars'));
-      const others = s.f.filter((x) => x.id !== 'vars' && x.open).map((x) => x.id);
-      if (!s.f.find((x) => x.id === 'vars').open) errs.push('#vars を付けて開いても、#vars が開かない');
-      if (others.length) errs.push(`#vars を付けて開くと、ほかの節（${others.join('・')}）も開く`);
-      near(s, '#vars を付けて開いた後の #vars');
+      s = await p.eval(state('keys'));
+      const others = s.f.filter((x) => x.id !== 'keys' && x.open).map((x) => x.id);
+      if (!s.f.find((x) => x.id === 'keys').open) errs.push('#keys を付けて開いても、#keys が開かない');
+      if (others.length) errs.push(`#keys を付けて開くと、ほかの節（${others.join('・')}）も開く`);
+      near(s, '#keys を付けて開いた後の #keys');
       await p.close();
 
       // 壊れた住所を付けて開く

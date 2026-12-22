@@ -92,6 +92,7 @@ actions!(
         NewMemo,
         OpenQuick,
         CloseQuick,
+        CreateFromQuick,
         ZoomIn,
         ZoomOut,
         ZoomReset,
@@ -198,6 +199,7 @@ fn key_bindings() -> Vec<KeyBinding> {
         KeyBinding::new("ctrl-shift-e", ToggleLock, None),
         // Ctrl+P の欄では Esc で閉じる（入力欄の「消す」より後に登録して、こちらを優先させる）
         KeyBinding::new("escape", CloseQuick, Some("QuickOpen > TextInput")),
+        KeyBinding::new("ctrl-enter", CreateFromQuick, Some("QuickOpen > TextInput")),
         // タイトルの下のタグ欄の「+ タグ」の入力欄では、Esc でやめる
         KeyBinding::new("escape", CancelTagAdd, Some("TagAdd > TextInput")),
         // 検索欄で上下キーを押すと、一覧の選択を動かす
@@ -723,6 +725,10 @@ struct QuickOpen {
     subs: Vec<crate::palette::Sub>,
     /// items の先頭の、お気に入りのメモ・最近使ったコマンドの数（何も打っていないときだけ）
     pinned: usize,
+    /// items の後ろの、本文に語があるメモの、その行（名前で当たったメモの後に続く。メモを探しているときだけ）
+    body: Vec<quick_open::BodyHit>,
+    /// 打った語を名前にして新しいメモを作れるなら、その名前（Ctrl+Enter か、一番下の行）
+    create: Option<String>,
     cursor: usize,
     scroll: gpui::ScrollHandle,
     _subscriptions: [Subscription; 2],
@@ -1071,6 +1077,7 @@ impl Render for JadeApp {
             .on_action(cx.listener(|this, _: &PaneLeft, _, cx| this.focus_pane(true, cx)))
             .on_action(cx.listener(|this, _: &PaneRight, _, cx| this.focus_pane(false, cx)))
             .on_action(cx.listener(Self::close_quick))
+            .on_action(cx.listener(|this, _: &CreateFromQuick, _, cx| this.create_from_quick(cx)))
             .on_action(cx.listener(Self::cancel_tag_add))
             .on_action(cx.listener(Self::zoom_in))
             .on_action(cx.listener(Self::zoom_out))
@@ -1168,7 +1175,7 @@ impl Render for JadeApp {
                         || self.render_sidebar(window, cx).into_any_element(),
                         window,
                     ))
-                    .child(self.render_panes_area(window, cx))
+                    .child(self.render_panes_area(cx))
                     .children(crate::motion::panel(
                         "info-panel",
                         self.show_panel && !sharing,
@@ -1204,6 +1211,8 @@ impl Render for JadeApp {
             // 窓の持ち場（右上）と左の持ち場（左上のトグル）は、サイドバー・ペイン・情報パネルの上に重ねる（app/titlebar.rs）
             .child(self.render_top_controls(window, cx))
             .when(!sharing, |d| d.child(self.render_top_corner(cx)))
+            // Ctrl+P の窓は、窓の全体の真ん中に浮かせる（app/quick.rs）
+            .children(self.render_palette(window, cx))
             .child(self.render_toasts(window, cx))
             .children(self.render_rename(cx))
             .children(self.render_memo_menu(cx))
@@ -1350,16 +1359,12 @@ enum ChipKind {
     Tag,
     /// ステータス（.e-stchip。印と名前）
     Status(Status),
-    /// 「+ タグ」「+ ステータス」（.e-tag-add。点線の枠だけの控えめな札）
+    /// 「+ タグ」「+ ステータス」（.e-tag-add。地の無い控えめな札）
     Add,
 }
 
-/// タイトルの下の札。角丸は --radius-chip、文字は --fs-xs、線で囲む
+/// タイトルの下の札。端まで丸い薄い地だけで、線は引かない。文字は --fs-xs
 fn chip(kind: ChipKind, label: impl Into<SharedString>) -> gpui::Div {
-    let line = match kind {
-        ChipKind::Tag => theme::tint(theme::accent(), 30.),
-        ChipKind::Status(_) | ChipKind::Add => theme::border(),
-    };
     let el = div()
         .flex()
         .items_center()
@@ -1369,19 +1374,16 @@ fn chip(kind: ChipKind, label: impl Into<SharedString>) -> gpui::Div {
         .gap(px(shape::CHIP_GAP))
         .py(px(shape::CHIP_PAD_Y))
         .px(px(shape::CHIP_PAD_X))
-        .rounded(shape::radius_chip())
-        .border_1()
-        .border_color(line)
+        .rounded_full()
         .text_size(style::fs_xs())
         .text_color(theme::muted());
     let el = match kind {
-        ChipKind::Tag => el
-            .text_color(theme::tag())
-            .bg(theme::tint(theme::accent(), 12.)),
+        ChipKind::Tag => el.text_color(theme::tag()).bg(theme::chip()),
         ChipKind::Status(s) => el
+            .bg(theme::chip())
             .pl(px(shape::STATUS_CHIP_PAD_LEFT))
             .child(status_mark(s, shape::Place::Panel)),
-        ChipKind::Add => el.border_dashed(),
+        ChipKind::Add => el,
     };
     el.child(chip_label(label.into()))
 }

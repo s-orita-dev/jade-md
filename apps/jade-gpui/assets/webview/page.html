@@ -136,7 +136,13 @@ window.mermaidSvg = async (code, dark) => {
   // 図の種類は、構文の検査で分かる（誤りがあれば、ここで Mermaid のエラーになる）
   const { diagramType } = await mermaid.parse(code);
   const html = diagramType === 'mindmap';
-  mermaid.initialize({ startOnLoad: false, theme: dark ? 'dark' : 'default', securityLevel: 'strict', fontFamily: FONT,
+  // 色は Stone の Light・Dark に合わせる（Mermaid の既定の紫は、ほかの色の無い画面から浮くため）
+  const themeVariables = dark
+    ? { darkMode: true, background: '#262522', primaryColor: '#33312d', primaryBorderColor: '#7d7a72', primaryTextColor: '#ecebe6', lineColor: '#aaa79e',
+        secondaryColor: '#3d3a33', tertiaryColor: '#2f2d2a', edgeLabelBackground: '#262522' }
+    : { background: '#fdfcfa', primaryColor: '#f1ece3', primaryBorderColor: '#a8a193', primaryTextColor: '#2b2a27', lineColor: '#6c6a64',
+        secondaryColor: '#e6e0d6', tertiaryColor: '#f8f5ef', edgeLabelBackground: '#fdfcfa' };
+  mermaid.initialize({ startOnLoad: false, theme: 'base', themeVariables, securityLevel: 'strict', fontFamily: FONT,
     htmlLabels: html, flowchart: { htmlLabels: html } });
   const id = `m${++seq}`;
   const stage = document.getElementById('stage');

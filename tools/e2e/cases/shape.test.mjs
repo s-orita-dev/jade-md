@@ -229,9 +229,8 @@ describe('形と、ほかの規則のぶつかり', () => {
     await app.setDoc(text, text.length);
     const pane = await paint(app, '#pane-l');
     const titleBox = await app.target('title');
-    const head = pane.p.quads
-      .filter((q) => q.bounds[1] > titleBox.y + titleBox.h && (q.background || lined(q, [1, 3])) && q.bounds[2] > 150 && q.bounds[3] > 20 && q.bounds[3] < 60)
-      .sort((a, b) => a.bounds[1] - b.bounds[1])[0];
+    // 表は箱で囲まず、行の間の線だけなので、見出しの行の要素の枠で見る
+    const head = (await app.elements('jade-table-row-')).filter((e) => e.visible && e.bounds[1] > titleBox.y + titleBox.h).sort((a, b) => a.bounds[1] - b.bounds[1])[0];
     assert.ok(head, '表が罫線付きで描かれない');
     const rb = { x: head.bounds[0], y: head.bounds[1] + head.bounds[3], w: head.bounds[2], h: head.bounds[3] };
     const cellGlyph = glyphsIn(pane.p, rb).filter((g) => opaque(g.color)).sort((a, b) => b.bounds[0] - a.bounds[0])[0];
@@ -342,6 +341,8 @@ describe('ダイアログの部品の形', () => {
   before(async () => {
     // 子のタグがあると、タグの名前の変更に「子のタグも変える」のチェックボックスが出る
     app = await launch({ files: { 'a.md': 'x #親 #親/子\n' } });
+    // オンのチェックボックスの見本にする（既定はオフ）
+    await app.setPrefs({ pageFit: true });
   });
   after(() => app?.kill());
 

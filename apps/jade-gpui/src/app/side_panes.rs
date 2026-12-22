@@ -24,7 +24,7 @@ impl Render for DraggedFavorite {
 }
 
 /// 一覧の行の箱（ツリーより上の行）。左右の余白 10px・間 7px・行の高さはツリーと同じ
-fn row_box(id: gpui::ElementId, pl: f32, active: bool) -> gpui::Stateful<gpui::Div> {
+pub(super) fn row_box(id: gpui::ElementId, pl: f32, active: bool) -> gpui::Stateful<gpui::Div> {
     let key = id.to_string();
     div()
         .id(id)

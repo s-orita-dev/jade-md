@@ -681,8 +681,8 @@ pub fn text_prefs() -> crate::style::TextPrefs {
         f64_or("titleSize", 28.0),
         f64_or("uiSize", 14.0),
         f64_or("lineHeight", 1.8),
-        f64_or("pageWidth", 900.0),
-        bool_or("pageFit", true),
+        f64_or("pageWidth", 780.0),
+        bool_or("pageFit", false),
     )
 }
 

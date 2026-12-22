@@ -82,7 +82,8 @@ describe('下の状態の帯', () => {
         zoom: zoom ? p.zoom : null,
         count: p.count,
         // 帯の下端がペインの下端に付き、本文（スクロールする所）の下端が帯の上端より上
-        atBottom: Math.abs(r.bottom - pr.bottom) <= 1,
+        // 帯は紙の下の端に付く（紙は、ペインの下の端から 8px と縁の 1px 内側）
+        atBottom: Math.abs(r.bottom - (pr.bottom - 9)) <= 1.5,
         noOverlap: by + bh <= r.top + 0.5,
         // 帯に出した項目が、帯の左右からはみ出していない（文字数・行数は切らずに見せる）
         inside: items.every((el) => box(el).left >= r.left - 0.5 && box(el).right <= r.right + 0.5),

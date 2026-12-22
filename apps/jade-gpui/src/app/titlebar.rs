@@ -5,7 +5,7 @@
 //!   窓の持ち場 = [目次] 4px [—][□][×]（段と同じ地の上に平らに置く。render_top_controls）
 //! 部品は自分の持ち場の外に描かず、押せない。窓の持ち場に接するペインは、鍵・分割を窓の持ち場の ZONE_GAP 左に寄せ（目次と窓の
 //! ボタンと 1 列に並べる。2026-12-02 のユーザーの決め）、その左に何も置かない掴み代を取る（タブが一杯でも窓を運べる）。
-//! 約束は tools/e2e/topbar.mjs（cases/topbar.test.mjs）。開いているメモの場所（パンくず）は、タブの段の下の細い行（render_path_row）。
+//! 約束は tools/e2e/topbar.mjs（cases/topbar.test.mjs）。開いているメモの場所（フォルダ）は、題の上の小さな行（render_path_row）。
 //!
 //! 窓の操作は OS に任せる。何も無い所を「つかんで動かす所」（HTCAPTION）、3 つのボタンを OS の最小化・最大化・閉じるの
 //! ボタン（HTMINBUTTON など）として GPUI に知らせるだけで、ドラッグ・ダブルクリックの最大化・Aero スナップ・
@@ -13,7 +13,7 @@
 //! 上の縁・角で大きさを変えるのは、vendor/gpui の handle_hit_test_msg（縁の帯を、つかんで動かす所より先に答える。JADE.md）
 
 use gpui::{
-    AnyElement, Context, Hsla, InteractiveElement, IntoElement, ParentElement, Rgba,
+    AnyElement, Context, InteractiveElement, IntoElement, ParentElement,
     StatefulInteractiveElement, Styled, Window, WindowControlArea, div, prelude::FluentBuilder, px,
     rgba,
 };
@@ -25,11 +25,8 @@ use crate::titlebar_dims as tb;
 use crate::tooltip::tip;
 use crate::{shape, style, theme};
 
-/// パレットを重ねる帯の高さ（入力欄 26px の上下に 8px）
-const PALETTE_BAND_H: f32 = 42.;
-
 /// 一番上の段の高さ（窓の持ち場・左上のトグル・タブの段の高さ）
-pub(crate) const TOP_H: f32 = 36.;
+pub(crate) const TOP_H: f32 = 40.;
 /// サイドバーの頭の行（トグルの持ち場・歯車）の高さ。検索の欄はこのすぐ下から始まり、窓枠の形では、本文の枠の上の線もこの高さを
 ///   通る（2026-12-02 のユーザーの決め「検索窓の上部線と高さを一致」。タブの段の高さ app/panes.rs の TOPBAR_H をこの値から出し、
 ///   枠はタブの段のすぐ下から始まる。片方だけ動いてずれないように、どちらもこの値から出す）
@@ -47,8 +44,6 @@ const _: () = assert!(GRIP > tb::WIN_BTN_W);
 /// 左の持ち場: トグルの左の余白と、トグルの後の空き（サイドバーを閉じたとき、最初のタブはここから始まる）
 pub(crate) const CORNER_PAD: f32 = 8.;
 pub(crate) const CORNER_GAP: f32 = 12.;
-/// タブの段の下の、場所（パンくず）の行の高さ
-pub(crate) const PATH_ROW_H: f32 = 26.;
 
 /// 窓の持ち場の幅（目次・すき間・窓のボタン 3 つ）
 pub(crate) fn zone_w() -> f32 {
@@ -228,135 +223,60 @@ impl JadeApp {
             .into_any_element()
     }
 
-    /// タブの段の下・本文の上の、場所の細い行（nav.js の renderCrumb の中身。フォルダ › … › メモ名・未保存の印。メモを開いていなければ
-    /// 「メモを検索・コマンドを実行」）。押すとメモの検索（Ctrl+P）。操作中のペインでパレットを開いている間は、行は空けておき、
-    /// パレットをペインの上に重ねる（render_pane_palette）
+    /// 題の上の、メモのフォルダの小さな行（「仕事 / 手順」）。メモの名前は、題とタブに出ているので出さない。
+    /// ルートのすぐ下のメモなど、出すフォルダが無ければ、行の高さだけ取る（題の位置を、どのメモでも同じにする）。
+    /// 押すとメモの検索（Ctrl+P）
     pub(super) fn render_path_row(
         &self,
-        doc: Option<&super::OpenDoc>,
-        active: bool,
+        doc: &super::OpenDoc,
         cx: &mut Context<Self>,
     ) -> AnyElement {
-        if active && self.quick.is_some() {
-            return div().flex_none().h(px(PATH_ROW_H)).into_any_element();
-        }
-        let place = doc.and_then(|d| self.crumb_place_of(d, cx));
+        let folder = match self.memo_of(doc) {
+            Some(m) => m.folder.clone(),
+            // 保存前のメモ: 作るフォルダ
+            None => doc.editor.read(cx).folder.clone(),
+        };
+        let place = self.place_label(&folder);
+        let active = self.doc.as_ref().is_some_and(|d| d.editor == doc.editor);
         div()
             // id は E2E が場所の行を探すため（操作中のペイン・もう一方のペイン）
             .id(if active { "path-row" } else { "path-row-2" })
-            .flex_none()
-            .h(px(PATH_ROW_H))
-            .px(px(14.))
+            .mb(px(6.))
+            .max_w_full()
+            .h(style::fs_xs() * 1.6)
             .flex()
-            .items_center()
-            .cursor_pointer()
-            .tooltip(tip(tr("メモを検索 (Ctrl+P) / コマンド (Ctrl+Shift+P)")))
-            .on_click(
-                cx.listener(|_, _, window, cx| window.dispatch_action(Box::new(OpenQuick), cx)),
-            )
-            .child(path_items(place))
+            .when(!place.is_empty(), |d| {
+                d.child(
+                    div()
+                        .id("path-place")
+                        .min_w_0()
+                        .truncate()
+                        .cursor_pointer()
+                        .text_size(style::fs_xs())
+                        .line_height(style::fs_xs() * 1.6)
+                        .text_color(theme::muted())
+                        .hover(|s| s.text_color(theme::text()))
+                        .tooltip(tip(tr("メモを検索 (Ctrl+P) / コマンド (Ctrl+Shift+P)")))
+                        .on_click(cx.listener(|_, _, window, cx| {
+                            window.dispatch_action(Box::new(OpenQuick), cx)
+                        }))
+                        .child(crate::ellipsis::ellipsis(place)),
+                )
+            })
             .into_any_element()
     }
 
-    /// パレットを開いている間、前のタイトルバーと同じ高さ・地の帯を、場所の行の所から本文の上へ重ねる（入力欄の上下の空き・
-    ///   窓枠の名前の札の置き場を、前のタイトルバーの中と同じにする。場所の行の 26px に押し込むと、札と打った字がタブの段に
-    ///   くっついた。試作の見立て）。本文より後に描くので、ペインの子の最後に置く（render_pane）。`top` は場所の行の、
-    ///   ペインの上の端からの位置。`inset` は左右の空き（窓枠は枠の線の内側）
-    pub(super) fn render_pane_palette(
-        &self,
-        top: f32,
-        inset: f32,
-        window: &Window,
-        cx: &mut Context<Self>,
-    ) -> Option<AnyElement> {
-        let palette = self.render_palette(window, cx)?;
-        Some(
-            div()
-                .id("palette-band")
-                .absolute()
-                .top(px(top))
-                .left(px(inset))
-                .right(px(inset))
-                .h(px(PALETTE_BAND_H))
-                .px(px(10.))
-                .flex()
-                .items_center()
-                .bg(theme::bar_bg())
-                .occlude()
-                .child(div().flex_1().max_w(px(tb::CENTER_MAX)).child(palette))
-                .into_any_element(),
-        )
-    }
-
-    /// 場所の行に出す場所（フォルダの仮想パス・メモ名・未保存か）。メモを開いていなければ None
-    fn crumb_place_of(
-        &self,
-        doc: &super::OpenDoc,
-        cx: &Context<Self>,
-    ) -> Option<(String, String, bool)> {
-        let e = doc.editor.read(cx);
-        if !crumb_shows_place(e.is_image_tab(), super::help::is_help(&e.file)) {
-            return None;
-        }
-        let dirty = e.is_dirty();
-        Some(match self.memo_of(doc) {
-            Some(m) => (m.folder.clone(), m.title.clone(), dirty),
-            // 保存前のメモ: 作るフォルダと、タブと同じ名前（題の欄の文字か「無題 N」）
-            None => (e.folder.clone(), self.tab_name(&doc.editor, cx), dirty),
-        })
+    /// 画面に出すフォルダの場所（「仕事 / 手順」）。開いているルートが 1 つだけなら、どのメモでも同じルートの名前は省く
+    pub(super) fn place_label(&self, folder: &str) -> String {
+        place_label(folder, self.roots.len())
     }
 }
 
-/// 場所の並び（フォルダ › … › メモ名・未保存の点）。無ければ検索の案内
-fn path_items(place: Option<(String, String, bool)>) -> gpui::Div {
-    let sub = theme::muted();
-    let el = div()
-        .min_w(px(0.))
-        .flex()
-        .items_center()
-        .gap(px(tb::CRUMB_GAP))
-        .overflow_hidden()
-        .whitespace_nowrap()
-        .text_size(style::fs_xs())
-        .text_color(sub);
-    let Some((folder, title, dirty)) = place else {
-        return el
-            .child(icon(Icon::Search, 12.).text_color(sub))
-            .child(crate::ellipsis::ellipsis(tr("メモを検索・コマンドを実行")))
-            .child(div().ml(px(tb::KBD_GAP)).opacity(0.8).child("Ctrl+P"));
-    };
-    let mut el = el.child(icon(Icon::Folder, 12.).text_color(sub));
-    for d in folder.split('/').filter(|d| !d.is_empty()) {
-        el = el
-            .child(
-                div()
-                    .min_w(px(0.))
-                    .truncate()
-                    .child(crate::ellipsis::ellipsis(d.to_owned())),
-            )
-            .child(sep(sub));
-    }
-    el.child(
-        div()
-            .min_w(px(0.))
-            .truncate()
-            .text_color(theme::text())
-            .child(crate::ellipsis::ellipsis(title)),
-    )
-    .when(dirty, |d| {
-        d.child(icon(Icon::Dot, 12.).text_color(theme::accent_text()))
-    })
-}
-
-/// 場所の行に場所を出すか（Electron 版 nav.js 289〜302 行の renderCrumb。編集画面でない画像のタブ・ヘルプは、検索の案内を出す）
-fn crumb_shows_place(image: bool, help: bool) -> bool {
-    !image && !help
-}
-
-/// 場所の区切り（›。.sep は不透明度 .7）
-fn sep(color: Rgba) -> impl IntoElement {
-    let c: Hsla = color.into();
-    icon(Icon::ChevronRight, 12.).text_color(c.opacity(0.7))
+/// フォルダの仮想パス（「メモ/仕事/手順」）を、画面に出す形（「仕事 / 手順」）にする。ルートが 2 つ以上なら、ルートの名前から出す
+fn place_label(folder: &str, roots: usize) -> String {
+    let skip = usize::from(roots <= 1);
+    let parts: Vec<&str> = folder.split('/').filter(|d| !d.is_empty()).collect();
+    parts.get(skip..).unwrap_or_default().join(" / ")
 }
 
 /// 窓の操作ボタン（Windows 11 と同じ幅・配置。絵は 24px の枠の 1px の線で、上から WIN_ICON_TOP の整数の位置）。
@@ -394,15 +314,15 @@ fn win_button(
 }
 
 #[cfg(test)]
-mod crumb_tests {
+mod tests {
     use super::*;
 
     #[test]
-    fn 画像とヘルプのタブではパンくずに検索の案内を出す() {
-        // 画像・ヘルプのタブでも「📁 新しいメモ」と出ていた（レビュー 6 の 11）
-        assert!(!crumb_shows_place(true, false));
-        assert!(!crumb_shows_place(false, true));
-        assert!(crumb_shows_place(false, false));
+    fn 場所は_ルートが_1_つなら_その中のフォルダだけを出す() {
+        assert_eq!(place_label("メモ/仕事/手順", 1), "仕事 / 手順");
+        assert_eq!(place_label("メモ", 1), "");
+        assert_eq!(place_label("メモ/仕事", 2), "メモ / 仕事");
+        assert_eq!(place_label("", 1), "");
     }
 
     #[test]

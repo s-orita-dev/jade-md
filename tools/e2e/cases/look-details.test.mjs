@@ -52,6 +52,8 @@ for (const look of ['light', 'dark']) {
         }
         await app.setPrefs({ mdColors: {} });
 
+        // オンのチェックボックスの見本にする（既定はオフ）
+        await app.setPrefs({ pageFit: true });
         await app.key('Ctrl+,');
         await app.waitFor((s) => s.settings, { message: '設定画面が開きません' });
         await app.click('#set-page-1');

@@ -231,7 +231,11 @@ impl JadeApp {
         editor.update(cx, |e, cx| match jump {
             Jump::Keep => {}
             Jump::Top => e.scroll_to_offset(0, cx),
-            Jump::Offset(offset) => e.scroll_to_offset(offset, cx),
+            // 位置は保存した本文から求めた物なので、未保存の編集があると字の途中に当たる（丸めないと落ちる）
+            Jump::Offset(offset) => {
+                let offset = char_floor(e.body_text(), offset);
+                e.scroll_to_offset(offset, cx)
+            }
             Jump::Restore(pos) => {
                 let pos = char_floor(e.body_text(), pos);
                 if e.caret() != pos {
@@ -513,17 +517,7 @@ impl JadeApp {
                 self.schedule_draft_save(cx);
                 let now = chrono_like_now();
                 let auto = editor.read(cx).last_save_auto();
-                let how = if auto {
-                    tr("自動保存しました")
-                } else {
-                    tr("保存しました")
-                };
-                self.notify(tf!(
-                    "{how} {now}（{file}）",
-                    how = how,
-                    now = now,
-                    file = file
-                ));
+                // 保存できたことは紙の右下に出る。お知らせの帯は出さない（本文に重なるので、失敗したときだけにする。2026-12-22）
                 set_last_save(&editor, saved_kind(auto), now, cx);
             }
             EditorEvent::Conflict => {
@@ -1137,6 +1131,7 @@ impl JadeApp {
                     Jump::Heading(target.heading.clone())
                 };
                 self.open_memo(idx, jump, cx);
+                self.reveal_opened(idx, cx);
                 // リンク先の本文へフォーカスを移す（Electron 版の gotoMemo と同じ）
                 self.focus_doc = true;
             }
@@ -1198,6 +1193,7 @@ impl JadeApp {
                     Jump::Heading(heading)
                 };
                 self.open_memo(idx, jump, cx);
+                self.reveal_opened(idx, cx);
                 self.focus_doc = true;
             }
             None => {

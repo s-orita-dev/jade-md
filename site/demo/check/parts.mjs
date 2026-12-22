@@ -16,6 +16,8 @@ export const PARTS = {
   sidebar: { rust: 'sidebar', demo: '#sidebar' },
   'side-toggle': { rust: 'rail-sidebar', demo: '#btn-sidebar', color: false },
   gear: { rust: 'rail-settings', demo: '#btn-settings', color: false },
+  // ふだんは検索の窓を開く行、絞り込んでいる間だけ欄
+  'search-open': { rust: 'search-open', demo: '#demo-open-search', color: false },
   search: { rust: 'search-field', demo: '#search', color: false },
   sort: { rust: 'sort-key', demo: '#btn-sort', color: false },
   'new-memo': { rust: 'new-memo', demo: '#btn-new-memo', color: false },
@@ -36,7 +38,7 @@ export const PARTS = {
   tab: { rust: 'tab-l-0', demo: '.pane.active .tab' },
   'new-tab': { rust: 'tab-new-1', demo: '.pane.active .btn-new-tab', color: false },
   lock: { rust: 'tab-lock-1', demo: '.pane.active .btn-lock', color: false },
-  'path-row': { rust: 'path-row', demo: '#cmd-crumb' },
+  'path-row': { rust: 'path-row', demo: '.pane.active .demo-path' },
   title: { rust: 'title-field', demo: '.pane.active .e-title', box: 'content', color: false },
   'body-line': { rust: 'ln-0', demo: '.pane.active .cm-line' },
   'status-chip': { rust: 'status-chip', demo: '.pane.active .e-stchip' },
@@ -66,7 +68,7 @@ export const PARTS = {
   // 探す窓（Ctrl+P）
   'find-input': { rust: 'quick-input', demo: '#cmd-input' },
   'find-list': { rust: 'quick-list', demo: '#cmd-list' },
-  'find-row': { rust: 'quick-0', demo: '#cmd-list li', color: false },
+  'find-row': { rust: 'quick-0', demo: '#cmd-list li:not(.demo-sec)', color: false },
   // 図のあるメモ（2 つ目のタブ・図）
   tab2: { rust: 'tab-l-1', demo: '.pane.active .tab:nth-child(2)' },
   // 図の枠は、Rust 版では画像を囲む 1px の枠（rich_view.rs の rich_block_frame）。動く画面では、同じ枠を svg に付ける（look.css の「図の枠」）。
@@ -75,7 +77,7 @@ export const PARTS = {
   diagram: {
     rust: /^rich-block-\d+$/,
     demo: '.pane.active .cm-mermaid > svg',
-    known: { rect: [15.9, 1.8, -36.5, -7], why: '図: Rust 版は図の箱を WebView2 で測って resvg で描く（同じ mermaid でも 4% 大きい）' },
+    known: { rect: [-6.8, 3.2, 10, 0], why: "図: 本文の幅で止まる大きさの図は、Rust 版が枠の線と余白の分だけ内側に収める（同じ mermaid）" },
   },
   // タグで絞った一覧の、最初のメモ
   'hit-row': { rust: /^memo-\d+$/, demo: '#list li.memo' },
@@ -92,7 +94,7 @@ export const PARTS = {
 };
 
 // 場面ごとに見る部品。浮く物（パレット・設定・変数の窓）に覆われる部品は、地の色が変わるので、覆う物と枠の大きい物だけにする
-const SIDE = ['sidebar', 'side-toggle', 'gear', 'search', 'sort', 'new-memo', 'new-folder', 'list', 'folder-head', 'list-row', 'status-head', 'tag-head'];
+const SIDE = ['sidebar', 'side-toggle', 'gear', 'search-open', 'sort', 'new-memo', 'new-folder', 'list', 'folder-head', 'list-row', 'status-head', 'tag-head'];
 const TOP = ['main', 'tab', 'new-tab', 'lock', 'info-btn', 'win-min', 'win-max', 'win-close'];
 const BODY = ['callout-label', 'code-lang', 'table-col-0', 'table-col-1', 'table-col-2', 'table-col-3'];
 const MEMO = ['path-row', 'title', 'status-chip', 'tag-add', 'body-line', 'doc-status', 'code-copy', ...BODY];
@@ -101,9 +103,9 @@ export const SCENE_PARTS = {
   cursor: [...SIDE, 'sel-row', ...TOP, ...MEMO],
   // 情報パネルを開くと本文の欄が狭くなるので、表の列の幅の縮め方（table.rs の fit_columns）も見る
   panel: [...SIDE, 'sel-row', ...TOP, 'path-row', 'title', 'status-chip', 'tag-add', 'doc-status', ...BODY, 'panel', 'panel-item', 'panel-backlink'],
-  find: [...SIDE, ...TOP, 'title', 'find-input', 'find-list', 'find-row'],
+  find: ['find-input', 'find-list', 'find-row'],
   diagram: [...SIDE, ...TOP, 'tab2', 'path-row', 'title', 'doc-status', 'diagram'],
-  tag: [...SIDE.filter((p) => p !== 'list-row'), 'tag-row', 'tag-active', 'tag-more', ...TOP, ...MEMO, 'hit-row'],
+  tag: [...SIDE.filter((p) => p !== 'list-row' && p !== 'search-open'), 'search', 'tag-row', 'tag-active', 'tag-more', ...TOP, ...MEMO, 'hit-row'],
   settings: ['set-page', 'set-appearance', 'set-close'],
   vars: ['vars-dialog', 'vars-cancel', 'vars-raw', 'vars-ok', 'vars-preview'],
 };
@@ -114,11 +116,11 @@ export const SCENE_PARTS = {
 //   サイドバーと本文の欄は地の色が違うので、帯は x = 280 をまたがない。サイドバーの中に線は無い。
 //   浮く物（探す窓・設定・変数の窓）の場面は、影と暗幕が掛かるので見ない
 export const SEAMS = {
-  'seam-top-side': [40, 1, 200, 34], // 上の段の、サイドバーの上（トグルと歯車の間）
-  'seam-top-pane': [700, 1, 200, 34], // 上の段の、ペインの上（タブと鍵の間）
-  'seam-side-top': [4, 32, 272, 4], // 上の段とサイドバーの中身の間
+  'seam-top-side': [40, 1, 200, 38], // 上の段の、サイドバーの上（トグルと歯車の間）
+  'seam-top-pane': [700, 1, 200, 36], // 上の段の、ペインの上（タブと鍵の間）
+  'seam-side-top': [4, 36, 272, 4], // 上の段とサイドバーの中身の間
   'seam-side-edge': [275, 82, 4, 714], // サイドバーの右の端
-  'seam-gutter': [281, 38, 6, 758], // 本文の欄の左の端
+  'seam-gutter': [283, 56, 6, 720], // 紙の左の端の内側
 };
 export const SEAM_SCENES = ['start', 'cursor', 'panel', 'diagram', 'tag'];
 
@@ -264,7 +266,9 @@ export function compare(rust, demo, colorOn, known) {
 //   許す差（字の形の違いで、芯が端の画素になる固まりのため。直す前の画面の色付けの違いは、3 テーマとも成分で 60 以上違った）。
 //   line: Rust 版のコードの行（サンプルのメモの、1 行のコードブロック）。pad: その行の上下の、字の帯の外（editor/render.rs の
 //   code_box: 言語の名前の分 26 と、下 6）。左右は、箱の線を除くため 2 論理ピクセルずつ内側にする
-export const CODE_INK = { scenes: ['start'], line: 'ln-14', pad: [26, 6], tol: 24 };
+//   rowH: 折り返した段の高さ。この行は 2 段に折れ、折れる所が 1 語違う（Rust 版は「/backup/」の後、ブラウザーは前）ので、1 段目は列ごとに比べ、
+//   2 段目は、固まりの芯の色が Rust 版の 2 段目の字にもあるかだけを見る（.sql.gz の色の違いは、これで止まる。2026-12-22）
+export const CODE_INK = { scenes: ['start'], line: 'ln-14', pad: [26, 6], rowH: 22.4, tol: 24 };
 const INK_MIN = 48; // これより地に近い画素（成分の差の和）は字と見なさない
 const far = (c, bg) => Math.abs(c[0] - bg[0]) + Math.abs(c[1] - bg[1]) + Math.abs(c[2] - bg[2]);
 

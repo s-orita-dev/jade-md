@@ -36,7 +36,7 @@ const HOVERS = {
   b: ['.btn', '.head nav a:nth-child(2)', '.zip', '.files th a', '.foot a'],
   c: ['.btn', '.links a:nth-child(2)', '#legend-a li:nth-child(3) .row', '.try', '#fig-a .marks li[data-n="5"] b', '.keys li:nth-child(3)', '.files a'],
   // 本番のページ（2026-12-11 に、体験版を主役にして、細かい説明を畳んだ形。ホバーは、節を全部開いた形で撮る）
-  site: ['.btn', '.ext a', '.try[data-op="find"]', '#look > summary', '.files a', '.fine a', '.foot a', '.meta a'],
+  site: ['.btn', '.ext a', '.try[data-op="tag"]', '#more > summary', '.files a', '#speed a', '.foot a'],
 };
 
 const args = process.argv.slice(2);

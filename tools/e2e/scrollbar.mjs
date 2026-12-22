@@ -9,19 +9,27 @@ export const SLACK = 3;
 
 const transparent = (c) => !c || c.endsWith('00');
 
-// 欄 box の右の端の、乗せている間だけ描く縦のバー（scrollbar.rs の Scrollbars。幅 10px の帯）。つまみは太さ 6px の四角、
-//   上下の矢印は高さ 4px の三角のパスで、溝は矢印の場所（真ん中から 6.5px）の内側。欄に乗せてから読む
+// 欄 box の右の端の、乗せている間だけ描く縦のバー（scrollbar.rs の Scrollbars。幅 10px の帯）。つまみは太さ 6px の四角で、
+//   溝は、バーの付いた要素（id が -sb で終わる）の上下 4px の内側。欄に乗せてから読む。本文は紙の縁の内側にあるので、少し広く探す
 export async function barIn(app, box) {
-  const strip = { x: box.x + box.w - 12, y: box.y, w: 12, h: box.h };
+  const strip = { x: box.x + box.w - 24, y: box.y, w: 24, h: box.h };
+  const isThumb = (q) => !transparent(q.background) && Math.abs(q.bounds[2] - 6) <= 0.5 && q.bounds[3] >= 10;
   await app.hover(box.x + box.w - 30, box.y + box.h / 2);
-  const arrows = (await app.painted(strip)).paths.map((p) => p.bounds[1] + p.bounds[3] / 2).sort((a, b) => a - b);
-  assert.equal(arrows.length, 2, `バーの上下の矢印が 2 つでない（${arrows.length}。スクロールしない欄か、バーを描いていない。欄 ${JSON.stringify(box)}）`);
+  const first = (await app.painted(strip)).quads.find(isThumb);
+  assert.ok(first, `バーのつまみが無い（スクロールしない欄か、バーを描いていない。欄 ${JSON.stringify(box)}）`);
+  // つまみは、要素の右の端から 8.6px 内側に始まる（帯 10px − 真ん中 4.4px ＋ 太さの半分 3px）
+  const [tx, ty] = first.bounds;
+  const owner = (await app.elements())
+    .filter((e) => e.id.endsWith('-sb'))
+    .map((e) => e.bounds)
+    .find(([x, y, w, h]) => Math.abs(x + w - 8.6 - tx) <= 1 && ty >= y && ty <= y + h);
+  const [top, bottom] = owner ? [owner[1], owner[1] + owner[3]] : [box.y, box.y + box.h];
   return {
     axis: 'y',
-    track: [arrows[0] + 6.5, arrows[1] - 6.5],
+    track: [top + 4, bottom - 4],
     async thumb() {
       const p = await app.painted(strip);
-      const q = p.quads.find((q) => !transparent(q.background) && Math.abs(q.bounds[2] - 6) <= 0.5 && q.bounds[3] >= 10);
+      const q = p.quads.find(isThumb);
       return q ? { x: q.bounds[0], y: q.bounds[1], w: q.bounds[2], h: q.bounds[3] } : null;
     },
   };

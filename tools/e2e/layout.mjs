@@ -65,6 +65,8 @@ export function stackedRuns(glyphs) {
 // 1 つの画面の、崩れの印の一覧（[{ kind, key, detail }]）。els: app.elements('') の結果、glyphs: app.painted の glyphs、
 //   view: 窓の大きさ [w, h]
 export function layoutMarks(els, glyphs, view) {
+  // スクロールバーの枠（id が -sb で終わる）は、中身と同じ所を占める入れ物なので、比べない
+  els = els.filter((e) => !e.id.endsWith('-sb'));
   const shown = els.filter((e) => e.visible && e.visible[2] > 0.5 && e.visible[3] > 0.5);
   const byPath = new Map(shown.map((e) => [e.path, e]));
   const parentOf = (e) => {
@@ -144,11 +146,9 @@ export const BY_DESIGN = new Map([
   ['重なり:sidebar|top-corner', '左の持ち場は窓の左上に浮かせる。サイドバーの頭の段はその幅を空ける（topbar.mjs が見る）'],
   ['重なり:main|top-corner', 'サイドバーを畳むと、左の持ち場は本文の区画の左上に乗る。タブの段はその幅を空ける（topbar.mjs が見る）'],
   ['重なり:main|win-zone', '窓の持ち場は窓の右上に浮かせる。タブの段はその幅を空ける（topbar.mjs が見る）'],
-  // Ctrl+P: 前のタイトルバーと同じ高さの帯を、場所の行の所からペインの上に重ね（titlebar.rs の render_pane_palette。absolute）、
-  //   候補の箱は帯から下へ垂らす（quick.rs の results。absolute・deferred）。Electron 版の、タイトルバーから垂らす候補と同じ
-  ['はみ出し:palette-band>quick-results', 'Ctrl+P の候補は、パレットの帯から下へ垂らす'],
-  ['重なり:home|palette-band', 'Ctrl+P の帯は、ペインの上（ホームの上の端）に重ねる'],
-  ['重なり:cmd-title|quick-input', 'Ctrl+P の欄の「コマンド」の札は、入力欄に重ねる'],
+  // Ctrl+P: 窓の全体に幕を敷き、その上の真ん中に箱を浮かせる（quick.rs の render_palette）
+  ...['main', 'sidebar', 'win-zone', 'top-corner', 'quick-results'].map((id) => [`重なり:${[id, 'quick-veil'].sort().join('|')}`, 'Ctrl+P の幕は、窓の全体に重ねる']),
+  ...['main', 'sidebar', 'win-zone'].map((id) => [`重なり:${[id, 'quick-results'].sort().join('|')}`, 'Ctrl+P の箱は、窓の真ん中に浮かせる']),
   ['重なり:pane-divider|pane-l', '分割の仕切りは、ペインの境にかぶせる'],
   ['重なり:pane-divider|pane-r', '分割の仕切りは、ペインの境にかぶせる'],
   // 設定画面は、窓の全体に重ねる
@@ -158,6 +158,7 @@ export const BY_DESIGN = new Map([
   ['重なり:main|set-close', '設定画面は窓の全体に重ねる'],
   ['重なり:main|set-body', '設定画面は窓の全体に重ねる'],
   // Ctrl+F の帯は、本文の右上に重ねる（style.css 833 行の #findbar。position: absolute）
+  ...['find-case', 'find-close', 'find-count', 'find-input', 'find-next', 'find-prev', 'find-regex', 'find-toggle-replace'].map((id) => [`重なり:${id}|path-row`, '狭いペインでは、Ctrl+F の帯が、題の上のフォルダの行に重なる']),
   ...['find-case', 'find-close', 'find-count', 'find-input', 'find-next', 'find-prev', 'find-regex', 'find-toggle-replace'].map((id) => [`重なり:${id}|title-field`, 'Ctrl+F の帯は本文の右上に重ねる（style.css 833 行）']),
 ]);
 

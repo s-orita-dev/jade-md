@@ -24,8 +24,6 @@ pub enum Appear {
     Pop,
     /// 薄く出すだけ（画像の拡大・設定のページ。mo-fade・--mo）
     Fade,
-    /// 薄く出すだけ（コマンドパレットの入力欄。mo-fade・--mo-fast）
-    FadeFast,
 }
 
 impl Appear {
@@ -38,7 +36,6 @@ impl Appear {
             Appear::Side => (140, -4., 0.),
             Appear::Pop => (180, 0., 6.),
             Appear::Fade => (140, 0., 0.),
-            Appear::FadeFast => (90, 0., 0.),
         }
     }
 
@@ -50,7 +47,7 @@ impl Appear {
             Appear::Rise => "mo-rise",
             Appear::Side => "mo-side",
             Appear::Pop => "mo-pop",
-            Appear::Fade | Appear::FadeFast => "mo-fade",
+            Appear::Fade => "mo-fade",
         }
     }
 
@@ -602,8 +599,7 @@ mod tests {
         // 右に開くサブメニューは左から 4px（mo-side・--mo）、ダイアログは 6px 下から（mo-pop・--mo-panel）
         assert_eq!(Appear::Side.spec(), (140, -4., 0.));
         assert_eq!(Appear::Pop.spec(), (180, 0., 6.));
-        // 薄く出すだけ（mo-fade）: 画像の拡大・設定のページは --mo、パレットの入力欄は --mo-fast
+        // 薄く出すだけ（mo-fade）: 画像の拡大・設定のページ
         assert_eq!(Appear::Fade.spec(), (140, 0., 0.));
-        assert_eq!(Appear::FadeFast.spec(), (90, 0., 0.));
     }
 }

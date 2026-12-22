@@ -266,7 +266,7 @@ pub(super) struct TreeInput {
 
 impl JadeApp {
     /// 新しいメモ・フォルダを作る先（選択中のフォルダ。無ければ最初のフォルダ。list.js の state.focusFolder || defaultRoot()）
-    fn focus_folder(&self) -> Option<String> {
+    pub(super) fn focus_folder(&self) -> Option<String> {
         self.focus_folder
             .get()
             .map(str::to_owned)

@@ -190,8 +190,8 @@ mod tests {
 
     #[test]
     fn icon_names_follow_icons_js() {
-        // icons.js の 70 個と、jade-rs だけの 1 個（gen-icons.mjs の JADE_RS_ICONS）
-        assert_eq!(ICONS.len(), 71);
+        // icons.js の 70 個と、jade-rs だけの 2 個（gen-icons.mjs の JADE_RS_ICONS）
+        assert_eq!(ICONS.len(), 72);
         assert_eq!(Icon::RefreshCw.name(), "refresh-cw");
         assert_eq!(Icon::Folder.name(), "folder");
         assert_eq!(Icon::StatusHold.name(), "status-hold");

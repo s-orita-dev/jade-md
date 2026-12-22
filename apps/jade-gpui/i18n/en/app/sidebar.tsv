@@ -5,10 +5,12 @@ frontmatter の tags: {tags}	frontmatter tags: {tags}
 ドラッグで幅を変更（ダブルクリックで既定に戻す）	Drag to resize. Double-click to reset.
 ファイルの先頭（frontmatter）の tags に書かれたタグです	Tags listed under tags in the frontmatter at the top of the file.
 フォルダ	Folders
+メモを名前と本文から探す（一覧を絞り込むのは Ctrl+Shift+F）	Search notes by name and text (Ctrl+Shift+F filters the list)
 メモを検索（Ctrl+Shift+F）\nA B：すべて含む / A OR B：どちらか / -A：含まない / "A B"：語句そのまま / folder:名前：フォルダで絞る / status:active：ステータスで絞る / tag:名前（#名前）：タグで絞る / title:語：タイトルだけ / code:語：コードの中だけ / lang:sql：その言語のコードがある / /正規表現/：正規表現（/…/i で大文字・小文字を区別しない）	Search notes (Ctrl+Shift+F)\nA B: all words / A OR B: either word / -A: without the word / A B in quotes: exact phrase / folder:name: in a folder / status:active: by status / tag:name (#name): by tag / title:word: titles only / code:word: code only / lang:sql: has code in that language / /regex/: regex (/…/i ignores case)
 並び順: {key}（クリックで切り替え）	Sort: {key}. Click to switch.
 他 {more} 行	{more} more {more|line|lines}
 新規フォルダ（選択中のフォルダの中に作る）	New folder in the selected folder
+検索	Search
 設定 (Ctrl+,)	Settings (Ctrl+,)
 該当するメモがありません	No matching notes
 開く	Open

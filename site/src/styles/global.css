@@ -1,5 +1,5 @@
 /* Jade のホームページの土台: 書体・色・shadcn/ui の変数。
-   書体は、下絵 C（site/design/c.html 63〜65 行）の値。色は、Jade のテーマ「Stone Dark」（apps/jade-gpui/src/theme_table.rs）から取った物で、このファイルの :root だけで決める。
+   書体は、下絵 C（site/design/c.html 63〜65 行）の値。色は、Jade のテーマ「Stone Light」と「Stone Dark」（apps/jade-gpui/src/theme_table.rs）から取った物で、このファイルの :root だけで決める。
    ページの組み方（列・余白・図の印・切り抜き）は page.css、部品の形は components/ui/ の各ファイル */
 @import "tailwindcss";
 /* shadcn/ui の部品が前提にする決まり（data-horizontal: が data-orientation="horizontal" に効く、など）。読まないと、区切りの線が高さ 0 で消える */
@@ -18,22 +18,28 @@
 @import "@fontsource/biz-udgothic/400.css";
 
 :root {
-  /* ---- 色（右は、theme_table.rs の Stone Dark の項目の名前） ---- */
-  --bg: #141413;      /* ページの地（code_bg・rail_bg。アプリの地より 1 段暗い） */
-  --screen: #181715;  /* アプリの本文の地（bg。切り抜きの絵を、継ぎ目なく乗せる） */
-  --chip: #252320;    /* キーとコードの地、ホバーの地（code_inline_bg・panel） */
-  --line: #302e2a;    /* 罫線（line） */
-  --line2: #5e5c57;   /* 図の枠と、押せる物の縁（theme.rs の border_strong: line に字の色を 25% 混ぜる） */
-  --fg: #e8e6dc;      /* 文（text） */
-  --strong: #faf9f5;  /* 見出しと、印（text_strong） */
-  --sub: #a09d96;     /* 注（sub） */
-  --btn: #faf9f5;     /* 入手のボタン（accent。字は --bg） */
-  --btn-h: #e8e6dc;   /* 入手のボタン（ホバー。text） */
-  --link: #faf9f5;    /* リンク（accent_text。下線で見分ける） */
-  --focus: #8c8a83;   /* フォーカスの枠（theme.rs の focus_border: line に字の色を 50% 混ぜる） */
-  --code: #e8e6dc;    /* コード（code_inline_text） */
-  --warn: #e8b84a;    /* 注意（warn） */
-  --logo: #3fb58c;    /* ロゴ（アプリのアイコンの色。public/favicon.svg） */
+  /* ---- 色（右は、theme_table.rs の Stone Light の項目の名前。暗い方は、下の prefers-color-scheme: dark） ---- */
+  --bg: #faf9f5;      /* ページの地（bg） */
+  --panel: #f0ece2;   /* 絵を載せる面（side_bg と side_hover の間） */
+  --chip: #f0ece2;    /* キーとコードの地 */
+  --line: #e0ddd1;    /* 罫線 */
+  --line2: #c4c0b2;   /* 押せる物の縁と、リンクの下線 */
+  --fg: #3d3d3a;      /* 文（text） */
+  --strong: #141413;  /* 見出し（text_strong） */
+  --sub: #6c6a64;     /* 注（sub） */
+  --btn: #141413;     /* 入手のボタン（accent。字は --bg） */
+  --btn-h: #3d3d3a;   /* 入手のボタン（ホバー。text） */
+  --link: #141413;    /* リンク（accent_text。下線で見分ける） */
+  --focus: #6c6a64;   /* フォーカスの枠（sub） */
+  --code: #3d3d3a;    /* コード */
+  --warn: #8a6206;    /* 注意（warn を、字として読める濃さにした） */
+  --logo: #1f8a68;    /* ロゴ（アプリのアイコンの色を、明るい地で読める濃さにした） */
+  /* アプリの絵の台と、暗い面（コマンドプロンプトの窓・下の帯） */
+  --screen: #fdfcfa;  /* アプリの本文の地（bg。切り抜きの絵を、継ぎ目なく乗せる） */
+  --term: #181715;    /* コマンドプロンプトの窓と、下の帯。明暗によらず暗い */
+  --dark2: #252320;   /* 題名の帯（panel） */
+  --dark-fg: #e8e6dc; /* 字（text） */
+  --dark-sub: #a09d96; /* 注（sub） */
 
   /* ---- 書体（c.html 63〜65 行） ---- */
   --sans: "Barlow", "M PLUS 2", "Yu Gothic UI", "Hiragino Sans", "Noto Sans JP", sans-serif;
@@ -45,7 +51,7 @@
   --foreground: var(--fg);
   --card: var(--bg);
   --card-foreground: var(--fg);
-  --popover: var(--screen);
+  --popover: var(--bg);
   --popover-foreground: var(--fg);
   --primary: var(--btn);
   --primary-foreground: var(--bg);
@@ -61,7 +67,31 @@
   --ring: var(--focus);
   /* 角は、アプリの形（shape.rs）と同じ: ボタン・欄 8px、図の枠 12px、キーと札 6px */
   --radius: 8px;
-  color-scheme: dark;
+  color-scheme: light dark;
+}
+
+/* 見る人の明暗が「暗い」とき（2026-12-22、ユーザー「システムに合わせて明暗分ける感じでいいと思う」）。色だけを替える。右は theme_table.rs の Stone Dark の
+   項目の名前。ページの地は、アプリの窓の地（#1c1b19）が浮いて見えるよう、それより一段暗くする */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #161513;
+    --panel: #211f1d;
+    --chip: #2a2826;
+    --line: #34322e;
+    --line2: #5c5952;
+    --fg: #d5d2c9;
+    --strong: #faf9f5;  /* text_strong */
+    --sub: #aaa79e;     /* sub */
+    --btn: #faf9f5;     /* accent */
+    --btn-h: #dcd9d0;
+    --link: #faf9f5;    /* accent_text */
+    --focus: #aaa79e;
+    --code: #d5d2c9;
+    --warn: #e8b84a;    /* warn */
+    --logo: #3fb58c;
+    --screen: #262522;  /* bg */
+    --term: #0f0e0d;
+  }
 }
 
 @theme inline {

@@ -1,5 +1,0 @@
-cclick 165 430
-wait 3500
-move 200 22
-wait 400
-cshot fig-diagram

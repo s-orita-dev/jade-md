@@ -37,7 +37,7 @@ async function moveAway(app) {
 // 前のケースが途中で落ちても、検索の欄に残った字で一覧が絞られたままにしない
 async function clearSearch(app) {
   if ((await app.state()).search === '') return;
-  await app.click('#search-field');
+  await app.openFilter();
   await app.key('Ctrl+A');
   await app.key('Backspace');
   await app.waitFor((s) => s.search === '', { message: '検索の欄が空に戻りません' });
@@ -51,6 +51,7 @@ describe('吹き出し', () => {
   after(() => app?.kill());
 
   it('（jade-rs）キーを打つと吹き出しが消え、マウスがその要素から出るまで出し直さない', async () => {
+    await app.openFilter();
     assert.ok(await app.tooltip('#search-field'), '検索の欄に吹き出しが出ません');
     const p = await center(app, '#search-field');
     await app.type('a');

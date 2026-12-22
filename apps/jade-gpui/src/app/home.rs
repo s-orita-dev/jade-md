@@ -181,87 +181,89 @@ impl JadeApp {
 
         // 更新した時刻を、いまからの近さで右端に出す（求められなければ出さない）
         let now = crate::clock::now_with_offset();
-        let row =
-            |key: &'static str,
-             title: &'static str,
-             i: usize,
-             nth: usize,
-             idx: usize,
-             cx: &mut Context<Self>| {
-                let m = &vault.memos()[idx];
-                let status = vault.status_of(idx);
-                let dim = matches!(status, Some(Status::Done | Status::Dropped));
-                // 本文が見出しだけのメモは、書き出しがタイトルと同じになるので出さない（同じ言葉が 2 回並ぶため）
-                let excerpt = home_excerpt(&m.body);
-                let excerpt = if excerpt == m.title {
-                    String::new()
-                } else {
-                    excerpt
-                };
-                div()
-                    // id はパスから作る（読み直しで並びがずれても、押した行が別のメモにならない）。同じメモが 2 回並ぶとき
-                    // （大文字小文字だけ違うパスで最近開いた）だけ、何回目かで分ける
-                    .id((key, stable_id(&m.file).wrapping_add(nth)))
-                    // E2E テストのときだけ、行の枠を欄の名前とメモで覚える（tools/e2e の home.test.mjs）
-                    .relative()
-                    .children(super::e2e::target(|| format!("home:{title}:{}", m.file)))
-                    // 欄の中の上からの番号でも覚える（id はメモのパスから作るので、番号では引けない。shape・textsize）
-                    .children(super::e2e::target(|| format!("home-row:{key}:{i}")))
-                    .w_full()
-                    .p(px(6.))
-                    .flex()
-                    .items_center()
-                    .gap(px(10.))
-                    .rounded(crate::shape::radius())
-                    .cursor_pointer()
-                    .text_size(style::fs_ui() + px(0.5))
-                    // 行の高さは本文の 1.6 倍（body の line-height）
-                    .line_height((style::fs_ui() + px(0.5)) * 1.6)
-                    .hover(|s| s.bg(theme::hover_bg()))
-                    // 乗せると「フォルダ/題」を出す（home.js 105 行の title）
-                    .tooltip(crate::tooltip::tip(home_tip(&m.folder, &m.title)))
-                    // ふつうのタブで開く（emptystate.js 81 行の openMemo。nav.js 92 行で preview の既定は false）
-                    .on_click(cx.listener(move |this, _, _, cx| {
-                        this.open_memo_as(idx, Jump::Keep, false, cx)
-                    }))
-                    // 印: ステータスがあればその印、無ければファイルのアイコン（薄く）
-                    .child(match status {
-                        Some(s) => status_mark(s, crate::shape::Place::Panel),
-                        None => icon(Icon::File, 14.)
-                            .text_color(theme::muted())
-                            .opacity(0.7),
-                    })
-                    .child(
-                        div()
-                            .flex_shrink()
-                            .max_w(gpui::relative(0.45))
-                            .truncate()
-                            .when(dim, |d| d.text_color(theme::muted()))
-                            .child(crate::ellipsis::ellipsis(m.title.clone())),
-                    )
-                    .child(
-                        div()
-                            .flex_1()
-                            .min_w_0()
-                            .truncate()
-                            .text_size(style::fs_sm())
-                            .text_color(theme::muted())
-                            .child(crate::ellipsis::ellipsis(excerpt)),
-                    )
-                    .children(now.map(|(now_ms, offset)| {
-                        div()
-                            .flex_none()
-                            .text_size(style::fs_xs())
-                            .text_color(theme::muted())
-                            .child(crate::clock::rel_time(m.updated_ms, now_ms, offset))
-                    }))
+        let row = |key: &'static str,
+                   title: &'static str,
+                   i: usize,
+                   nth: usize,
+                   idx: usize,
+                   cx: &mut Context<Self>| {
+            let m = &vault.memos()[idx];
+            let status = vault.status_of(idx);
+            let dim = matches!(status, Some(Status::Done | Status::Dropped));
+            // 本文が見出しだけのメモは、書き出しがタイトルと同じになるので出さない（同じ言葉が 2 回並ぶため）
+            let excerpt = home_excerpt(&m.body);
+            let excerpt = if excerpt == m.title {
+                String::new()
+            } else {
+                excerpt
             };
+            div()
+                // id はパスから作る（読み直しで並びがずれても、押した行が別のメモにならない）。同じメモが 2 回並ぶとき
+                // （大文字小文字だけ違うパスで最近開いた）だけ、何回目かで分ける
+                .id((key, stable_id(&m.file).wrapping_add(nth)))
+                // E2E テストのときだけ、行の枠を欄の名前とメモで覚える（tools/e2e の home.test.mjs）
+                .relative()
+                .children(super::e2e::target(|| format!("home:{title}:{}", m.file)))
+                // 欄の中の上からの番号でも覚える（id はメモのパスから作るので、番号では引けない。shape・textsize）
+                .children(super::e2e::target(|| format!("home-row:{key}:{i}")))
+                .w_full()
+                .p(px(6.))
+                .flex()
+                .items_center()
+                .gap(px(10.))
+                .rounded(crate::shape::radius())
+                .cursor_pointer()
+                .text_size(style::fs_ui() + px(0.5))
+                // 行の高さは本文の 1.6 倍（body の line-height）
+                .line_height((style::fs_ui() + px(0.5)) * 1.6)
+                .hover(|s| s.bg(theme::hover_bg()))
+                // 乗せると「フォルダ/題」を出す（home.js 105 行の title）
+                .tooltip(crate::tooltip::tip(home_tip(&m.folder, &m.title)))
+                // ふつうのタブで開く（emptystate.js 81 行の openMemo。nav.js 92 行で preview の既定は false）
+                .on_click(cx.listener(move |this, _, _, cx| {
+                    this.open_memo_as(idx, Jump::Keep, false, cx);
+                    this.reveal_opened(idx, cx)
+                }))
+                // 印: ステータスがあればその印、無ければファイルのアイコン（薄く）
+                .child(match status {
+                    Some(s) => status_mark(s, crate::shape::Place::Panel),
+                    None => icon(Icon::File, 14.)
+                        .text_color(theme::muted())
+                        .opacity(0.7),
+                })
+                .child(
+                    div()
+                        .flex_shrink()
+                        .max_w(gpui::relative(0.45))
+                        .truncate()
+                        .when(dim, |d| d.text_color(theme::muted()))
+                        .child(crate::ellipsis::ellipsis(m.title.clone())),
+                )
+                .child(
+                    div()
+                        .flex_1()
+                        .min_w_0()
+                        .truncate()
+                        .text_size(style::fs_sm())
+                        .text_color(theme::muted())
+                        .child(crate::ellipsis::ellipsis(excerpt)),
+                )
+                .children(now.map(|(now_ms, offset)| {
+                    div()
+                        .flex_none()
+                        .text_size(style::fs_xs())
+                        .text_color(theme::muted())
+                        .child(crate::clock::rel_time(m.updated_ms, now_ms, offset))
+                }))
+        };
 
         let (date, weekday) = crate::clock::now()
             .map(|t| t.home_title())
             .unwrap_or_default();
         let mut page = div()
-            .max_w(px(760.))
+            .w_full()
+            .max_w(px(780.))
+            .mx_auto()
             .pt(px(28.))
             .px(gpui::relative(0.04))
             .pb(px(48.))

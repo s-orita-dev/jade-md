@@ -45,5 +45,17 @@ describe('すりガラスの地の重なり', () => {
         }
       }
     });
+
+    // 紙の下に窓の地を敷いたら、半透明の地が 2 枚重なって、紙がほとんど透けなくなった（2026-12-22 のレビュー）
+    it(`（jade-rs）${c.look}: 本文の紙は、紙の地 1 枚ぶんの濃さで透ける`, async () => {
+      await app.setPrefs({ appearance: c.look, windowGlass: true });
+      await app.waitFor((s) => s.theme === c.theme, { message: 'テーマが変わる' });
+      await app.send('frame');
+      const paper = await app.target('#page-sb');
+      const at = await app.pixels({ x: paper.x + paper.w / 2, y: paper.y + paper.h * 0.6, w: 4, h: 4 });
+      const alpha = parseInt(at.at(1, 1).slice(7, 9), 16);
+      // 紙の地（theme_table.rs の GLASS_THEMES の bg）の不透明度は、Light が d1、Dark が db
+      assert.ok(alpha <= 0xe0, `紙の不透明度が ${alpha.toString(16)}（2 枚重なっている）`);
+    });
   }
 });

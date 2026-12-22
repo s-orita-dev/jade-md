@@ -1,7 +1,0 @@
-cclick 170 190
-wait 700
-cclick 68 380
-wait 900
-move 200 22
-wait 400
-cshot fig-tag

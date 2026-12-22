@@ -171,7 +171,8 @@ function appThemeList() {
     ].join('\n'),
   );
 }
-const appPrefs = () => patched('prefs.js', [["mdSchemeOf: {}, theme: 'dark',", "mdSchemeOf: {}, theme: 'stone-dark',"]]);
+// 本文の幅の既定は、780px までで真ん中（pref_items.rs の pageWidth・pageFit）
+const appPrefs = () => patched('prefs.js', [["mdSchemeOf: {}, theme: 'dark',", "mdSchemeOf: {}, theme: 'stone-dark',"], ['pageWidth: 900', 'pageWidth: 780'], ['pageFit: true', 'pageFit: false']]);
 const appMdColors = () => patched('mdcolors.js', [['export const PRESET_SCHEMES = [', 'export const PRESET_SCHEMES = [']], `PRESET_SCHEMES.splice(0, PRESET_SCHEMES.length, ...${JSON.stringify(rustSchemes())});`);
 // パレットのテーマと形の項目は、Rust 版の明暗の 3 つ（システムに合わせる・ライト・ダーク。quick.rs の Sub::Theme）に替える。
 //   明暗は look.js が持つ（jadeLook.appearance）
@@ -180,7 +181,50 @@ const appPalette = () =>
     ["...THEMES.map((t) => ({ label: `テーマ: ${t.name}`, icon: 'palette', sub: true, share: true, when: () => getPref('theme') !== t.key, run: () => setPref('theme', t.key) })),",
      "...globalThis.jadeLook.APPEARANCES.map(([key, name]) => ({ label: `テーマ: ${name}`, icon: 'palette', sub: true, share: true, when: () => globalThis.jadeLook.appearance() !== key, run: () => globalThis.jadeLook.setAppearance(key) })),"],
     ['...STANDARD_SHAPES.map(', '...[].map('],
-  ]);
+    // メモは、名前で当たった物の後ろに、本文に語がある物を並べる（quick.rs の body_hits。語のまわりを右に出し、押すとその行へ移る）。
+    //   場所は、ルートが 1 つなのでルートの名前を省く（titlebar.rs の place_label）
+    ['function memoItems(q) {', 'function memoItems(q) {\n  const named = namedItems(q);\n  const ts = termsOf(q);\n  if (!ts.length) return named;\n  return [...named.map((it, i) => (i ? it : { ...it, head: \'メモ\' })), ...bodyItems(ts, named)];\n}\nfunction namedItems(q) {'],
+    ['<span class="d">${highlight(m.folder, ts)}</span>`,\n      run: () => gotoMemo(m.id),', '<span class="d">${esc(m.folder.split(\'/\').slice(1).join(\' / \'))}</span>`,\n      id: m.id,\n      run: () => gotoMemo(m.id),'],
+    ["items = mode.items(q);", "items = mode.items(q);\n  const heads = (it) => (it.head ? `<li class=\"demo-sec\">${it.head}</li>` : '');"],
+    ["items.map((it, i) => `<li data-i", "items.map((it, i) => `${heads(it)}<li data-i"],
+    ["const hint = mode === MODES[''] ?", "newName = mode === MODES[''] && !isSharing() ? newNameOf(q) : '';\n  const hint = newName ? `<li class=\"demo-sec\">操作</li><li class=\"demo-create\">${icon('plus', 16)}<span class=\"t\">「${esc(newName)}」という名前で新規メモ</span><kbd>Ctrl+Enter</kbd></li>` : mode === MODES[''] && !q ?"],
+    ["} else if (e.key === 'Enter' && !e.isComposing) {", "} else if (e.key === 'Enter' && e.ctrlKey && newName) {\n      e.preventDefault();\n      createNamed();\n    } else if (e.key === 'Enter' && !e.isComposing) {"],
+    ["    const li = e.target.closest('li[data-i]');", "    if (e.target.closest('li.demo-create')) return createNamed();\n    const li = e.target.closest('li[data-i]');"],
+    ["import { newMemo, newNamedMemo,", "import { createMemo, newMemo, newNamedMemo,"],
+  ], [
+    '// 打った語を名前にした新しいメモ（quick.rs の quick_new_name・create_from_quick）。選択中のフォルダに作る',
+    "let newName = '';",
+    "const newFolder = () => state.focusFolder || findMemo(curKey())?.folder || state.memos[0]?.folder || '';",
+    "const newNameOf = (q) => (!q || /[\\\\/:*?\"<>|]/.test(q) || state.memos.some((m) => m.folder === newFolder() && m.title.toLowerCase() === q.toLowerCase()) ? '' : q);",
+    'function createNamed() {',
+    '  const name = newName;',
+    '  closePalette();',
+    '  createMemo(name, newFolder());',
+    '}',
+    '// 本文に語があるメモ（quick_open.rs の around_hit: 語より前が 8 字より長ければ、頭を「…」で切る）',
+    'function bodyItems(ts, named) {',
+    '  const seen = new Set(named.map((it) => it.id));',
+    '  const out = [];',
+    '  for (const m of visibleMemos()) {',
+    '    if (seen.has(m.id) || !hasAll(`${m.title}\\n${m.body}`.toLowerCase(), ts)) continue;',
+    '    let pos = 0;',
+    '    for (const line of m.body.split(\'\\n\')) {',
+    '      const text = line.trim().replace(/^[-*+># ]+/, \'\').replace(/^\\[[ xX]\\] /, \'\').trim();',
+    '      const at = Math.min(...ts.map((t) => text.toLowerCase().indexOf(t)).filter((i) => i >= 0));',
+    '      if (Number.isFinite(at)) {',
+    '        const start = pos;',
+    '        const shown = (at > 8 ? \'…\' + text.slice(at - 8) : text).slice(0, 61);',
+    '        out.push({ updated: m.updated, html: `${icon(\'file\', 14)}<span class="t">${highlight(m.title, ts)}</span><span class="d">${highlight(shown, ts)}</span>`, run: () => gotoPos(m.id, start) });',
+    '        break;',
+    '      }',
+    '      pos += line.length + 1;',
+    '    }',
+    '  }',
+    '  out.sort((a, b) => b.updated - a.updated);',
+    '  if (out.length) out[0].head = \'本文に含むメモ\';',
+    '  return out.slice(0, 30);',
+    '}',
+  ].join('\n'));
 
 // mdsyntax.js（コードブロックの色付けの言語の一覧 codeLanguages を markdown() に渡す所）に、一覧を見た目の層（look.js の
 //   jadeLook.codeLanguages）が返す一覧に入れ替える行を足す。codeLanguages は束（vendor/codemirror.js）が export した配列で、
@@ -266,6 +310,8 @@ export function demoEntries() {
   const map = new Map();
   const file = (full) => () => fs.readFileSync(full);
   for (const name of ['shim.js', 'look.css', 'look.js', 'clear.svg', 'check.svg', 'check-ink.svg', 'control.js']) map.set(name, file(path.join(here, name)));
+  // コールアウトの印（look.css が使う。Rust 版の絵）
+  for (const name of ['info', 'status-done', 'star', 'warn', 'status-dropped']) map.set(`icons/${name}.svg`, file(path.join(repo, 'apps', 'jade-gpui', 'assets', 'icons', `${name}.svg`)));
   map.set('rust/stone.css', stoneCss);
   map.set('vault.json', vaultJson);
   map.set('THIRD-PARTY-LICENSES.txt', thirdPartyLicenses);

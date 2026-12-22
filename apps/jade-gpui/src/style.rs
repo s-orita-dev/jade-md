@@ -389,26 +389,38 @@ pub fn page_pad(width: f32) -> Pixels {
     px((width * 0.04).clamp(16., 40.))
 }
 
+/// 紙の左右の余白に、本文の幅（`page_width`）を抑えて真ん中に置くための空きを足したもの。
+/// 題・行・図のどれも、この余白だけで置き場所と幅が決まる（ほかで幅を抑えたり寄せたりしない）
+fn side_pad(width: f32, page_width: Option<f32>) -> Pixels {
+    let spare = page_width.map_or(0., |w| (width - w).max(0.) / 2.);
+    // 半端な画素に置くと、画面の倍率によって字の左の端がそろわないので、整数にする
+    page_pad(width) + px(spare.floor())
+}
+
 /// 編集欄が描いた紙の余白。編集欄の幅は描いた後にしか分からないので、描くたびに測った幅を覚え、
 /// 余白が前の描画と変わったら（開いた直後・分割・窓の大きさ）、もう一度描いてそろえる
 #[derive(Default)]
-pub struct PagePad(std::cell::Cell<f32>);
+pub struct PagePad {
+    width: std::cell::Cell<f32>,
+    page_width: std::cell::Cell<Option<f32>>,
+}
 
 impl PagePad {
     /// 測った幅 `width` で、前に描いた余白から変わるか
     pub fn stale(&self, width: f32) -> bool {
-        page_pad(width) != page_pad(self.0.get())
+        side_pad(width, self.page_width.get()) != self.get()
     }
 
-    /// 幅 `width` で描くことを覚え、その余白を返す
-    pub fn observe(&self, width: f32) -> Pixels {
-        self.0.set(width);
-        page_pad(width)
+    /// 幅 `width`・本文の幅 `page_width` で描くことを覚え、その余白を返す
+    pub fn observe(&self, width: f32, page_width: Option<f32>) -> Pixels {
+        self.width.set(width);
+        self.page_width.set(page_width);
+        self.get()
     }
 
     /// 前に描いた余白（題とタグの欄を、本文の左端にそろえるのに使う）
     pub fn get(&self) -> Pixels {
-        page_pad(self.0.get())
+        side_pad(self.width.get(), self.page_width.get())
     }
 }
 
@@ -537,7 +549,7 @@ pub struct TextPrefs {
 impl Default for TextPrefs {
     /// 設定が無いとき（Electron 版の既定値と同じ）
     fn default() -> Self {
-        Self::from_values(16.0, 28.0, 14.0, 1.8, 900.0, true)
+        Self::from_values(16.0, 28.0, 14.0, 1.8, 780.0, false)
     }
 }
 
@@ -691,17 +703,27 @@ mod tests {
     fn page_pad_follows_the_measured_width() {
         let p = PagePad::default();
         // 開いた直後（まだ測っていない）
-        assert_eq!(p.observe(0.), px(16.));
+        assert_eq!(p.observe(0., None), px(16.));
         // 測れたら描き直しを頼み、余白を決め直す
         assert!(p.stale(1100.));
-        assert_eq!(p.observe(1100.), px(40.));
+        assert_eq!(p.observe(1100., None), px(40.));
         assert!(!p.stale(1100.));
         // 分割して狭くなったら、また描き直す（467px のペインは 4% で約 19px）
         assert!(p.stale(467.));
-        assert_eq!(p.observe(467.), px(467. * 0.04));
+        assert_eq!(p.observe(467., None), px(467. * 0.04));
         // 余白の変わらない幅の違い（上限の 40px のまま）では描き直さない
-        p.observe(1100.);
+        p.observe(1100., None);
         assert!(!p.stale(1300.));
+    }
+
+    /// 本文の幅を抑えたときは、残りを左右に分けて真ん中に置く。狭い窓では、ふだんの余白だけになる
+    #[test]
+    fn page_pad_centers_a_limited_page() {
+        let p = PagePad::default();
+        assert_eq!(p.observe(1180., Some(780.)), px(200. + 40.));
+        // 幅が変われば余白も変わるので、描き直す
+        assert!(p.stale(1300.));
+        assert_eq!(p.observe(700., Some(780.)), px(28.));
     }
 
     #[test]

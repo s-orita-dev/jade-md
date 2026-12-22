@@ -14,7 +14,7 @@ Windows の設定で「アニメーション効果」をオフにしていると
 ようこそ画面にしても、未保存の下書きはタブに戻します（次の起動から効きます）	Unsaved drafts still reopen in tabs. Takes effect the next time Jade starts.
 ウィンドウ	Window
 ウィンドウをすりガラスにする	Make the window frosted glass
-オフにすると、本文を上の「本文の幅」までに抑えて、左に寄せて置きます	When off, the body is limited to the “Body width” above and aligned to the left.
+オフにすると、本文を上の「本文の幅」までに抑えて、真ん中に置きます	When off, text is limited to the page width above and centered
 カーソルのある行を強調する	Highlight the cursor line
 カーソルの行	Cursor line
 ゴシック	Sans-serif

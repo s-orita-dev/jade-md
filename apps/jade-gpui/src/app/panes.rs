@@ -583,7 +583,8 @@ impl JadeApp {
             let tools_left: f32 = order[n..].iter().map(|&(_, w)| w).sum::<f32>()
                 + if fold { topbar_button_w(false) } else { 0. };
             let room = self.top_row_room(left, split, bar_w, 4.) - SPACER_MIN - tools_left;
-            tab_cap.set(tab_cap_of(room, items.len()));
+            let gaps = TAB_GAP * items.len().saturating_sub(1) as f32;
+            tab_cap.set(tab_cap_of(room - gaps, items.len()));
         }
         let new_tab = (!folded.new_tab).then(|| {
             topbar_button(id("tab-new"), Icon::Plus)
@@ -660,6 +661,8 @@ impl JadeApp {
             .occlude()
             .capture_any_mouse_down(Self::to_side(left, cx))
             .flex()
+            .items_center()
+            .gap(px(TAB_GAP))
             .overflow_x_scroll()
             .track_scroll(&strip_scroll)
             .on_drag_move(
@@ -693,7 +696,7 @@ impl JadeApp {
             |strip: gpui::Stateful<Div>| div().flex().min_w(px(0.)).h_full().child(strip.h_full());
         let strip_el = wrap(strip).into_any_element();
         // 線を引かない帯
-        let shell = bar.h(px(TOPBAR_H)).bg(theme::bar_bg());
+        let shell = bar.h(px(TOPBAR_H)).bg(theme::gap_bg());
         // 帯の幅が変わったとき（窓を狭めた・サイドバーや情報パネルを開いた・分割の比を変えた）に、選んだタブが帯の外へ押し出されたら
         //   流し直す（R185。選んだとき・開いたときだけだと、狭めた帯の外に選んだタブが残った）。流すのは「幅が変わる前は欠けずに
         //   見えていて、幅の変化で見えなくなった」ときだけ。自分で帯を流して選んだタブを外へ出した後は、幅が変わっても流した位置のまま
@@ -1043,10 +1046,11 @@ impl JadeApp {
         doc: Option<&OpenDoc>,
         pane_tabs: &crate::tabs::Tabs<Entity<Editor>>,
         inactive: bool,
-        window: &Window,
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let topbar = self.render_tabs(doc, pane_tabs, inactive, cx);
+        // サイドバーの無い側だけ、紙の左にも空きを取る（サイドバーがあれば、そこからすぐ紙が始まる）
+        let left_edge = inactive != self.active_left && !self.sidebar_drawn();
         div()
             .id(if inactive != self.active_left {
                 "pane-l"
@@ -1077,18 +1081,17 @@ impl JadeApp {
             }))
             // タブの帯は、どの形も一番上の段に、枠（本文の欄）の上に並べる（2026-12-02 のユーザーの決め「窓枠も、上にそろえて
             //   ブロック型と統一」。前の窓枠は、帯の真ん中を枠の上の線に重ねていた）。窓枠は枠と同じだけ内に寄せる
-            //   共有中はタブの帯を出さない。窓枠は一番上の段を空けておく（枠の上の線を窓のボタンの下に通さず、検索の欄の上の端の高さの
-            //   まま）。ブロック・帳面は前と同じく本文を一番上から始める（Electron 版の共有中と同じ並び）
-            .children(topbar)
+            //   共有中はタブの帯を出さず、一番上の段を空けておく（紙を窓のボタンの下に通さない）
+            .map(|d| match topbar {
+                Some(bar) => d.child(bar),
+                None => d.child(div().flex_none().h(px(TOPBAR_H)).bg(theme::gap_bg())),
+            })
             .child(pane_frame(
                 div()
                     .flex_1()
                     .min_h(px(0.))
                     .flex()
                     .flex_col()
-                    // タブの段の下・本文の上に、開いているメモの場所の細い行（前のタイトルバーの真ん中のパンくず。app/titlebar.rs）。
-                    //   前のパンくずと同じく、共有中も出す（出しているメモの場所だけで、ほかのメモ名は出ない）
-                    .child(self.render_path_row(doc, !inactive, cx))
                     // 状態の帯の分だけ編集欄を縮め、本文の最後の行に帯を重ねない（Electron 版は帯を編集欄の下に並べる）
                     .when_some(doc.and_then(|d| status_bar_room(d, cx)), |d, room| {
                         d.pb(room)
@@ -1110,17 +1113,13 @@ impl JadeApp {
                             .child(self.render_main(doc, cx)),
                     )
                     .relative()
+                    // 右下の表示
+                    .children(doc.and_then(|d| {
+                        render_doc_footer(d, (self.cur_zoom(), self.default_zoom()), cx)
+                    }))
                     .children(self.render_drop_zones(pane_tabs, inactive, cx)),
+                left_edge,
             ))
-            // 右下の表示
-            .children(
-                doc.and_then(|d| render_doc_footer(d, (self.cur_zoom(), self.default_zoom()), cx)),
-            )
-            // パレットは、本文より後に、場所の行の所へ前のタイトルバーと同じ高さで重ねる（app/titlebar.rs の render_pane_palette）。
-            //   タブの段の下
-            .when(!inactive, |d| {
-                d.children(self.render_pane_palette(TOPBAR_H, 0., window, cx))
-            })
             .into_any_element()
     }
 
@@ -1267,23 +1266,25 @@ impl JadeApp {
     }
 
     /// 本文の場所。分割していれば左右に 2 つのペインを並べる。
-    pub(super) fn render_panes_area(&self, window: &Window, cx: &mut Context<Self>) -> AnyElement {
+    pub(super) fn render_panes_area(&self, cx: &mut Context<Self>) -> AnyElement {
         let area = div()
             // E2E が枠を読む（Electron 版の #main）
             .id("main")
             .flex_1()
             .min_w(px(0.))
             .h_full()
-            .flex();
+            .flex()
+            // 紙のまわりとタブの段は、サイドバーと続きの地
+            .bg(theme::around_paper());
         // サイドバーの仕切りは、本文の場所の左端に重ねる（サイドバーと本文の両方の上に描くため、本文の後に置く）
         let area = area.relative();
         let splitter = self.render_side_splitter(cx);
-        let active = self.render_pane(self.doc.as_ref(), &self.tabs, false, window, cx);
+        let active = self.render_pane(self.doc.as_ref(), &self.tabs, false, cx);
         // 共有モード中は、操作中のペインだけを出す（もう一方に、範囲の外のメモが出ていることがある）
         let Some(other) = self.other.as_ref().filter(|_| !crate::share::is_sharing()) else {
             return area.child(active).children(splitter).into_any_element();
         };
-        let other = self.render_pane(other.doc.as_ref(), &other.tabs, true, window, cx);
+        let other = self.render_pane(other.doc.as_ref(), &other.tabs, true, cx);
         let (left, right) = if self.active_left {
             (active, other)
         } else {
@@ -1300,7 +1301,8 @@ impl JadeApp {
             .top_0()
             .bottom_0()
             .left(gpui::relative(ratio))
-            .ml(px(-3.))
+            // 左の紙の右の空き（shape::PAPER_GAP）の真ん中に重ねる
+            .ml(px(-shape::PAPER_GAP / 2. - 3.))
             .w(px(6.))
             .cursor(gpui::CursorStyle::ResizeColumn)
             .tooltip(tip(tr(
@@ -1313,7 +1315,7 @@ impl JadeApp {
                     .bottom_0()
                     .left(px(2.))
                     .right(px(2.))
-                    .bg(divider_color())
+                    // 紙と紙の間の空きで分かれて見えるので、線は乗せたときだけ
                     .group_hover(GROUP, |s| s.bg(divider_hover_color())),
             )
             .on_drag(DraggedDivider, |_, _, _, cx| cx.new(|_| DraggedDivider))
@@ -1660,16 +1662,14 @@ fn render_doc_footer(
         .gap(px(12.))
         .text_size(style::fs_xs())
         .text_color(theme::muted());
-    // 右下から 14px・6px に、薄い線の小さな箱
+    // 紙の右下の隅に、字だけを置く（下を流れる本文の字と重ならないよう、紙と同じ地だけ敷く）
     let bar = bar
-        .bottom(px(6.))
+        .bottom(px(8.))
         .right(px(14.))
-        .px(px(8.))
+        .px(px(6.))
         .py(px(1.))
         .rounded(shape::radius())
-        .border_1()
-        .border_color(theme::border())
-        .bg(theme::panel());
+        .bg(theme::bg());
     // id は E2E が右下の札を測るため（tools/e2e。Electron 版の .e-status）
     Some(bar.id("e-status").children(items).into_any_element())
 }
@@ -1857,18 +1857,22 @@ fn tab_tip(file: &str, dirty: bool, locked: bool, preview: bool) -> String {
     s
 }
 
-/// タブ 1 つの形（ブラウザーのタブと同じ作り）。`on` は選択中、`other_pane` は操作中でない方のペイン。
-/// 選択中は本文の地で上の角を丸め、下の本文の欄とつなげる。もう一方のペインの選択中は、乗せたときの地。
+/// タブの高さと、タブの間
+const TAB_H: f32 = 28.;
+const TAB_GAP: f32 = 4.;
+
+/// タブ 1 つの形（角丸の札。サイドバーの選択中の行と同じ見た目）。`on` は選択中、`other_pane` は操作中でない方のペイン。
+/// もう一方のペインの選択中は、乗せたときの地。
 /// `key` は乗せたときの色の移り変わりで、タブを見分ける名前
 fn tab_look(d: Stateful<Div>, key: String, on: bool, other_pane: bool) -> Stateful<Div> {
     let d = d
-        .h_full()
-        .pl(px(14.))
-        .pr(px(8.))
+        .h(px(TAB_H))
+        .pl(px(12.))
+        .pr(px(6.))
         .gap(px(8.))
-        .rounded_t(shape::radius());
+        .rounded(shape::radius());
     match (on, other_pane) {
-        (true, false) => d.bg(theme::ground()).text_color(theme::text_strong()),
+        (true, false) => shape::side_selected(d),
         (true, true) => d.bg(theme::hover_bg()).text_color(theme::text()),
         // 乗せたときの色は 0.09 秒かけて移す（設定「動き」。motion.css の .tab）
         _ => crate::motion::hover_bg(d.text_color(theme::muted()), key, theme::hover_bg()),
@@ -2040,14 +2044,45 @@ fn topbar_button_el(
         .child(content)
 }
 
-/// 編集欄（知らせの帯・本文・下の帯）の地: 本文の地（themes.css の .content）
-fn pane_frame(body: Div) -> Div {
-    body.bg(theme::ground())
-}
-
-/// ペインの仕切りの線（style.css 175 行）
-fn divider_color() -> gpui::Rgba {
-    theme::border()
+/// 編集欄（知らせの帯・本文・下の帯）の紙: 窓の地の上に置いた、角丸の 1 枚の面。`left_edge` は窓の左の端に接しているか
+fn pane_frame(body: Div, left_edge: bool) -> Div {
+    use crate::style::JadeStyled as _;
+    let paper = body
+        .min_w(px(0.))
+        .bg(theme::ground())
+        .overflow_hidden()
+        .rounded(shape::radius_lg())
+        .border_1()
+        .border_color(theme::line_soft())
+        // 影は紙の下にも敷かれるので、すりガラスの間は付けない（紙が濃くなる）
+        .when(!theme::is_glass(), |d| d.float_shadow());
+    // 紙の外の空き
+    let gap = || {
+        div()
+            .flex_none()
+            .w(px(shape::PAPER_GAP))
+            .bg(theme::gap_bg())
+    };
+    div()
+        .flex_1()
+        .min_h(px(0.))
+        .flex()
+        .flex_col()
+        .child(
+            div()
+                .flex_1()
+                .min_h(px(0.))
+                .flex()
+                .children(left_edge.then(gap))
+                .child(paper)
+                .child(gap()),
+        )
+        .child(
+            div()
+                .flex_none()
+                .h(px(shape::PAPER_GAP))
+                .bg(theme::gap_bg()),
+        )
 }
 
 /// マウスを乗せた仕切りの線（style.css 176 行）

@@ -1,9 +1,8 @@
 //! スクロールできる欄の、細いスクロールバー（Electron 版の style.css 40〜50 行）。
 //!
 //! Electron 版は、すべての要素に `scrollbar-width: thin` と透明の色を付け、マウスが乗っている要素だけ
-//! `color-mix(in srgb, var(--sb-base) 30%, transparent)` でつまみを見せる。--sb-base はふだん文字の色、サイドバーと左端の列は
-//! サイドバーの文字の色。Chromium の細いバー（Windows）は、幅 10px の帯の上下に高さ 13px の矢印の場所（幅 7px・高さ 4px の三角）、
-//! その間の溝に、太さ 6px の角の丸いつまみを描く（Electron 版を動かして、拡大して測った。.audit/sb）。
+//! `color-mix(in srgb, var(--sb-base) 30%, transparent)` でつまみを見せる。--sb-base はふだん文字の色、サイドバーはサイドバーの文字の色。
+//! 太さ 6px の角の丸いつまみだけを描く。上下の矢印は置かない（古い Windows に見えるため。Electron 版とはわざと違える。2026-12-22）。
 //!
 //! 使い方: 縦にスクロールする欄を [`scroll_y`]（`overflow_y_scroll` の div）・[`scroll_handle`]（uniform_list）・
 //! [`scroll_list`]（ListState の list）で包む。バーは、マウスが乗っている間だけ、
@@ -27,16 +26,14 @@ use crate::theme;
 
 /// バーの帯の幅（Chromium の細いバー）
 pub const BAR_W: f32 = 10.;
-/// 上下の矢印の場所の高さ（溝はこの内側）
-const ARROW_H: f32 = 13.;
-/// つまみと矢印の真ん中の、帯の左からの位置（Chromium は帯の真ん中より少し左に描く）
+/// 溝の上下の空き（矢印は置かない。角の丸い面の端に、つまみが付かないようにする）
+const TRACK_PAD: f32 = 4.;
+/// つまみの真ん中の、帯の左からの位置（Chromium は帯の真ん中より少し左に描く）
 const MID_X: f32 = 4.4;
 /// つまみの太さ
 const THUMB_W: f32 = 6.;
 /// つまみの最小の長さ（長い一覧でも、つかめる大きさを残す。本文の印の scrollmark.js の MIN_THUMB と同じ）
 pub const MIN_THUMB: f32 = 16.;
-/// 矢印を押したときに動かす量（Chromium の 1 行分）
-const ARROW_STEP: f32 = 40.;
 /// 溝を押したときに動かす割合（Chromium の 1 画面分: 見えている高さの 87.5%）
 const PAGE_FRACTION: f32 = 0.875;
 
@@ -58,7 +55,7 @@ pub enum Base {
     Side,
 }
 
-/// つまみと矢印の色（--sb-base の 30%）。テーマ（帳面など）で変えるときは、ここで決める
+/// つまみの色（--sb-base の 30%）。テーマ（帳面など）で変えるときは、ここで決める
 pub fn bar_color(base: Base) -> gpui::Rgba {
     let c = match base {
         Base::Main => theme::text(),
@@ -502,7 +499,7 @@ impl Element for Scrollbars {
 
     fn prepaint(
         &mut self,
-        _: Option<&GlobalElementId>,
+        id: Option<&GlobalElementId>,
         _: Option<&InspectorElementId>,
         bounds: Bounds<Pixels>,
         layout: &mut Layout,
@@ -510,6 +507,10 @@ impl Element for Scrollbars {
         cx: &mut App,
     ) -> Prepaint {
         layout.child.prepaint(window, cx);
+        // E2E が、つまみの溝の長さを知るため（tools/e2e/scrollbar.mjs。E2E でなければ何もしない）
+        if let Some(id) = id {
+            gpui::record_element(id, bounds, window.content_mask().bounds);
+        }
         // 欄の全体の当たりは中身の後（上）に置く。Normal の当たりは下の当たりを隠さないので中身の操作は邪魔せず、
         // 中身がマウスを通さない当たり（本文の編集欄など）を持っていても、乗っていると分かる。後から描く浮く物（メニュー）の下には隠れる
         let area = window.insert_hitbox(bounds, HitboxBehavior::Normal);
@@ -542,8 +543,8 @@ impl Element for Scrollbars {
         let drag = layout.drag.clone();
         let (view, max, offset) = source.metrics(bounds);
         let bar_box = bar.bounds;
-        let track_top = bar_box.top() + px(ARROW_H);
-        let track = (f32::from(bar_box.size.height) - 2. * ARROW_H).max(0.);
+        let track_top = bar_box.top() + px(TRACK_PAD);
+        let track = (f32::from(bar_box.size.height) - 2. * TRACK_PAD).max(0.);
         // 本文の一覧をつかんでいる間は、つかんだときの見積もりで描く（Grip）。中身の本当の長さを使う欄は、今までどおり今の長さで
         let list = matches!(source, Source::List(_));
         let (top, h) = match drag.get() {
@@ -562,8 +563,6 @@ impl Element for Scrollbars {
         if hovered || dragging {
             let color = bar_color(self.base);
             window.paint_quad(gpui::fill(thumb_box, color).corner_radii(px(THUMB_W / 2.)));
-            paint_arrow(window, bar_box, true, color);
-            paint_arrow(window, bar_box, false, color);
         }
         window.set_cursor_style(CursorStyle::Arrow, &bar);
 
@@ -617,10 +616,6 @@ impl Element for Scrollbars {
                         Source::Handle(_) => None,
                     };
                     drag.set(Some(Grip::new(f32::from(y), offset, track, h, max, row)));
-                } else if y < track_top {
-                    source.set((offset - ARROW_STEP).max(0.));
-                } else if y >= track_top + px(track) {
-                    source.set((offset + ARROW_STEP).min(max));
                 } else if y < thumb_box.top() {
                     source.set((offset - view * PAGE_FRACTION).max(0.));
                 } else {
@@ -654,30 +649,6 @@ fn bar_bounds(bounds: Bounds<Pixels>) -> Bounds<Pixels> {
         point(bounds.right() - px(BAR_W), bounds.top()),
         size(px(BAR_W), bounds.size.height),
     )
-}
-
-/// 上下の矢印の場所の、小さな三角（幅 7px・高さ 4px。Electron 版を拡大して測った）
-fn paint_arrow(window: &mut Window, bar: Bounds<Pixels>, up: bool, color: gpui::Rgba) {
-    let cx = bar.left() + px(MID_X);
-    let cy = if up {
-        bar.top() + px(ARROW_H / 2.)
-    } else {
-        bar.bottom() - px(ARROW_H / 2.)
-    };
-    let (w, h) = (px(3.6), px(2.));
-    let (tip, base) = if up {
-        (cy - h, cy + h)
-    } else {
-        (cy + h, cy - h)
-    };
-    let mut b = gpui::PathBuilder::fill();
-    b.move_to(point(cx, tip));
-    b.line_to(point(cx + w, base));
-    b.line_to(point(cx - w, base));
-    b.close();
-    if let Ok(path) = b.build() {
-        window.paint_path(path, color);
-    }
 }
 
 #[cfg(test)]

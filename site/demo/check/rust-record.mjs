@@ -79,7 +79,10 @@ for (const theme of themes) {
         if (!line) throw new Error(`${theme} ${scene}: Rust 版にコードの行 ${CODE_INK.line} が無い`);
         const [x, y, w, h] = line.bounds;
         const [top, bottom] = CODE_INK.pad;
-        ((record.codeInk ??= {})[theme] ??= {})[scene] = inkProfile(img, [x + 2, y + top, w - 4, h - top - bottom], scale);
+        ((record.codeInk ??= {})[theme] ??= {})[scene] = {
+          ...inkProfile(img, [x + 2, y + top, w - 4, CODE_INK.rowH], scale),
+          second: inkProfile(img, [x + 2, y + top + CODE_INK.rowH, w - 4, h - top - bottom - CODE_INK.rowH], scale).ink,
+        };
       }
       console.log(`ok   ${theme} ${scene}  部品 ${SCENE_PARTS[scene].length}`);
     } catch (e) {

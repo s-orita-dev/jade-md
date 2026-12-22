@@ -309,7 +309,8 @@ fn main() {
         trace_startup("window_opened");
         window
             .update(cx, |view, window, cx| {
-                view.focus_search_input(window, cx);
+                // キー（Ctrl+P・Ctrl+N など）がすぐ効くように、アプリ全体に置く。サイドバーの検索の欄には置かない（欄は使うときだけ出す）
+                window.focus(&gpui::Focusable::focus_handle(view, cx));
                 view.restore_focus_when_lost(window, cx);
                 glass::follow_prefs(window, cx);
                 // Windows の明暗が変わったら、「システムに合わせる」のテーマを、起動し直さずに切り替える

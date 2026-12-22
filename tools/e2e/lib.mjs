@@ -731,6 +731,12 @@ ${await this.diagnose()}`;
     return this.send(`${area}.${name}`, args);
   }
 
+  // サイドバーの一覧を絞り込む欄を出して、フォーカスする（ふだんは欄でなく、検索の窓を開く行 #search-open が出ている）
+  async openFilter() {
+    await this.key('Ctrl+Shift+F');
+    return this.target('#search-field');
+  }
+
   // コマンドパレットから実行する（Electron 版の command）
   async command(label) {
     await this.key('Ctrl+Shift+P');

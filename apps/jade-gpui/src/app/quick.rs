@@ -1,17 +1,19 @@
-//! Ctrl+P とコマンドパレット。Electron 版と同じく、タイトルバーのパンくずがその場で入力欄になり、
-//! 下に結果の箱を出す（palette.js・nav.js・style.css の #cmd-input・#cmd-list・shapes.css）。
+//! Ctrl+P とコマンドパレット。窓の真ん中に浮かせた 1 つの箱に、入力欄と結果を並べる（中身と動きは Electron 版の palette.js・nav.js）。
+//! メモは、名前で当たった物を先に、続けて本文に語がある物を出す（Electron 版は名前だけ。サイドバーの検索と 2 つに分かれて
+//! いて、名前の合うメモがフォルダの並びに埋もれたので、1 つにした。2026-12-22）。
 //! 何を探すかは入力の先頭の 1 文字で決まる（`>` コマンド・`@` このメモの見出し・`#` すべてのメモの見出し）
 
 use super::*;
 use crate::i18n::{n_, tf, tr};
 use crate::palette::{Pick, Sub};
 use crate::quick_open::Mode;
-use crate::style::JadeStyled;
 use crate::titlebar_dims as tb;
 use gpui::HighlightStyle;
 
 /// 何も打たずに開いたとき、先頭に出す最近使ったコマンドの数（Electron 版の RECENT_COMMANDS）
 const RECENT_COMMANDS: usize = 5;
+/// 本文で当たったメモを出す数
+const BODY_HITS: usize = 30;
 
 /// 何も打っていない Ctrl+P の欄の下に出す案内（palette.js の hint）
 const HINT: &str =
@@ -87,6 +89,8 @@ impl JadeApp {
             items: Vec::new(),
             subs: Vec::new(),
             pinned: 0,
+            body: Vec::new(),
+            create: None,
             cursor: 0,
             scroll: gpui::ScrollHandle::new(),
             _subscriptions: [changed, blur],
@@ -208,14 +212,94 @@ impl JadeApp {
                 (items, pinned)
             }
         };
+        let mut items = items;
+        let (body, create) = if mode == Mode::Memo && !empty {
+            let body = self.body_hits(query, &items);
+            items.extend(body.iter().map(|b| b.memo));
+            (body, self.quick_new_name(query))
+        } else {
+            (Vec::new(), None)
+        };
         let Some(quick) = &mut self.quick else {
             return;
         };
+        quick.body = body;
+        quick.create = create;
         quick.hits = hits;
         quick.items = items;
         quick.pinned = pinned;
         quick.cursor = 0;
         quick.scroll.scroll_to_item(0);
+        cx.notify();
+    }
+
+    /// 本文に語があるメモ（`named` は名前で当たったメモで、重ねて出さない）。最近開いた順、その後ろは更新の新しい順
+    fn body_hits(&self, query: &str, named: &[usize]) -> Vec<quick_open::BodyHit> {
+        let Some(vault) = &self.vault else {
+            return Vec::new();
+        };
+        let q = Query::parse(query);
+        if q.is_empty() {
+            return Vec::new();
+        }
+        let named: HashSet<usize> = named.iter().copied().collect();
+        let recent: HashMap<usize, usize> = self
+            .recent
+            .iter()
+            .filter_map(|f| vault.find(f))
+            .enumerate()
+            .map(|(r, i)| (i, r))
+            .collect();
+        let memos = vault.memos();
+        let mut found: Vec<usize> = vault
+            .search(&q)
+            .into_iter()
+            .filter(|i| !named.contains(i) && crate::share::allows(&memos[*i].folder))
+            .collect();
+        let rank = |i: &usize| recent.get(i).copied().unwrap_or(usize::MAX);
+        found.sort_by(|a, b| {
+            rank(a)
+                .cmp(&rank(b))
+                .then_with(|| memos[*b].updated_ms.total_cmp(&memos[*a].updated_ms))
+        });
+        found
+            .into_iter()
+            // 当たった行のあるメモだけ（語がタグだけにあるメモなどは、見せる行が無いので出さない）
+            .filter_map(|memo| {
+                let offset = *vault.hit_lines(memo, &q, 1).starts.first()?;
+                let line = memos[memo].body[offset..].split('\n').next()?;
+                Some(quick_open::BodyHit {
+                    memo,
+                    text: quick_open::around_hit(line, query),
+                    offset,
+                })
+            })
+            .take(BODY_HITS)
+            .collect()
+    }
+
+    /// 打った語をそのまま名前にして、新しいメモを作れるか（使えない字・同じフォルダに同じ名前・共有モード中は None）
+    fn quick_new_name(&self, query: &str) -> Option<String> {
+        let name = query.trim();
+        if crate::share::is_sharing() || jade_core::save::memo_name_error(name).is_some() {
+            return None;
+        }
+        let folder = self.focus_folder()?;
+        let taken = self.vault.as_ref()?.find(&format!("{folder}/{name}.md"));
+        taken.is_none().then(|| name.to_owned())
+    }
+
+    /// Ctrl+Enter・一番下の行: 打った語を名前にして、選択中のフォルダに新しいメモを作って開く
+    pub(super) fn create_from_quick(&mut self, cx: &mut Context<Self>) {
+        let Some(name) = self.quick.as_ref().and_then(|q| q.create.clone()) else {
+            return;
+        };
+        let Some(folder) = self.focus_folder() else {
+            return;
+        };
+        self.quick = None;
+        self.focus_doc = true;
+        self.create_linked_memo(&folder, &name, cx);
         cx.notify();
     }
 
@@ -576,9 +660,40 @@ impl JadeApp {
             .quick
             .as_ref()
             .and_then(|q| q.hits.as_ref()?.get(idx).cloned());
+        // 本文で当たったメモなら、その行へ移る
+        let line = self.quick.as_ref().and_then(|q| {
+            let at = q.cursor.checked_sub(q.items.len() - q.body.len())?;
+            q.body.get(at).map(|b| b.offset)
+        });
+        let query = self
+            .quick
+            .as_ref()
+            .map(|q| q.input.read(cx).text().to_owned())
+            .unwrap_or_default();
         self.quick = None;
+        if let Some(saved) = line {
+            // 未保存の編集があれば、保存した本文での位置はずれているので、いまの本文で探し直す
+            let file = self
+                .vault
+                .as_ref()
+                .and_then(|v| v.memos().get(idx))
+                .map(|m| m.file.clone())
+                .unwrap_or_default();
+            let offset = self
+                .editors
+                .get(&file)
+                .map(|o| o.editor.read(cx))
+                .filter(|e| e.is_dirty())
+                .and_then(|e| quick_open::first_line_with(e.body_text(), &query))
+                .unwrap_or(saved);
+            self.open_memo_as(idx, Jump::Offset(offset), false, cx);
+            self.reveal_opened(idx, cx);
+            self.focus_doc = true;
+            return;
+        }
         if let Some(h) = hit {
             self.open_memo_as(h.memo, Jump::Offset(h.offset), false, cx);
+            self.reveal_opened(h.memo, cx);
             self.focus_doc = true;
             return;
         }
@@ -612,29 +727,21 @@ impl JadeApp {
         }
         // Ctrl+P で開いたメモは仮開きにしない（Electron 版で仮開きになるのは、一覧のクリックだけ）
         self.open_memo_as(idx, Jump::Keep, false, cx);
+        self.reveal_opened(idx, cx);
         self.focus_doc = true;
     }
 
-    pub(super) fn close_quick(
-        &mut self,
-        _: &CloseQuick,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) {
+    pub(super) fn close_quick(&mut self, _: &CloseQuick, _: &mut Window, cx: &mut Context<Self>) {
         self.rename = None;
         self.quick = None;
         // 一覧の名前の欄（app/folder_ops.rs）も Esc でやめる
         self.cancel_tree_input(cx);
-        // 共有モード中は検索欄を隠しているので、本文に戻す（隠れた欄に戻すと、F5 などのキーが届かなくなる）
-        if crate::share::is_sharing() {
-            self.focus_doc = true;
-        } else {
-            self.focus_search_input(window, cx);
-        }
+        // 本文（メモを開いていなければアプリ全体）へ戻す
+        self.focus_doc = true;
         cx.notify();
     }
 
-    /// タイトルバーの中央の欄を、入力欄と、その下の結果の箱にしたもの（開いている間だけ）
+    /// 窓の真ん中に浮かせた、入力欄と結果の箱（開いている間だけ）。後ろは薄い幕で沈め、幕を押すと閉じる
     pub(super) fn render_palette(
         &self,
         window: &Window,
@@ -648,80 +755,104 @@ impl JadeApp {
             .id("quick-input")
             .key_context("QuickOpen")
             .relative()
-            .h(px(tb::CRUMB_H))
-            .pl(px(tb::CMD_INPUT_PAD_X))
-            .pr(px(tb::CMD_INPUT_PAD_X))
+            .h(px(tb::CMD_INPUT_H))
+            .px(px(tb::CMD_INPUT_PAD_X))
+            .gap(px(12.))
             .flex()
             .items_center()
-            .rounded(shape::radius_lg())
-            .text_size(style::fs_sm())
-            // 入力欄の行の高さ（枠の内側いっぱい。指定しないと字の上が欠ける）
-            .line_height(px(tb::CRUMB_H - 2.))
-            // 入力中の欄なので、枠はフォーカスの線（shape::input_frame と同じ）
-            .bg(theme::input_bg())
-            .border_1()
-            .border_color(theme::focus_border())
+            .text_size(style::fs_ui() + px(2.))
+            .line_height(px(28.))
+            .child(
+                icon(Icon::Search, 18.)
+                    .flex_none()
+                    .text_color(theme::muted()),
+            )
             .child(div().flex_1().min_w(px(0.)).child(quick.input.clone()));
-        let max_h = (f32::from(window.viewport_size().height) * tb::CMD_LIST_MAX_VH)
-            .min(tb::CMD_LIST_MAX_H);
+        let view = window.viewport_size();
+        let top = (f32::from(view.height) * 0.14).min(tb::CMD_TOP_MAX);
+        let max_h =
+            (f32::from(view.height) - top - tb::CMD_INPUT_H - 40.).clamp(80., tb::CMD_LIST_MAX_H);
         let list = div()
             .id("quick-list")
             .track_scroll(&quick.scroll)
             .max_h(px(max_h))
             .overflow_y_scroll()
-            .bg(theme::panel())
-            .rounded(shape::radius_lg())
-            .float_shadow()
-            .p(px(tb::CMD_LIST_PAD))
-            .border_1()
-            .border_color(theme::border())
+            .px(px(tb::CMD_LIST_PAD))
+            .pb(px(tb::CMD_LIST_PAD))
             .children(self.palette_rows(quick, mode, query, cx))
             .when(quick.items.is_empty(), |d| {
                 d.child(note_row(tr(mode.empty(self.doc.is_some(), query)), false))
             })
-            .when(mode == Mode::Memo, |d| d.child(note_row(tr(HINT), true)));
-        let gap = tb::CMD_LIST_GAP;
-        // 結果の箱は後ろの画面（タブ・本文）の上に重ねるので、最後に描く。押しても入力欄のフォーカスを外さない
-        let results = deferred(
+            .when_some(quick.create.clone(), |d, name| {
+                d.child(section_head(tr("操作"))).child(
+                    create_row(name)
+                        .on_click(cx.listener(|this, _, _, cx| this.create_from_quick(cx))),
+                )
+            })
+            .when(mode == Mode::Memo && query.trim().is_empty(), |d| {
+                d.child(note_row(tr(HINT), true))
+            });
+        let card = div()
+            .id("quick-results")
+            .occlude()
+            .w(px(tb::CMD_W.min(f32::from(view.width) - 32.)))
+            .flex()
+            .flex_col()
+            .bg(theme::panel())
+            .rounded(px(16.))
+            .border_1()
+            .border_color(theme::border())
+            .shadow(palette_shadow())
+            // 箱の中を押しても、入力欄のフォーカスを外さない
+            .on_mouse_down(MouseButton::Left, |_, window, _| window.prevent_default())
+            .child(input)
+            // 乗せている間だけ細いスクロールバー（scrollbar.rs）
+            .child(crate::scrollbar::scroll_handle(
+                "quick-list-sb",
+                list,
+                quick.scroll.clone(),
+                crate::scrollbar::Base::Main,
+            ));
+        Some(
             div()
                 .absolute()
-                .left_0()
-                .right_0()
-                .top(px(tb::CRUMB_H))
-                .flex()
-                .flex_col()
-                .child(div().h(px(gap)))
+                .inset_0()
                 .child(
                     div()
-                        .id("quick-results")
-                        .relative()
+                        .id("quick-veil")
+                        .absolute()
+                        .inset_0()
                         .occlude()
-                        .on_mouse_down(MouseButton::Left, |_, window, _| window.prevent_default())
+                        .bg(gpui::rgba(if theme::is_dark() {
+                            0x00000059
+                        } else {
+                            0x2b2a271a
+                        }))
+                        .on_mouse_down(
+                            MouseButton::Left,
+                            cx.listener(|this, _, window, cx| {
+                                window.prevent_default();
+                                this.quick = None;
+                                this.focus_doc = true;
+                                cx.notify();
+                            }),
+                        ),
+                )
+                .child(
+                    div()
+                        .absolute()
+                        .top(px(top))
+                        .left_0()
+                        .right_0()
+                        .flex()
+                        .justify_center()
                         // 設定「動き」: 上から少し下りてくる（motion.css の #cmd-list の mo-pop-down）
                         .child(crate::motion::appear(
-                            // 乗せている間だけ細いスクロールバー（scrollbar.rs）
-                            crate::scrollbar::scroll_handle(
-                                "quick-list-sb",
-                                list,
-                                quick.scroll.clone(),
-                                crate::scrollbar::Base::Main,
-                            ),
+                            card,
                             "cmd-list",
                             crate::motion::Appear::PopDown,
                         )),
-                ),
-        );
-        Some(
-            div()
-                .relative()
-                .occlude()
-                // 設定「動き」: 入力欄は薄い所から出す（motion.css 45 行の #cmd-input）
-                .child(crate::motion::fade_in(
-                    input,
-                    "cmd-input",
-                    crate::motion::Appear::FadeFast,
-                ))
-                .child(results)
+                )
                 .into_any_element(),
         )
     }
@@ -735,15 +866,19 @@ impl JadeApp {
         cx: &mut Context<Self>,
     ) -> Vec<AnyElement> {
         let mut rows = Vec::new();
+        // 名前で当たったメモの数（この後ろは本文で当たったメモ）
+        let names = quick.items.len() - quick.body.len();
+        let sections = mode == Mode::Memo && !query.trim().is_empty();
         for (i, &idx) in quick.items.iter().enumerate() {
             let on = i == quick.cursor;
             let pinned = i < quick.pinned;
             let sub = theme::muted();
             let mark = |text: String| marked(text, query);
+            // 補足（場所など）は右の端に寄せる
             let detail = |text: String| {
                 div()
-                    .flex_1()
-                    .min_w(px(0.))
+                    .flex_none()
+                    .max_w(gpui::relative(0.5))
                     .truncate()
                     .text_size(style::fs_xs())
                     .text_color(sub)
@@ -774,9 +909,19 @@ impl JadeApp {
                         m.title.clone()
                     };
                     let glyph = if pinned { Icon::Star } else { Icon::File };
+                    let body = i.checked_sub(names).and_then(|at| quick.body.get(at));
                     row.child(icon(glyph, tb::CMD_ICON).flex_none().text_color(sub))
                         .child(mark(title))
-                        .child(detail(m.folder.clone()))
+                        .child(div().flex_1())
+                        .child(match body {
+                            Some(b) => div()
+                                .flex_none()
+                                .max_w(gpui::relative(0.6))
+                                .text_size(style::fs_xs())
+                                .text_color(sub)
+                                .child(mark(b.text.clone())),
+                            None => detail(self.place_label(&m.folder)),
+                        })
                 }
                 Mode::Command => {
                     let (glyph, label, key) = match crate::palette::pick(idx, &quick.subs) {
@@ -789,11 +934,8 @@ impl JadeApp {
                     row.child(icon(glyph, tb::CMD_ICON).flex_none().text_color(sub))
                         .child(mark(label))
                         // キーは右端へ寄せる（kbd の margin-left: auto。GPUI の auto の余白は左の絵を縮めたので、伸びる空きで寄せる）
-                        .child(if pinned {
-                            detail(tr("最近使った").into())
-                        } else {
-                            div().flex_1()
-                        })
+                        .child(div().flex_1())
+                        .when(pinned, |d| d.child(detail(tr("最近使った").into())))
                         .when(!key.is_empty(), |d| {
                             d.child(
                                 div()
@@ -824,10 +966,17 @@ impl JadeApp {
                     };
                     row.child(level(h))
                         .child(mark(h.text.clone()))
+                        .child(div().flex_1())
                         .child(detail(h.memo_title.clone()))
                 }
             };
-            rows.push(row.into_any_element());
+            // 見出しは、組の初めの行と同じ箱に入れる（箱の番号が候補の番号のままになり、scroll_to_item でずれない）
+            let head = match (sections, i) {
+                (true, 0) if names > 0 => Some(section_head(tr("メモ"))),
+                (true, i) if i == names => Some(section_head(tr("本文に含むメモ"))),
+                _ => None,
+            };
+            rows.push(div().children(head).child(row).into_any_element());
         }
         rows
     }
@@ -847,14 +996,25 @@ fn palette_row(i: usize, on: bool) -> gpui::Stateful<gpui::Div> {
         .cursor_pointer()
         .text_size(style::fs_sm())
         .whitespace_nowrap()
-        .when(on, |d| d.bg(theme::selected_bg()))
+        .when(on, |d| d.bg(theme::hover_bg()))
 }
 
-/// 一致した語に印（mark）を付けた名前
+/// 結果の組の見出し
+fn section_head(text: &'static str) -> gpui::Div {
+    div()
+        .px(px(tb::CMD_ROW_PAD_X))
+        .pt(px(10.))
+        .pb(px(5.))
+        .text_size(style::fs_xs())
+        .text_color(theme::muted())
+        .child(text)
+}
+
+/// 一致した語を太くした名前
 fn marked(text: String, query: &str) -> AnyElement {
     let style = HighlightStyle {
-        background_color: Some(theme::found().into()),
-        color: Some(theme::mark_text().into()),
+        font_weight: Some(FontWeight::BOLD),
+        color: Some(theme::text_strong().into()),
         ..Default::default()
     };
     let marks = quick_open::marks(&text, query);
@@ -880,4 +1040,51 @@ fn note_row(text: &'static str, hint: bool) -> impl IntoElement {
                 .border_color(theme::border())
         })
         .child(text)
+}
+
+/// 「「名前」という名前で新規メモ」の行
+fn create_row(name: String) -> gpui::Stateful<gpui::Div> {
+    palette_row(usize::MAX, false)
+        .hover(|s| s.bg(theme::hover_bg()))
+        .child(
+            icon(Icon::Plus, tb::CMD_ICON)
+                .flex_none()
+                .text_color(theme::muted()),
+        )
+        .child(
+            div()
+                .flex_1()
+                .min_w(px(0.))
+                .truncate()
+                .child(crate::ellipsis::ellipsis(tf!(
+                    "「{name}」という名前で新規メモ",
+                    name = name
+                ))),
+        )
+        .child(
+            div()
+                .flex_none()
+                .px(px(6.))
+                .py(px(1.))
+                .rounded(shape::radius_chip())
+                .bg(theme::chip())
+                .text_size(style::fs_xs())
+                .text_color(theme::muted())
+                .child("Ctrl+Enter"),
+        )
+}
+
+/// 窓の真ん中に浮く箱の影（メニューの影より広く、後ろの紙からはっきり離す）
+fn palette_shadow() -> Vec<gpui::BoxShadow> {
+    vec![gpui::BoxShadow {
+        color: gpui::rgba(if theme::is_dark() {
+            0x00000099
+        } else {
+            0x3a2f1a2e
+        })
+        .into(),
+        offset: gpui::point(px(0.), px(20.)),
+        blur_radius: px(48.),
+        spread_radius: px(0.),
+    }]
 }

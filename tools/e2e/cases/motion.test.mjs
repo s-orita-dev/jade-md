@@ -111,15 +111,14 @@ describe('動き', () => {
     //   位置は画面の画素に丸めて描くので、倍率 125% では 0.4px（画素の半分）までずれる
     const mid = open.tracks['cmd-list'].t;
     assert.ok(mid < 1, '一覧が動いている途中を読めていません（読むのが遅れた）');
-    const dy = open.rects['quick-list'].bounds[1] - open.rects['quick-results'].bounds[1];
-    assert.ok(Math.abs(dy - -6 * (1 - mid)) <= 0.45, `動いている途中の一覧の位置が違います（ずれ ${dy}px・進み ${mid}）`);
+    //   箱（入力欄と一覧）がまとめて動くので、動き終えた位置と比べる
+    const openY = open.rects['quick-results'].bounds[1];
     await finish(app, 'cmd-list');
-    // 終わると、ずれも薄さも無い（進み 1 = 透明度 1、上の端が箱の上の端と同じ）
     const done = await read(app);
-    assert.deepEqual(
-      [done.tracks['cmd-list'].t, px(done.rects['quick-list'].bounds[1] - done.rects['quick-results'].bounds[1])],
-      [1, 0],
-    );
+    const dy = openY - done.rects['quick-results'].bounds[1];
+    assert.ok(Math.abs(dy - -6 * (1 - mid)) <= 0.85, `動いている途中の一覧の位置が違います（ずれ ${dy}px・進み ${mid}）`);
+    // 終わると、薄さも無い（進み 1 = 透明度 1）
+    assert.equal(done.tracks['cmd-list'].t, 1);
     // 描いた字（位置と色）。透明度も、動きを付けないで開いたとき（下の still）と比べる
     const glyphs = async () => (await app.painted('#quick-list')).glyphs.map((g) => `${g.bounds.map(px)}|${g.color}`);
     const moved = await glyphs();

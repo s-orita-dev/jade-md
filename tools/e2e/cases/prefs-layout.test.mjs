@@ -89,7 +89,7 @@ const SCREENS = [
   ['分割', async (app) => { await app.openMemo('見本'); await app.key('Ctrl+\\'); }, async (app) => app.command('分割を閉じる')],
   ['Ctrl+F の帯', async (app) => { await app.openMemo('見本'); await app.key('Ctrl+F'); await app.type('見本'); }, async (app) => app.key('Escape')],
   ['Ctrl+P', async (app) => { await app.key('Ctrl+P'); await app.type('見本'); }, async (app) => app.key('Escape')],
-  ['検索の結果', async (app) => { await app.click('#search-field'); await app.type('見本'); }, async (app) => { await app.key('Ctrl+A'); await app.key('Backspace'); await app.key('Escape'); }],
+  ['検索の結果', async (app) => { await app.openFilter(); await app.type('見本'); }, async (app) => { await app.key('Ctrl+A'); await app.key('Backspace'); await app.key('Escape'); }],
   ['設定画面', async (app) => app.key('Ctrl+,'), async (app) => app.key('Escape')],
   ['ヘルプ', async (app) => app.key('F1'), async (app) => app.key('Ctrl+W')],
 ];

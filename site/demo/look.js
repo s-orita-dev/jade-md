@@ -273,7 +273,7 @@
   probe.remove();
 
   // 起動したときのフォーカスは、Electron 版のまま本文に置く（前回のタブを開くときに本文へ移し、カーソルは本文の先頭）。ホームページの
-  //   Rust 版の絵は、どれも起動して Ctrl+P で同じメモを開き直した所から撮る（site/shots-src/steps-fig*.txt。本文にフォーカスがあり、
+  //   Rust 版の絵は、どれも起動して Ctrl+P で同じメモを開き直した所から撮る（site/shots-src/take.mjs。本文にフォーカスがあり、
   //   カーソルは本文の先頭）ので、その絵と同じになる。前は Rust 版の起動したままの所（検索欄）に移していて、図 1 で絵から動く画面に
   //   替わるときに、フォーカスが本文から検索欄へ動いて見えた（2026-12-08）
 
@@ -302,7 +302,40 @@
     add(byId('statuspane'), 'status-active');
     add(byId('tagpane'), 'hash');
     add(byId('searchrow'), 'search');
+    add(byId('cmd'), 'search');
+    // 検索の行（sidebar.rs の search-open）: 押すと検索の窓を開く
+    const open = Object.assign(document.createElement('button'), { id: 'demo-open-search', type: 'button', title: 'メモを名前と本文から探す（一覧を絞り込むのは Ctrl+Shift+F）' });
+    open.innerHTML = `${icon('search', 15)}<span>検索</span><kbd>Ctrl+P</kbd>`;
+    open.addEventListener('click', () => byId('cmd-crumb').click());
+    byId('searchrow').append(open);
   });
+  // 題の上の、メモのフォルダの行（titlebar.rs の render_path_row）: 操作中のペインのパンくず（nav.js の renderCrumb）から、ルートと
+  //   メモの名前を除いて写す
+  const crumb = byId('cmd-crumb');
+  function showPath() {
+    const pane = panes.querySelector(':scope > .pane.active') ?? panes.querySelector(':scope > .pane');
+    const title = pane?.querySelector('.e-title');
+    if (!title) return;
+    let path = pane.querySelector('.demo-path');
+    if (!path) {
+      path = Object.assign(document.createElement('div'), { className: 'demo-path' });
+      path.addEventListener('click', () => crumb.click());
+      title.before(path);
+    }
+    const dirs = crumb.querySelector('.cur') ? [...crumb.querySelectorAll(':scope > span:not(.sep, .cur, .mark)')].map((s) => s.textContent) : [];
+    const text = dirs.slice(1).join(' / ');
+    if (path.textContent !== text) path.textContent = text;
+  }
+  new MutationObserver(showPath).observe(crumb, { childList: true });
+  showPath();
+  // 札の名前（tag_field.rs）: 「#」を付けない。コールアウトの印の種類
+  new MutationObserver(() => {
+    for (const chip of panes.querySelectorAll('.e-tags .tag-chip')) {
+      const name = chip.firstChild;
+      if (name?.nodeType === 3 && name.data.startsWith('#')) name.data = name.data.slice(1);
+    }
+  }).observe(panes, { childList: true, subtree: true });
+
   // タグは 8 個まで（絞り込み中のタグはいつも）出し、残りは「ほか N 個を表示」（side_list.rs の head_rows）。欄は描くたびに中身を
   //   入れ替えるので、描き直しのたびに隠し直す。タグの行・見出しを押したら、初めの数に畳み直す
   const TAGS_FIRST = 8;
@@ -359,6 +392,11 @@
   //   fontFamily: 'inherit' と HTML のラベルで、字の幅が違うぶん、箱の大きさと並びが変わる。本体（vendor/mermaid.min.js。同じ 11.17.2）が
   //   window.mermaid に置かれた所で render を包み、描く前に Rust 版と同じ指定を重ねる（配色の指定は Electron 版のまま）
   const MERMAID_FONT = "'Yu Gothic UI', 'Segoe UI', sans-serif";
+  // 図の色（page.html の themeVariables と同じ）
+  const MERMAID_COLORS = {
+    dark: { darkMode: true, background: '#262522', primaryColor: '#33312d', primaryBorderColor: '#7d7a72', primaryTextColor: '#ecebe6', lineColor: '#aaa79e', secondaryColor: '#3d3a33', tertiaryColor: '#2f2d2a', edgeLabelBackground: '#262522' },
+    light: { background: '#fdfcfa', primaryColor: '#f1ece3', primaryBorderColor: '#a8a193', primaryTextColor: '#2b2a27', lineColor: '#6c6a64', secondaryColor: '#e6e0d6', tertiaryColor: '#f8f5ef', edgeLabelBackground: '#fdfcfa' },
+  };
   let mermaidLib;
   Object.defineProperty(window, 'mermaid', {
     configurable: true,
@@ -375,7 +413,7 @@
       lib.render = async (id, code, ...rest) => {
         const { diagramType } = await lib.parse(code);
         const html = diagramType === 'mindmap';
-        initialize({ ...config, fontFamily: MERMAID_FONT, htmlLabels: html, flowchart: { ...config.flowchart, htmlLabels: html } });
+        initialize({ ...config, theme: 'base', themeVariables: MERMAID_COLORS[document.documentElement.dataset.theme === 'stone-light' ? 'light' : 'dark'], fontFamily: MERMAID_FONT, htmlLabels: html, flowchart: { ...config.flowchart, htmlLabels: html } });
         return render(id, code, ...rest);
       };
     },
@@ -403,7 +441,7 @@
   const fit = settingsRow('pref-page-fit');
   setText(fit.firstElementChild, '本文の領域');
   setText(document.getElementById('pref-page-fit').nextSibling, '編集欄の幅いっぱいに使う');
-  setText(fit.querySelector('.hint'), 'オフにすると、本文を上の「本文の幅」までに抑えて、左に寄せて置きます');
+  setText(fit.querySelector('.hint'), 'オフにすると、本文を上の「本文の幅」までに抑えて、真ん中に置きます');
   setText(document.getElementById('pref-format-bar').nextSibling, '本文の上に書式ツールバーを表示する');
 
   // 明暗（settings.rs の render_appearance_row）: テーマの表と形の欄（look.css が隠す）の代わりに、外観のページの初めに置く

@@ -440,3 +440,23 @@ style.css	209	.tag-row .t	済	app/side_panes.rs:row_box	タグ・ステータス
 style.css	210	.tag-row .n	済	app/side_panes.rs:row_box	タグ・ステータスの行。絞り込み中は side_selected、件数は乗せた行にだけ出す。# は出さない（2026-12-22。サイドバーを 1 本の一覧にした）
 style.css	211	.tag-row.active	済	app/side_panes.rs:row_box	タグ・ステータスの行。絞り込み中は side_selected、件数は乗せた行にだけ出す。# は出さない（2026-12-22。サイドバーを 1 本の一覧にした）
 style.css	212	.tag-row.active :is(.hash, .n, .arrow)	済	app/side_panes.rs:row_box	タグ・ステータスの行。絞り込み中は side_selected、件数は乗せた行にだけ出す。# は出さない（2026-12-22。サイドバーを 1 本の一覧にした）
+style.css	175	:root[data-side-path] #sidepath	済	app/sidebar.rs	サイドバーの一番下のフルパス（shape::side_path_box）
+style.css	254	#cmd-list	−	app/quick.rs	[劣っていない] 2026-12-22 のユーザーの決めで、Ctrl+P とコマンドパレットを、窓の真ん中に浮かせた 1 つの箱に作り直した（わざと違える。寸法は titlebar_dims.rs の CMD_*）
+style.css	258	#cmd-list li	−	app/quick.rs	[劣っていない] 2026-12-22 のユーザーの決めで、Ctrl+P とコマンドパレットを、窓の真ん中に浮かせた 1 つの箱に作り直した（わざと違える。寸法は titlebar_dims.rs の CMD_*）
+style.css	259	#cmd-list li.on	−	app/quick.rs	[劣っていない] 2026-12-22 のユーザーの決めで、Ctrl+P とコマンドパレットを、窓の真ん中に浮かせた 1 つの箱に作り直した（わざと違える。寸法は titlebar_dims.rs の CMD_*）
+style.css	260	#cmd-list li .ico	−	app/quick.rs	[劣っていない] 2026-12-22 のユーザーの決めで、Ctrl+P とコマンドパレットを、窓の真ん中に浮かせた 1 つの箱に作り直した（わざと違える。寸法は titlebar_dims.rs の CMD_*）
+style.css	261	#cmd-list li .lv	−	app/quick.rs	[劣っていない] 2026-12-22 のユーザーの決めで、Ctrl+P とコマンドパレットを、窓の真ん中に浮かせた 1 つの箱に作り直した（わざと違える。寸法は titlebar_dims.rs の CMD_*）
+style.css	262	#cmd-list li .t	−	app/quick.rs	[劣っていない] 2026-12-22 のユーザーの決めで、Ctrl+P とコマンドパレットを、窓の真ん中に浮かせた 1 つの箱に作り直した（わざと違える。寸法は titlebar_dims.rs の CMD_*）
+style.css	263	#cmd-list li .d	−	app/quick.rs	[劣っていない] 2026-12-22 のユーザーの決めで、Ctrl+P とコマンドパレットを、窓の真ん中に浮かせた 1 つの箱に作り直した（わざと違える。寸法は titlebar_dims.rs の CMD_*）
+style.css	264	#cmd-list li kbd	−	app/quick.rs	[劣っていない] 2026-12-22 のユーザーの決めで、Ctrl+P とコマンドパレットを、窓の真ん中に浮かせた 1 つの箱に作り直した（わざと違える。寸法は titlebar_dims.rs の CMD_*）
+style.css	265	#cmd-list li .d + kbd	−	app/quick.rs	[劣っていない] 2026-12-22 のユーザーの決めで、Ctrl+P とコマンドパレットを、窓の真ん中に浮かせた 1 つの箱に作り直した（わざと違える。寸法は titlebar_dims.rs の CMD_*）
+style.css	266	#cmd-list li .kind	−	app/quick.rs	[劣っていない] 2026-12-22 のユーザーの決めで、Ctrl+P とコマンドパレットを、窓の真ん中に浮かせた 1 つの箱に作り直した（わざと違える。寸法は titlebar_dims.rs の CMD_*）
+style.css	267	#cmd-list li.none, #cmd-list li.hint	−	app/quick.rs	[劣っていない] 2026-12-22 のユーザーの決めで、Ctrl+P とコマンドパレットを、窓の真ん中に浮かせた 1 つの箱に作り直した（わざと違える。寸法は titlebar_dims.rs の CMD_*）
+style.css	268	#cmd-list li.hint	−	app/quick.rs	[劣っていない] 2026-12-22 のユーザーの決めで、Ctrl+P とコマンドパレットを、窓の真ん中に浮かせた 1 つの箱に作り直した（わざと違える。寸法は titlebar_dims.rs の CMD_*）
+style.css	605	:is(.e-body, #help-body) .cm-line.cm-callout	−	editor/render.rs:callout_row	[劣っていない] 2026-12-22 のユーザーの決めで、コールアウトの左の線をやめ、角丸の薄い面と種類の印にした（わざと違える）
+style.css	606	:is(.e-body, #help-body) .cm-line.cm-callout-first	−	editor/render.rs:callout_row	[劣っていない] 2026-12-22 のユーザーの決めで、コールアウトの左の線をやめ、角丸の薄い面と種類の印にした（わざと違える）
+style.css	607	:is(.e-body, #help-body) .cm-line.cm-callout-last	−	editor/render.rs:callout_row	[劣っていない] 2026-12-22 のユーザーの決めで、コールアウトの左の線をやめ、角丸の薄い面と種類の印にした（わざと違える）
+style.css	608	:is(.e-body, #help-body) .cm-line.cm-callout-tip	−	editor/render.rs:callout_row	[劣っていない] 2026-12-22 のユーザーの決めで、コールアウトの左の線をやめ、角丸の薄い面と種類の印にした（わざと違える）
+style.css	609	:is(.e-body, #help-body) .cm-line.cm-callout-important	−	editor/render.rs:callout_row	[劣っていない] 2026-12-22 のユーザーの決めで、コールアウトの左の線をやめ、角丸の薄い面と種類の印にした（わざと違える）
+style.css	610	:is(.e-body, #help-body) .cm-line.cm-callout-warning	−	editor/render.rs:callout_row	[劣っていない] 2026-12-22 のユーザーの決めで、コールアウトの左の線をやめ、角丸の薄い面と種類の印にした（わざと違える）
+style.css	611	:is(.e-body, #help-body) .cm-line.cm-callout-danger	−	editor/render.rs:callout_row	[劣っていない] 2026-12-22 のユーザーの決めで、コールアウトの左の線をやめ、角丸の薄い面と種類の印にした（わざと違える）

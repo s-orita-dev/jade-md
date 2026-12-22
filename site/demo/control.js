@@ -13,7 +13,7 @@
 //                            フォーカスを取らずに行う（下の quietly）。見る人がもう触った（埋め込まれて、holdFocus が解けた）後は reject
 //   jadeDemo.halt()          play の途中の、字を打つ場面を止める（外のページで再生を止めた時）
 // 埋め込まれた時（iframe）は、見る人が触るまで、自分からフォーカスを取らない（下の holdFocus。読み直しの後も同じ）。
-// 場面は、Rust 版の絵（site/shots-src の steps-fig-*.txt）と同じ手で作る。
+// 場面は、Rust 版の絵（site/shots-src/take.mjs）と同じ手で作る。
 //   埋め込んだ時の振る舞いは check/embed-check.mjs が確かめる
 (function () {
   'use strict';
@@ -50,7 +50,7 @@
   }
 
   // 場面は、初めの画面（Electron 版の起動のまま、本文にフォーカスがある。Rust 版の場面の絵も、本文にフォーカスがある所から撮る。
-  //   site/shots-src/steps-fig*.txt）から 1 手動かして作る。外のページの「試す」を押すと、フォーカスは外のボタンにあり（埋め込まれて
+  //   site/shots-src/take.mjs）から 1 手動かして作る。外のページの「試す」を押すと、フォーカスは外のボタンにあり（埋め込まれて
   //   触る前なら、初めから無い）、本文にカーソルの無い場面になる（2026-12-08、情報パネルの場面）。そのときは、起動と同じ道
   //   （CodeMirror の focus。スクロールを止め、カーソルを選択の位置に置く）で本文に置いてから動かす
   async function startFocus() {

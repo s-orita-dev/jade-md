@@ -27,15 +27,18 @@ export const isCrOfCrlf = (text, i) => text[i] === '\r' && text[i + 1] === '\n';
 export class RsSide {
   static async launch() {
     const s = new RsSide();
-    s.app = await App.launch({ files: { '突.md': '' } });
+    // 折り返しと字の幅が CodeMirror の側（Yu Gothic UI・欄の幅いっぱい）と同じになる設定で比べる。既定の書体と本文の幅は、
+    //   見た目の決めで Electron 版と違える（2026-12-22）
+    s.app = await App.launch({ files: { '突.md': '' }, prefs: { docFont: 'yu-gothic-ui', pageFit: true } });
     await s.app.openMemo('突');
     await s.app.loadDoc('x\n');
     await s.app.send('frame');
     const st = await s.app.state();
     // 本文の見える所: タブの帯の下から窓の下の端まで（タイトル欄と本文は一緒にスクロールする。Electron 版の .e-scroll と同じ）
-    const strip = await s.app.bounds('#tab-strip-l');
-    s.viewTop = strip?.visible ? strip.visible[1] + strip.visible[3] : 68;
-    s.viewBottom = st.viewport[1];
+    //   本文は紙の中にあるので、紙の上と下の端で測る
+    const paper = await s.app.target('#page-sb');
+    s.viewTop = paper.y;
+    s.viewBottom = paper.y + paper.h;
     const pane = await s.app.bounds('#pane-l');
     s.paneWidth = pane?.visible?.[2] ?? 948;
     s.contentWidth = st.editing.lines[0]?.rect?.[2] ?? 856;

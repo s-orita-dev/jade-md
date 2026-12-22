@@ -238,6 +238,14 @@ impl SideList {
             .map(|(ix, _)| ix)
     }
 
+    /// 行の一部でも見えているか（押した行が上下の端で切れていても、送らない）
+    fn touches(&self, ix: usize) -> bool {
+        let view = self.state.viewport_bounds();
+        self.state
+            .bounds_for_item(ix)
+            .is_some_and(|b| b.bottom() > view.top() && b.top() < view.bottom())
+    }
+
     /// 行が全部見えているか。まだ測っていない行（足したばかり）は、前の行の下に 1 行分の場所があるかで見る
     fn shown(&self, ix: usize) -> bool {
         let view = self.state.viewport_bounds();
@@ -335,6 +343,44 @@ impl JadeApp {
         let ix = self.side_list.heads().len() + pos;
         if !self.side_list.shown(ix) {
             self.side_list.state.scroll_to_center_item(ix);
+        }
+    }
+
+    /// 開いたメモが、ツリーで見えるようにする（畳んだフォルダは開く）。Ctrl+P・ホーム・リンクなど、一覧の外から開いたときに呼ぶ。
+    /// 一覧の行・お気に入り・タブを押したときは呼ばない（押した所が動いてしまう）。検索の結果を出している間は、結果を動かさない
+    pub(super) fn reveal_opened(&mut self, idx: usize, cx: &mut Context<Self>) {
+        // 共有モードの範囲の外などで開かなかったときは、ツリーも動かさない
+        if self.doc_memo() != Some(idx) {
+            return;
+        }
+        let Some(vault) = self.vault.clone().filter(|_| !self.searching()) else {
+            return;
+        };
+        let Some(folder) = vault.memos().get(idx).map(|m| m.folder.clone()) else {
+            return;
+        };
+        let mut opened = false;
+        let mut cur = folder.as_str();
+        loop {
+            opened |= self.collapsed.remove(cur);
+            match cur.rsplit_once('/') {
+                Some((up, _)) => cur = up,
+                None => break,
+            }
+        }
+        if opened {
+            self.rebuild_tree(&vault);
+            self.save_ui(cx);
+        }
+        // 隠したフォルダの中・畳んだフォルダの中のメモは、ツリーに行が無い
+        let Some(cursor) = self.results.iter().position(|&i| i == idx) else {
+            return;
+        };
+        self.cursor = cursor;
+        self.sync_side_list(cx);
+        let row = self.side_list.heads().len() + self.row_of_cursor();
+        if !self.side_list.touches(row) {
+            self.side_list.state.scroll_to_center_item(row);
         }
     }
 

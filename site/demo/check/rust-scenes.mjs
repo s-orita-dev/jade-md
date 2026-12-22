@@ -23,7 +23,7 @@ async function settle(app, ms = 300) {
 }
 
 // 名前の付いていない行（タグの欄の行など）を、描いた字で探す。id が prefix で始まる要素のうち、字に text を含む最初の物
-async function findByText(app, prefix, text) {
+export async function findByText(app, prefix, text) {
   for (const e of await app.elements(prefix)) {
     if (!e.visible || !e.id.startsWith(prefix)) continue;
     // 描いた字は左から順ではない（描く組ごと）ので、位置で並べてからつなぐ
@@ -88,7 +88,7 @@ export const SCENES = {
 // Rust 版のテーマの名前（設定の theme）。動く画面の jadeDemo.setTheme も同じ名前を受ける
 export const THEMES = ['stone-dark', 'stone-light'];
 
-// theme のアプリを、初めの画面で起動する。初めの画面は、ホームページの絵（site/shots-src/steps-fig*.txt。どの絵も、起動して
+// theme のアプリを、初めの画面で起動する。初めの画面は、ホームページの絵（site/shots-src/take.mjs。どの絵も、起動して
 //   Ctrl+P で「DB のバックアップ」を開き直してから 1 手動かす）と同じく、同じメモを Ctrl+P で開き直した所。起動したままでは、
 //   フォーカスは検索欄にある（前は起動したままの所を初めの画面にしていて、ホームページの絵（本文にフォーカス）と動く画面の
 //   フォーカスが違っても止まらなかった。2026-12-08）

@@ -1077,6 +1077,25 @@ impl Editor {
         Some(self.list_state.bounds_for_item(ix)?.top() - before_y)
     }
 
+    /// 本文の左右の余白を押したなら、その高さの行の頭・終わりにカーソルを入れて true。`pad` は紙の左右の余白。
+    /// 本文のすぐ左は、折りたたみの矢印などを置く所なので受けない
+    pub(super) fn press_side_margin(
+        &mut self,
+        ev: &gpui::MouseDownEvent,
+        pad: Pixels,
+        cx: &mut Context<Self>,
+    ) -> bool {
+        const GUTTER: Pixels = px(28.);
+        let page = self.list_state.viewport_bounds();
+        let x = ev.position.x;
+        if x >= page.left() + pad - GUTTER && x <= page.right() - pad {
+            return false;
+        }
+        let offset = self.offset_at_height(x, ev.position.y);
+        self.mouse_down(offset, ev.modifiers.shift, ev.click_count, cx);
+        true
+    }
+
     /// 画面の高さ `y`（と横の位置 `x`）にある本文の位置。描いた行の外なら、本文の端か、描いた端の行
     pub(super) fn offset_at_height(&self, x: Pixels, y: Pixels) -> usize {
         let layouts = self.layouts.borrow();

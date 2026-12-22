@@ -183,12 +183,21 @@ pub fn ground() -> Rgba {
 /// 窓全体の地。すりガラスの間は塗らない（themes.css の `:root[data-glass] body`）。
 /// 半透明の地を重ねると、そこだけ濃く透けなくなるので、地は本文の欄（ground）とサイドバー・帯に任せる
 pub fn window_bg() -> Rgba {
+    if is_glass() { rgba(0) } else { bg() }
+}
+/// すりガラスの色を使っているか（地が半透明）
+pub fn is_glass() -> bool {
     let a = active();
-    if a.theme.c.bg == a.solid.c.bg {
-        bg()
-    } else {
-        rgba(0)
-    }
+    a.theme.c.bg != a.solid.c.bg
+}
+/// 本文の紙のまわりとタブの段の下に敷く地。すりガラスの間は敷かない: 半透明の紙と重なって、紙が透けなくなる。
+/// 代わりに、紙の外の所（タブの段・紙の間の空き）が自分で塗る（gap_bg）
+pub fn around_paper() -> Rgba {
+    if is_glass() { rgba(0) } else { bar_bg() }
+}
+/// 紙の外の所が自分で塗る地。すりガラスでなければ、下に敷いた地（around_paper）があるので塗らない
+pub fn gap_bg() -> Rgba {
+    if is_glass() { bar_bg() } else { rgba(0) }
 }
 /// タブの帯・下の帯・右の情報パネルの地
 pub fn bar_bg() -> Rgba {

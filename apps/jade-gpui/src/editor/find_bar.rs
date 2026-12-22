@@ -561,7 +561,7 @@ impl Editor {
             .occlude()
             .absolute()
             .top(top)
-            .right(px(24.))
+            .right(px(14.))
             .flex()
             // 置換の欄の開閉は 2 行の高さいっぱいに伸ばす（style.css 839 行の align-self: stretch。並びの既定）
             .gap(px(4.))

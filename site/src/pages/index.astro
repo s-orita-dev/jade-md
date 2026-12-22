@@ -1,29 +1,19 @@
 ---
-// Jade のホームページ。色・書体・文言は下絵 C（site/design/c.html）。2026-12-11 に、その場で触れる体験版を主役にした簡素な形へ
-// 組み替えた（ユーザーの指示。DESIGN.md 冒頭の「組み替え」）: 最初の節は、題・説明・入手と、「試す」の行と、枠の幅いっぱいの体験版。
-// その下に、細かい説明を素の <details> で畳んで並べる。「書いたそばから Markdown の見た目に」の節は、下絵 B の #features の構図
-// （.md の元の文字と、同じファイルの見た目を、左右に並べる段）を、C の罫・枠・番号で組んだ物。アプリの画面は、すべて Rust 版 Jade から
-// 撮った絵（site/shots-src/ で撮り直せる）。幅の広い画面の体験版は、Rust 版の見た目に合わせたブラウザー用の物（/demo/）。
-// 部品は shadcn/ui（components/ui/）、小さい動きは Magic UI の Blur Fade。client: を付けた部品だけがブラウザーで動き、
-// ほかは HTML に書き出すだけ。文は、どれも JavaScript 無しで読める（畳んだ節も、summary を押せば開く）
+// Jade のホームページ。2026-12-22 に、生成りの地に大きな文と大きな体験版だけを置く形へ組み替えた（ユーザーの指示「Anthropic のホームページ参考に」
+// 「こっちも UI deslop の精神で」。DESIGN.md 4.1）。最初の節は、題・説明・入手と、枠の幅いっぱいの体験版。その下に、コマンドプロンプトと Jade、
+// 絵と短い説明の 2 つ、素の <details> で畳んだ 4 つの節。アプリの画面は、すべて Rust 版 Jade から撮った絵（site/shots-src/ で撮り直せる）。
+// 幅の広い画面の体験版は、Rust 版の見た目に合わせたブラウザー用の物（/demo/）。client: を付けた部品だけがブラウザーで動き、ほかは HTML に
+// 書き出すだけ。文は、どれも JavaScript 無しで読める（畳んだ節も、summary を押せば開く）
 import "@/styles/global.css"
 import "@/styles/page.css"
 import { buttonVariants } from "@/components/ui/button"
 import { Kbd } from "@/components/ui/kbd"
-import { Separator } from "@/components/ui/separator"
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
-import { ScrollArea } from "@/components/ui/scroll-area"
 import FigureGuide from "@/components/FigureGuide"
-import PartsGuide from "@/components/PartsGuide"
 import CmdPair from "@/components/CmdPair"
 import Logo from "@/components/Logo.astro"
-import Code from "@/components/Code.astro"
 import Crop from "@/components/Crop.astro"
-import Look from "@/components/Look.astro"
 import { REPO, SETUP, VERSION, ZIP, megabytes } from "@/data/release"
 import { SHOTS, px, type Rect } from "@/data/shots"
-import { readLines } from "@/data/vault"
-import { fill } from "@/lib/source-lines"
 
 const SITE = "https://jade-md.app/"
 const TITLE = "Jade｜Markdown メモアプリ（Windows・無料）— フォルダの .md をそのままメモに"
@@ -32,50 +22,16 @@ const DESCRIPTION =
 const og = px(SHOTS.og)
 const OG_IMAGE = new URL(SHOTS.og.src, SITE).href
 
-// 対照の段に出すメモ（サンプルの Vault。絵も同じ Vault で撮っている）
-const DB = "infra/runbook/DB のバックアップ手順.md"
-const DEPLOY = "dev/デプロイの流れ.md"
-// 変数の窓に入れた値（手順 2 の絵と同じ。host はメモに書いてある既定値、user・db は覚えていた値。shots-src/ui-vars-filled.json）
-const VALUES = { host: "db01.example.com", user: "backup", db: "app" }
-const pasted = fill(readLines(DB)[17], VALUES)
-
 // 切り抜く所（どれも、撮った窓の CSS の px。src/data/shots.ts。画像の px を測って 1.25 で割った値）
-/** 「カーソルのある行」の絵: 本文の、コールアウトからチェックリストまで（fig-cursor.png。画像 360〜1380 × 340〜712。左は、枠の線に載せた番号が、コールアウトの線とチェックの箱に重ならない分を空ける） */
-const LOOK_DB: Rect = { x: 288, y: 272, w: 816, h: 297.6 }
-/** 同じ絵の、幅の狭い画面: 幅 784px の窓の本文の、同じ所（phone-cursor.png。画像 428〜970 × 378〜778） */
-const LOOK_DB_PHONE: Rect = { x: 342.4, y: 302.4, w: 433.6, h: 320 }
-/** 変数付きコピーの手順 1: コードブロック。幅 601px 以上は、情報パネルを開いた窓（本文が狭く、コマンドが 2 行に収まる。fig-panel.png。
- *  箱は画像 380〜1070 × 766〜861）。幅 600px 以下は、幅 784px の窓（phone-fig.png。箱は画像 447〜958 × 800〜927）。
- *  右の余白は広げられない（fig-panel.png では、箱の右 24px の所から情報パネルが始まる） */
-const STEP1: Rect = { x: 296, y: 604.8, w: 568, h: 92 }
-const STEP1_PHONE: Rect = { x: 347.2, y: 630.4, w: 428.8, h: 120.8 }
-/** 変数付きコピーの手順 2: 変数を入れてコピーする窓（vars-filled.png。窓は画像 305〜1105 × 100〜490） */
-const STEP2: Rect = { x: 244, y: 80, w: 640, h: 312 }
-/** 幅 479px 以下で、手順 2 の窓の初めに見せる幅（DESIGN.md 2.3 の 19。字と字の間で切る）。画像 x 793 で切る: 「やめる（Esc）」と
- *  「変数のままコピー」のボタンの間（画像 787〜795 に何も無い）で、下の段のコマンドの字の間（画像 793）。
- *  初めは 274px（ボタンの手前）で切っていたが、枠が上下の手順 1・3 より 67px 細かった（幅 375px。初見の審査役の指摘。2026-12-08）。
- *  3 つの枠は、この幅にそろえる（page.css の .flow） */
-const STEP2_SPAN = 390.4
-/** 「図と数式」の絵: 流れ図から数式まで（fig-diagram.png。画像 380〜1380 × 370〜850。見出し「流れ」の手前で切る）。幅の狭い画面でも同じ所を
- *  切り抜いて、横に送る。左の余白（本文の字まで 25px）は詰めない: 詰めると、枠の左の線に載せた番号が、字に重なる */
-const LOOK_DEPLOY: Rect = { x: 304, y: 296, w: 800, h: 384 }
-
-// 左右の同じ所を指す番号の高さ（窓の CSS の px。指す物の高さの真ん中、コールアウトは名前の行）
-const DB_MARKS = [
-  { n: 1, y: 311.2 }, // コールアウトの名前の行（画像 y 389）
-  { n: 2, y: 416.8 }, // カーソルのある見出し「## 手順」（画像 508〜534）
-  { n: 3, y: 478.4 }, // チェックリストの 1 行目（画像 y 598）
-]
-const DB_MARKS_PHONE = [
-  { n: 1, y: 340 }, // コールアウトの名前の行（画像 y 425）
-  { n: 2, y: 475.2 }, // 見出し（画像 y 594）
-  { n: 3, y: 536 }, // チェックリストの 1 行目（画像 y 670）
-]
-const DEPLOY_MARKS = [
-  { n: 1, y: 375.2 }, // 流れ図（画像 400〜524、真ん中の段 469）
-  { n: 2, y: 552 }, // 文の中の式の行（画像 y 690）
-  { n: 3, y: 633.6 }, // 数式（画像 758〜828）
-]
+/** 「図と数式」: 見出し「流れ」から数式まで（fig-diagram.png） */
+const DIAGRAM: Rect = { x: 330, y: 242, w: 738, h: 432 }
+/** 幅の狭い画面では、流れ図の左の 3 つと、数式だけを、2 枚に分けて見せる（全部を縮めると、字が読めない） */
+const FLOW_PHONE: Rect = { x: 344, y: 312, w: 394, h: 122 }
+const MATH_PHONE: Rect = { x: 503, y: 596, w: 394, h: 76 }
+/** 「値を入れてからコピー」: 変数を入れてコピーする窓（vars-filled.png。窓は画像 305〜1105 × 100〜494） */
+const VARS: Rect = { x: 245, y: 81, w: 638, h: 313 }
+/** 幅の狭い画面では、窓の左の、欄の所だけ（右の端は、欄の中の字の無い所で切る） */
+const VARS_PHONE: Rect = { x: 245, y: 81, w: 390, h: 176 }
 
 // よくある質問。HTML と、検索エンジン向けの説明（FAQPage）の両方を、ここから作る（文言は c.html 569〜575 行）
 const FAQ: { q: string; a: string; html?: string }[] = [
@@ -134,7 +90,7 @@ const ldJson = JSON.stringify(LD).replace(/</g, "\\u003c")
 const KEYS: [string, string][] = [
   ["Ctrl+N", "新しいメモ"],
   ["Ctrl+S", "保存する"],
-  ["Ctrl+P", "メモを名前で探す"],
+  ["Ctrl+P", "メモを名前と本文から探す"],
   ["Ctrl+Shift+P", "コマンドパレット"],
   ["Ctrl+Shift+Space", "ほかのアプリの上から呼び出す"],
   ["Ctrl+Shift+N", "書き留め窓を開く"],
@@ -152,7 +108,9 @@ const KEYS: [string, string][] = [
 <link rel="icon" href="/favicon.ico" sizes="32x32">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-<meta name="theme-color" content="#141413">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#faf9f5" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#161513" media="(prefers-color-scheme: dark)">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Jade">
 <meta property="og:locale" content="ja_JP">
@@ -170,7 +128,7 @@ const KEYS: [string, string][] = [
 <script type="application/ld+json" set:html={ldJson} />
 <!-- 描く前に <html> に印を付ける。?open（確かめの道具）は open-all（畳んだ節を全部開く。開くのは </body> の前の script）。
      ?still（撮影）は still（動かさない。体験版は、FigureGuide.tsx が ?still を見て読まない）。
-     動かしてよいとき（動きを減らす設定でない・?still でない）は motion-ok（Blur Fade が、画面の下の絵を、見えたときに出す） -->
+     動かしてよいとき（動きを減らす設定でない・?still でない）は motion-ok（体験版の自動の再生と、コマンドプロンプトの動き） -->
 <script is:inline>
   (function () {
     var d = document.documentElement;
@@ -181,177 +139,61 @@ const KEYS: [string, string][] = [
 </script>
 </head>
 <body>
-<div class="frame" id="top">
+<div class="frame">
 
-<!-- 上の帯は、名前と GitHub へのリンクだけ（2026-12-11 に、ページの中のメニューと、幅の狭い画面の目次を外した。節は下で畳んである） -->
+<!-- 上の帯: 名前と、入れ方・GitHub へのリンク -->
 <header class="top">
-  <a class="brand" href="#top" aria-label="Jade（ページの先頭へ）"><Logo size={21} />Jade</a>
-  <nav class="ext" aria-label="外へのリンク"><a href={REPO}>GitHub</a></nav>
+  <a class="brand" href="#top" aria-label="Jade（ページの先頭へ）"><Logo size={23} />Jade</a>
+  <nav class="ext" aria-label="メニュー"><a href="#get">入れ方</a><a href={REPO}>GitHub</a></nav>
 </header>
 
-<main>
-  <!-- 最初の節: 題・説明・入手と、その下に「試す」の行と、枠の幅いっぱいの体験版（最大 1128px＝等倍）。幅 1440×900・1280×720 で、
-       「試す」の行が最初の 1 画面に入り、体験版の上の端がページの上から 250px 以内（design/tools/figfit.mjs が見る） -->
+<main id="top">
+  <!-- 最初の節: 大きな文 1 つ（題は太字、説明は細字。同じ大きさ）、入手のボタン、枠の幅いっぱいの体験版（最大 1128px＝等倍） -->
   <section class="first" id="fig">
-    <div class="say">
-      <h1><span class="l">ローカルの Markdown</span> <span class="l">ファイルをそのまま使う、</span><span class="l">Windows 向けのナレッジメモ</span></h1>
-      <!-- 題に次ぐ大きさで、配っている Jade 2.x の作り（README.md 3 行「Rust と GPUI で書いています」）を書く。数は「軽さ」の節と同じ物で、
-           そこへのリンクにする（2026-12-12、ユーザーの指示）。体験版はブラウザー用なので、体験版の説明の側には置かない -->
-      <p class="built"><b>Rust と GPUI で実装</b><a href="#speed"><span class="ph">2 万件の</span>フォルダで、<span class="ph">全文検索 1 回 43 ms</span></a></p>
-      <!-- 2 文目の「Git・VS Code・同期ツールからも、普通のファイルとして使えます。」は、2026-12-12 にユーザーの指示で外した
-           （同じ話は、よくある質問の「VS Code・Git・同期ツールからも、そのまま開けます。」と、その検索エンジン向けの説明 FAQPage に残る） -->
-      <p class="lead"><span class="ln"><span class="st">開いたフォルダの <span class="ph"><code>.md</code> が、</span>そのままメモになります。</span><span class="st">独自のデータベースは持ちません。</span></span></p>
-      <div class="get">
-        <a class={buttonVariants({ className: "btn" })} href={SETUP.url}>Windows 版を入手</a>
-        <p class="meta"><span class="ln"><span class="ph">Windows 11</span>・<span class="ph">インストーラー {megabytes(SETUP)}</span></span> <span class="ln"><span class="ph">MIT ライセンス</span>で無料。<a href="#get">zip 版と入れ方</a></span></p>
-      </div>
+    <h1><span class="l">ローカルの Markdown <span class="ph">ファイルを</span><span class="ph">そのまま使う、</span></span><span class="l"><span class="ph">Windows 向けの</span>ナレッジメモ</span></h1>
+    <p class="lead"><span class="l">開いたフォルダの <span class="ph"><code>.md</code> が、</span>そのまま<span class="ph">メモになります。</span></span><span class="l">独自のデータベースは<span class="ph">持ちません。</span></span></p>
+    <div class="get">
+      <a class={buttonVariants({ className: "btn" })} href={SETUP.url}>Windows 版を入手</a>
+      <p class="meta"><span class="ph">Windows 11</span>・<span class="ph">{megabytes(SETUP)}</span>・<span class="ph">無料（MIT ライセンス）</span></p>
     </div>
     <FigureGuide client:load />
   </section>
 
-  <Separator className="rule" />
-
-  <!-- コマンドプロンプトと Jade（2026-12-12、ユーザーの指示）。開いたままの節。左のコマンドプロンプトで echo が作業メモ.md に 1 行足すたびに、
-       右の Jade（左のペインと情報パネルを閉じた窓）が、その行を見た目で出す。「フォルダの .md が、そのままメモになる」を、左右の対で見せる。
-       右の絵は Rust 版で、本当にファイルを読み直させて撮った物（shots-src/cmd/take.ps1）。動きは CmdPair.tsx -->
-  <section class="cmdsec" id="cmd" aria-labelledby="cmd-h">
+  <!-- コマンドプロンプトと Jade（2026-12-12、ユーザーの指示）。左のコマンドプロンプトで echo が作業メモ.md に 1 行足すたびに、右の Jade が、
+       その行を見た目で出す。右の絵は Rust 版で、本当にファイルを読み直させて撮った物（shots-src/take.mjs）。動きは CmdPair.tsx -->
+  <section class="sec" id="cmd" aria-labelledby="cmd-h">
     <h2 id="cmd-h">ほかのアプリで書いても、<span class="ph">そのままメモに</span></h2>
-    <p class="cmd-say">コマンドプロンプトで <span class="ph"><code>.md</code> に</span>行を足すと、開いている Jade が読み直して、<span class="ph">見た目で</span>出します。</p>
-    <figure>
-      <CmdPair client:load />
-      <figcaption class="cap"><span>左は Windows の<span class="ph">コマンドプロンプト</span>（cmd.exe）、右は同じ<span class="ph">作業メモ.md</span> を開いた Jade です（左のペインと情報パネルを閉じた所）。Jade は、ほかのアプリで変えたファイルを <span class="ph">0.4 秒ごとに</span>読み直します。</span></figcaption>
-    </figure>
+    <p class="say">コマンドプロンプトで <span class="ph"><code>.md</code> に</span>行を足すと、<span class="ph">開いている Jade が</span> 0.4 秒ごとに読み直して、<span class="ph">見た目で</span>出します。</p>
+    <CmdPair client:load />
   </section>
 
-  <Separator className="rule" />
-
-  <!-- 畳む節（2026-12-11）。素の <details> で組む: 部品の JavaScript を読む前・無い時も、summary を押せば開く。ページの中の検索で、
-       閉じた節の中の文も見つかる（Chromium は自動で開く）。初めは全部閉じる。?open を付けて開くと全部開く（確かめの道具が使う）。
-       節の中の #id へ飛ぶリンクと、住所の #id は、下の script が節を開いてから送る -->
-  <section class="folds" aria-label="くわしい説明">
-    <!-- 「画面の見方」（どの幅でも先頭）。「試す」の行は押しても説明を出さないので、7 つの部品の説明はここで読む
-         （幅の狭い画面では「試す」の行も出さない）。部品 7 の説明の中の #vars へのリンクは、下の script が「変数付きコピー」を開いて送る -->
-    <details class="fold" id="guide">
-      <summary><h2>画面の見方</h2><span class="sum">7 つの部品の名前・キー・説明</span></summary>
-      <div class="fold-in">
-        <PartsGuide />
+  <!-- 絵と短い説明の 2 つ。絵は、Rust 版の画面の切り抜き。幅の狭い画面では、字が読める大きさで一部だけを見せる -->
+  <section class="sec two">
+    <div id="diagram">
+      <div class="tile">
+        <span class="only-wide"><Crop shot={SHOTS.figDiagram} rect={DIAGRAM} alt="メモの本文。main に取り込む・テスト・通った?・検証に出す・本番に出す、の順の流れ図と、文の中の式、合計を表す数式" /></span>
+        <span class="only-narrow"><Crop shot={SHOTS.figDiagram} rect={FLOW_PHONE} alt="メモの本文の流れ図。main に取り込む・テスト・通った? の順" /><Crop shot={SHOTS.figDiagram} rect={MATH_PHONE} alt="メモの本文の、合計を表す数式" /></span>
       </div>
-    </details>
-
-    <!-- 元の文字と見た目（下絵 B の #features の構図）。左に説明と .md の元の文字、右に同じファイルの Jade での見た目。
-         番号（縁だけの四角）は、左右の同じ所を指す -->
-    <details class="fold" id="look">
-      <summary><h2><span class="ph">書いたそばから</span> <span class="ph">Markdown の見た目に</span></h2><span class="sum">見出し・表・コードブロック・数式・<span class="ph">Mermaid の図</span>を、その<span class="ph">見た目</span>で表示します。</span></summary>
-      <div class="fold-in">
-        <p class="fold-say"><b>1 ファイル 1 メモ</b>開いたフォルダの <span class="ph"><code>.md</code> を、</span>そのまま<span class="ph">メモとして</span>扱います。<span class="ph">「元の文字」</span>の枠が .md ファイルの中身、図が同じファイルを Jade で開いた所です。番号は、同じ所を指します。</p>
-        <div class="pair">
-          <div class="note">
-            <h3>カーソルのある行</h3>
-            <p>カーソルを入れた所だけ、記号が出ます。</p>
-            <Code file={DB} from={8} to={15} marks={{ 8: 1, 11: 2, 13: 3 }} />
-          </div>
-          <Look
-            cap={'メモ「DB のバックアップ手順」の一部です。見出しの行にカーソルを入れたので、その行だけ <code>##</code> が出ています。'}
-            wide={{
-              shot: SHOTS.figCursor,
-              rect: LOOK_DB,
-              alt: "Jade の本文。コールアウト「先に確かめること」、見出し、チェックリストが並ぶ。カーソルのある見出しの行だけ「## 手順」と記号ごと出ている",
-              marks: DB_MARKS,
-            }}
-            narrow={{
-              shot: SHOTS.phoneCursor,
-              rect: LOOK_DB_PHONE,
-              alt: "Jade の本文。コールアウト「先に確かめること」、見出し、チェックリストが並ぶ。カーソルのある見出しの行だけ「## 手順」と記号ごと出ている",
-              marks: DB_MARKS_PHONE,
-            }}
-          />
-        </div>
-
-        <div class="pair">
-          <div class="note">
-            <h3>図と数式</h3>
-            <p>Mermaid の図と数式を、メモの中にそのまま描きます。</p>
-            <Code file={DEPLOY} from={8} to={23} marks={{ 8: 1, 19: 2, 21: 3 }} />
-          </div>
-          <Look
-            cap={'メモ「デプロイの流れ」の一部です。流れ図は <span class="ph">Mermaid で</span>書いた物です。'}
-            wide={{
-              shot: SHOTS.figDiagram,
-              rect: LOOK_DEPLOY,
-              alt: "メモ「デプロイの流れ」の本文。見出し「流れ」の下に、main に取り込む・テスト・通った?・検証に出す・本番に出す、の順の流れ図。見出し「目安」の下に、文の中の式と、合計を表す数式",
-              marks: DEPLOY_MARKS,
-            }}
-            narrow={{
-              shot: SHOTS.figDiagram,
-              rect: LOOK_DEPLOY,
-              alt: "メモ「デプロイの流れ」の本文。見出し「流れ」の下に、main に取り込む・テスト・通った?・検証に出す・本番に出す、の順の流れ図。見出し「目安」の下に、文の中の式と、合計を表す数式",
-              marks: DEPLOY_MARKS,
-              // 初めに見せる幅。右の端は、前と同じ所（窓の x 791。流れ図の「通った?」の先）
-              span: 487,
-            }}
-          />
-        </div>
+      <h2>図と数式も、メモの中に</h2>
+      <p>Mermaid の図と数式を、<span class="ph">そのまま描きます。</span></p>
+    </div>
+    <div id="vars">
+      <div class="tile">
+        <span class="only-wide"><Crop shot={SHOTS.varsFilled} rect={VARS} alt="変数を入れてコピーする窓。host・user・db の欄に値が入り、下の段に、値を埋めたコマンドが出ている" /></span>
+        <span class="only-narrow"><Crop shot={SHOTS.varsFilled} rect={VARS_PHONE} alt="変数を入れてコピーする窓。host・user・db の欄に値が入っている" /></span>
       </div>
-    </details>
+      <h2>値を入れてからコピー</h2>
+      <p>コマンドに <code>{"{{名前}}"}</code> を書いておくと、<span class="ph">コピーするときに</span><span class="ph">値を聞かれます。</span></p>
+    </div>
+  </section>
 
-    <!-- 変数付きコピー（C 案の #vars を、対照の段に合わせた。c.html 503〜526 行） -->
-    <details class="fold" id="vars">
-      <summary><h2>変数付きコピー</h2><span class="sum"><code>{"{{名前}}"}</code> を書いておくと、<span class="ph">コピーするときに</span>値を聞かれます。</span></summary>
-      <div class="fold-in">
-        <div class="pair">
-          <div class="note">
-            <p>コードブロックなどに <code>{"{{名前}}"}</code> を書いておくと、コピーするときに値を聞かれ、値を埋めた文字がコピーされます。</p>
-            <ol class="vsteps">
-              <li><b>書いておく</b><code>{"{{名前=既定値}}"}</code> と書くと、既定値が入ります。<code>{"{{名前:A|B|C}}"}</code> と書くと、選択肢から選べます。</li>
-              <li><b>コピーのボタンを押す</b><span class="ph">「変数を入れてコピー」</span>の窓が出ます。窓の下の段に、値を埋めた文字が出ます。</li>
-              <li><b>貼り付ける</b>値を埋めた文字が、コピーされています。</li>
-            </ol>
-            <Code file={DB} from={17} to={19} />
-          </div>
-          <!-- 3 つの枠の幅は、手順 1 の絵を撮った大きさ（--s1w・--s1n）と、手順 2 の初めに見せる幅（--span）から、page.css の .flow が決める -->
-          <figure class="flow" style={`--s1w: ${STEP1.w}; --s1n: ${STEP1_PHONE.w}; --span: ${STEP2_SPAN}`}>
-            <div class="st s1">
-              <span class="sq" aria-hidden="true">1</span>
-              <span class="s1-w"><Crop shot={SHOTS.figPanel} rect={STEP1} alt="手順 1。コードブロックに、pg_dump のコマンドが書いてある。host・user・db の 3 か所が、{{ }} で囲んだ変数になっている" /></span>
-              <span class="s1-n"><Crop shot={SHOTS.phoneFig} rect={STEP1_PHONE} alt="手順 1。コードブロックに、pg_dump のコマンドが書いてある。host・user・db の 3 か所が、{{ }} で囲んだ変数になっている" /></span>
-            </div>
-            <span class="arr a1" aria-hidden="true"></span>
-            <div class="st s2" style={`--w: ${STEP2.w}`}>
-              <span class="sq" aria-hidden="true">2</span>
-              <ScrollArea client:visible orientation="horizontal" className="pan" label="手順 2 の絵（横に送れます）" hint="横に送れます">
-                <Crop shot={SHOTS.varsFilled} rect={STEP2} alt="手順 2。変数を入れてコピーする窓。host・user・db の欄に値が入り、下の段に、値を埋めたコマンドが出ている" />
-              </ScrollArea>
-            </div>
-            <span class="arr a2" aria-hidden="true"></span>
-            <div class="st s3">
-              <span class="sq" aria-hidden="true">3</span>
-              <div class="out"><span class="lbl">コピーされた文字</span><pre>{pasted.map((u) => u.pieces.map((p) => (p.k ? <mark>{p.text}</mark> : p.text)))}</pre></div>
-            </div>
-            <figcaption class="cap"><span>変数付きコピーの流れです。<span class="ph">1 と 2 は</span> Jade の画面、<span class="ph">3 は</span>コピーされた文字です。</span></figcaption>
-          </figure>
-        </div>
-      </div>
-    </details>
-
-    <!-- ほかにできること（c.html 528〜540 行。「図と数式」は「書いたそばから Markdown の見た目に」の節へ移した） -->
-    <details class="fold" id="more">
-      <summary><h2>ほかにできること</h2><span class="sum">全文検索・伏せ字・<span class="ph">表の入力支援</span>・<span class="ph">複数カーソル</span>・<span class="ph">分割表示</span>・出力</span></summary>
-      <div class="fold-in">
-        <dl class="also">
-          <div><dt>全文検索</dt><dd><code>tag:</code>・<code>title:</code>・<code>code:</code>・<code>status:</code> と、正規表現で絞れます。</dd></div>
-          <div><dt>伏せ字</dt><dd>項目名が <code>password</code>・<code>token</code> などの行は、値が ●●● で隠れます。</dd></div>
-          <div><dt>表の入力支援</dt><dd>表のセルを押すと、<span class="ph">その場で</span>編集できます。<span class="ph">Excel の</span>セルを貼り付けると、表にして入れます。</dd></div>
-          <div><dt>複数カーソル</dt><dd><Kbd>Ctrl+D</Kbd> で、同じ文字の次の出現を選択に足します。</dd></div>
-          <div><dt>分割表示</dt><dd><Kbd>Ctrl+\</Kbd> で、画面を右に分割します。</dd></div>
-          <div><dt>出力</dt><dd>HTML・PDF への出力と印刷ができます。画像・<span class="ph">Mermaid の図</span>・数式も含まれます。</dd></div>
-        </dl>
-      </div>
-    </details>
-
+  <!-- 畳む節。素の <details> で組む: 部品の JavaScript を読む前・無い時も、summary を押せば開く。ページの中の検索で、閉じた節の中の文も
+       見つかる（Chromium は自動で開く）。初めは全部閉じる。?open を付けて開くと全部開く（確かめの道具が使う）。#id へ飛ぶリンクと、
+       住所の #id は、下の script が節を開いてから送る -->
+  <section class="sec folds" aria-label="くわしい説明">
     <details class="fold" id="get">
-      <summary><h2>入れ方</h2><span class="sum">インストーラーと zip があります。<span class="ph">どちらも無料です。</span></span></summary>
-      <div class="fold-in col">
-        <p>版は {VERSION} です。インストーラーと zip があり、どちらも無料です。</p>
+      <summary><h2>入れ方</h2></summary>
+      <div class="fold-in">
         <ul class="files">
           <li>
             <a href={SETUP.url}>{SETUP.name}</a><span class="size">インストーラー、{megabytes(SETUP)}</span>
@@ -363,7 +205,6 @@ const KEYS: [string, string][] = [
           </li>
         </ul>
         <p class="warn"><b>注意</b>どちらも署名していません。初めて実行するとき、Windows が「<span class="ph">Windows によって</span> <span class="ph">PC が</span>保護されました」と出すことがあります。</p>
-        <h3>入れた後</h3>
         <ol class="steps">
           <li>最初の画面の<span class="ph">「<b>フォルダを開く</b>」で、</span>メモを置くフォルダ（例: <code>D:\Vault</code>）を開きます。</li>
           <li><span class="ph"><Kbd>Ctrl+N</Kbd> で</span>書いて、<span class="ph"><Kbd>Ctrl+S</Kbd> で</span>保存します。</li>
@@ -371,52 +212,55 @@ const KEYS: [string, string][] = [
       </div>
     </details>
 
-    <!-- 質問と答えは、節の中で開いたまま並べる（入れ子の開閉を作らない。DESIGN.md 3 章） -->
-    <details class="fold" id="faq">
-      <summary><h2>よくある質問</h2><span class="sum">保存先、<span class="ph">ほかのエディタとの併用</span>、<span class="ph">対応 OS など</span></span></summary>
-      <div class="fold-in col">
+    <details class="fold" id="more">
+      <summary><h2>できること</h2></summary>
+      <div class="fold-in">
         <dl class="qa">
-          {FAQ.map(({ q, a, html }) => <div><dt>{q}</dt>{html ? <dd set:html={html} /> : <dd>{a}</dd>}</div>)}
+          <div><dt>全文検索</dt><dd><Kbd>Ctrl+P</Kbd> で、メモの名前と本文を<span class="ph">まとめて探します。</span><code>tag:</code>・<code>title:</code>・<code>code:</code>・<code>status:</code> と、正規表現で絞れます。</dd></div>
+          <div><dt>リンク</dt><dd>メモは <code>[[メモへのリンク]]</code> でつなぎます。<span class="ph"><Kbd>Ctrl+Shift+O</Kbd> の</span>情報パネルに、アウトライン・バックリンク・タグが並びます。</dd></div>
+          <div><dt>変数付きコピー</dt><dd><code>{"{{名前=既定値}}"}</code> と書くと、既定値が入ります。<code>{"{{名前:A|B|C}}"}</code> と書くと、選択肢から選べます。</dd></div>
+          <div><dt>伏せ字</dt><dd>項目名が <code>password</code>・<code>token</code> などの行は、値が ●●● で隠れます。</dd></div>
+          <div><dt>表の入力支援</dt><dd>表のセルを押すと、<span class="ph">その場で</span>編集できます。<span class="ph">Excel の</span>セルを貼り付けると、表にして入れます。</dd></div>
+          <div><dt>複数カーソル</dt><dd><Kbd>Ctrl+D</Kbd> で、同じ文字の次の出現を選択に足します。</dd></div>
+          <div><dt>分割表示</dt><dd><Kbd>Ctrl+\</Kbd> で、画面を右に分割します。</dd></div>
+          <div><dt>出力</dt><dd>HTML・PDF への出力と印刷ができます。画像・<span class="ph">Mermaid の図</span>・数式も含まれます。</dd></div>
+          <div id="speed"><dt>軽さ</dt><dd><span class="ph">Rust と GPUI で</span>実装しています。<span class="ph">2 万件の</span>フォルダで、全文検索 1 回が <span class="ph">43 ms、</span>起動から一覧が出るまで（2 回目以降）が <span class="ph">988 ms です。</span>テスト用のフォルダで<span class="ph">各 5 回</span>測った中央値で、測り方は GitHub の <span class="ph"><a href={`${REPO}/blob/main/docs/PERF.md`}>docs/PERF.md</a> に</span>あります。</dd></div>
         </dl>
       </div>
     </details>
 
-    <details class="fold" id="speed">
-      <summary><h2>軽さ</h2><span class="sum"><span class="ph">2 万件の</span>フォルダで、<span class="ph">全文検索 1 回 43 ms</span></span></summary>
-      <div class="fold-in col">
-        <p>大きい<span class="ph">フォルダでも、</span>一覧の表示と検索が軽く動くように作っています。</p>
-        <Table className="perf">
-          <TableHeader><TableRow><TableHead scope="col">測ったもの</TableHead><TableHead scope="col">時間</TableHead></TableRow></TableHeader>
-          <TableBody>
-            <TableRow><TableHead scope="row">全文検索 1 回</TableHead><TableCell><b>43</b> ms</TableCell></TableRow>
-            <TableRow><TableHead scope="row">起動から一覧が出るまで<small>2 回目以降</small></TableHead><TableCell><b>988</b> ms</TableCell></TableRow>
-          </TableBody>
-        </Table>
-        <p class="fine">2 万件のテスト用のフォルダ（48 フォルダ・<span class="ph">本文 53.6 MB）で、</span><span class="ph">各 5 回</span>測った中央値です。測り方と、ほかの記録は、GitHub の <span class="ph"><a href={`${REPO}/blob/main/docs/PERF.md`}>docs/PERF.md</a> に</span>あります。</p>
-      </div>
-    </details>
-
     <details class="fold" id="keys">
-      <summary><h2>キー</h2><span class="sum">トレイに常駐し、<span class="ph">ほかのアプリの上から</span>呼び出せます。</span></summary>
-      <div class="fold-in col">
-        <p>トレイに常駐し、ほかのアプリの上から呼び出せます。書き留め窓で、思いついたことを<span class="ph">その場で</span>メモにできます。</p>
+      <summary><h2>キー</h2></summary>
+      <div class="fold-in">
         <ul class="keys">
           {KEYS.map(([key, name]) => <li><Kbd>{key}</Kbd><span>{name}</span></li>)}
         </ul>
       </div>
     </details>
+
+    <!-- 質問と答えは、節の中で開いたまま並べる（入れ子の開閉を作らない。DESIGN.md 3 章） -->
+    <details class="fold" id="faq">
+      <summary><h2>よくある質問</h2></summary>
+      <div class="fold-in">
+        <dl class="qa">
+          {FAQ.map(({ q, a, html }) => <div><dt>{q}</dt>{html ? <dd set:html={html} /> : <dd>{a}</dd>}</div>)}
+        </dl>
+      </div>
+    </details>
   </section>
 </main>
 
-<footer class="foot">
-  <span><b>Jade</b> {VERSION}</span>
-  <a href={`${REPO}/blob/main/LICENSE`}>MIT ライセンス</a>
-  <a href={REPO}>GitHub</a>
-  <a href={`${REPO}/releases`}>これまでの版</a>
-  <a href={`${REPO}/blob/main/CODE_SIGNING_POLICY.md`}>Code signing policy</a>
-</footer>
-
 </div>
+
+<footer class="foot">
+  <div class="frame">
+    <span>Jade {VERSION}</span>
+    <a href={`${REPO}/blob/main/LICENSE`}>MIT ライセンス</a>
+    <a href={REPO}>GitHub</a>
+    <a href={`${REPO}/releases`}>これまでの版</a>
+    <a href={`${REPO}/blob/main/CODE_SIGNING_POLICY.md`}>Code signing policy</a>
+  </div>
+</footer>
 <!-- 閉じた節の中へ送る: #id へのリンクを押した時と、住所に #id を付けて開いた時は、その節を開いてから送る。?open（確かめの道具）は、
      全部の節を開く（印は、head の script が <html> に付ける）。JavaScript が無くても、summary を押せば開く -->
 <script is:inline>

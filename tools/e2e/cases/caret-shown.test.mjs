@@ -57,7 +57,7 @@ describe('（jade-rs）入力候補の窓は、編集欄の外を押したら、
     for (const kind of ['move', 'down', 'up']) await app.mouse(kind, x, y, { refresh: false });
   }
   for (const [name, target] of [
-    ['サイドバーの検索欄', '#search-field'],
+    ['サイドバーの検索の行', '#search-open'],
     ['一覧の別のメモの行', 'row:memo:vault/別のメモ.md'],
     ['タイトルの下のタグの欄', '#tag-add'],
   ]) {

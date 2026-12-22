@@ -1,36 +1,31 @@
 //! タイトルバーまわり（窓のボタン・パレット・お知らせ）の寸法と、アプリのロゴ。
 //! 値は Electron 版の style.css 219〜252・1156〜1166 行から写したもので、jade-rs で持つ（前は tools/gen-titlebar.mjs が作っていた）
 
-/// 中央の欄（パンくず）の最大の幅
-pub const CENTER_MAX: f32 = 560.0;
-
-/// パンくずの高さ・左右の余白・中のすき間・キーの説明の左のすき間
-pub const CRUMB_H: f32 = 26.0;
-pub const CRUMB_GAP: f32 = 4.0;
-pub const KBD_GAP: f32 = 6.0;
+/// パレットの箱: 幅・窓の上からの位置の上限・入力欄の高さ
+pub const CMD_W: f32 = 600.0;
+pub const CMD_TOP_MAX: f32 = 120.0;
+pub const CMD_INPUT_H: f32 = 52.0;
 
 /// 窓の操作ボタンの幅と、絵の上の余白（絵は 24px の枠）
 pub const WIN_BTN_W: f32 = 46.0;
-pub const WIN_ICON_TOP: f32 = 6.0;
+pub const WIN_ICON_TOP: f32 = 8.0;
 
 /// 閉じるボタンに乗ったときの地と絵の色（Windows 11 と同じ。テーマによらない）
 pub const CLOSE_HOVER_BG: u32 = 0xe81123ff;
 pub const CLOSE_HOVER_TEXT: u32 = 0xffffffff;
 
 /// パレット: 入力欄の左右の余白
-pub const CMD_INPUT_PAD_X: f32 = 10.0;
+pub const CMD_INPUT_PAD_X: f32 = 20.0;
 
-/// パレット: 結果の箱の入力欄からの間・内の余白・最大の高さ（窓の高さの割合と px の小さい方）
-pub const CMD_LIST_GAP: f32 = 4.0;
-pub const CMD_LIST_PAD: f32 = 4.0;
-pub const CMD_LIST_MAX_VH: f32 = 0.6;
+/// パレット: 結果の余白・最大の高さ
+pub const CMD_LIST_PAD: f32 = 8.0;
 pub const CMD_LIST_MAX_H: f32 = 440.0;
 
 /// パレット: 候補の行のすき間・上下と左右の余白・アイコンの大きさ
-pub const CMD_ROW_GAP: f32 = 8.0;
-pub const CMD_ROW_PAD_Y: f32 = 4.0;
-pub const CMD_ROW_PAD_X: f32 = 10.0;
-pub const CMD_ICON: f32 = 14.0;
+pub const CMD_ROW_GAP: f32 = 12.0;
+pub const CMD_ROW_PAD_Y: f32 = 7.0;
+pub const CMD_ROW_PAD_X: f32 = 12.0;
+pub const CMD_ICON: f32 = 16.0;
 
 /// パレット: 見出しの階層（H1〜H6）の幅・階層ごとの字下げ・キーの左のすき間・キーの書体・案内の行の上の間
 pub const CMD_LV_W: f32 = 22.0;

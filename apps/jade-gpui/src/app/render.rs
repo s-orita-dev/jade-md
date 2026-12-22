@@ -140,8 +140,7 @@ impl JadeApp {
 
     /// 紙の頭（題とタグの欄）。本文の一覧の 1 行目の上の余白に重ね、本文と一緒にスクロールさせる（editor/page_head.rs）。
     /// .e-page の上の余白 28px（一覧の上の 8px を引いた分）・.e-title（下 12px・行の高さ 1.35）・.e-tags（上 -4px・下 14px）。
-    /// 幅は本文と同じく、設定の「本文の幅」（--page-width）までに抑え、左に寄せたまま置く（style.css 426・446・494 行）。
-    /// 場所はタイトルバーのパンくず、未保存は下の文字数の横に出すので、ここには出さない
+    /// 幅と左右の位置は、本文の行と同じ余白（page_pad）で決まる。題の上に、メモのフォルダを小さく出す
     fn render_page_head(
         &self,
         doc: &OpenDoc,
@@ -152,15 +151,15 @@ impl JadeApp {
         let e = doc.editor.read(cx);
         // タイトルの左端を本文の文字の左端にそろえる（紙の余白＋行の余白。Electron 版の .e-title の padding 0 6px）
         let pad = e.page_pad();
-        let page_width = crate::style::text_prefs().page_width.map(|w| w * e.zoom());
         // 1 行目が見えていなければ、頭は上へ流れて見えない（入力中の題のフォーカスを保つため、描いたまま上へ外す）
         let top = e.head_top().unwrap_or(-10_000.);
         let head = div()
             .relative()
             .w_full()
             .px(pad + px(crate::style::LINE_PAD_L))
-            .pt(px(28. - crate::editor::page_head::LIST_PAD_TOP))
+            .pt(px(34. - crate::editor::page_head::LIST_PAD_TOP))
             .pb(px(14.))
+            .child(self.render_path_row(doc, cx))
             .child(render_title_field(&doc.editor, broken, cx))
             .children(tag_field)
             // 頭の高さを測り、本文の 1 行目の上の余白にする
@@ -178,12 +177,6 @@ impl JadeApp {
                 .absolute()
                 .size_full()
             });
-        // 本文の幅を抑えるときも、本文の行（editor/render.rs の on_page）と同じく、左に寄せたまま幅だけ抑える
-        //   （Electron 版は題と本文を 1 枚の紙の .e-page に入れ、左に寄せる。style.css 426・446 行）
-        let head = div()
-            .w_full()
-            .when_some(page_width, |d, w| d.max_w(px(w)))
-            .child(head);
         // 頭の上でもホイールで本文を流せるよう、スクロールだけは下の一覧へ通す
         head.absolute()
             .top(px(top))

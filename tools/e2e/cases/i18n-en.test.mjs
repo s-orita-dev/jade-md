@@ -381,9 +381,12 @@ function textOf(glyphs) {
   for (const g of gs) {
     const cy = g.bounds[1] + g.bounds[3] / 2;
     //   字の枠は墨の形の枠（「c」は低く「l」は高い）なので、字の高さでなく字の大きさの半分で同じ行と見る
-    const line = lines.find((l) => Math.abs(l.cy - cy) < g.font.size * 0.5);
-    if (line) line.gs.push(g);
-    else lines.push({ cy, gs: [g] });
+    const line = lines.find((l) => Math.abs(l.last - cy) < g.font.size * 0.5);
+    //   上から順に並べてあるので、その行に最後に足した字と比べる（「“」で始まる行の「g」は、行の初めの字からは遠い）
+    if (line) {
+      line.gs.push(g);
+      line.last = cy;
+    } else lines.push({ last: cy, gs: [g] });
   }
   return lines
     .map((l) => {

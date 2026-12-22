@@ -8,7 +8,7 @@
 //              （.try と #reset が無いページは飛ばす）
 //   Tab      … 開き直したページで、体験版の前の入手のボタン（.first .btn）から Tab を押し続け、動く画面に入った後、外のページへ出られるか（WCAG 2.1.2）。
 //              Tab が同じ所から動かなければ（本文の字下げに取られた）、Esc の後の Tab で抜ける（CodeMirror 6 の抜け方）。Esc が要る時は、
-//              体験版（#demo）にその案内（「Esc」の字）が無ければ落ちる。Esc でも抜けなければ落ちる
+//              最初の節（#fig）にその案内（「Esc」の字）が無ければ落ちる。Esc でも抜けなければ落ちる
 //              （2026-12-08、本文で Tab を押すたびに字下げ（2 字）が入り、外へ出なかった。Esc の後の Tab なら抜けて、チェックボックスと
 //              コピーのボタンを通って外のページへ出たが、ページに案内が無かった）
 // きっかけ: 2026-12-08、動く画面が起動する時に、外のページのフォーカスを取った（検索欄の autofocus と、本文へのフォーカス）。体験版の外まで
@@ -167,7 +167,7 @@ try {
           } else if (inside) out = true;
           prev = s;
         }
-        const hint = await p.eval(`/Esc/.test(document.querySelector('#demo') ? document.querySelector('#demo').textContent : '')`);
+        const hint = await p.eval(`/Esc/.test(document.querySelector('#fig') ? document.querySelector('#fig').textContent : '')`);
         if (!inside) errs.push('Tab: 80 回押しても、動く画面に入らない');
         else if (stuck) errs.push(`Tab: ${stuck} から、Tab でも Esc の後の Tab でも出られない`);
         else if (!out) errs.push('Tab: 80 回押しても、動く画面から外へ出ない');

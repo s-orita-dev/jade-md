@@ -20,7 +20,7 @@ const STATE = `(() => {
   const vis = (e) => e.checkVisibility({ visibilityProperty: true });
   const out = document.querySelector('.cmdpair .cmdout');
   const walk = (n) => n.nodeType === 3 ? (vis(n.parentElement) ? n.data : '') : n.classList && n.classList.contains('row') && !vis(n) ? '' : [...n.childNodes].map(walk).join('') + (n.classList && n.classList.contains('row') ? '\\n' : '');
-  const shots = [...document.querySelectorAll('.cmdpair .cmdjade img')].filter(vis).map((i) => i.getAttribute('src').replace(/.*\\//, '').replace(/\\.png.*/, ''));
+  const shots = [...document.querySelectorAll('.cmdpair .cmdjade img')].filter(vis).map((i) => i.currentSrc.replace(/.*\\//, '').replace(/(-light)?\\.png.*/, ''));
   return { text: out ? walk(out).replace(/[ \\u00a0]+\\n/g, '\\n').trimEnd() : '', shots: shots.join(','), h: Math.round(document.querySelector('#cmd').getBoundingClientRect().height) };
 })()`;
 

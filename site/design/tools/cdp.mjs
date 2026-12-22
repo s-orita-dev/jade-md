@@ -12,6 +12,8 @@ import path from 'node:path';
 const EDGE = process.env.EDGE_PATH || 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe';
 const TIMEOUT = +process.env.CDP_TIMEOUT || 120000;
 const TRACE = !!process.env.CDP_TRACE;
+// ページは見る人の明暗に合わせる（2026-12-22）。PC の設定で結果が変わらないよう、いつも決めて開く。CDP_SCHEME=dark で暗い方を見る
+const SCHEME = process.env.CDP_SCHEME || 'light';
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 export async function launch() {
@@ -83,6 +85,7 @@ export async function launch() {
     // 開いて閉じた後だと、7 回のうち 5 回で起きた。ページごとに窓を分けても、裏の絞りを切る起動の引数でも直らなかった）。
     // CDP_NO_FOCUS=1 で付けない（上の起き方を、もう一度確かめるとき）。
     if (!process.env.CDP_NO_FOCUS) await cmd('Emulation.setFocusEmulationEnabled', { enabled: true });
+    await cmd('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: SCHEME }] });
     const once = (method, ms) => new Promise((resolve) => {
       const l = (msg) => { if (msg.sessionId === sessionId && msg.method === method) { clearTimeout(t); listeners.delete(l); resolve(true); } };
       const t = setTimeout(() => { listeners.delete(l); resolve(false); }, ms);
@@ -97,7 +100,7 @@ export async function launch() {
       },
       // 例: media({ 'prefers-color-scheme': 'dark', 'prefers-reduced-motion': 'reduce' })
       async media(features) {
-        await cmd('Emulation.setEmulatedMedia', { features: Object.entries(features).map(([name, value]) => ({ name, value })) });
+        await cmd('Emulation.setEmulatedMedia', { features: Object.entries({ 'prefers-color-scheme': SCHEME, ...features }).map(([name, value]) => ({ name, value })) });
       },
       // 読み込みの終わり（load）を待ち、さらに wait ミリ秒待つ。load が timeout までに来なければ false を返す（撮るのは続けられる）
       async goto(url, { wait = 1500, timeout = 45000 } = {}) {

@@ -30,7 +30,7 @@ describe('フォーカスの置き場所', () => {
   }
 
   it('（jade-rs）検索の欄を使った後にサイドバーを隠しても、Ctrl+P の欄が開く', async () => {
-    await app.click('#search-field');
+    await app.openFilter();
     await app.waitFor((s) => s.focus === 'search', { message: '検索の欄にフォーカスが入りません' });
     await app.key('Ctrl+Shift+B');
     await notInHiddenSearch('検索の欄からサイドバーを隠した後');
@@ -63,7 +63,7 @@ describe('フォーカスの置き場所', () => {
   // 同じ形の穴を探す: 見えている物を隠す・閉じる操作の後も、キーが効く
   it('（jade-rs）検索の欄にフォーカスがあるまま共有モードを始めても、Ctrl+P の欄が開く', async () => {
     await app.openMemo('メモ');
-    await app.click('#search-field');
+    await app.openFilter();
     await app.waitFor((s) => s.focus === 'search', { message: '検索の欄にフォーカスが入りません' });
     await app.key('F5');
     await app.waitFor((s) => s.share.sharing, { message: '共有モードになりません' });
@@ -74,7 +74,7 @@ describe('フォーカスの置き場所', () => {
   });
 
   it('（jade-rs）検索の欄から設定を開いて閉じても、Ctrl+P の欄が開く', async () => {
-    await app.click('#search-field');
+    await app.openFilter();
     await app.key('Ctrl+,');
     await app.waitFor((s) => s.settings, { message: '設定が開きません' });
     await app.key('Escape');

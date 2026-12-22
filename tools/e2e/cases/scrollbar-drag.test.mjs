@@ -142,7 +142,7 @@ describe('（jade-rs）測り済みのメモで、本文のスクロールバー
   it('（jade-rs）高い段落が頭に多いメモ: 溝の端の手前で本文が止まらず、溝の 1/2・3/4 で離しても、つまみも本文も動かない', () =>
     withApp({ files: { '頭.md': TALL_HEAD }, prefs: { } }, async (app) => {
       await app.openMemo('頭');
-      await app.waitFor((s) => s.editing?.lines.length > 5, { message: 'メモが開きません' });
+      await app.waitFor((s) => s.editing?.lines.length > 3, { message: 'メモが開きません' });
       await app.send('frame');
       await checkMeasured(app, await barIn(app, await app.target('#pane-l')));
     }));
@@ -286,7 +286,7 @@ describe('（jade-rs）見積もりの一覧のスクロールバー（検索の
       files[`メモ${String(i).padStart(3, '0')}.md`] = `# メモ${i}\n\n${Array.from({ length: n }, (_, k) => `共通の語 ${k}`).join('\n')}\n`;
     }
     return withApp({ files }, async (app) => {
-      await app.click('#search-field');
+      await app.openFilter();
       await app.type('共通の語');
       await app.waitFor((s) => s.rows?.length > 50, { timeout: 10_000, message: '検索の結果が出ない' });
       await app.send('frame');

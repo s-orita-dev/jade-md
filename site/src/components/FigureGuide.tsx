@@ -1,7 +1,5 @@
-// 最初の節の体験版: その上の「試す」の行と、Rust 版の画面の絵、その上に重ねる動く画面、その下の説明の行。
-// 2026-12-11 に、番号の印・引き出し線・「画面の見方」の一覧を外し、体験版を枠の幅いっぱい（最大 1128px＝等倍）に置いた
-// （ユーザーの指示。DESIGN.md 冒頭の「組み替え」）。部品は shadcn/ui（「試す」の行は ToggleGroup、ボタンの見た目は Button、キーは Kbd）。
-// 部品の文と操作の表は src/data/figure.tsx。
+// 最初の節の体験版: Rust 版の画面の絵と、その上に重ねる動く画面、その下の「試す」の行と説明。
+// 部品は shadcn/ui（「試す」の行は ToggleGroup、右の端のボタンは Button、キーは Kbd）。操作の表は src/data/figure.tsx。
 //
 // 動く画面: マウスのある画面で、絵の枠が 700px 以上のときは、絵の上に動く画面（/demo/<印>/app/index.html）を、絵と同じ大きさ（1128×888）で組んで重ねる。
 // 中の操作は window.jadeDemo の run(操作の名前)・reset() だけで行い、中の部品の名前（セレクター）は、このページに書かない（site/demo/control.js）。
@@ -17,11 +15,11 @@
 // 撮影（?still）では動かさない（<html> の motion-ok が無い）。体験版が画面の外にある間と、タブが隠れている間は、次の場面へ進まない
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react"
 import { cn } from "cn"
-import { Button, buttonVariants } from "@/components/ui/button"
+import { Button } from "@/components/ui/button"
 import { Kbd } from "@/components/ui/kbd"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import { FIG_ALT, PARTS, PHONE_RECT, SCRIPT, type Op, type Part, type Scene } from "@/data/figure"
-import { FIG_H, FIG_W, SHOTS, px, type Shot } from "@/data/shots"
+import { DARK, FIG_H, FIG_W, SHOTS, px, type Shot } from "@/data/shots"
 
 /** 動く画面の窓口（site/demo/control.js の window.jadeDemo）。play・halt（自動の再生用）は、2026-12-12 より前の窓口に無い。
  *  見る人のブラウザーに古い control.js が残っていると、それを読むことがある（2026-12-12、本番で halt が無いという誤りが出た）ので、
@@ -54,11 +52,11 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
 
 /** 動く画面を重ねる、絵の枠の幅の下限（これより狭いと、アプリの字が読めない） */
 const LIVE_MIN = 700
-/** 動く画面のテーマ（絵と同じ） */
-const LIVE_THEME = "stone-dark"
-/** 動く画面の場所。テーマは住所の ?theme= で渡す（絵と同じ Stone Dark で組む）。
+/** 動く画面のテーマ。見る人の明暗に合わせる（絵と同じ。<source media>） */
+type LiveTheme = "stone-light" | "stone-dark"
+/** 動く画面の場所。テーマは住所の ?theme= で渡す。
  *  置き場所 /demo/<中身の印>/ は、ビルドが決める（astro.config.mjs の DEMO_BASE。中身が変われば URL が変わり、ブラウザーに残った古い物を読まない） */
-const LIVE_SRC = `${import.meta.env.PUBLIC_DEMO_BASE}app/index.html?theme=${LIVE_THEME}`
+const liveSrc = (theme: LiveTheme) => `${import.meta.env.PUBLIC_DEMO_BASE}app/index.html?theme=${theme}`
 /** 「試す」を押してから、動く画面の準備（読み込み・読み直し）を待つ長さの上限。戻しの読み直しと、読み込みの待ちを合わせてこの長さ
  *  （これを過ぎたら、操作の後の絵に替える） */
 const RELOAD_LIMIT = 15000
@@ -93,6 +91,8 @@ export default function FigureGuide() {
   /** 絵の枠が、動く画面を出せる幅か */
   const [wide, setWide] = useState(false)
   const live = frameOn && ready && wide
+  /** 動く画面のテーマ。サーバーで書き出す HTML は明るい方で、組み立てた時に見る人の明暗に替える */
+  const [theme, setTheme] = useState<LiveTheme>("stone-light")
   /** 動く画面を読めない・動かせないと分かったか（分かったら、準備を待たずに絵に替える） */
   const gaveUp = useRef(false)
   /** 準備の待ちが上限を過ぎた後か（Late）。null なら、過ぎていない */
@@ -157,6 +157,27 @@ export default function FigureGuide() {
     ro.observe(box)
     fit()
     return () => ro.disconnect()
+  }, [])
+
+  // 見る人の明暗（prefers-color-scheme）に合わせる。見ている間に替わったら、動く画面を新しいテーマで読み直す（初めの画面に戻る。
+  // 絵は <source media> が自分で替わる）
+  useEffect(() => {
+    const dark = matchMedia(DARK)
+    const follow = () => setTheme(dark.matches ? "stone-dark" : "stone-light")
+    follow()
+    const change = () => {
+      stopAuto()
+      runSeq.current++
+      dirty.current = false
+      late.current = null
+      setReady(false)
+      setActed(false)
+      setSel(null)
+      setShot({ shot: SHOTS.fig, alt: FIG_ALT })
+      follow()
+    }
+    dark.addEventListener("change", change)
+    return () => dark.removeEventListener("change", change)
   }, [])
 
   // 体験版の枠が画面に入っているかを見る（自動の再生は、入っていない間は次の場面へ進まない）
@@ -311,6 +332,8 @@ export default function FigureGuide() {
       if (dirty.current || actedRef.current || late.current?.kind === "parked") await restore(deadline)
       setActed(true)
       dirty.current = true
+      // 「試す」は体験版の下にあるので、低い画面では、押した時に体験版の上の方が画面の外にある。上の端が見える所まで送る
+      if ((boxRef.current?.getBoundingClientRect().top ?? 0) < 0) boxRef.current?.scrollIntoView({ block: "start" })
       if (loadingRef.current && !gaveUp.current && !late.current) await waitReady(deadline)
       // 待っている間に、別のボタンか「初めの画面に戻す」が押された
       if (seq !== runSeq.current) return
@@ -406,14 +429,35 @@ export default function FigureGuide() {
 
   return (
     <>
-      {/* 「試す」の行。体験版のすぐ上に置く（下に置くと、画面の高さ 720px で行を画面に入れた時に、体験版の上の 4 割が画面の外に出て、
-          押しても開いた窓が見えなかった。初見の審査役は「触れる物だと一目で分からない」と書いた。2026-12-11）。
-          押すと、体験版がその操作をする（動く画面が無ければ、操作の後の絵に替わる）。選んだボタンは押したままに見せる（aria-pressed）。
-          ボタンの字は、押すと何が起きるかの短い言い方で、読み上げの名前も同じ字（title は補い）。部品の説明は、畳む節の「画面の見方」にある。
-          幅の狭い画面では出さない（page.css。代わりに「画面の見方」を読む） */}
+      <figure className={cn("demo", acted && "acted")} id="demo" style={phoneVars}>
+        {/* data-live は、動く画面を重ねる箱の印（値はテーマ。下絵の live.js と同じ書き方）。検査の道具（design/tools/livecheck.mjs・
+            liveresize.mjs・shots.mjs --live）が、この印で箱を見つける */}
+        <div className={cn("screen", live && "is-live")} id="screen" ref={boxRef} data-live={theme}>
+          <picture>
+            <source media={`(max-width: 800px) and ${DARK}`} srcSet={SHOTS.phoneFig.src} {...px(SHOTS.phoneFig)} />
+            <source media="(max-width: 800px)" srcSet={SHOTS.phoneFig.light} {...px(SHOTS.phoneFig)} />
+            <source media={DARK} srcSet={shot.shot.src} {...px(SHOTS.fig)} />
+            <img id="shot" src={shot.shot.light} {...px(SHOTS.fig)} fetchPriority="high" alt={shot.alt} />
+          </picture>
+          {frameOn ? (
+            <iframe
+              ref={frameRef}
+              src={liveSrc(theme)}
+              title="Jade の体験版。ここで操作できます"
+              width={FIG_W}
+              height={FIG_H}
+              tabIndex={live ? 0 : -1}
+              aria-hidden={live ? undefined : true}
+              onLoad={onFrameLoad}
+            />
+          ) : null}
+        </div>
+      </figure>
+      {/* 「試す」の行。押すと、体験版がその操作をする（動く画面が無ければ、操作の後の絵に替わる）。見た目は文のリンクと同じで、選んだ物は
+          押したままに見せる（aria-pressed）。幅の狭い画面では出さない（page.css） */}
       <div className="tries" ref={triesRef}>
         <span className="tries-h" id="tries-h">
-          体験版で試す
+          {live ? "この画面は動かせます。" : "画面の例"}
         </span>
         <ToggleGroup
           className="try-btns"
@@ -423,14 +467,7 @@ export default function FigureGuide() {
           onValueChange={() => {}}
         >
           {PARTS.map((p) => (
-            <ToggleGroupItem
-              key={p.op}
-              value={p.op}
-              data-op={p.op}
-              title={p.tryLabel}
-              className={buttonVariants({ variant: "outline", size: "sm", className: "try" })}
-              onClick={() => run(p)}
-            >
+            <ToggleGroupItem key={p.op} value={p.op} data-op={p.op} className="try" onClick={() => run(p)}>
               {p.try}
             </ToggleGroupItem>
           ))}
@@ -451,53 +488,20 @@ export default function FigureGuide() {
           </span>
         </Button>
       </div>
-
-      <figure className={cn("demo", acted && "acted")} id="demo" style={phoneVars}>
-        {/* data-live は、動く画面を重ねる箱の印（値はテーマ。下絵の live.js と同じ書き方）。検査の道具（design/tools/livecheck.mjs・
-            liveresize.mjs・shots.mjs --live）が、この印で箱を見つける */}
-        <div className={cn("screen", live && "is-live")} id="screen" ref={boxRef} data-live={LIVE_THEME}>
-          <picture>
-            <source media="(max-width: 800px)" srcSet={SHOTS.phoneFig.src} {...px(SHOTS.phoneFig)} />
-            <img id="shot" src={shot.shot.src} {...px(SHOTS.fig)} fetchPriority="high" alt={shot.alt} />
-          </picture>
-          {frameOn ? (
-            <iframe
-              ref={frameRef}
-              src={LIVE_SRC}
-              title="Jade の体験版。ここで操作できます"
-              width={FIG_W}
-              height={FIG_H}
-              tabIndex={live ? 0 : -1}
-              aria-hidden={live ? undefined : true}
-              onLoad={onFrameLoad}
-            />
-          ) : null}
-        </div>
-        <figcaption className="cap">
-          {live ? (
-            <span>
-              <span className="st">ブラウザー用の体験版です。見た目は、配っている Jade に合わせてあります。</span>
-              {/* 本文の中の Tab は、配っている Jade と同じく字下げなので、外へ出る方法を書く（WCAG 2.1.2。livefocus.mjs が見る）。
-                  体験版にフォーカスがある時だけ出す形にはしない。Chromium では、iframe の中にフォーカスがあると、外の :focus-within も
-                  focusin も効かない。いつも出しておけば、読み上げでも読める（DESIGN.md 4.1） */}
-              <span className="st">
-                本文の中の<span className="ph"><Kbd>Tab</Kbd> は</span>字下げです。外へ出るときは、<span className="ph"><Kbd>Esc</Kbd> を押してから</span>
-                <span className="ph"><Kbd>Tab</Kbd> を押します。</span>
-              </span>
-            </span>
-          ) : (
-            <span>
-              <span className="st">
-                配っている Jade の画面です（テーマは<span className="ph">「Stone Dark」</span>）。
-              </span>
-              {/* 動く画面を出さない狭い幅でこそ要る文なので、どの幅でも出す（幅 800px 以下で隠していた。2026-12-11、figfit.mjs が見る） */}
-              <span className="st">
-                幅の広い画面では、ブラウザー用の体験版を、<span className="ph">この場で</span>動かせます。
-              </span>
-            </span>
-          )}
-        </figcaption>
-      </figure>
+      {/* 体験版の本文の中の Tab は、配っている Jade と同じく字下げなので、外へ出る方法を書く（WCAG 2.1.2。livefocus.mjs が見る）。
+          体験版にフォーカスがある時だけ出す形にはしない。Chromium では、iframe の中にフォーカスがあると、外の :focus-within も focusin も
+          効かない。動く画面を出さない時は、幅の広い画面で動かせることを書く（狭い幅でこそ要る） */}
+      <p className="cap">
+        {live ? (
+          <span className="st">
+            ブラウザー用の体験版です。本文の中から<span className="ph"><Kbd>Tab</Kbd> で</span>出るときは、先に <span className="ph"><Kbd>Esc</Kbd> を押します。</span>
+          </span>
+        ) : (
+          <span className="st">
+            配っている Jade の画面です。<span className="ph">幅の広い画面では、</span>この場で<span className="ph">動かせます。</span>
+          </span>
+        )}
+      </p>
     </>
   )
 }
