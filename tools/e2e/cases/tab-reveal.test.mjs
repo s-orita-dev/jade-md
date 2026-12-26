@@ -34,6 +34,78 @@ describe('選んだタブを、帯の見える所へ流す', () => {
       assert.ok(await shownInStrip(app, 0), 'Ctrl+1 で選んだ最初のタブが、帯の外に隠れている');
     }));
 
+  // 右端で欠けたタブを押すと、帯が流れてタブが左へ動く。同じ所を続けて押すと、2 回目が閉じるボタンに当たり、
+  //   ダブルクリックしただけのタブが閉じた（無作為の操作の確かめで見つけた。種 1226 の 343 手目。2026-12-26）
+  it('（jade-rs）右端で欠けたタブをダブルクリックしても閉じない。閉じるボタンの連打では、続けて閉じる', () =>
+    withApp({ files, prefs: { previewTabs: false } }, async (app) => {
+      await app.resize(900, 600);
+      for (let i = 0; i < N; i++) await app.area('core', 'open', { file: fileOf(i) });
+      await app.waitFor((s) => s.tabs.length === N, { message: `${N} 個のタブ` });
+      await app.key('Ctrl+1');
+      await app.waitFor((s) => s.doc?.file === fileOf(0), { message: '最初のタブへ移る' });
+      await app.send('frame');
+      await app.send('frame');
+      // 実物のマウスと同じに、続けて押した回数を数えて送る
+      const press = async (x, y, clicks) => {
+        await app.mouse('down', x, y, { clicks });
+        await app.mouse('up', x, y, { clicks });
+        await app.send('frame');
+        await app.send('frame');
+      };
+      let k = 0;
+      while (await shownInStrip(app, k)) k++;
+      const tab = await app.bounds(`#tab-l-${k}`);
+      const close = await app.bounds(`#tab-close-l-${k}`);
+      assert.ok(tab?.visible && close, `前提: 右端で欠けたタブが無い（${k}）`);
+      // タブが流れた後に、閉じるボタンの真ん中が来る所
+      const shift = tab.bounds[2] - tab.visible[2];
+      const x = close.bounds[0] + close.bounds[2] / 2 - shift;
+      const y = close.bounds[1] + close.bounds[3] / 2;
+      assert.ok(x > tab.visible[0] && x < tab.visible[0] + tab.visible[2], '前提: 押す所が、欠けたタブの見えている所に無い');
+      await press(x, y, 1);
+      assert.equal((await app.state()).doc?.file, fileOf(k), '1 回目でタブが選ばれない');
+      const moved = await app.bounds(`#tab-close-l-${k}`);
+      assert.ok(Math.abs(moved.bounds[0] + moved.bounds[2] / 2 - x) <= 2, '前提: 閉じるボタンが、押した所へ来ていない');
+      await press(x, y, 2);
+      await press(x, y, 3);
+      assert.equal((await app.state()).tabs.length, N, 'ダブルクリックしたタブが閉じた');
+      // 閉じるボタンを狙って押せば、1 回で閉じる。続けて押せば、次のタブも閉じる
+      await press(x, y, 1);
+      assert.equal((await app.state()).tabs.length, N - 1, '閉じるボタンで閉じない');
+      const next = (await app.elements('tab-close-l-')).find((e) => e.visible);
+      const [cx, cy] = [next.visible[0] + next.visible[2] / 2, next.visible[1] + next.visible[3] / 2];
+      await press(cx, cy, 1);
+      await press(cx, cy, 2);
+      assert.equal((await app.state()).tabs.length, N - 3, '閉じるボタンの連打で、続けて閉じない');
+    }));
+
+  // 段がタブ 1 枚より狭いと、タブの右端に合わせて流れ、見えるのが閉じるボタンだけになった。タブを選ぶつもりで押すと閉じた
+  //   （無作為の操作の確かめで見つけた。種 1226 の 1740 手目。2026-12-26）
+  it('（jade-rs）段がタブより狭いときは、タブの左の端（題）を見せる', () =>
+    withApp({ files }, async (app) => {
+      await app.area('core', 'open', { file: fileOf(0) });
+      await app.waitFor((s) => s.doc?.file === fileOf(0), { message: 'メモを開く' });
+      await app.key('Ctrl+\\');
+      await app.waitFor((s) => Array.isArray(s.other_tabs), { message: '分割になりません（前提）' });
+      await app.area('core', 'open', { file: fileOf(1) });
+      await app.waitFor((s) => s.doc?.file === fileOf(1), { message: '右の段で開く' });
+      // 段が狭くなる幅を順に試す（窓を狭めたときと、狭い窓で開き直したときの両方の流し方を通る）
+      let narrow = 0;
+      for (const w of [860, 820, 800, 600, 560, 500]) {
+        await app.resize(w, 800);
+        for (let i = 0; i < 4; i++) await app.send('frame');
+        for (const side of ['l', 'r']) {
+          const tab = await app.bounds(`#tab-${side}-0`);
+          const strip = await app.bounds(`#tab-strip-${side}`);
+          if (!tab || strip.bounds[2] < 1 || tab.bounds[2] <= strip.bounds[2] + 1) continue;
+          narrow++;
+          const gap = tab.bounds[0] - strip.bounds[0];
+          assert.ok(Math.abs(gap) <= 1, `幅 ${w}・${side}: タブの左の端が段の左の端に無い（${gap}px）`);
+        }
+      }
+      assert.ok(narrow > 0, '前提: 段より広いタブが無い');
+    }));
+
   // R185: 選んだタブを見える所へ流すのは、選んだとき・開いたときだけだった。窓を狭めて帯が狭くなると、選んだタブが帯の外に残った
   //   （試作のアプリバー無しの窓で、狭い幅の左のペインの選んだタブが帯の外に出ていたのを、親の見立てで見つけた。2026-12-02）
   it('（jade-rs）窓を狭めて帯が狭くなっても、選んでいるタブは帯の見える所にある', () =>

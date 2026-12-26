@@ -162,7 +162,8 @@ impl JadeApp {
             .collect();
         active.sort_by(by_updated);
         let opened: Vec<usize> = self
-            .recent
+            .marks
+            .recent()
             .iter()
             .filter_map(|f| vault.find(f))
             .filter(visible)

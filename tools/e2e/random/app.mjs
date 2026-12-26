@@ -670,8 +670,9 @@ export class Soak {
       this.log(kind, `タブ ${t.id} を描き直しを待たずに ${times} 回押す`);
       const [x, y] = center({ x: t.visible[0], y: t.visible[1], w: t.visible[2], h: t.visible[3] });
       for (let i = 0; i < times; i++) {
-        await app.mouse('down', x, y, { refresh: false });
-        await app.mouse('up', x, y, { refresh: false });
+        // 続けて押した回数も、実物のマウスと同じに送る（アプリは、タブを選んだ続きの押しでは閉じない）
+        await app.mouse('down', x, y, { clicks: i + 1, refresh: false });
+        await app.mouse('up', x, y, { clicks: i + 1, refresh: false });
       }
       return;
     }
@@ -950,6 +951,8 @@ export class Soak {
   async folderDelete(s) {
     const { app } = this;
     if (s.doc?.locked) return;
+    // 一覧の行から操作するので、サイドバーを閉じている間はしない（種 1226 の 1295 手目。閉じたままの一覧に行が出るのを待って止まった）
+    if (!(await app.elements('list-box')).some((e) => e.id === 'list-box' && e.visible)) return;
     const n = (this.tempFolders = (this.tempFolders ?? 0) + 1);
     const dir = `仮${n}`;
     app.write(`${dir}/捨てる.md`, '# 捨てる\n');

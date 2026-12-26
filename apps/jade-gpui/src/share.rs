@@ -7,6 +7,7 @@
 use std::cell::{Cell, RefCell};
 
 use crate::i18n::{n_, tr};
+use crate::vpath::is_inside;
 
 thread_local! {
     /// 共有モードの見せる範囲（フォルダの仮想パス）。共有モードでなければ None。GPUI の画面は 1 つのスレッドで動く
@@ -66,7 +67,7 @@ pub fn allows(folder: &str) -> bool {
     SCOPE.with(|s| {
         s.borrow()
             .as_deref()
-            .is_none_or(|scope| in_scope(folder, scope))
+            .is_none_or(|scope| is_inside(folder, scope))
     })
 }
 
@@ -76,27 +77,9 @@ pub fn visible(folder: &str, hidden: &[String]) -> bool {
     !crate::tree::is_hidden(folder, hidden) && allows(folder)
 }
 
-/// `folder` が `scope` か、その下のフォルダか（Electron 版の folders.js の isInside）
-pub fn in_scope(folder: &str, scope: &str) -> bool {
-    folder == scope
-        || folder
-            .strip_prefix(scope)
-            .is_some_and(|rest| rest.starts_with('/'))
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn 範囲のフォルダとその下だけを見せる() {
-        assert!(in_scope("Vault/顧客/A社", "Vault/顧客/A社"));
-        assert!(in_scope("Vault/顧客/A社/議事録", "Vault/顧客/A社"));
-        assert!(!in_scope("Vault/顧客/B社", "Vault/顧客/A社"));
-        assert!(!in_scope("Vault/顧客", "Vault/顧客/A社"));
-        // 名前の前の方が同じだけのフォルダは、範囲の外
-        assert!(!in_scope("Vault/顧客/A社2", "Vault/顧客/A社"));
-    }
 
     #[test]
     fn 共有モードでなければすべて見せる() {

@@ -31,6 +31,7 @@ use self::job::{Book, Done, Job, STORE_CAP, Seen};
 pub use self::job::{Hit, HitAction, Kind, Known, Look, Scale, Source, failure_note, html_width};
 use self::output::Task;
 pub use self::output::{PdfLayout, Piece};
+pub use self::raster::SvgPng;
 
 /// 非 Windows には WebView2 が無い。起こそうとすると失敗にして、文字のまま出す
 #[cfg(not(windows))]

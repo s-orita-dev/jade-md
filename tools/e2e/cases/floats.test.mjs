@@ -67,7 +67,7 @@ describe('（jade-rs）浮く物の作り', () => {
       const c = cells[Object.keys(cells).at(-1)];
       await app.clickAt(c[0] + c[2] / 2, c[1] + c[3] / 2, { button: 'right' });
       problems.push(...(await floatProblems(app, '表のメニュー', '#table-menu-0')));
-      // 表のメニューは Esc では閉じないので、外（サイドバーの下の空き）を押して閉じる
+      // 外（サイドバーの下の空き）を押して閉じる（Esc で閉じることは menu-escape.test.mjs が見る）
       await app.clickAt(140, 700);
       await waitUntil(async () => !(await app.shown('#table-menu-0')), { message: '表のメニューが閉じません' });
 

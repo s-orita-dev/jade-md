@@ -1,4 +1,4 @@
-use crate::{FontId, GlyphId, Pixels, PlatformTextSystem, Point, SharedString, Size, point, px};
+use crate::{FontId, GlyphId, Pixels, PlatformTextSystem, Point, SharedString, Size, TextAlign, point, px};
 use collections::FxHashMap;
 use parking_lot::{Mutex, RwLock, RwLockUpgradableReadGuard};
 use smallvec::SmallVec;
@@ -347,6 +347,31 @@ impl WrappedLineLayout {
                     .index_for_x(position_in_unwrapped_line.x)
                     .unwrap())
             }
+        }
+    }
+
+    /// jade-rs: 寄せた字の、row 段目の左端の位置（幅 `width` の枠の左端から）。描くとき（line.rs の aligned_origin_x）と同じ計算。
+    /// 段が無ければ最後の段として求める
+    pub fn aligned_row_x(&self, row: usize, align: TextAlign, width: Pixels) -> Pixels {
+        if align == TextAlign::Left {
+            return Pixels::ZERO;
+        }
+        let row = row.min(self.wrap_boundaries.len());
+        let x_at = |b: &WrapBoundary| {
+            self.unwrapped_layout.runs[b.run_ix].glyphs[b.glyph_ix].position.x
+        };
+        let start = row
+            .checked_sub(1)
+            .map_or(Pixels::ZERO, |i| x_at(&self.wrap_boundaries[i]));
+        let end = self
+            .wrap_boundaries
+            .get(row)
+            .map_or(self.unwrapped_layout.width, x_at);
+        let room = width - (end - start);
+        match align {
+            TextAlign::Left => Pixels::ZERO,
+            TextAlign::Center => room / 2.,
+            TextAlign::Right => room,
         }
     }
 

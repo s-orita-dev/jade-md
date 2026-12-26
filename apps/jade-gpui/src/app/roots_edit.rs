@@ -89,11 +89,10 @@ impl JadeApp {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let prefix = format!("{name}/");
         let dirty = self
             .editors
             .iter()
-            .filter(|(file, o)| file.starts_with(&prefix) && o.editor.read(cx).is_dirty())
+            .filter(|(file, o)| crate::vpath::is_below(file, &name) && o.editor.read(cx).is_dirty())
             .count();
         let answer = self.ask(
             remove_root_message(&name, dirty),
@@ -113,12 +112,11 @@ impl JadeApp {
     /// ルートをサイドバーから外す（確かめた後。中のメモのタブは、未保存の編集ごと閉じる）
     pub(super) fn remove_root(&mut self, name: &str, cx: &mut Context<Self>) {
         self.focus_folder.root_closed(name);
-        let prefix = format!("{name}/");
         // そのフォルダのメモのタブを閉じる
         let open: Vec<String> = self
             .editors
             .keys()
-            .filter(|f| f.starts_with(&prefix))
+            .filter(|f| crate::vpath::is_below(f, name))
             .cloned()
             .collect();
         for file in open {

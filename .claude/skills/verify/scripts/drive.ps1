@@ -7,7 +7,7 @@
 #   keys    … SendKeys の書き方でキーを送る（例: "^n"・"^s"・"{ENTER}"）
 #   text    … 文字をそのまま送る（SendInput の Unicode。IME の変換は通らない）
 #   click   … ウィンドウの左上からの位置（物理ピクセル）をクリックする
-#   run     … 手順のファイルを 1 行ずつ実行する（keys・text・click <x> <y> [修飾キー]・rclick・cdclick（ダブルクリック）・drag <x1> <y1> <x2> <y2> [修飾キー]・
+#   run     … 手順のファイルを 1 行ずつ実行する（keys・text・scan <16 進のスキャンコード> …（IME を通る）・click <x> <y> [修飾キー]・rclick・cdclick（ダブルクリック）・drag <x1> <y1> <x2> <y2> [修飾キー]・
 #             wheel <x> <y> <目盛り> [修飾キー]・move <x> <y>・clipimage <PNG>・cliptext <文字>・shot <名前>・wait <ミリ秒>）。
 #             1 手ごとに PowerShell を起こすと遅いので、まとめて送るときに使う
 #   stop    … launch で起動したプロセスだけを止め、一時フォルダを消す（証拠は残す）
@@ -81,6 +81,12 @@ public static class JadeWin {
     public static void TypeChar(char c) {
         var down = new INPUT { type = 1, ki = new KEYBDINPUT { wScan = c, dwFlags = 4 } };
         var up = new INPUT { type = 1, ki = new KEYBDINPUT { wScan = c, dwFlags = 4 | 2 } };
+        SendInput(2, new[] { down, up }, Marshal.SizeOf(typeof(INPUT)));
+    }
+    // スキャンコードで押して離す（実際のキーボードと同じに、仮想キーは OS が配列から決める）
+    public static void PressScan(ushort scan) {
+        var down = new INPUT { type = 1, ki = new KEYBDINPUT { wScan = scan, dwFlags = 8 } };
+        var up = new INPUT { type = 1, ki = new KEYBDINPUT { wScan = scan, dwFlags = 8 | 2 } };
         SendInput(2, new[] { down, up }, Marshal.SizeOf(typeof(INPUT)));
     }
     [StructLayout(LayoutKind.Sequential)] public struct LASTINPUTINFO { public uint cbSize; public uint dwTime; }
@@ -552,6 +558,8 @@ switch ($Command) {
             switch ($verb) {
                 'keys' { Set-JadeFront $h; [Windows.Forms.SendKeys]::SendWait($rest); Start-Sleep -Milliseconds 300 }
                 'text' { Set-JadeFront $h; Send-Text $rest }
+                # scan <16 進> …（スキャンコードで順に押す。IME を通る。29=半角/全角 79=変換 7B=無変換。例: scan 29 1E）
+                'scan' { Set-JadeFront $h; foreach ($c in $rest -split ' ') { [JadeWin]::PressScan([Convert]::ToUInt16($c, 16)); Start-Sleep -Milliseconds 60 }; Start-Sleep -Milliseconds 300 }
                 # click <x> <y> [修飾キー]（例: click 300 200 ctrl）
                 'click' { $a = $rest -split ' '; Send-Click $h ([int]$a[0]) ([int]$a[1]) $a[2] }
                 'rclick' { $a = $rest -split ' '; Send-Click $h ([int]$a[0]) ([int]$a[1]) $a[2] 'right' }

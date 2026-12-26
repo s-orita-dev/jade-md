@@ -197,7 +197,7 @@ pub(super) fn render_table_row(
     let table = ix - pos;
     let id = ctx.weak.entity_id();
     // 表は外枠と見出しの下の線だけ（角丸の外枠）
-    let grid_line = theme::border();
+    let grid_line = theme::rule();
     // 文字の幅（半角 1 文字）から、列の幅を決める。.95em の文字に左右 12px の余白（style.css 782〜783 行）
     let font = 0.95;
     let em = cell_em(ctx.zoom);
@@ -471,6 +471,12 @@ pub(super) fn render_table_row(
                 .key_context("CellEdit")
                 .relative()
                 .bg(theme::input_bg())
+                // 編集中も列の寄せのまま（編集に入ると字が左へ飛んだ。入力欄が、この寄せを読んで描く）
+                .map(|d| match align {
+                    crate::table::ColAlign::Center => d.text_center(),
+                    crate::table::ColAlign::Right => d.text_right(),
+                    _ => d,
+                })
                 .child(input.clone())
                 .child(
                     div()
@@ -541,7 +547,7 @@ pub(super) fn render_table_row(
                         let long = info.long;
                         // セルの右の端、縦の真ん中に、コードブロックと同じコピーのアイコン（字は出さない）。乗せると出す
                         //   （style.css 795・796 行の .cm-cellcopy: right 6px・縦の真ん中・padding 3px 5px。
-                        //   場所は table::pad_right の 64px が取ってあるので、字に重ならない）。
+                        //   場所は table::pad_right（COPY_PAD）が取ってあるので、字に重ならない）。
                         //   長い文の列は右上（上から 4px）に、浮く物の地・線・影を付けて出す（style.css 802 行の td.cm-col-long .cm-cellcopy）
                         d.child(
                             div()
@@ -794,9 +800,9 @@ fn paint_bar(bar: HBar, track: Bounds<Pixels>, hitbox: gpui::Hitbox, window: &mu
     window.paint_quad(gpui::fill(track, theme::bg()));
     let dragging = with_tables(id, |s| s.drag.is_some_and(|d| d.0 == table));
     let hovered = hitbox.is_hovered(window);
-    if hovered || dragging {
-        window.paint_quad(gpui::fill(thumb, theme::tint(theme::text(), 30.)).corner_radii(px(3.)));
-    }
+    // ふだんも薄く見せる（表に右の続きがあることが、マウスを乗せる前に分かるように）
+    let strength = if hovered || dragging { 30. } else { 14. };
+    window.paint_quad(gpui::fill(thumb, theme::tint(theme::text(), strength)).corner_radii(px(3.)));
     let hover_box = hitbox.clone();
     window.on_mouse_event(move |e: &gpui::MouseDownEvent, phase, window, cx| {
         if !phase.bubble() || e.button != MouseButton::Left || !hitbox.is_hovered(window) {
@@ -1003,6 +1009,19 @@ fn cell_conceal(line: &DocLine, pics: &[Range<usize>]) -> Option<preview::Concea
         hidden.push((s.range.end..s.range.end, TAG_GAP));
     }
     hidden.extend(pics.iter().map(|r| (r.clone(), "")));
+    // <br> は改行して見せる（表のセルの中で改行する、ふつうの書き方。コードの中は文字のまま）。
+    // 画像・式のあるセルは、文字を分けて並べるので、改行の置き場所が合わない。文字のまま見せる
+    hidden.extend(
+        crate::table::line_breaks(&line.text)
+            .into_iter()
+            .filter(|b| {
+                pics.is_empty()
+                    && !line.inline.iter().any(|(r, k)| {
+                        *k == crate::inline::Inline::Code && r.start < b.end && b.start < r.end
+                    })
+            })
+            .map(|b| (b, "\n")),
+    );
     preview::conceal(&line.text, &hidden).filter(|c| !c.text.is_empty() || !pics.is_empty())
 }
 

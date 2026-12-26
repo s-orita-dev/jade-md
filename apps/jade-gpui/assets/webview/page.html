@@ -203,6 +203,8 @@ window.exportPieces = async (json) => {
           document.getElementById(`d${id}`)?.remove();
           document.getElementById(id)?.remove();
         }
+      } else if (p.picture !== undefined) {
+        out.push({ ok: await mermaidSvg(p.picture, false) });
       } else {
         out.push({ ok: katex.renderToString(p.math, { displayMode: !!p.display, output: 'mathml', throwOnError: false, strict: 'ignore', trust: false }) });
       }

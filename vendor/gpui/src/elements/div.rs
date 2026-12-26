@@ -3405,7 +3405,10 @@ impl ScrollHandle {
                 }
 
                 if state.overflow.x == Overflow::Scroll {
-                    if bounds.left() + scroll_offset.x < state.bounds.left() {
+                    // Jade: 見える幅より広い子は、左の端に合わせる（右の端に合わせると、タブの題が隠れて閉じるボタンだけが見えた）
+                    if bounds.left() + scroll_offset.x < state.bounds.left()
+                        || bounds.size.width > state.bounds.size.width
+                    {
                         scroll_offset.x = state.bounds.left() - bounds.left();
                     } else if bounds.right() + scroll_offset.x > state.bounds.right() {
                         scroll_offset.x = state.bounds.right() - bounds.right();

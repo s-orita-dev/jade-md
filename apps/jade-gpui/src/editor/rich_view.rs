@@ -320,7 +320,7 @@ impl RichCtx {
             .into_any_element()
     }
 
-    fn block_at(&self, ix: usize) -> Option<&RichBlock> {
+    pub fn block_at(&self, ix: usize) -> Option<&RichBlock> {
         let at = self.blocks.partition_point(|b| b.lines.end <= ix);
         self.blocks.get(at).filter(|b| b.lines.contains(&ix))
     }

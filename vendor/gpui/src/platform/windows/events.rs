@@ -389,6 +389,14 @@ impl WindowsWindowInner {
                 is_held: lparam.0 & (0x1 << 30) > 0,
             })
         }) else {
+            // 文字にも名前のあるキーにもならないキー（変換・無変換・半角/全角など）も、OS へ渡す。IME は TranslateMessage から先で
+            //   キーを受け取るので、渡さないと IME の切り替えや変換が動かない（s-orita-dev/jade-md の Issue 1）。
+            //   IME はこの中で WM_IME_* をその場で送り返すことがあるので、先に状態の借りを返す。
+            //   VK_PACKET は handle_key_event の中で渡し済み
+            drop(lock);
+            if VIRTUAL_KEY(wparam.loword()) != VK_PACKET {
+                translate_message(handle, wparam, lparam);
+            }
             return Some(1);
         };
         drop(lock);
@@ -1330,6 +1338,7 @@ fn translate_message(handle: HWND, wparam: WPARAM, lparam: LPARAM) {
         time: 0,
         pt: POINT::default(),
     };
+    crate::e2e::note_translated_key(wparam.loword());
     unsafe { TranslateMessage(&msg).ok().log_err() };
 }
 

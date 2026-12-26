@@ -86,9 +86,7 @@ impl SortKey {
 
 /// フォルダ（仮想パス）が、隠したフォルダか、その中か
 pub fn is_hidden(path: &str, hidden: &[String]) -> bool {
-    hidden
-        .iter()
-        .any(|h| path == h || path.starts_with(&format!("{h}/")))
+    hidden.iter().any(|h| crate::vpath::is_inside(path, h))
 }
 
 /// フォルダを隠す。中にある隠し済みのフォルダは、まとめて親に吸収する（Electron 版の hideFolder と同じ）
@@ -191,7 +189,7 @@ pub fn insert_input(rows: &mut Vec<TreeRow>, parent: &str, rename: Option<&str>,
 pub fn hidden_inside<'a>(hidden: &'a [String], path: &str) -> Vec<&'a String> {
     hidden
         .iter()
-        .filter(|h| h.as_str() != path && h.starts_with(&format!("{path}/")))
+        .filter(|h| crate::vpath::is_below(h, path))
         .collect()
 }
 #[derive(Default)]

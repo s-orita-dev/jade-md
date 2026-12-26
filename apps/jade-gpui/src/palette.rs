@@ -44,6 +44,8 @@ pub enum Command {
     /// HTML・PDF に出力する・印刷する（true なら秘密の値を伏せ字にする）
     Export(crate::export::Kind, bool),
     CopyPath,
+    /// 選んだ所（無ければメモ全体）を書式付きでコピーする（Ctrl+Alt+C）
+    CopyRich,
     Reveal,
     RenameMemo,
     DeleteMemo,
@@ -125,7 +127,7 @@ impl Command {
             Self::OpenErrorLog => Icon::Info,
             Self::Export(Kind::Print, _) => Icon::Printer,
             Self::Export(..) | Self::ExportMd | Self::CheckUpdate => Icon::Download,
-            Self::CopyPath => Icon::Copy,
+            Self::CopyPath | Self::CopyRich => Icon::Copy,
             Self::Reveal => Icon::Open,
             Self::RenameMemo => Icon::Edit,
             Self::DeleteMemo => Icon::Trash,
@@ -484,6 +486,13 @@ pub const COMMANDS: &[Entry] = &[
         "history rireki diff",
         Command::History,
         When::Memo,
+    ),
+    s(
+        n_("書式付きでコピー（Teams・Outlook・Word 向け）"),
+        "Ctrl+Alt+C",
+        "copy rich format html teams outlook word shoshiki",
+        Command::CopyRich,
+        When::Editing,
     ),
     e(
         n_("このメモのパスをコピー"),

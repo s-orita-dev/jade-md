@@ -140,57 +140,69 @@ pub fn has_secrets(body: &str) -> bool {
     masked(body) != body
 }
 
-/// 秘密の値を ●●●● にした本文（Electron 版 `secretRanges` と同じ規則。「項目: 値」の行と、表の値のセル。コードの中は変えない）
-fn masked(body: &str) -> String {
+/// 秘密の値を ●●●● にした本文
+pub fn masked(body: &str) -> String {
+    let reps = secret_ranges(body)
+        .into_iter()
+        .map(|r| (r, MASK.to_owned()))
+        .collect();
+    replace_ranges(body, reps)
+}
+
+/// 秘密の値の範囲（Electron 版 `secretRanges` と同じ規則。「項目: 値」の行と、表の値のセル。コードの中は対象にしない）
+fn secret_ranges(body: &str) -> Vec<Range<usize>> {
+    let mut out = Vec::new();
+    // コードと見て外すのは、code_blocks と、行の頭の囲みを数えるだけの見方（Electron 版と同じ）の両方がコードと言う行だけ。
+    // どちらも箇条書きの中の囲みの終わりを読み違えることがあり、片方だけで外すと、後ろの値を全部伏せ残す
+    let blocks = jade_core::markdown::code_blocks(body);
+    let mut blocks = blocks.iter().map(|b| &b.range).peekable();
     let mut in_fence = false;
     // 表の見出し行のセル（表の外では None）
     let mut header: Option<Vec<&str>> = None;
-    let mask_line = |line: &str, ranges: Vec<Range<usize>>| {
-        let reps = ranges.into_iter().map(|r| (r, MASK.to_owned())).collect();
-        replace_ranges(line, reps)
-    };
-    body.split('\n')
-        .map(|line| {
-            let t = line.trim_start();
-            if t.starts_with("```") || t.starts_with("~~~") {
-                in_fence = !in_fence;
-                return line.to_owned();
+    let mut next = 0;
+    for line in body.split('\n') {
+        let at = next;
+        next += line.len() + 1;
+        let t = line.trim_start();
+        while blocks.next_if(|r| r.end < at).is_some() {}
+        let in_block = blocks.peek().is_some_and(|r| r.start <= at);
+        let fence = t.starts_with("```") || t.starts_with("~~~");
+        in_fence ^= fence;
+        if in_block && (in_fence || fence) {
+            continue;
+        }
+        if line.starts_with('■') || HEADING.is_match(line) {
+            header = None; // 見出しの行は対象にしない
+            continue;
+        }
+        if t.starts_with('|') {
+            let cells = crate::table::split_cells(line);
+            let texts: Vec<&str> = cells.iter().map(|r| &line[r.clone()]).collect();
+            let Some(head) = &header else {
+                header = Some(texts);
+                continue;
+            };
+            let separator = texts
+                .iter()
+                .all(|c| c.is_empty() || SEPARATOR_CELL.is_match(c));
+            if separator {
+                continue;
             }
-            if in_fence {
-                return line.to_owned();
-            }
-            if line.starts_with('■') || HEADING.is_match(line) {
-                header = None; // 見出しの行は対象にしない
-                return line.to_owned();
-            }
-            if t.starts_with('|') {
-                let cells = crate::table::split_cells(line);
-                let texts: Vec<&str> = cells.iter().map(|r| &line[r.clone()]).collect();
-                let Some(head) = &header else {
-                    header = Some(texts);
-                    return line.to_owned();
-                };
-                let separator = texts
-                    .iter()
-                    .all(|c| c.is_empty() || SEPARATOR_CELL.is_match(c));
-                if separator {
-                    return line.to_owned();
-                }
-                let secret = crate::secrets::secret_cells(head, &texts);
-                let ranges = cells
+            let secret = crate::secrets::secret_cells(head, &texts);
+            out.extend(
+                cells
                     .into_iter()
                     .zip(secret)
                     .filter(|(_, s)| *s)
                     .map(|(r, _)| trim_marks(line, r))
-                    .collect();
-                return mask_line(line, ranges);
-            }
-            header = None;
-            let ranges = crate::secrets::secret_value(line).into_iter().collect();
-            mask_line(line, ranges)
-        })
-        .collect::<Vec<_>>()
-        .join("\n")
+                    .map(|r| at + r.start..at + r.end),
+            );
+            continue;
+        }
+        header = None;
+        out.extend(crate::secrets::secret_value(line).map(|r| at + r.start..at + r.end));
+    }
+    out
 }
 
 static HEADING: LazyLock<Regex> =
@@ -917,17 +929,39 @@ impl Plan {
                 ),
             },
         };
+        document(&self.title, &self.fill(content), self.for_paper)
+    }
+
+    /// 書式付きコピーの本文（題・<style> の無い断片）。図は `picture`（`pieces` の番号 → 画像の HTML）で入れ、
+    /// 描けなければ図の書き方のまま、式はいつも式の文字のまま入れる（貼り付け先で直せるように、理由は書かない）
+    pub fn clip_body(&self, picture: impl Fn(usize) -> Option<String>) -> String {
+        self.fill(|h| match h {
+            Hold::Raw(html) => html.clone(),
+            Hold::Mermaid { piece, code } => match picture(*piece) {
+                Some(img) => format!("<p>{img}</p>"),
+                None => format!("<pre><code>{}</code></pre>", escape(code)),
+            },
+            Hold::Math {
+                tex, display: true, ..
+            } => format!("<p><code>{}</code></p>", escape(tex)),
+            Hold::Math { tex, .. } => format!("<code>{}</code>", escape(tex)),
+        })
+    }
+
+    /// 印の場所に、`content` の作る HTML を戻す
+    fn fill(&self, content: impl Fn(&Hold) -> String) -> String {
         let restore = |n: &str| {
             n.parse::<usize>()
                 .ok()
                 .and_then(|i| self.holds.get(i))
-                .map(content)
+                .map(&content)
                 .unwrap_or_default()
         };
         // 1 行に図だけなら、<p> で囲まない
         let body = PARA_TOKEN.replace_all(&self.html, |c: &regex::Captures| restore(&c[1]));
-        let body = PLAIN_TOKEN.replace_all(&body, |c: &regex::Captures| restore(&c[1]));
-        document(&self.title, &body, self.for_paper)
+        PLAIN_TOKEN
+            .replace_all(&body, |c: &regex::Captures| restore(&c[1]))
+            .into_owned()
     }
 }
 
@@ -1057,6 +1091,29 @@ mod tests {
             masked(body),
             "| 項目 | 値 | 備考 |\n| --- | --- | --- |\n| パスワード | `●●●●` | 社内 |\n| ユーザー | taro | |\n\n| サービス | token |\n| --- | --- |\n| A | ●●●● |\n\n```\npassword: そのまま\n```"
         );
+    }
+
+    #[test]
+    fn コードの囲みの形が違っても_その後ろの値は伏せる() {
+        for code in [
+            "- ```bash\n  ls\n  ```",
+            "1. ```\n   ls\n   ```",
+            "```\n~~~\n```",
+            "````\n```\n````",
+            "```ls```",
+            // 箇条書きの中の囲みは、閉じていなくても、項目が終わればコードも終わる
+            "- ```\n  ls\n",
+            "- ```\n  ls\n- b\n",
+            // 囲みの中の「- ```」は、閉じの囲みではない
+            "```\n- ```\nx\n```",
+        ] {
+            assert_eq!(
+                masked(&format!("{code}\nパスワード: hunter2")),
+                format!("{code}\nパスワード: ●●●●")
+            );
+        }
+        // 引用の中のコードは、前から伏せている
+        assert!(!masked("> ```\n> password: hunter2\n> ```").contains("hunter2"));
     }
 
     #[test]

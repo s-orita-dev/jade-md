@@ -8,7 +8,7 @@
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct FocusFolder(String);
 
-use crate::share::in_scope;
+use crate::vpath::{is_inside, moved};
 
 impl FocusFolder {
     pub fn select(&mut self, folder: &str) {
@@ -26,14 +26,12 @@ impl FocusFolder {
 
     /// フォルダ `from` の名前を `to` に変えた（中のフォルダを選んでいても付け替える。folders.js 99 行）
     pub fn renamed(&mut self, from: &str, to: &str) {
-        if in_scope(&self.0, from) {
-            self.0 = format!("{to}{}", &self.0[from.len()..]);
-        }
+        self.0 = moved(&self.0, from, to);
     }
 
     /// フォルダ `path` を削除した・隠した（中を選んでいたら、その親にする。folders.js 77・111 行）
     pub fn removed(&mut self, path: &str) {
-        if !self.0.is_empty() && in_scope(&self.0, path) {
+        if !self.0.is_empty() && is_inside(&self.0, path) {
             self.0 = path
                 .rsplit_once('/')
                 .map_or(String::new(), |(p, _)| p.to_owned());
@@ -42,7 +40,7 @@ impl FocusFolder {
 
     /// ルート `name` を閉じた（中を選んでいたら、選択を外す。vault.js 228 行）
     pub fn root_closed(&mut self, name: &str) {
-        if in_scope(&self.0, name) {
+        if is_inside(&self.0, name) {
             self.clear();
         }
     }

@@ -118,6 +118,19 @@ mod tests {
     }
 
     #[test]
+    fn code_inside_a_callout_stays_in_it() {
+        let lines = crate::doc::layout_with(
+            "> [!NOTE] 題\n> ```js\n> let a = 1\n> ```\n> 後の文\n\n> ```\n> 外\n> ```",
+            false,
+        );
+        let inside: Vec<bool> = lines.iter().map(|l| l.callout.is_some()).collect();
+        assert_eq!(
+            inside,
+            [true, true, true, true, true, false, false, false, false]
+        );
+    }
+
+    #[test]
     fn callout_blocks() {
         let lines = [
             (true, "> [!TIP] 題"),

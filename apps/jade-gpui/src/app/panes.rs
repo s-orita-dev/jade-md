@@ -312,11 +312,7 @@ impl JadeApp {
         // 閲覧専用は、再起動後も残す（保存前の新しいメモは覚えない）
         let file = editor.read(cx).file.clone();
         if !file.is_empty() {
-            if locked {
-                self.locked_files.insert(file);
-            } else {
-                self.locked_files.remove(&file);
-            }
+            self.marks.set_locked(file, locked);
             self.save_ui(cx);
         }
         self.tabs.pin(&editor);
@@ -416,7 +412,10 @@ impl JadeApp {
                             .bg(theme::accent()),
                     )
                 })
-                .on_click(cx.listener(move |this, _, _, cx| this.activate_tab(open.clone(), cx)))
+                .on_click(cx.listener(move |this, _, _, cx| {
+                    this.tab_pressed = true;
+                    this.activate_tab(open.clone(), cx)
+                }))
                 .on_drag(
                     DraggedTab {
                         editor: t.id.clone(),
@@ -506,8 +505,13 @@ impl JadeApp {
                         } else {
                             tr("閉じる")
                         }))
-                        .on_click(cx.listener(move |this, _, window, cx| {
+                        .on_click(cx.listener(move |this, ev: &gpui::ClickEvent, window, cx| {
                             cx.stop_propagation();
+                            // タブを選んだダブルクリックの続き（mod.rs の tab_pressed）
+                            if ev.click_count() > 1 && this.tab_pressed {
+                                return;
+                            }
+                            this.tab_pressed = false;
                             if this.tabs.is_pinned(&close) {
                                 this.tabs.toggle_pin(&close);
                                 this.save_ui(cx);
@@ -1024,7 +1028,7 @@ impl JadeApp {
             //   Electron 版はペインごとに選択を書くので、残るペインの選択が覚えられる（panes.js 57 行 removePane・nav.js 305 行）
             let file = shown.read(cx).file.clone();
             if !file.is_empty() {
-                quick_open::touch(&mut self.recent, &file);
+                self.marks.opened(&file);
             }
             rest.tabs.open(shown, true);
         }

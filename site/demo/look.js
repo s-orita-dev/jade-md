@@ -473,10 +473,10 @@
     treeExts: 'メモ以外のファイルもツリーに出します。空白・カンマで区切ります（閉じると読み直します）',
   };
   // 書き留め窓のキー（Rust 版だけ。pref_items.rs 464〜480 行）: 呼び出しのキーのすぐ下。ブラウザーでは、呼び出しのキーと同じく効かない
-  const CAPTURE_KEYS = [['CommandOrControl+Shift+N', 'Ctrl+Shift+N'], ['CommandOrControl+Alt+N', 'Ctrl+Alt+N'], ['', '使わない']];
+  const CAPTURE_KEYS = [['CommandOrControl+Alt+N', 'Ctrl+Alt+N'], ['', '使わない']];
   const CAPTURE_TIP =
     '他のアプリの上に小さな窓を出して書き留めます（Ctrl+Enter で Vault の一番上のフォルダに新しいメモとして保存。もう一度押すと隠れます）。トレイのメニューの「書き留める」でも出せます';
-  let capture = CAPTURE_KEYS[0][0]; // prefs.rs 551 行の DEFAULT_CAPTURE_HOTKEY
+  let capture = ''; // 既定は「使わない」（prefs.rs の capture_hotkey）
   function tipOf(text) {
     const tip = dialog.querySelector('.pref-tip')?.cloneNode(true);
     if (tip) tip.title = text;

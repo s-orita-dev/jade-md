@@ -6,7 +6,7 @@ use super::*;
 use crate::i18n::{tf, tr};
 use crate::shape::{self, Place};
 
-/// ドラッグ中のお気に入り（`from` は `JadeApp::favorites` の番号。表示の番号ではない）
+/// ドラッグ中のお気に入り（`from` は `MemoMarks::favorites` の番号。表示の番号ではない）
 #[derive(Clone)]
 struct DraggedFavorite {
     from: usize,
@@ -355,8 +355,7 @@ impl JadeApp {
                     s.border_color(theme::side_accent())
                 })
                 .on_drop(cx.listener(move |this, d: &DraggedFavorite, _, cx| {
-                    crate::tree::move_item(&mut this.favorites, d.from, pos);
-                    this.favorites_chosen = true;
+                    this.marks.reorder_favorite(d.from, pos);
                     this.save_ui(cx);
                     cx.notify();
                 }))

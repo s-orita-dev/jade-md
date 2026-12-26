@@ -424,6 +424,28 @@ fn apply_resize(plan: ResizePlan) -> Result<(), String> {
     Ok(())
 }
 
+/// キーを押して離した知らせ（WM_KEYDOWN・WM_KEYUP）を、自分の窓に置く。vk は仮想キーコード、scan はスキャンコード
+fn post_key(window: &Window, vk: u16, scan: u8) -> Result<(), String> {
+    #[cfg(windows)]
+    {
+        use windows::Win32::Foundation::{LPARAM, WPARAM};
+        use windows::Win32::UI::WindowsAndMessaging::{PostMessageW, WM_KEYDOWN, WM_KEYUP};
+        let hwnd = hwnd_of(window)?;
+        // 下の 16 ビットはくり返しの数（1）、その上の 8 ビットがスキャンコード。離した知らせは上の 2 ビットが立つ
+        let down = 1 | (isize::from(scan) << 16);
+        let up = down | (0b11 << 30);
+        // SAFETY: 自分の窓の HWND に、キーの知らせを置くだけ
+        unsafe {
+            PostMessageW(Some(hwnd), WM_KEYDOWN, WPARAM(vk.into()), LPARAM(down))
+                .and_then(|()| PostMessageW(Some(hwnd), WM_KEYUP, WPARAM(vk.into()), LPARAM(up)))
+                .map_err(|e| e.to_string())?;
+        }
+    }
+    #[cfg(not(windows))]
+    let _ = (window, vk, scan);
+    Ok(())
+}
+
 /// 窓の × と同じく閉じる（OS の WM_CLOSE を送るので、ユーザーが × を押したときと同じ道を通る）
 fn post_close(window: &Window) -> Result<(), String> {
     #[cfg(windows)]
@@ -881,6 +903,17 @@ async fn run(
             .update_window(any, |_, window, _| post_close(window))
             .map_err(|e| e.to_string())?
             .map(|_| Value::Null),
+        // OS から届くのと同じキーの知らせを窓に置く（`key` は GPUI のキーを直接流すので、窓の手続きを通らない）
+        "wmkey" => {
+            let vk = req
+                .get("vk")
+                .and_then(Value::as_u64)
+                .ok_or("vk が要ります")?;
+            let scan = req.get("scan").and_then(Value::as_u64).unwrap_or(0);
+            cx.update_window(any, |_, window, _| post_key(window, vk as u16, scan as u8))
+                .map_err(|e| e.to_string())??;
+            next_frame(any, cx).await.map(|_| Value::Null)
+        }
         _ => match cmd.split_once('.') {
             Some((area, name)) => {
                 let value = window

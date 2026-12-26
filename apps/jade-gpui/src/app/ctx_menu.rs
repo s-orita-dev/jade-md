@@ -126,6 +126,37 @@ impl JadeApp {
         }
     }
 
+    /// 画面に出ている本文（左右の段）の側のメニューを、すべて閉じる。閉じたものがあれば true
+    pub(super) fn close_editor_menus(&mut self, cx: &mut Context<Self>) -> bool {
+        let docs = self
+            .doc
+            .iter()
+            .chain(self.other.as_ref().and_then(|p| p.doc.as_ref()));
+        let editors: Vec<_> = docs.map(|d| d.editor.clone()).collect();
+        let mut closed = false;
+        for e in editors {
+            closed |= e.update(cx, |e, cx| e.close_menus(cx));
+        }
+        closed
+    }
+
+    /// Esc で、本文の側のメニューだけを閉じる（ctxmenu.js 40 行）。閉じたときは、選択を畳む・表の外へ出るなどの Esc の働きへ渡さない。
+    /// GPUI はキーの割り当ての操作を capture_key_down より先に配り、本文は Esc に操作（CloseCompletion）を割り当てているので、
+    /// capture_key_down では、選択があるときなどに届かない。割り当ての前に呼ばれる横取りで受ける
+    pub(super) fn close_editor_menus_on_escape(cx: &mut Context<Self>) {
+        let this = cx.entity().downgrade();
+        cx.intercept_keystrokes(move |event, _window, cx| {
+            if event.keystroke.key == "escape"
+                && this
+                    .update(cx, |this, cx| this.close_editor_menus(cx))
+                    .unwrap_or(false)
+            {
+                cx.stop_propagation();
+            }
+        })
+        .detach();
+    }
+
     /// メニューを `pos` に出す。項目を押したら `run` を呼んでから `close` で閉じる（`run` は、閉じる前の状態から対象を読める）。外を押しても閉じる
     pub(super) fn render_ctx_menu<A: Clone + 'static>(
         &self,

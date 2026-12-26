@@ -454,18 +454,7 @@ impl JadeApp {
             });
             self.editors.insert(new_file.to_owned(), open);
         }
-        for r in &mut self.recent {
-            if r == file {
-                *r = new_file.to_owned();
-            }
-        }
-        if self.locked_files.remove(file) {
-            self.locked_files.insert(new_file.to_owned());
-        }
-        if let Some(f) = self.favorites.iter_mut().find(|f| f.as_str() == file) {
-            *f = new_file.to_owned();
-            self.favorites_chosen = true;
-        }
+        self.marks.renamed(file, new_file);
         // 履歴（版）の移し替えは、画面のスレッドの外で、頼んだ順に行う（フォルダ・ファイルの操作で 25〜275ms かかり、
         //   移動・名前の変更のたびに画面が止まった。R117・R122）。メモのファイルそのものは、上で移し終えている。
         //   アプリを終えるときは、移し終えるまで待つ（history_move::wait_idle。窓の × を断る quit_gate には入れない:

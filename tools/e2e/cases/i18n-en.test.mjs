@@ -265,7 +265,8 @@ const SCREENS = [
     name: '本文の右クリック（字を選んだとき）',
     region: /^ctx-list-\d+$/,
     show: bodyMenuSelected,
-    hide: (app) => app.key('Escape'),
+    // 1 回目の Esc はメニューだけを閉じ、2 回目で選択が解ける。選択を残すと、次の画面のメニューが字を選んだときの並びになる
+    hide: (app) => app.key('Escape', 2),
     expect: ['Bold', 'Italic', 'Ctrl+B', 'Copy'],
   },
   {

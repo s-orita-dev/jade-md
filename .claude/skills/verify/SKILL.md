@@ -62,6 +62,7 @@ drive doctor
 | 修飾キーを押しながら押す・ドラッグする | `run` の手順で `click 300 200 ctrl`（Ctrl+クリック）・`drag 100 200 300 260 shift+alt`（Shift+Alt+ドラッグ）。修飾キーは `ctrl`・`shift`・`alt` を `+` でつなぐ |
 | ドラッグの途中を撮る | `run` の手順で `mdown <x> <y>`（左ボタンを押したまま）→ `move <x> <y>` を何回か → `cshot 名前` → `mup`（離す）。位置はウィンドウの左上から。途中の手が失敗しても、`mup` を書き忘れても、左ボタンは必ず離す（`held-button.ps1`。書き忘れは離してからエラーにする。テストは `tools\test-drive-release.ps1`） |
 | 右クリック・ホイール | `run` の手順で `rclick <x> <y>`・`wheel <x> <y> <目盛り> [修飾キー]`（目盛りが正なら奥へ。`wheel 600 400 2 ctrl` で Ctrl+ホイール） |
+| IME のキー・IME を通す文字 | `run` の手順で `scan <16 進のスキャンコード> …`（`29` は半角/全角、`79` は変換、`7B` は無変換、`1E` は A。実際のキーボードと同じに IME を通る。`text` は IME を通らない） |
 | クリップボードに入れる | `run` の手順で `clipimage <PNG のパス>`（Snipping Tool・PrintScreen のコピーと同じビットマップ）・`cliptext <文字>`。続けて `keys ^v` で貼る |
 
 Shift と数字・記号のキー（Ctrl+Shift+[・Ctrl+Shift+7 など）は、`drive keys "^+{[}"`・`drive keys "^+7"` のように SendKeys で送れば、実際のキーと同じに届く。GPUI はこの組み合わせを Shift 後の文字（`ctrl-{` など）で受けるので、アプリ側の割り当ては `editor::shifted_symbol_key` で作る（2026-11-27 に、`KeyBinding::new("ctrl-shift-[")` では実際のキーでも効かないことを確かめて直した）。
@@ -101,7 +102,7 @@ launch で起動した PID だけを止め、Vault のコピーと一時の APPD
 
 ## この道具でできないこと
 
-- IME の変換。`drive text` は文字を直接送るので、変換の確定・未確定の文字の動きは確かめられない。IME の項目は、ユーザーに試してもらう。
+- `drive text` での IME の変換（文字を直接送るので、IME を通らない）。この PC の IME の変換は、`run` の手順の `scan` で確かめる。この PC に無い IME（Google 日本語入力など）は、ユーザーに試してもらう。
 - エクスプローラーからのファイルのドロップ（OLE のドラッグ）。ほかのアプリ（ブラウザー・Excel・Teams）とのコピー・貼り付け。ユーザーに試してもらう。
 - 画面の外に出たウィンドウ、最小化したウィンドウの画像。shot はウィンドウを前に出してから撮る。
 

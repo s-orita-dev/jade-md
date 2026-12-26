@@ -61,12 +61,8 @@ pub fn fold_range(lines: &[DocLine], i: usize) -> Option<Range<usize>> {
     let end = match line.kind {
         LineKind::Heading(_) => return heading_ranges(lines)[i].clone(),
         // 引用の 1 行目から、続く引用の行まで
-        LineKind::Quote if i == 0 || lines[i - 1].kind != LineKind::Quote => {
-            i + 1
-                + lines[i + 1..]
-                    .iter()
-                    .take_while(|l| l.kind == LineKind::Quote)
-                    .count()
+        LineKind::Quote if i == 0 || !lines[i - 1].in_quote() => {
+            i + 1 + lines[i + 1..].iter().take_while(|l| l.in_quote()).count()
         }
         // コードブロックの開きから、閉じの行まで（閉じが無ければ最後まで）
         LineKind::Fence if is_open_fence(lines, i) => {
@@ -121,9 +117,9 @@ pub fn has_toggle(lines: &[DocLine], i: usize, heading: &[Option<Range<usize>>])
     match lines[i].kind {
         LineKind::Heading(_) => heading[i].is_some(),
         LineKind::Quote => {
-            (i == 0 || lines[i - 1].kind != LineKind::Quote)
+            (i == 0 || !lines[i - 1].in_quote())
                 && callout_mark(&lines[i].text).is_some()
-                && lines.get(i + 1).is_some_and(|l| l.kind == LineKind::Quote)
+                && lines.get(i + 1).is_some_and(DocLine::in_quote)
         }
         _ => false,
     }

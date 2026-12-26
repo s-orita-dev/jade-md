@@ -10,7 +10,7 @@ use crate::i18n::tf;
 fn opened_root_notice(name: &str, folders: &[&str]) -> String {
     let n = folders
         .iter()
-        .filter(|f| **f == name || f.starts_with(&format!("{name}/")))
+        .filter(|f| crate::vpath::is_inside(f, name))
         .count();
     tf!("「{name}」を開きました（{n}件）", name = name, n = n)
 }
@@ -390,7 +390,7 @@ impl JadeApp {
             self.restore_drafts(&vault, &right, cx);
             // 前回最後に開いていたメモを開く（分割していたときは、左のペインのタブのうち最後に開いていたもの）
             let last = if right.is_empty() {
-                self.recent.first().cloned()
+                self.marks.recent().first().cloned()
             } else {
                 self.most_recent_of(&left)
             };
@@ -447,7 +447,11 @@ impl JadeApp {
 
     /// `files` のうち、最後に開いたメモ（最近開いたメモの順で一番前のもの）
     fn most_recent_of(&self, files: &[String]) -> Option<String> {
-        self.recent.iter().find(|f| files.contains(f)).cloned()
+        self.marks
+            .recent()
+            .iter()
+            .find(|f| files.contains(f))
+            .cloned()
     }
 
     /// 前回分割していたときの、右のペインを作り直す。左のペインに開いたメモは入れない
@@ -547,13 +551,7 @@ impl JadeApp {
                 if this.close_menus() {
                     cx.notify();
                 }
-                let docs = this
-                    .doc
-                    .iter()
-                    .chain(this.other.as_ref().and_then(|p| p.doc.as_ref()));
-                for e in docs.map(|d| d.editor.clone()).collect::<Vec<_>>() {
-                    e.update(cx, |e, cx| e.close_menus(cx));
-                }
+                this.close_editor_menus(cx);
             } else {
                 // ほかのアプリで Box Drive を入れた・同期フォルダを変えた・外したかもしれないので、場所を裏で読み直す（R175）
                 crate::box_link::refresh();

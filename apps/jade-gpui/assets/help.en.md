@@ -79,7 +79,6 @@ The first time Jade starts, it copies tabs, drafts, settings, and so on from the
 | `Ctrl+Alt+←` / `Ctrl+Alt+→` | Move to the left or right pane |
 | `Ctrl+,` | Settings |
 | `Ctrl+Shift+Space` | Show Jade from anywhere. Hides it if it’s already in front. Change the key in Settings → Window → Background |
-| `Ctrl+Shift+N` | Show or hide the quick capture window from anywhere. Change the key in Settings → Window → Background |
 | `F1` | This help |
 | `F5` | Start or stop presentation mode (a view for screen sharing in online meetings) |
 
@@ -104,6 +103,7 @@ The first time Jade starts, it copies tabs, drafts, settings, and so on from the
 | `Alt+↑` / `Alt+↓` | Move line up / down |
 | `Shift+Alt+↑` / `Shift+Alt+↓` | Copy line up / down |
 | `Ctrl+Shift+K` | Delete line |
+| `Ctrl+Alt+C` | Copy with formatting (the whole note if nothing is selected. See “History and export”) |
 
 Typing `(`, `{`, `"`, or the Japanese brackets `「`, `『`, `（`, `【`, and `《` also inserts the closing bracket. If you select text first, the brackets go around it. `[` and `` ` `` don’t close, because you type them for `[[note links]]` and code blocks.
 
@@ -626,6 +626,7 @@ On a `key: value` line or in a table cell, when the key is `password`, `token`, 
 - **Rename and move**: Right-click a note in the list and select “Rename…” or “Move note”. When you rename, Jade checks the `[[old name]]` links in other notes and then updates them. When you move, the `images/` images the note uses are copied to the new folder too. A note with unsaved changes is saved first.
 - **Version history**: Each save that changes the content keeps the previous version. Right-click a tab and select “Version history (restore an earlier version)” (also in the command palette). Choose a version in the list on the left to see the differences, and select “Restore this version” to put that version in the editor. `Ctrl+S` keeps it, and until you save, `Ctrl+Z` undoes it. You can’t restore into a read-only tab, so make it editable first.
 - **Export**: Use “Export note (HTML, embed images)”, “Export note (PDF)”, and “Print note” in the command palette to export to HTML or PDF, or print. Images, Mermaid diagrams, and math are included. Each has a masked version. To write a saved note to a .md file, right-click it in the list and select “Export note” → “Markdown (.md)”.
+- **Copy with formatting**: `Ctrl+Alt+C` copies the selection and keeps its headings, tables, lists, and code. You can also select text, right-click it, and select “Copy with formatting”, or use “Copy with formatting (for Teams, Outlook, Word)” in the command palette. With no selection, it copies the whole note. Paste it into Teams, Outlook, Word, and so on. Images and Mermaid diagrams go in as pictures, and math stays as its source text. If the selection starts partway through a table, the header row is included. Values such as passwords are copied as they are, the same as with `Ctrl+C`. Places that take only text (such as Notepad) get the Markdown. `Ctrl+C` always copies the Markdown.
 - **Copy path**: Right-click a note in the list and select “Copy path” to copy its real path (such as `D:\Vault\dev\memo.md`). “Copy note path” in the command palette does the same.
 - **Show in File Explorer**: Right-click a note in the list and select “Show in File Explorer” to open File Explorer with the file selected (also in the command palette).
 - **Templates**: Choose a folder in Settings → Notes & tabs → “Template folder”, and the notes in it become templates. Right-click a folder or note, select “New note from template…”, and choose one to create a new note with its content. `%date%` (2026-01-15), `%time%` (09:30), and `%title%` (the new note’s title) in the template are replaced when the note is created. Frontmatter such as `tags` is carried over. If the template has `title: Meeting notes %date%`, the note gets that name.
@@ -715,7 +716,7 @@ Open it with `Ctrl+Shift+O`, or with the button to the left of minimize at the r
 
 A small note window you can keep on top of other apps. The Electron version of Jade doesn’t have it.
 
-- Press `Ctrl+Shift+N` (works even when the main window is hidden), or right-click the tray icon and select “Quick note”, to show or hide it.
+- Right-click the tray icon and select “Quick note” to show or hide it. To use a key as well, choose `Ctrl+Alt+N` for “Quick capture shortcut” in Settings → Window → Background (it works even when the main window is hidden).
 - Write, then press `Ctrl+Enter` (or `Ctrl+S`) to save it as a new note in the top folder of the sidebar. The name comes from the first line. After saving, the window is empty again.
 - `Esc` and × only hide the window. What you wrote stays.
 - The window opens at the same position and size next time.
@@ -736,7 +737,7 @@ Switch pages (Appearance, Editor, Notes & tabs, List, Window, About) with the bo
 | Editor | Font size, title font size, line height, body width. Body area (use the full width of the editor, or limit the body to the body width and center it). Show line numbers (off by default). Always show Markdown syntax (off by default). Highlight the cursor line (off by default). Show the formatting toolbar (off by default). Link preview |
 | Notes & tabs | Where new notes are saved (when you press `Ctrl+N`). Default title (Empty, Today’s date, or Today’s date and time). Template folder. Auto save (saves a set number of seconds after you stop typing. Off by default. New notes, read-only tabs, and notes changed by other apps aren’t saved automatically) and its delay |
 | List | Excluded items (one per line, a name or a pattern like `*.log`. `node_modules` by default). File types in tree. Both are reread when you close settings. Full path (shows the full path of the note under the pointer at the bottom of the sidebar. Off by default). Show hidden folders (folders you hid by right-clicking them in the list and selecting “Hide this folder”) |
-| Window | On startup, open (Tabs from last time, or the Welcome page). Show Jade shortcut (`Ctrl+Shift+Space` by default. You can also choose “None”. A key another app uses can’t be registered). Quick capture shortcut (`Ctrl+Shift+N` by default. You can also choose `Ctrl+Alt+N` or “None”). When closing the window (Hide in tray (keep running) by default, or Quit) |
+| Window | On startup, open (Tabs from last time, or the Welcome page). Show Jade shortcut (`Ctrl+Shift+Space` by default. You can also choose “None”. A key another app uses can’t be registered). Quick capture shortcut (“None” by default. You can choose `Ctrl+Alt+N`). When closing the window (Hide in tray (keep running) by default, or Quit) |
 | About | Version. Update source (the shared folder that holds releases. When Jade starts and a new version is there, a notice at the bottom of the window tells you. If it’s empty, Jade doesn’t check). App data location (Open) |
 
 Open this help with `F1` or “Open help” in the command palette. It opens as a read-only “Help” tab. Like a note tab, you can close it, split it, and pin it. Search inside it with `Ctrl+F`.

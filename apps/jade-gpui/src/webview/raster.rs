@@ -85,6 +85,30 @@ impl Raster {
     }
 }
 
+/// SVG を PNG にする（書式付きコピー。貼った先で拡大しても粗くならないよう 2 倍で描く）
+pub struct SvgPng(Raster);
+
+impl SvgPng {
+    pub fn new() -> Self {
+        Self(Raster::new())
+    }
+
+    /// PNG と、SVG の幅（CSS px）。地は白で塗る（図の字は明るい配色の色なので、暗い画面に貼ると透けて読めない）
+    pub fn render(&self, svg: &str) -> Result<(Vec<u8>, u32), String> {
+        let mut r = self.0.render(svg, Scale::from_factor(2.))?;
+        for px in r.image.pixels_mut() {
+            // BGRA → 白と混ぜた RGBA
+            let [b, g, red, a] = px.0;
+            let mix = |c: u8| ((c as u32 * a as u32 + 255 * (255 - a as u32)) / 255) as u8;
+            px.0 = [mix(red), mix(g), mix(b), 255];
+        }
+        Ok((
+            crate::image_copy::to_png(&r.image)?,
+            r.size.0.round().max(1.) as u32,
+        ))
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -108,6 +132,16 @@ mod tests {
         let two = r.render(RED_HALF, Scale::from_factor(2.)).unwrap();
         assert_eq!(two.size, (10., 4.));
         assert_eq!(two.image.dimensions(), (20, 8));
+    }
+
+    #[test]
+    fn png_は白い地に描き_色を取り違えない() {
+        let (png, width) = SvgPng::new().render(RED_HALF).unwrap();
+        assert_eq!(width, 10);
+        let img = image::load_from_memory(&png).unwrap().to_rgba8();
+        assert_eq!(img.dimensions(), (20, 8));
+        assert_eq!(img.get_pixel(2, 2).0, [255, 0, 0, 255]);
+        assert_eq!(img.get_pixel(16, 2).0, [255, 255, 255, 255]);
     }
 
     #[test]

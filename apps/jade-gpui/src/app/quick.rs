@@ -51,6 +51,8 @@ impl JadeApp {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        // 本文の側のメニューは浮く物として描くので、残すとパレットの上に重なる
+        self.close_editor_menus(cx);
         let input = cx.new(|cx| {
             let mut input = TextInput::new(tr("メモを検索　「>」コマンド"), cx);
             input.set_bare();
@@ -185,7 +187,12 @@ impl JadeApp {
                 let Some(vault) = &self.vault else {
                     return;
                 };
-                let recent: Vec<usize> = self.recent.iter().filter_map(|f| vault.find(f)).collect();
+                let recent: Vec<usize> = self
+                    .marks
+                    .recent()
+                    .iter()
+                    .filter_map(|f| vault.find(f))
+                    .collect();
                 let mut items = quick_open::rank(
                     query,
                     vault
@@ -201,7 +208,8 @@ impl JadeApp {
                 let mut pinned = 0;
                 if empty {
                     let favs: Vec<usize> = self
-                        .favorites
+                        .marks
+                        .favorites()
                         .iter()
                         .filter_map(|f| vault.find(f))
                         .filter(|i| items.contains(i))
@@ -244,7 +252,8 @@ impl JadeApp {
         }
         let named: HashSet<usize> = named.iter().copied().collect();
         let recent: HashMap<usize, usize> = self
-            .recent
+            .marks
+            .recent()
             .iter()
             .filter_map(|f| vault.find(f))
             .enumerate()
@@ -325,7 +334,7 @@ impl JadeApp {
             sharing: crate::share::is_sharing(),
             locked: doc.is_some_and(|d| d.editor.read(cx).is_locked()),
             split: self.other.is_some(),
-            favorite: file.is_some_and(|f| self.favorites.contains(&f)),
+            favorite: file.is_some_and(|f| self.marks.is_favorite(&f)),
             has_roots: !self.roots.is_empty(),
             marks_always: crate::prefs::always_show_marks(),
             active_line: crate::prefs::active_line(),
@@ -591,6 +600,7 @@ impl JadeApp {
                 }
             }
             C::CopyPath => self.copy_path(memo, cx),
+            C::CopyRich => window.dispatch_action(Box::new(CopyRich), cx),
             C::Reveal => self.reveal(memo, cx),
             C::RenameMemo => {
                 if let Some(idx) = memo {

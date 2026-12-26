@@ -417,7 +417,7 @@ impl JadeApp {
         self.vault
             .as_ref()
             .and_then(|v| v.memos().get(idx))
-            .is_some_and(|m| self.favorites.contains(&m.file))
+            .is_some_and(|m| self.marks.is_favorite(&m.file))
     }
 
     /// お気に入りに追加する・外す（この版の記憶に残す。Electron 版のお気に入りは書き換えない）
@@ -431,14 +431,11 @@ impl JadeApp {
             return;
         };
         // 知らせの文は Electron 版の list.js 833 行と同じ
-        if let Some(pos) = self.favorites.iter().position(|f| *f == file) {
-            self.favorites.remove(pos);
-            self.notify(tf!("「{title}」をお気に入りから外しました", title = title));
-        } else {
-            self.favorites.push(file);
+        if self.marks.toggle_favorite(&file) {
             self.notify(tf!("「{title}」をお気に入りに追加しました", title = title));
+        } else {
+            self.notify(tf!("「{title}」をお気に入りから外しました", title = title));
         }
-        self.favorites_chosen = true;
         self.save_ui(cx);
         cx.notify();
     }

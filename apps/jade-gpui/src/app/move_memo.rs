@@ -19,7 +19,7 @@ impl JadeApp {
             let mut dirs: Vec<&String> = self
                 .dirs
                 .iter()
-                .filter(|d| d.starts_with(&format!("{}/", root.name)))
+                .filter(|d| crate::vpath::is_below(d, &root.name))
                 .collect();
             // 親のフォルダの直後に子のフォルダが来るよう、階層ごとに読み順で比べる
             dirs.sort_by(|a, b| {

@@ -75,6 +75,7 @@ fn modal_rule(action: &dyn gpui::Action) -> Option<ModalKey> {
         (TypeId::of::<Tab8>(), Block),
         (TypeId::of::<TabLast>(), Block),
         (TypeId::of::<ToggleLock>(), Block),
+        (TypeId::of::<CopyRich>(), Block),
         (TypeId::of::<SplitRight>(), Block),
         (TypeId::of::<PaneLeft>(), Block),
         (TypeId::of::<PaneRight>(), Block),

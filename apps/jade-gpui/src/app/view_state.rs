@@ -133,11 +133,11 @@ impl JadeApp {
             show_panel: self.show_panel,
             collapsed,
             tags_closed,
-            recent: self.recent.clone(),
+            recent: self.marks.recent().to_vec(),
             // 前の版の印。テーマは設定の theme に持つので、もう書かない（古いファイルの値は次の保存で消える）
             dark: None,
             window: self.window_rect,
-            favorites: self.favorites_chosen.then(|| self.favorites.clone()),
+            favorites: self.marks.favorites_to_save(),
             tabs: tabs.left,
             right_tabs: tabs.right,
             active_right: tabs.active_right,
@@ -147,11 +147,7 @@ impl JadeApp {
             side_tags_open: self.side_tags_open,
             favorites_open: self.favorites_open,
             old_panes: self.old_panes.clone(),
-            locked: {
-                let mut v: Vec<String> = self.locked_files.iter().cloned().collect();
-                v.sort();
-                v
-            },
+            locked: self.marks.locked_to_save(),
             recent_commands: self.recent_commands.clone(),
             var_values: crate::vars::remembered_all(),
             drafts: self.drafts_to_save(cx),

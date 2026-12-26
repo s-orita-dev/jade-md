@@ -211,12 +211,7 @@ mod tests {
             .iter()
             .flat_map(|src| re.captures_iter(src).map(|c| norm_gpui(&c[1])))
             .collect();
-        for hotkey in [
-            crate::prefs::DEFAULT_HOTKEY,
-            crate::prefs::DEFAULT_CAPTURE_HOTKEY,
-        ] {
-            keys.extend(norm_help(hotkey));
-        }
+        keys.extend(norm_help(crate::prefs::DEFAULT_HOTKEY));
         keys
     }
 

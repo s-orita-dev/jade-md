@@ -179,9 +179,8 @@ fn always_mark_decos(line: &DocLine) -> Vec<(Range<usize>, Deco)> {
 
 /// 引用の行の書式（style.css 578 行の .tok-quote。Electron 版は引用の中の字を tok-quote の span で包み、色を補助の色に決める）。
 /// - 行頭の「>」は記号の色
-/// - 太字・斜体・取り消し線・リンクの文字・URL は、書式の色ではなく引用の字の色（太字の太さ・斜体は残す）。
-///   [文字](URL) の文字の下線は、リンクの色のまま（下線は外側の .cm-link の物）。[[メモ]] の外側の [ と ] も引用の字の色
-///   （Electron 版は、外側の括弧が .cm-md-mark の中の .tok-quote、内側の括弧が .tok-mark）
+/// - 太字・斜体・取り消し線は、書式の色ではなく引用の字の色（太字の太さ・斜体は残す）
+/// - リンクの文字・URL・[[メモ]] は、本文と同じリンクの色（Electron 版は引用の字の色で、押せる所に見えなかった）
 /// - コールアウトの 1 行目の「[!NOTE]」は、「[」「]」が記号の色、「!NOTE」が引用の字の色・400
 fn quote_decos(line: &DocLine) -> Vec<(Range<usize>, Deco)> {
     let mut out = Vec::new();
@@ -208,40 +207,18 @@ fn quote_decos(line: &DocLine) -> Vec<(Range<usize>, Deco)> {
         out.push((i + 1..i + 2 + close, Deco::Weight(FontWeight::NORMAL)));
         out.push((i + 2 + close..i + 3 + close, Deco::Inline(Inline::Marker)));
     }
-    for (r, s) in &line.inline {
-        match s {
-            Inline::Bold | Inline::Italic | Inline::Strike => {
-                out.push((r.clone(), Deco::QuoteText));
-            }
-            Inline::Link(_) => {
-                out.push((r.clone(), Deco::QuoteText));
-                if !bare_url(line, r) {
-                    out.push((r.clone(), Deco::Underline(theme::link())));
-                }
-            }
-            _ => {}
-        }
+    // 引用の中の見出しは太字にする（記号を隠すと、見出しだと分からなくなるため）
+    if let LineKind::Heading(_) = crate::doc::classify(&text[i..]) {
+        out.push((i..text.len(), Deco::Weight(FontWeight::SEMIBOLD)));
+        // 記号の「## 」は、本文の見出しと同じく太くしない
+        let body = text[i..].trim_start_matches('#').trim_start();
+        let marks = i..text.len() - body.len();
+        out.push((marks.clone(), Deco::Inline(Inline::Marker)));
+        out.push((marks, Deco::Weight(FontWeight::NORMAL)));
     }
-    // [文字](URL) の URL（記号の「](」と「)」の間）
     for (r, s) in &line.inline {
-        if *s == Inline::Marker
-            && text[r.clone()].starts_with("](")
-            && text[r.clone()].ends_with(')')
-            && r.len() > 3
-        {
-            out.push((r.start + 2..r.end - 1, Deco::QuoteText));
-        }
-    }
-    for s in &line.spans {
-        match s.kind {
-            SpanKind::Url(_) => out.push((s.range.clone(), Deco::QuoteText)),
-            SpanKind::Wiki(_) if s.range.len() >= 4 => {
-                let (a, b) = (s.range.start, s.range.end);
-                out.push((a + 2..b - 2, Deco::QuoteText));
-                out.push((a..a + 1, Deco::QuoteText));
-                out.push((b - 1..b, Deco::QuoteText));
-            }
-            _ => {}
+        if matches!(s, Inline::Bold | Inline::Italic | Inline::Strike) {
+            out.push((r.clone(), Deco::QuoteText));
         }
     }
     out
@@ -835,8 +812,8 @@ mod tests {
         }
     }
 
-    /// 引用の行: 「>」は記号の色。中の太字・リンクの文字・URL は引用の字の色（--sub。太字は太さだけ）で、
-    /// リンクの下線はリンクの色で引く（style.css 578 行の .tok-quote が字の色を決め、下線は .cm-link の物）
+    /// 引用の行: 「>」は記号の色。中の太字は引用の字の色（--sub。太さだけ）。リンクの文字と URL は、本文と同じリンクの色
+    /// （Electron 版は字だけ引用の色で、下線と食い違い、押せる所に見えなかった。わざと違える。docs/PARITY.md）
     #[test]
     fn quote_text_keeps_quote_color() {
         let t = "> 引用 **太字** と [リンク](https://example.com) と https://e.example/x";
@@ -846,17 +823,14 @@ mod tests {
         assert_eq!(strong.color, sub, "太字の色");
         assert_eq!(strong.font_weight, Some(FontWeight::SEMIBOLD), "太字の太さ");
         let link = style_at(t, t.find("リンク").unwrap());
-        assert_eq!(link.color, sub, "リンクの文字の色");
-        // 下線は親の .cm-link の物なので、リンクの色で残る（Electron 版の画面。字の色は .tok-quote）
-        assert_eq!(
-            link.underline.and_then(|u| u.color),
-            Some(theme::link()),
-            "リンクの下線はリンクの色"
-        );
+        let link_color = Some(theme::link());
+        assert_eq!(link.color, link_color, "リンクの文字の色");
+        // 下線の色は決めない（字と同じリンクの色で引く。本文の行と同じ）
+        assert_eq!(link.underline.map(|u| u.color), Some(None), "リンクの下線");
         assert_eq!(
             style_at(t, t.find("https://example").unwrap()).color,
-            sub,
-            "(…) の中の URL"
+            md(theme::md().mark),
+            "(…) の中の URL は、本文と同じ記号の色"
         );
         assert_eq!(
             style_at(t, t.find('(').unwrap()).color,
@@ -865,9 +839,20 @@ mod tests {
         );
         assert_eq!(
             style_at(t, t.find("https://e.example").unwrap()).color,
-            sub,
+            link_color,
             "そのままの URL"
         );
+    }
+
+    /// 引用の中の見出し: 字は太字、記号の「##」は本文の見出しと同じく記号の色・400
+    #[test]
+    fn quote_heading_marks_stay_light() {
+        let t = "> ## 見出し";
+        let mark = style_at(t, 2);
+        assert_eq!(mark.color, md(theme::md().mark), "## の色");
+        assert_eq!(mark.font_weight, Some(FontWeight::NORMAL), "## の太さ");
+        let text = style_at(t, t.find("見").unwrap());
+        assert_eq!(text.font_weight, Some(FontWeight::SEMIBOLD), "見出しの字");
     }
 
     /// コールアウトの 1 行目: 「>」「[」「]」は記号の色、「!NOTE」は引用の字の色・400

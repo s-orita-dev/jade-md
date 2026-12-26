@@ -73,7 +73,10 @@ pub fn shown_text(lines: &[DocLine], text: &str, sel: Range<usize>) -> String {
             if list_mark.as_ref() == Some(&r) || in_wiki(&r) {
                 continue;
             }
-            if repl.is_empty() || repl == "\u{2009}" {
+            // 空の引用の行は、行の高さを残すために幅の無い字を置いている（preview.rs）。写すときは除く
+            let empty_quote =
+                line.kind == LineKind::Quote && repl == "\u{200B}" && !line.text.contains("[!");
+            if repl.is_empty() || repl == "\u{2009}" || empty_quote {
                 cut(line.src + r.start..line.src + r.end, String::new());
             }
         }
@@ -202,6 +205,7 @@ mod tests {
         assert_eq!(shown("**太字**と*斜体*"), "太字と斜体");
         assert_eq!(shown("[リンク](https://a.jp)"), "リンク");
         assert_eq!(shown("> 引用"), "引用");
+        assert_eq!(shown("> 前\n>\n> 後"), "前\n\n後");
     }
 
     #[test]

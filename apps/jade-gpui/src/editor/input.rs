@@ -1298,6 +1298,15 @@ impl Editor {
         }
     }
 
+    /// 選んでいる範囲の全部（空のカーソルは除き、本文の順）
+    pub fn selected_ranges(&self) -> Vec<Range<usize>> {
+        let (all, _) = self.cursors().sorted();
+        all.iter()
+            .filter(|s| !s.is_empty())
+            .map(|s| s.range())
+            .collect()
+    }
+
     /// 選んでいる文字（足したカーソルの選択も、位置の順に改行でつなぐ）
     pub(super) fn selected_text(&self) -> Option<String> {
         let (all, _) = self.cursors().sorted();

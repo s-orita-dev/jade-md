@@ -503,11 +503,10 @@ pub const ITEMS: &[Item] = &[
             n_("書き留め窓のキー"),
             Kind::Select {
                 options: &[
-                    ("CommandOrControl+Shift+N", "Ctrl+Shift+N"),
                     ("CommandOrControl+Alt+N", "Ctrl+Alt+N"),
                     ("", n_("使わない")),
                 ],
-                def: crate::prefs::DEFAULT_CAPTURE_HOTKEY,
+                def: "",
             },
         ),
         n_("他のアプリの上に小さな窓を出して書き留めます（Ctrl+Enter で Vault の一番上のフォルダに新しいメモとして保存。もう一度押すと隠れます）。トレイのメニューの「書き留める」でも出せます"),
@@ -863,7 +862,7 @@ mod tests {
         let mut want = crate::prefs::CAPTURE_HOTKEYS.to_vec();
         want.push("");
         assert_eq!(values, want);
-        assert_eq!(*def, crate::prefs::DEFAULT_CAPTURE_HOTKEY);
+        assert_eq!(*def, "");
     }
 
     /// フォントの並びは Electron 版の fontFamily と同じ: 英字のフォント → 日本語のフォント → その系統の並び

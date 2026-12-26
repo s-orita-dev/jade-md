@@ -53,7 +53,7 @@ pub(super) fn state(
             "focus": hex(t::focus_border()),
         },
         "marks": marks,
-        "recent": app.recent,
+        "recent": app.marks.recent(),
         "radius": f32::from(crate::shape::radius()),
         "radius_lg": f32::from(crate::shape::radius_lg()),
     }))

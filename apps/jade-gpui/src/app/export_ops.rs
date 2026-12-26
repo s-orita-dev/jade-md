@@ -42,11 +42,10 @@ impl JadeApp {
         let Some(vault) = self.vault.clone() else {
             return;
         };
-        let prefix = format!("{folder}/");
         let memos: Vec<&jade_core::Memo> = vault
             .memos()
             .iter()
-            .filter(|m| m.folder == folder || m.folder.starts_with(&prefix))
+            .filter(|m| crate::vpath::is_inside(&m.folder, &folder))
             .collect();
         if memos.is_empty() {
             self.notify(tr("このフォルダにはメモがありません。").into());
@@ -60,7 +59,7 @@ impl JadeApp {
                 let dirs = if m.folder == folder {
                     Vec::new()
                 } else {
-                    m.folder[prefix.len()..]
+                    m.folder[folder.len() + 1..]
                         .split('/')
                         .map(str::to_owned)
                         .collect()
@@ -174,20 +173,23 @@ impl JadeApp {
             .file_stem()
             .map(|s| s.to_string_lossy().into_owned())
             .unwrap_or_else(|| tr("メモ").into());
-        // メモの置いてあるフォルダを含むルートのうち、いちばん深いもの
+        Source {
+            title,
+            body,
+            dirs: self.image_dirs_of(path),
+            dir: path.parent().map(Path::to_path_buf).unwrap_or_default(),
+        }
+    }
+
+    /// メモ（`path`: 実際のファイル）の画像を探す範囲: メモのフォルダと、それを含むルートのうちいちばん深いもの
+    pub(super) fn image_dirs_of(&self, path: &Path) -> Option<(PathBuf, PathBuf)> {
         let root = self
             .roots
             .iter()
             .filter(|r| path.starts_with(&r.dir))
             .max_by_key(|r| r.dir.as_os_str().len())
             .map(|r| r.dir.clone());
-        let memo_dir = path.parent().map(Path::to_path_buf);
-        Source {
-            title,
-            body,
-            dirs: memo_dir.clone().zip(root),
-            dir: memo_dir.unwrap_or_default(),
-        }
+        path.parent().map(Path::to_path_buf).zip(root)
     }
 
     /// パスワード等の値があれば、伏せるかを聞いてから出力する（Electron 版 exporthtml.js 244〜249 行の buildDocument）。

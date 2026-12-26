@@ -73,8 +73,9 @@ pub fn fit_columns(natural: &[f32], min: &[f32], avail: f32, space: f32) -> Colu
     ColumnLayout { widths, wide }
 }
 
-/// コピーボタンのある列（長い文の列を除く）の、セルの右の余白（px。ボタンの場所。style.css の .cm-copy-col）
-const COPY_PAD: f32 = 64.;
+/// コピーボタンのある列（長い文の列を除く）の、セルの右の余白（px）。ボタンの幅 24px と、右の空き 6px・字との間 6px。
+/// Electron 版の 64px（style.css の .cm-copy-col）は「コピー」の字のボタンの場所で、印だけのボタンには広すぎ、短い列が間延びした
+const COPY_PAD: f32 = 36.;
 
 /// 列の幅に足す余裕（px）。全角だけのセルは、見積もりが実際の幅とちょうど同じになり、小数の丸めで足りなくなって折れる
 /// （「歯医 / 者」。2026-12-22。cases/table-fit.test.mjs）
@@ -141,8 +142,33 @@ pub fn text_width(s: &str) -> usize {
 const TAG_PAD: usize = 10;
 
 /// セルを描いたときの字の幅の見積もり（em の 10 分の 1）。タグの札の左右の余白の分を足す
+/// <br> で改行するセルは、一番長い段の幅（`` ` `` のあるセルは、<br> がコードの中かもしれないので分けない）
 fn shown_width(s: &str) -> usize {
-    text_width(s) + jade_core::tags::tag_ranges(s).len() * TAG_PAD
+    let one = |s: &str| text_width(s) + jade_core::tags::tag_ranges(s).len() * TAG_PAD;
+    if s.contains('`') {
+        return one(s);
+    }
+    let mut widest = 0;
+    let mut from = 0;
+    for b in line_breaks(s) {
+        widest = widest.max(one(&s[from..b.start]));
+        from = b.end;
+    }
+    widest.max(one(&s[from..]))
+}
+
+/// セルの中の改行の書き方（`<br>`・`<br/>`・`<br />`。大文字も）の位置
+pub fn line_breaks(s: &str) -> Vec<std::ops::Range<usize>> {
+    s.match_indices('<')
+        // `\<br>` は、文字の <br>（`\\<br>` は、文字の `\` と改行）
+        .filter(|(at, _)| !crate::inline::escaped(s.as_bytes(), *at))
+        .filter_map(|(at, _)| {
+            let len = s[at..].find('>')? + 1;
+            let tag = s[at + 1..at + len - 1].trim_end();
+            let name = tag.strip_suffix('/').unwrap_or(tag).trim_end();
+            name.eq_ignore_ascii_case("br").then_some(at..at + len)
+        })
+        .collect()
 }
 
 /// 列の寄せ方
@@ -418,6 +444,17 @@ mod tests {
     }
 
     #[test]
+    fn finds_line_breaks() {
+        assert_eq!(line_breaks("a<br>b<BR />c<br/>d"), [1..5, 6..12, 13..18]);
+        assert!(line_breaks(r"a\<br>b").is_empty(), "\\ で文字にした <br>");
+        // `\\` は文字の `\`。続く <br> は改行のまま
+        assert_eq!(line_breaks(r"a\\<br>b").first(), Some(&(3..7)));
+        assert!(line_breaks("a < b、<b>、<break>、<br").is_empty());
+        assert_eq!(shown_width("ああ<br>い"), 20);
+        assert_eq!(shown_width("ああ<br>いいい"), 30);
+    }
+
+    #[test]
     fn column_bounds() {
         // 幅は em の 10 分の 1。em = 10px にして、1 が 1px になるようにする
         let short = ColInfo {
@@ -452,8 +489,8 @@ mod tests {
         // URL などの英数字の続きも、途中で折り返すので詰める（Electron 版のセルの overflow-wrap: anywhere。R189）。
         //   長い文の列なので 12em まで
         assert_eq!(min[2], 120. + 24. + ROUND_SLACK);
-        // コピーボタンのある短い列は、右に 64px 空ける
-        assert_eq!(min[3], 30. + 12. + 64. + ROUND_SLACK);
+        // コピーボタンのある短い列は、右にボタンの分を空ける
+        assert_eq!(min[3], 30. + 12. + COPY_PAD + ROUND_SLACK);
     }
 
     #[test]

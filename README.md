@@ -14,7 +14,7 @@ Jade is a notes app for Windows that works directly on local Markdown files. It�
 - **Markdown takes shape as you write** — Headings, tables, code blocks, math, and Mermaid diagrams show as you edit (live preview).
 - **Find and connect** — Full-text search (`tag:`, `title:`, `code:`, `status:`, and regex), `[[links to notes]]`, backlinks, tags, and statuses.
 - **Tools for engineers** — Table editing, copy with variables (such as `{{host}}`), masked passwords and other secrets, multiple cursors, and split view.
-- **Always within reach** — Jade runs in the system tray. `Ctrl+Shift+Space` brings it up over other apps, and `Ctrl+Shift+N` opens the quick capture window to jot something down on the spot.
+- **Always within reach** — Jade runs in the system tray. `Ctrl+Shift+Space` brings it up over other apps, and “Quick note” in the tray menu opens a small window to jot something down on the spot.
 - **Export** — Export to HTML or PDF, or print. Images, Mermaid diagrams, and math are included.
 - **Built to stay light** — The note list and search are designed to stay fast in large folders. Measurements with a folder of 20,000 files are in [docs/PERF.md](docs/PERF.md) (in Japanese).
 

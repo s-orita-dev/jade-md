@@ -50,6 +50,8 @@ enum Act {
     CopyText(String),
     Cut,
     Copy,
+    /// 書式付きでコピー（Ctrl+Alt+C と同じ。app/copy_rich.rs）
+    CopyRich,
     Paste,
     /// コードブロックの言語を変える（空なら消す）
     SetLang(&'static str),
@@ -237,6 +239,7 @@ fn entries(s: &Spot) -> Vec<Entry> {
         // 閲覧専用: 書き換える項目は出さない（lockedMenuItems）。共有モード中は鍵を外せないので、外す項目も出さない
         if s.selected {
             rest.push(item(Icon::Copy, tr("コピー"), Act::Copy));
+            rest.push(item(Icon::Copy, tr("書式付きでコピー"), Act::CopyRich));
         }
         if !s.broken && !s.sharing {
             if !rest.is_empty() {
@@ -298,6 +301,7 @@ fn entries(s: &Spot) -> Vec<Entry> {
         if s.selected {
             rest.push(item(Icon::Cut, tr("切り取り"), Act::Cut));
             rest.push(item(Icon::Copy, tr("コピー"), Act::Copy));
+            rest.push(item(Icon::Copy, tr("書式付きでコピー"), Act::CopyRich));
         }
         rest.push(item(Icon::Paste, tr("貼り付け"), Act::Paste));
     }
@@ -437,21 +441,13 @@ impl Editor {
         table_edit::is_grid(&table_edit::parse_delimited(text, sep))
     }
 
-    /// 浮いているメニュー（右クリック・書式ツールバーの一覧・表・画像のメニュー）をすべて閉じる。
-    /// ほかのアプリへ移ったときに呼ぶ（Electron 版の ctxmenu.js 41 行の window の blur）
-    pub fn close_menus(&mut self, cx: &mut Context<Self>) {
+    /// 浮いているメニュー（右クリック・書式ツールバーの一覧・表・画像のメニュー）をすべて閉じる。閉じたものがあれば true。
+    /// 呼ぶのは app/ctx_menu.rs の close_editor_menus（Esc・ほかのアプリへ移ったとき・パレットを開いたとき）
+    pub fn close_menus(&mut self, cx: &mut Context<Self>) -> bool {
         let open = self.context_menu.take().is_some()
             | self.format_menu.take().is_some()
             | self.table_menu.take().is_some()
             | self.image_ui.menu.take().is_some();
-        if open {
-            cx.notify();
-        }
-    }
-
-    /// メニューを出していれば閉じて true
-    pub(super) fn close_context_menu(&mut self, cx: &mut Context<Self>) -> bool {
-        let open = self.context_menu.take().is_some();
         if open {
             cx.notify();
         }
@@ -477,6 +473,7 @@ impl Editor {
             Act::CopyText(t) => cx.write_to_clipboard(ClipboardItem::new_string(t)),
             Act::Cut => self.on_cut(&Cut, window, cx),
             Act::Copy => self.on_copy(&Copy, window, cx),
+            Act::CopyRich => window.dispatch_action(Box::new(crate::app::CopyRich), cx),
             Act::Paste => self.on_paste(&Paste, window, cx),
             Act::SetLang(lang) => self.set_code_lang(lang, cx),
             Act::Unlock => window.dispatch_action(Box::new(crate::app::ToggleLock), cx),
@@ -753,6 +750,7 @@ mod tests {
                 "-",
                 "切り取り",
                 "コピー",
+                "書式付きでコピー",
                 "貼り付け"
             ]
         );
@@ -789,6 +787,7 @@ mod tests {
                 "リンク先をコピー",
                 "-",
                 "コピー",
+                "書式付きでコピー",
                 "-",
                 "編集できるようにする"
             ]

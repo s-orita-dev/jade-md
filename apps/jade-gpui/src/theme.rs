@@ -210,6 +210,11 @@ pub fn side_bg() -> Rgba {
 pub fn border() -> Rgba {
     rgba(current().c.line)
 }
+/// 本文の表の線と区切り線。部品の線（border）は、面の色の差と一緒に見せる前提で薄く、地の上に線だけを引くと暗いテーマで
+/// 見えない（白の 4%）ので、字の色を少し混ぜる
+pub fn rule() -> Rgba {
+    mix(text(), border(), 6.)
+}
 /// マウスを乗せた・開いた・フォーカスのある部品の線。ふだんの線より一段だけ濃い（墨や白の線にすると地から浮くので、字の色を 25% だけ混ぜる）
 pub fn border_strong() -> Rgba {
     mix(text(), border(), 25.)

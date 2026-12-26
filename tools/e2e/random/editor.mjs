@@ -161,8 +161,10 @@ async function marginDrag(app, o, text) {
   // 箇条書きの行の左は、印（チェックの箱）の押せる所なので押さない（チェックが切り替わる。Electron 版も同じ）。右の端で押す
   const list = /^\s*([-*+]|\d+[.)])\s/.test(text.split('\n')[n] ?? '');
   // コードブロックの行（囲いの行を含む）の右の端は「コピー」の札の押せる所（Electron 版も同じ）なので押さない
-  const fences = text.split('\n').slice(0, n + 1).filter((l) => l.trimStart().startsWith('```')).length;
-  if (fences % 2 === 1 || (text.split('\n')[n] ?? '').trimStart().startsWith('```')) return null;
+  //   囲いは ~~~ でも始まる（取り消し線を付けた行が「~~~~…」になり、コピーのボタンを押した。2026-12-26、種 1450）
+  const isFence = (l) => /^\s*(```|~~~)/.test(l ?? '');
+  const fences = text.split('\n').slice(0, n + 1).filter(isFence).length;
+  if (fences % 2 === 1 || isFence(text.split('\n')[n])) return null;
   const right = o.right || list;
   const from = [right ? box[0] + box[2] - 20 : box[0] + 2, box[1] + Math.min(box[3], 28) / 2];
   const want = await tablePress(app, text, n, right, from[1]);

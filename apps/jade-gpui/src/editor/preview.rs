@@ -123,7 +123,6 @@ pub fn hidden_ranges(line: &DocLine) -> Vec<(Range<usize>, &'static str)> {
     }
     let text = &line.text;
     let indent = text.len() - text.trim_start_matches([' ', '\t']).len();
-    let rest = &text[indent..];
     match line.kind {
         // 引用の中のコードブロックの行の頭の「> 」（開きの行の段の数だけ。Electron 版は QuoteMark を行ごとに隠す）
         LineKind::Code | LineKind::Fence if line.quote > 0 => {
@@ -143,7 +142,6 @@ pub fn hidden_ranges(line: &DocLine) -> Vec<(Range<usize>, &'static str)> {
         // 引用の「> 」は隠す（行の左の線は render.rs で引く）。コールアウトは、1 行目の「> [!NOTE]」を印と題に、
         // 2 行目からの「> 」は隠す（枠の色と線で囲んで見せるため）
         LineKind::Quote => {
-            let n = if rest.starts_with("> ") { 2 } else { 1 };
             match line.callout {
                 Some((_, true)) => {
                     if let Some(h) = crate::callout::head(text) {
@@ -153,7 +151,31 @@ pub fn hidden_ranges(line: &DocLine) -> Vec<(Range<usize>, &'static str)> {
                         out.push((h.marker, shown));
                     }
                 }
-                _ => out.push((indent..indent + n, "")),
+                _ => {
+                    // 引用の中の引用の「>」も隠す（段の数は、render.rs の quote_bars が線の数で見せる）
+                    let at = crate::doc::quote_marks_end(text);
+                    // 中身の無い行（段落の間の `>`）が空にならないよう、幅 0 の空白を置く
+                    let blank = |rest: &str| if rest.is_empty() { "\u{200B}" } else { "" };
+                    out.push((indent..at, blank(&text[at..])));
+                    // 中の箇条書き・チェック・見出しの記号。引用の行は図形の印を置かないので、字で見せる
+                    let body = &text[at..];
+                    if let LineKind::Heading(_) = crate::doc::classify(body) {
+                        let hashes = body.len() - body.trim_start_matches('#').len();
+                        let gap = body[hashes..].len() - body[hashes..].trim_start().len();
+                        out.push((at..at + hashes + gap, blank(&body[hashes + gap..])));
+                    } else if let Some((mark, end)) = super::lists::mark(body) {
+                        let lead = body.len() - body.trim_start().len();
+                        let shown = match mark {
+                            super::lists::ListMark::Bullet => "• ",
+                            super::lists::ListMark::Task(false) => "☐ ",
+                            super::lists::ListMark::Task(true) => "☑ ",
+                            super::lists::ListMark::Ordered(_) => "",
+                        };
+                        if !shown.is_empty() {
+                            out.push((at + lead..at + end, shown));
+                        }
+                    }
+                }
             }
         }
         // リストの行頭の字下げと記号は隠す。代わりに、行の左に深さの分の幅の記号（丸・チェックボックス・番号）を描く
@@ -374,6 +396,35 @@ mod tests {
         // 引用の外のコードは、中身の「> 」を残す
         let lines = layout_with("```\n> プロンプト\n```", false);
         assert_eq!(shown(&lines[1]), "> プロンプト");
+    }
+
+    #[test]
+    fn hides_nested_quote_marks() {
+        assert_eq!(concealed(">> 二段").text, "二段");
+        assert_eq!(concealed("> > > 三段").text, "三段");
+    }
+
+    /// 引用の中の箇条書き・チェック・見出しも、記号のまま出さない（箇条書きは「•」、チェックは箱の字、見出しは「#」を隠す）
+    #[test]
+    fn replaces_marks_inside_a_quote() {
+        for (src, want) in [
+            ("> - 点", "• 点"),
+            ("> - [ ] まだ", "☐ まだ"),
+            ("> - [x] 済み", "☑ 済み"),
+            ("> ## 見出し", "見出し"),
+            ("> 1. 番号", "1. 番号"),
+            ("> -5 度", "-5 度"),
+            ("> #タグ", "#タグ"),
+            // 字下げした引用（リストの中など）。前の空白は残す
+            ("    > 深い", "    深い"),
+            ("\t> > タブ", "\tタブ"),
+            // 中身の無い行は、記号のまま出さず、幅 0 の空白で高さだけを持つ
+            ("> >", "\u{200B}"),
+            ("> ", "\u{200B}"),
+            ("> ## ", "\u{200B}"),
+        ] {
+            assert_eq!(concealed(src).text, want, "{src}");
+        }
     }
 
     #[test]

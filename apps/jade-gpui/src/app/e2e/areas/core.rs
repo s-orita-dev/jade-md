@@ -148,6 +148,7 @@ pub(super) fn state(app: &mut JadeApp, window: &mut Window, cx: &mut Context<Jad
         // 起動してから描いた回数と、SVG を画素にした回数（アイコンも含む。vendor/gpui/src/e2e.rs）
         "frames": gpui::e2e_frame_count(),
         "key_ups": gpui::e2e_key_up_count(),
+        "translated_keys": gpui::e2e_translated_keys(),
         // 読む前の描き直しの待ちが上限で切れた回数（0 でなければ、どこかで前の画のまま読んだ。e2e/mod.rs の settle）
         "settle_timeouts": super::super::settle_timeouts(),
         "svg_renders": gpui::e2e_svg_render_count(),
@@ -171,6 +172,8 @@ pub(super) fn state(app: &mut JadeApp, window: &mut Window, cx: &mut Context<Jad
         "picks": picks_json(),
         // E2E のクリップボードの文字（OS のクリップボードは使わない。vendor/gpui/src/e2e.rs）
         "clipboard": gpui::e2e_read_clipboard().and_then(|c| c.text()),
+        // 書式付きコピーの HTML（win_clip.rs の write_rich が文字に添える）
+        "clipboard_html": gpui::e2e_read_clipboard().and_then(|c| c.metadata().cloned()),
     })
 }
 

@@ -62,6 +62,7 @@ Markdown の記号を常に表示する	Always show Markdown syntax
 新規メモ（名前を決めて作成）	New note (name it now)
 新規メモ（名前・保存先は保存時に決める）	New note (choose name and location when saving)
 更新を確認（共有フォルダ）	Check for updates (shared folder)
+書式付きでコピー（Teams・Outlook・Word 向け）	Copy with formatting (for Teams, Outlook, Word)
 次の同じ文字を選択に追加	Add next occurrence to selection
 状態の帯を表示する（保存の状態・文字数を下の帯に）	Show status bar (save status and character count at the bottom)
 状態の帯を隠す（文字数などは右下に重ねて出す）	Hide status bar (show character count in the corner)

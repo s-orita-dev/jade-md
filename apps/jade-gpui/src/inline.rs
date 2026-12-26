@@ -53,7 +53,7 @@ static URL: LazyLock<Regex> = LazyLock::new(|| {
 });
 
 /// `i` の文字の前に `\` が奇数個続く（その文字はエスケープされている）
-fn escaped(bytes: &[u8], i: usize) -> bool {
+pub fn escaped(bytes: &[u8], i: usize) -> bool {
     bytes[..i].iter().rev().take_while(|&&b| b == b'\\').count() % 2 == 1
 }
 

@@ -71,7 +71,9 @@ async function searchListOnce(app, s) {
   }
   // 字
   const p = await app.painted(v);
-  const tips = (await app.elements('tooltip:')).filter((e) => e.visible).map((e) => box(e.visible));
+  // 一覧の上に重なる物（吹き出しと、右下の知らせ。窓が狭いと知らせがサイドバーに掛かる。2026-12-26、種 1226）
+  const over = [...(await app.elements('tooltip:')), ...(await app.elements('toast'))];
+  const tips = over.filter((e) => e.visible).map((e) => box(e.visible));
   const glyphs = p.glyphs
     .filter((g) => g.font && g.visible)
     .map((g) => ({ ...box(g.visible), t: g.font.text, size: g.font.size }))

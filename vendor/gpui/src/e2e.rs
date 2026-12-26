@@ -143,6 +143,19 @@ pub(crate) fn note_key_up() {
     }
 }
 
+static TRANSLATED_KEYS: std::sync::Mutex<Vec<u16>> = std::sync::Mutex::new(Vec::new());
+
+/// 窓に届いたキーのうち、OS（IME）へ渡した（TranslateMessage を呼んだ）キーの仮想キーコード。渡した順。E2E のときだけ残す
+pub fn e2e_translated_keys() -> Vec<u16> {
+    TRANSLATED_KEYS.lock().unwrap().clone()
+}
+
+pub(crate) fn note_translated_key(vk: u16) {
+    if e2e_enabled() {
+        TRANSLATED_KEYS.lock().unwrap().push(vk);
+    }
+}
+
 /// SVG を画素にした回数（svg_renderer の render_pixmap。アイコンも画像も数える。E2E のときだけ数える）
 pub fn e2e_svg_render_count() -> u64 {
     SVG_RENDERS.load(Ordering::Relaxed)

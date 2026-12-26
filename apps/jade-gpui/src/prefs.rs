@@ -784,16 +784,20 @@ fn key_or(v: Option<&Value>, def: &str) -> Option<String> {
     }
 }
 
-/// 書き留め窓のキーの既定（S7 の呼び出しのキーの候補と重ならないもの）
-pub const DEFAULT_CAPTURE_HOTKEY: &str = "CommandOrControl+Shift+N";
+/// 書き留め窓のキーの候補（呼び出しのキーの候補と重ならないもの）。設定画面の表（pref_items.rs）との一致をテストで確かめる。
+/// Ctrl+Shift+N は入れない: PC 全体で取ると、ブラウザーやエクスプローラーの同じキーが効かなくなる
+pub const CAPTURE_HOTKEYS: [&str; 1] = ["CommandOrControl+Alt+N"];
 
-/// 書き留め窓のキーの候補。設定画面の表（pref_items.rs）との一致をテストで確かめる
-#[cfg(test)]
-pub const CAPTURE_HOTKEYS: [&str; 2] = [DEFAULT_CAPTURE_HOTKEY, "CommandOrControl+Alt+N"];
-
-/// 書き留め窓のキー（`captureHotkey`。jade-gpui だけの項目。無ければ既定。空文字は「使わない」で None）
+/// 書き留め窓のキー（`captureHotkey`。jade-gpui だけの項目。既定は「使わない」で None）
 pub fn capture_hotkey() -> Option<String> {
-    key_or(get("captureHotkey").as_ref(), DEFAULT_CAPTURE_HOTKEY)
+    capture_hotkey_of(get("captureHotkey").as_ref())
+}
+
+/// 候補に無い値（前の版で選べた Ctrl+Shift+N など）は「使わない」とみなす
+fn capture_hotkey_of(v: Option<&Value>) -> Option<String> {
+    v.and_then(Value::as_str)
+        .filter(|key| CAPTURE_HOTKEYS.contains(key))
+        .map(str::to_owned)
 }
 
 /// × でトレイに隠す（`closeAction` が `quit` でなければ。既定は隠す）
@@ -1516,11 +1520,19 @@ mod tests {
 
     #[test]
     fn capture_hotkey_setting() {
+        let s = |t: &str| Value::String(t.into());
+        // 項目が無ければ「使わない」
+        assert_eq!(capture_hotkey_of(None), None);
+        assert_eq!(capture_hotkey_of(Some(&s(""))), None);
         assert_eq!(
-            key_or(None, DEFAULT_CAPTURE_HOTKEY).as_deref(),
-            Some("CommandOrControl+Shift+N")
+            capture_hotkey_of(Some(&s("CommandOrControl+Alt+N"))).as_deref(),
+            Some("CommandOrControl+Alt+N")
         );
-        assert_eq!(key_or(Some(&Value::String(String::new())), "x"), None);
+        // 前の版で選んだ Ctrl+Shift+N が残っていても、登録しない
+        assert_eq!(
+            capture_hotkey_of(Some(&s("CommandOrControl+Shift+N"))),
+            None
+        );
         // 書き留め窓のキーの候補は、呼び出しのキーの候補と重ならない（同じキーは 2 つの枠に登録できない）
         assert!(CAPTURE_HOTKEYS.iter().all(|k| !HOTKEYS.contains(k)));
     }

@@ -360,12 +360,6 @@ impl Editor {
                     cx.notify();
                 }
             }))
-            // 右クリックのメニューは Esc で閉じる（ほかの Esc の働きより先に）
-            .capture_key_down(cx.listener(|this, ev: &gpui::KeyDownEvent, _, cx| {
-                if ev.keystroke.key == "escape" && this.close_context_menu(cx) {
-                    cx.stop_propagation();
-                }
-            }))
             // 行の外（本文の下の余白など）へのファイルのドロップは、カーソルの位置へ入れる
             .on_drop(cx.listener(|e, paths: &ExternalPaths, _, cx| {
                 e.drop_files(paths.paths(), None, cx);
@@ -640,6 +634,18 @@ impl Editor {
                     let failure = match rich.row(ix, reveal_of, cx) {
                         // 折り返さないときは、図・式・HTML のブロックも本文と一緒に横に動かす（幅は変えない。block_clip）
                         rich_view::RichRow::Image(row) => {
+                            // コールアウトの中の図・式は、箱の中に置く（1 行目が画像で、残りの行は高さ 0）
+                            let row = match (lines[ix].callout, rich.block_at(ix)) {
+                                (Some((k, _)), Some(b)) if b.lines.start == ix => {
+                                    let last = lines
+                                        .get(b.lines.end)
+                                        .is_none_or(|n| n.callout.is_none_or(|(_, head)| head));
+                                    callout_row(div().w_full(), k, false, last)
+                                        .child(row)
+                                        .into_any_element()
+                                }
+                                _ => row,
+                            };
                             return on_page(match body_shift {
                                 Some(shift) => block_clip(row, shift, gutter_w),
                                 None => row,
@@ -662,6 +668,17 @@ impl Editor {
                     if failure.is_none() && code.as_ref().is_some_and(|c| c.hidden) {
                         return div().h(px(0.)).into_any_element();
                     }
+                    // すぐ下が、高さの無い閉じの ``` の行か
+                    let fence_below = code.as_ref().is_some_and(|c| c.end)
+                        && lines[ix].kind == LineKind::Code
+                        && lines
+                            .get(ix + 1)
+                            .is_some_and(|n| n.kind == LineKind::Fence && n.quote > 0)
+                        // 描けなかった図は、閉じの行に理由を出すので高さがある
+                        && matches!(
+                            rich.row(ix + 1, reveal_of, cx),
+                            rich_view::RichRow::Text(None)
+                        );
                     // ドラッグで選んでいる間は、押す前に記号を見せていた行だけ見せ続ける。表は全行をまとめて
                     let reveal = block_nav::revealed(&lines, ix, |l| {
                         line_revealed(read_only, frozen_reveal.as_ref(), &shown_rows, l)
@@ -765,11 +782,12 @@ impl Editor {
                                     .is_some_and(|r| r.start == s.start && r.end == ix + 1)
                         }),
                         title_echo: title_echo == Some(ix),
-                        // コールアウトの箱の最後の行（次の行が箱の外か、次の箱の題の行。閉じた題の行も）
+                        // コールアウトの箱の最後の行（次の行が箱の外か、次の箱の題の行。閉じた題の行も）。
+                        //   高さの無い閉じの ``` の行は飛ばして見る（コードで終わる箱の、下の角と余白が欠けた）
                         callout_last: lines[ix].callout.is_some()
                             && (toggles.get(&ix) == Some(&true)
                                 || lines
-                                    .get(ix + 1)
+                                    .get(ix + 1 + usize::from(fence_below))
                                     .is_none_or(|n| n.callout.is_none_or(|(_, head)| head))),
                         guides: guides.get(ix).cloned().unwrap_or_default(),
                         // 選択（カーソル）がブロックにかかっているときだけ（math.js 209〜211 行の touched）
@@ -1262,7 +1280,7 @@ fn rule_line(previewing: bool, marks: usize, zoom: f32) -> Option<Div> {
         .absolute()
         .top(gpui::relative(0.5))
         .h(px(1.))
-        .bg(theme::border());
+        .bg(theme::rule());
     if previewing {
         // 記号を隠した行: 行の幅いっぱいの線（style.css 674 行 .cm-hr-line。width 100%・border-top 1px）
         Some(
@@ -1760,8 +1778,18 @@ fn render_line(ix: usize, line: &DocLine, mut ctx: LineCtx) -> gpui::AnyElement 
         },
     )
     .map(|d| match line.callout {
-        Some((k, head)) => callout_row(d, k, head, ctx.callout_last),
-        None => d,
+        // コードの行は、箱の外側をこの関数の終わりで包む
+        Some((k, head)) if !quoted_code => callout_row(d, k, head, ctx.callout_last),
+        _ => d,
+    })
+    .when(line.kind == LineKind::Quote, |d| {
+        let base = match line.callout {
+            Some(_) => 16. + CALLOUT_ICON + CALLOUT_GAP,
+            None if theme::current().key == "ledger" => 17.,
+            None => 14.,
+        };
+        // コールアウトの題の行は 1 段なので、線は足さない
+        inner_quote_bars(d, base, line.quote_depth())
     })
     .map(|d| match &ctx.code {
         // コピーのボタンを置いた行は、右に 76px を空けて折り返す（コードの字がボタンの下に入らない。
@@ -2124,20 +2152,49 @@ fn render_line(ix: usize, line: &DocLine, mut ctx: LineCtx) -> gpui::AnyElement 
     // 引用の中のコードブロックは、箱（文字を含めた行の全体）を引用の線の内側に置く
     // （Electron 版は、引用の行の線と字下げの中に箱がある）。帳面は引用と同じ子持ち罫の色と余白
     if quoted_code {
+        // コールアウトの中なら、コールアウトの枠の中に置く（枠がコードの所で切れない）
+        if let Some((k, _)) = line.callout {
+            let base = 16. + CALLOUT_ICON + CALLOUT_GAP;
+            let d = callout_row(div().w_full(), k, false, ctx.callout_last);
+            return inner_quote_bars(d, base, line.quote_depth())
+                .child(row)
+                .into_any_element();
+        }
         let (bar, pad) = if theme::current().key == "ledger" {
             (theme::text(), 17.)
         } else {
             (rgba(theme::md().quote), 14.)
         };
-        return div()
+        let d = div()
             .w_full()
             .border_l(px(3.))
             .border_color(bar)
-            .pl(px(pad))
+            .pl(px(pad));
+        return inner_quote_bars(d, pad, line.quote_depth())
             .child(row)
             .into_any_element();
     }
     row.into_any_element()
+}
+
+/// 引用の中の引用（コールアウトの中の引用も）: 2 段目から、段ごとに線を 1 本足し、その分だけ中身を下げる。
+/// `base` は 1 段目の中身の左の余白
+fn inner_quote_bars(d: Div, base: f32, depth: usize) -> Div {
+    let inner = depth.saturating_sub(1);
+    if inner == 0 {
+        return d;
+    }
+    d.relative()
+        .pl(px(base + QUOTE_STEP * inner as f32))
+        .children((0..inner).map(|k| {
+            div()
+                .absolute()
+                .left(px(base + QUOTE_STEP * k as f32))
+                .top_0()
+                .bottom_0()
+                .w(px(3.))
+                .bg(rgba(theme::md().quote))
+        }))
 }
 
 /// リストの 1 段の字下げの幅（本文の文字の何倍か。lists.js の INDENT）
@@ -2507,6 +2564,9 @@ fn tag_range(conceal: Option<&preview::Concealed>, r: &Range<usize>) -> Range<us
 /// コールアウトの印の大きさと、印と字の間
 const CALLOUT_ICON: f32 = 17.;
 const CALLOUT_GAP: f32 = 9.;
+
+/// 引用の中の引用の、1 段ごとの字下げ（px。線 3px と余白 14px）
+const QUOTE_STEP: f32 = 17.;
 
 /// コールアウトの行の箱: 種類の色の薄い面だけの、角丸の箱。左の線は引かない（Electron 版とはわざと違える。2026-12-22）。
 /// 2 行目からは、題の字の左にそろえる（印の分だけ下げる）。`last` は箱の最後の行

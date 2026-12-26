@@ -82,11 +82,11 @@ function Save-Screen($name) {
 }
 function Send-Key($vk) { [C]::keybd_event($vk, 0, 0, [UIntPtr]::Zero); [C]::keybd_event($vk, 0, 2, [UIntPtr]::Zero); Start-Sleep -Milliseconds 300 }
 function Send-Ctrl($vk) { [C]::keybd_event(0x11, 0, 0, [UIntPtr]::Zero); Send-Key $vk; [C]::keybd_event(0x11, 0, 2, [UIntPtr]::Zero); Start-Sleep -Milliseconds 200 }
-# Ctrl+Shift+N を押して離す（RegisterHotKey は SendInput で入れたキーにも反応する）
+# Ctrl+Alt+N を押して離す（RegisterHotKey は SendInput で入れたキーにも反応する）
 function Send-CaptureHotkey {
-    [C]::keybd_event(0x11, 0, 0, [UIntPtr]::Zero); [C]::keybd_event(0x10, 0, 0, [UIntPtr]::Zero)
+    [C]::keybd_event(0x11, 0, 0, [UIntPtr]::Zero); [C]::keybd_event(0x12, 0, 0, [UIntPtr]::Zero)
     [C]::keybd_event(0x4E, 0, 0, [UIntPtr]::Zero); [C]::keybd_event(0x4E, 0, 2, [UIntPtr]::Zero)
-    [C]::keybd_event(0x10, 0, 2, [UIntPtr]::Zero); [C]::keybd_event(0x11, 0, 2, [UIntPtr]::Zero)
+    [C]::keybd_event(0x12, 0, 2, [UIntPtr]::Zero); [C]::keybd_event(0x11, 0, 2, [UIntPtr]::Zero)
     Start-Sleep -Milliseconds 800
 }
 function Send-Text($text) {
@@ -264,7 +264,7 @@ try {
     Save-Screen '6-main-list'
     Report ([C]::GetForegroundWindow() -eq $main) '本体の検索で、保存したメモが一覧に出る（画像 capture-6-main-list で 2 件を見る）' "前面は本体: $([C]::GetForegroundWindow() -eq $main)"
 
-    # 9. 書き留め窓のキー（Ctrl+Shift+N）: 本体を × で隠し、別のアプリを前にしても、キーで書き留め窓が出る。前面ならもう一度で隠れる
+    # 9. 書き留め窓のキー（Ctrl+Alt+N。先に設定で選んでおく）: 本体を × で隠し、別のアプリを前にしても、キーで書き留め窓が出る。前面ならもう一度で隠れる
     [void][C]::PostMessage($main, 0x0010, [IntPtr]0, [IntPtr]0) # WM_CLOSE（× と同じ道。トレイに隠れる）
     Start-Sleep -Milliseconds 800
     Report (-not [C]::IsWindowVisible($main)) '本体を × で隠す' "本体が見えている $([C]::IsWindowVisible($main))"

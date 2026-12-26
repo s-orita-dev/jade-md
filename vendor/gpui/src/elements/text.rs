@@ -1,7 +1,7 @@
 use crate::{
     ActiveTooltip, AnyView, App, Bounds, DispatchPhase, Element, ElementId, GlobalElementId,
     HighlightStyle, Hitbox, HitboxBehavior, InspectorElementId, IntoElement, LayoutId,
-    MouseDownEvent, MouseMoveEvent, MouseUpEvent, Pixels, Point, SharedString, Size, TextOverflow,
+    MouseDownEvent, MouseMoveEvent, MouseUpEvent, Pixels, Point, SharedString, Size, TextAlign, TextOverflow,
     TextRun, TextStyle, TooltipId, WhiteSpace, Window, WrappedLine, WrappedLineLayout,
     register_tooltip_mouse_handlers, set_tooltip_on_window,
 };
@@ -316,6 +316,8 @@ struct TextLayoutInner {
     lines: SmallVec<[WrappedLine; 1]>,
     line_height: Pixels,
     wrap_width: Option<Pixels>,
+    /// 字の寄せ（jade-rs。描くときと同じ寄せで、点と字の位置を求める）
+    align: TextAlign,
     size: Option<Size<Pixels>>,
     bounds: Option<Bounds<Pixels>>,
     /// 1 つ前に測った物（別の折り返しの幅。jade-rs）
@@ -429,6 +431,7 @@ impl TextLayout {
                         len: 0,
                         line_height,
                         wrap_width,
+                        align: text_style.text_align,
                         size: Some(Size::default()),
                         bounds: None,
                         spare,
@@ -448,6 +451,7 @@ impl TextLayout {
                     len,
                     line_height,
                     wrap_width,
+                    align: text_style.text_align,
                     size: Some(size),
                     bounds: None,
                     spare,
@@ -541,7 +545,10 @@ impl TextLayout {
                 line_origin.y = line_bottom;
                 line_start_ix += line.len() + 1;
             } else {
-                let position_within_line = position - line_origin;
+                let mut position_within_line = position - line_origin;
+                let row = (position_within_line.y / line_height) as usize;
+                position_within_line.x -=
+                    line.aligned_row_x(row, element_state.align, bounds.size.width);
                 let found = if closest {
                     line.closest_index_for_position(position_within_line, line_height)
                 } else {
@@ -586,7 +593,10 @@ impl TextLayout {
                 continue;
             } else {
                 let ix_within_line = index - line_start_ix;
-                return Some(line_origin + line.position_for_index_biased(ix_within_line, line_height, after_wrap)?);
+                let mut at = line.position_for_index_biased(ix_within_line, line_height, after_wrap)?;
+                let row = (at.y / line_height).round() as usize;
+                at.x += line.aligned_row_x(row, element_state.align, bounds.size.width);
+                return Some(line_origin + at);
             }
         }
 

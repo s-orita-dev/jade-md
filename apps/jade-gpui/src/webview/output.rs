@@ -16,6 +16,8 @@ use super::job::error_line;
 pub enum Piece {
     /// ```mermaid の中身 → SVG（出力は印刷向けに、常に明るい配色）
     Mermaid(String),
+    /// ```mermaid の中身 → resvg で画像にできる SVG（字を <text> で持つ。書式付きコピー）
+    Picture(String),
     /// 式 → MathML（Chromium が描くので、KaTeX の CSS・フォントは要らない）
     Math { tex: String, display: bool },
 }
@@ -84,6 +86,7 @@ pub fn pieces_expr(pieces: &[Piece]) -> String {
         .iter()
         .map(|p| match p {
             Piece::Mermaid(code) => serde_json::json!({ "mermaid": code }),
+            Piece::Picture(code) => serde_json::json!({ "picture": code }),
             Piece::Math { tex, display } => serde_json::json!({ "math": tex, "display": display }),
         })
         .collect();

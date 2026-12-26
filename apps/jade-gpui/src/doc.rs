@@ -72,6 +72,28 @@ pub struct DocLine {
     pub quote: u8,
 }
 
+impl DocLine {
+    /// 引用の中の行か（引用の中のコードブロックの行も含む）
+    pub fn in_quote(&self) -> bool {
+        self.kind == LineKind::Quote || self.quote > 0
+    }
+
+    /// 引用の段の数（`> > 文` は 2。引用の行でなければ 0）
+    pub fn quote_depth(&self) -> usize {
+        if self.kind != LineKind::Quote {
+            return usize::from(self.quote);
+        }
+        self.text[..quote_marks_end(&self.text)]
+            .matches('>')
+            .count()
+    }
+}
+
+/// 引用の行の、記号（`> > `）の終わりの位置。リストの中の引用のように字下げしていてもよい（字下げは記号の前に残る）
+pub(crate) fn quote_marks_end(line: &str) -> usize {
+    line.len() - strip_quote(line.trim_start_matches([' ', '\t']), usize::MAX).len()
+}
+
 /// 本文を行の並びにする
 #[cfg(test)]
 pub fn layout(body: &str) -> Vec<DocLine> {
@@ -248,7 +270,8 @@ pub fn layout_with(body: &str, strip_headings: bool) -> Vec<DocLine> {
     // コールアウト（引用の行の並び）
     let quotes: Vec<(bool, &str)> = out
         .iter()
-        .map(|l| (l.kind == LineKind::Quote, l.text.as_str()))
+        // コードの行の「[!NOTE]」は題ではないので、文字は渡さない
+        .map(|l| (l.in_quote(), if l.quote > 0 { "" } else { l.text.as_str() }))
         .collect();
     let callouts = crate::callout::find_callouts(&quotes);
     for (line, c) in out.iter_mut().zip(callouts) {
@@ -577,7 +600,7 @@ pub(crate) fn is_para(line: &str) -> bool {
 }
 
 /// コードブロックの外の行の種類
-fn classify(line: &str) -> LineKind {
+pub(crate) fn classify(line: &str) -> LineKind {
     let t = line.trim_start();
     if t.is_empty() {
         return LineKind::Blank;

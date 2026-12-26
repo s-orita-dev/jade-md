@@ -11,6 +11,7 @@ use super::*;
 use crate::i18n::{tf, tr};
 use crate::icons::Icon;
 use crate::text_input::InputEvent;
+use crate::vpath::{is_inside, moved};
 
 /// 右クリックの項目を押したときの動き（対象のフォルダの仮想パスを持つ）
 #[derive(Clone)]
@@ -236,19 +237,6 @@ fn rehomed_folder(folder: &str, from: &str, to: Option<&str>) -> Option<String> 
     match to {
         Some(to) => Some(moved(folder, from, to)),
         None => from.rsplit_once('/').map(|(parent, _)| parent.to_owned()),
-    }
-}
-
-fn is_inside(p: &str, dir: &str) -> bool {
-    p == dir || p.starts_with(&format!("{dir}/"))
-}
-
-/// `dir` の中のパスを `to` の中へ付け替える（`dir` の外はそのまま。renameFolder の move）
-fn moved(p: &str, dir: &str, to: &str) -> String {
-    if is_inside(p, dir) {
-        format!("{to}{}", &p[dir.len()..])
-    } else {
-        p.to_owned()
     }
 }
 
@@ -995,14 +983,5 @@ mod tests {
             folder_name_error("  ", false).as_deref(),
             Some("名前を入力してください")
         );
-    }
-
-    #[test]
-    fn 名前を変えたフォルダの中だけを付け替える() {
-        assert_eq!(moved("V/a/b.md", "V/a", "V/x"), "V/x/b.md");
-        assert_eq!(moved("V/a", "V/a", "V/x"), "V/x");
-        assert_eq!(moved("V/ab/c.md", "V/a", "V/x"), "V/ab/c.md");
-        assert!(is_inside("V/a/b", "V/a"));
-        assert!(!is_inside("V/ab", "V/a"));
     }
 }

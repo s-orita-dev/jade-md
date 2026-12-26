@@ -192,7 +192,7 @@ impl JadeApp {
         if self
             .deleting
             .iter()
-            .any(|d| memo.file == *d || memo.file.starts_with(&format!("{d}/")))
+            .any(|d| crate::vpath::is_inside(&memo.file, d))
         {
             return;
         }
@@ -224,7 +224,7 @@ impl JadeApp {
         if self.pane_of_file(&memo.file, cx) == Some(true) {
             self.switch_pane(cx);
         }
-        quick_open::touch(&mut self.recent, &memo.file);
+        self.marks.opened(&memo.file);
         // 新規作成の場所を、開いたメモのフォルダにする（Electron 版 nav.js 115 行）
         self.focus_folder.select(&memo.folder);
         let editor = self.editor_for(&vault, idx, cx);
@@ -393,7 +393,7 @@ impl JadeApp {
         self.watch_scroll(&editor, cx);
         let names = self.link_names.clone();
         let tags = self.tag_choices.clone();
-        let locked = self.locked_files.contains(&memo.file);
+        let locked = self.marks.is_locked(&memo.file);
         editor.update(cx, |e, cx| {
             if locked {
                 e.set_locked(true, cx);
@@ -889,7 +889,7 @@ impl JadeApp {
             ));
         }
         // 閲覧専用のタブのメモは変えない（Electron 版と同じ）
-        let locked = self.locked_files.contains(&memo.file)
+        let locked = self.marks.is_locked(&memo.file)
             || self
                 .editors
                 .get(&memo.file)

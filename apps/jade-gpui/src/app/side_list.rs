@@ -28,7 +28,7 @@ pub(super) enum HeadRow {
     /// タグが 1 つも無いときの案内
     TagNone,
     FavHead,
-    /// お気に入り（`JadeApp::favorites` の番号と、仮想パス）
+    /// お気に入り（`MemoMarks::favorites` の番号と、仮想パス）
     Fav {
         pos: usize,
         file: String,
@@ -318,7 +318,8 @@ impl JadeApp {
         }
         if shown.favorites {
             let favs: Vec<HeadRow> = self
-                .favorites
+                .marks
+                .favorites()
                 .iter()
                 .enumerate()
                 .filter(|(_, f)| vault.find(f).is_some())

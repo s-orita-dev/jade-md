@@ -1,0 +1,8 @@
+日本語	英語
+{done}（図 {failed} 件は描けず、文字で入れました）	{done} ({failed} {failed|diagram|diagrams} couldn’t be rendered and went in as text)
+ほかのコピーがあったので、書式付きのコピーをやめました	Canceled copying with formatting because something else was copied
+コピーしています…	Copying…
+コピーする内容がありません	Nothing to copy
+メモを開いてから実行してください。	Open a note first.
+メモ全体を書式付きでコピーしました	Copied the whole note with formatting
+書式付きでコピーしました	Copied with formatting

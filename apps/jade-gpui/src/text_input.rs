@@ -142,6 +142,8 @@ pub struct TextInput {
     wrap: bool,
     /// 折り返す欄で、カーソルが段の境目にあるとき、次の段の頭に描く（false なら前の段の尻。End・段の尻を押したとき）
     after_wrap: bool,
+    /// 折り返す欄の字の寄せ（置く側の text_center・text_right。前に描いたとき）
+    last_align: TextAlign,
     /// ↑↓ で続けて動く間の、狙う横の位置（ほかの動きで忘れる）
     goal_x: Option<Pixels>,
     /// 折り返す欄の、前に描いた段（位置の計算に使う）
@@ -236,6 +238,7 @@ impl TextInput {
             small_text: false,
             wrap: false,
             after_wrap: true,
+            last_align: TextAlign::Left,
             goal_x: None,
             last_wrapped: None,
             last_line_height: px(0.),
@@ -432,6 +435,12 @@ impl TextInput {
         )
     }
 
+    /// 前に描いた段 `r` の左端の位置（寄せた分。欄の左端から）
+    fn row_x(&self, l: &WrappedLine, r: usize) -> Pixels {
+        let width = self.last_bounds.map_or(px(0.), |b| b.size.width);
+        l.aligned_row_x(r, self.last_align, width)
+    }
+
     /// 見えている段を `dir`（-1 か 1）だけ動く。1 段目の ↑・最後の段の ↓ は動かない（1 行の欄と同じ）。
     /// 狙う横の位置は、続けて動く間は最初の位置のまま（短い段を通っても戻れる）
     fn vertical(&mut self, dir: isize, select: bool, cx: &mut Context<Self>) {
@@ -443,13 +452,15 @@ impl TextInput {
             return;
         };
         let starts = row_starts_of(&l);
-        let r = (p.y / lh).round() as isize + dir;
+        let from = (p.y / lh).round() as usize;
+        let r = from as isize + dir;
         if r < 0 || r as usize >= starts.len() {
             return;
         }
         let r = r as usize;
-        let goal = self.goal_x.unwrap_or(p.x);
-        let ix = match l.closest_index_for_position(point(goal, lh * r as f32 + lh / 2.), lh) {
+        let goal = self.goal_x.unwrap_or(p.x + self.row_x(&l, from));
+        let x = (goal - self.row_x(&l, r)).max(px(0.));
+        let ix = match l.closest_index_for_position(point(x, lh * r as f32 + lh / 2.), lh) {
             Ok(i) | Err(i) => self.char_floor(i),
         };
         if select {
@@ -629,7 +640,7 @@ impl TextInput {
         let lh = self.last_line_height;
         let starts = row_starts_of(l);
         let r = ((local.y / lh).floor() as usize).min(starts.len() - 1);
-        let x = local.x.max(px(0.));
+        let x = (local.x - self.row_x(l, r)).max(px(0.));
         let ix = match l.closest_index_for_position(point(x, lh * r as f32 + lh / 2.), lh) {
             Ok(i) | Err(i) => self.char_floor(i),
         };
@@ -831,9 +842,10 @@ impl EntityInputHandler for TextInput {
                 .position_for_index_biased(range.end, lh, false)
                 .filter(|b| b.y == a.y)
                 .unwrap_or(a);
+            let dx = self.row_x(l, (a.y / lh).round() as usize);
             return Some(Bounds::from_corners(
-                bounds.origin + a,
-                bounds.origin + point(b.x, b.y + lh),
+                bounds.origin + point(a.x + dx, a.y),
+                bounds.origin + point(b.x + dx, b.y + lh),
             ));
         }
         let last_layout = self.last_layout.as_ref()?;
@@ -1178,6 +1190,7 @@ impl Element for TextElement {
         if line.is_none() && wrapped.is_none() {
             return;
         }
+        let align = window.text_style().text_align;
         let scroll_x = prepaint.scroll_x;
         let selections = std::mem::take(&mut prepaint.selections);
         let cursor = prepaint
@@ -1199,14 +1212,9 @@ impl Element for TextElement {
             let origin = point(bounds.left() - scroll_x, bounds.top());
             let painted = match (&line, &wrapped) {
                 (Some(line), _) => line.paint(origin, line_height, window, cx),
-                (_, Some(w)) => w.paint(
-                    bounds.origin,
-                    line_height,
-                    TextAlign::Left,
-                    Some(bounds),
-                    window,
-                    cx,
-                ),
+                (_, Some(w)) => {
+                    w.paint(bounds.origin, line_height, align, Some(bounds), window, cx)
+                }
                 _ => Ok(()),
             };
             if let Err(err) = painted {
@@ -1220,6 +1228,7 @@ impl Element for TextElement {
             input.last_layout = line;
             input.last_wrapped = wrapped;
             input.last_bounds = Some(bounds);
+            input.last_align = align;
             input.last_line_height = line_height;
             input.scroll_x = scroll_x;
         });
@@ -1251,12 +1260,15 @@ fn prepaint_wrapped(
         };
     };
     let o = bounds.origin;
+    let align = window.text_style().text_align;
+    let row_x = |k: usize| l.aligned_row_x(k, align, bounds.size.width);
     let r = input.selected_range.clone();
     let (cursor, selections) = if r.is_empty() {
         let p = l
             .position_for_index_biased(input.cursor_offset(), lh, input.after_wrap)
             .unwrap_or_default();
-        let quad = fill(Bounds::new(o + p, size(px(1.5), lh)), crate::theme::text());
+        let at = o + point(p.x + row_x((p.y / lh).round() as usize), p.y);
+        let quad = fill(Bounds::new(at, size(px(1.5), lh)), crate::theme::text());
         (Some(quad), Vec::new())
     } else {
         let starts = row_starts_of(&l);
@@ -1277,8 +1289,8 @@ fn prepaint_wrapped(
         let quad = |k: usize, x0: Pixels, x1: Pixels| {
             fill(
                 Bounds::from_corners(
-                    o + point(x0, lh * k as f32),
-                    o + point(x1, lh * (k + 1) as f32),
+                    o + point(x0 + row_x(k), lh * k as f32),
+                    o + point(x1 + row_x(k), lh * (k + 1) as f32),
                 ),
                 crate::theme::selection(),
             )

@@ -1033,7 +1033,12 @@ impl JadeApp {
                     .into_any_element()
             }
             Kind::Select { options, def } => {
-                let v = crate::prefs::str_of(key).unwrap_or_else(|| def.to_owned());
+                let v = if key == "captureHotkey" {
+                    // 前の版で選んだ Ctrl+Shift+N は登録しないので、欄にも「使わない」と出す
+                    crate::prefs::capture_hotkey().unwrap_or_default()
+                } else {
+                    crate::prefs::str_of(key).unwrap_or_else(|| def.to_owned())
+                };
                 let choices: Vec<(String, String)> = options
                     .iter()
                     .map(|(v, l)| ((*v).to_owned(), tr(l).to_owned()))

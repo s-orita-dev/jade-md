@@ -18,7 +18,8 @@ pub(super) fn state(
 ) -> Option<Value> {
     let vault = app.vault.as_ref()?;
     let favs: Vec<Value> = app
-        .favorites
+        .marks
+        .favorites()
         .iter()
         .filter_map(|f| vault.find(f).and_then(|i| vault.memos().get(i)))
         .map(|m| json!({ "file": m.file, "title": m.title }))

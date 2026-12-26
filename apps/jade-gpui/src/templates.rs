@@ -57,7 +57,7 @@ pub fn new_title(pattern: Option<&str>, v: &Vars, auto: Option<String>) -> Optio
 
 /// テンプレートのフォルダ（仮想パス）の中のメモか（下のフォルダも含む）
 pub fn is_template(folder: &str, template_folder: &str) -> bool {
-    folder == template_folder || folder.starts_with(&format!("{template_folder}/"))
+    crate::vpath::is_inside(folder, template_folder)
 }
 
 #[cfg(test)]

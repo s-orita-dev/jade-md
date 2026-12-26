@@ -6,6 +6,7 @@ mod box_ops;
 mod busy;
 mod choices;
 mod color_box;
+mod copy_rich;
 mod ctx_menu;
 mod dialog_box;
 mod drafts;
@@ -113,6 +114,7 @@ actions!(
         Tab8,
         TabLast,
         ToggleLock,
+        CopyRich,
         OpenPalette,
         SplitRight,
         PaneLeft,
@@ -197,6 +199,8 @@ fn key_bindings() -> Vec<KeyBinding> {
         KeyBinding::new("ctrl-9", TabLast, None),
         // このタブを閲覧専用にする・編集できるようにする（Electron 版と同じキー）
         KeyBinding::new("ctrl-shift-e", ToggleLock, None),
+        // 書式付きでコピー（Electron 版には無い）。Ctrl+Shift+C は、常駐アプリが OS のホットキーで取っていて届かない PC があった
+        KeyBinding::new("ctrl-alt-c", CopyRich, None),
         // Ctrl+P の欄では Esc で閉じる（入力欄の「消す」より後に登録して、こちらを優先させる）
         KeyBinding::new("escape", CloseQuick, Some("QuickOpen > TextInput")),
         KeyBinding::new("ctrl-enter", CreateFromQuick, Some("QuickOpen > TextInput")),
@@ -404,6 +408,9 @@ pub struct JadeApp {
     ///   R161。確かめるのは帯の配置が決まった後の measure なので、描く所と分け持つ）
     tab_strip_scroll: [gpui::ScrollHandle; 2],
     tab_revealed: [std::rc::Rc<std::cell::Cell<Option<gpui::EntityId>>>; 2],
+    /// 続けて押している 1 回目が、タブの題の側（閉じるボタンの外）だったか。欠けたタブを押すと帯が流れ、同じ所の 2 回目が
+    ///   閉じるボタンに当たるので、その 2 回目からは閉じない
+    tab_pressed: bool,
     doc: Option<OpenDoc>,
     /// 一時的なお知らせ（リンク先が無いなど）
     notice: Option<String>,
@@ -476,8 +483,8 @@ pub struct JadeApp {
     new_count: usize,
     /// Ctrl+P の欄（開いているときだけ）
     quick: Option<QuickOpen>,
-    /// 最近開いたメモ（仮想パス。新しい順）
-    recent: Vec<String>,
+    /// メモに付く印（最近開いた・お気に入り・閲覧専用。memo_marks.rs）
+    marks: crate::memo_marks::MemoMarks,
     /// 次の描画で、開いているメモの編集欄にフォーカスを移す（ウィンドウを持たない処理から頼む）
     focus_doc: bool,
     /// 本文の倍率（1.0 が 100%。すべての編集欄に同じ倍率を使う）。共有モード中は share_zoom を使う（cur_zoom）
@@ -623,8 +630,6 @@ pub struct JadeApp {
     untitled: std::cell::RefCell<(usize, HashMap<gpui::EntityId, usize>)>,
     /// 共有モードで閲覧専用にした編集欄（終えたら元に戻す）
     share_locked: Vec<Entity<Editor>>,
-    /// 閲覧専用にしたメモ（仮想パス。編集欄を作るときに閲覧専用にする）
-    locked_files: HashSet<String>,
     /// frontmatter をこのアプリが書いたときのファイルの更新日時（仮想パス → ms。一覧の読み直しの前に続けて変えるとき。meta_fresh）
     ///   値は（更新日時, 書いたときの load_seq）。書いた後に始めた読み直しが終わったら捨てる（busy.rs の reload_done）
     meta_written: HashMap<String, (f64, u64)>,
@@ -634,9 +639,7 @@ pub struct JadeApp {
     window_rect: Option<crate::ui_state::WindowRect>,
     /// 窓を動かした後の記憶の予約の番号（続けて動かしている間は、最後の予約だけが覚える。view_state.rs）
     window_save_seq: u64,
-    /// お気に入り（仮想パス）。この版で変えるまでは Electron 版のお気に入りを見せる
-    favorites: Vec<String>,
-    favorites_chosen: bool,
+    /// お気に入りの欄を開いているか
     favorites_open: bool,
     /// 情報パネルで畳んだ節（"outline"・"backlinks"・"tags"・"links"。Electron 版の ui.infoFolded。覚えない）
     info_folded: HashSet<&'static str>,
@@ -742,6 +745,7 @@ impl JadeApp {
     ) -> Self {
         Self::guard_keys_in_share(cx);
         Self::guard_keys_under_modal(cx);
+        Self::close_editor_menus_on_escape(cx);
         // 設定の字体の一覧に使う、PC に入っている字体の名前を、裏で集めておく（settings.rs の installed_fonts）
         settings::warm_installed_fonts(cx);
         // Electron 版と同じく「検索」だけ。書き方はヘルプ（F1）にある
@@ -802,6 +806,7 @@ impl JadeApp {
             side_list: Rc::default(),
             tab_strip_scroll: Default::default(),
             tab_revealed: Default::default(),
+            tab_pressed: false,
             doc: None,
             // 前回までに、まだ知らせていないエラーの記録があれば知らせる（Electron 版と同じ）
             notice: crate::errlog::take_unseen().map(notice::previous_errors_text),
@@ -842,7 +847,12 @@ impl JadeApp {
             editors: HashMap::new(),
             new_count: 0,
             quick: None,
-            recent: ui.recent.clone(),
+            marks: crate::memo_marks::MemoMarks::restore(
+                ui.recent.clone(),
+                ui.favorites.clone(),
+                ui.locked.clone(),
+                crate::roots::jade_favorites,
+            ),
             restore_tabs: ui.tabs.clone(),
             restore_right_tabs: ui.right_tabs.clone(),
             restore_waiting: false,
@@ -867,16 +877,10 @@ impl JadeApp {
             window_active: true,
             untitled: Default::default(),
             share_locked: Vec::new(),
-            locked_files: ui.locked.iter().cloned().collect(),
             meta_written: HashMap::new(),
             reread_files: HashSet::new(),
             window_rect: ui.window,
             window_save_seq: 0,
-            favorites_chosen: ui.favorites.is_some(),
-            favorites: ui
-                .favorites
-                .clone()
-                .unwrap_or_else(crate::roots::jade_favorites),
             favorites_open: ui.favorites_open,
             info_folded: HashSet::new(),
             side_hover: None,
@@ -1086,6 +1090,7 @@ impl Render for JadeApp {
             .on_action(cx.listener(|this, _: &NavForward, _, cx| this.navigate(false, cx)))
             .on_action(cx.listener(Self::close_active_tab))
             .on_action(cx.listener(Self::toggle_lock))
+            .on_action(cx.listener(Self::copy_rich))
             // 本文の #タグ の右クリックの「タグの名前を変える…」（editor/context_menu.rs）
             .on_action(
                 cx.listener(|this, a: &crate::editor::RenameTag, window, cx| {
