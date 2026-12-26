@@ -2513,7 +2513,12 @@ impl Interactivity {
             let overflow = style.overflow;
             let allow_concurrent_scroll = style.allow_concurrent_scroll;
             let restrict_scroll_to_axis = style.restrict_scroll_to_axis;
-            let line_height = window.line_height();
+            // jade-rs: 「1 画面ずつ」の設定の 1 画面。横だけに送る欄は、縦のホイールを横に読み替えるので、縦の量も幅で決める
+            let page = if overflow.y == Overflow::Scroll {
+                hitbox.bounds.size
+            } else {
+                size(hitbox.bounds.size.width, hitbox.bounds.size.width)
+            };
             // jade-rs: 送れる量の上限（clamp_scroll_position と同じ求め方）。内側の欄が送れたかを見るのに使う
             let padding = style
                 .padding
@@ -2531,7 +2536,7 @@ impl Interactivity {
                 {
                     let mut scroll_offset = scroll_offset.borrow_mut();
                     let old_scroll_offset = *scroll_offset;
-                    let delta = event.delta.pixel_delta(line_height);
+                    let delta = event.delta.to_pixels(page);
 
                     let mut delta_x = Pixels::ZERO;
                     if overflow.x == Overflow::Scroll {

@@ -89,8 +89,8 @@ describe('字の色（ライト・設定）', () => {
     const g = (await glyphsIn(app, row)).filter((x) => !inside(reset, x)).sort((a, b) => a.bounds[0] - b.bounds[0]);
     assert.ok(g.length >= 8, `見本の字がありません（${g.length}）`);
     assert.deepEqual(uniq(g.map((x) => x.font.size)), [14], '見本の大きさが 14px でない');
-    // 「## 見出し・**太字**」: --md-mark は --sub（look.colors.muted）、本文は --text（look.colors.text）。並びは記号 2・字 4・記号 2・字 2・記号 2
-    const { muted: marks, text } = (await app.state()).look.colors;
+    // 「## 見出し・**太字**」: --md-mark は look.colors.md_mark（--sub を本文の地に重ねた不透明の値）、本文は --text（look.colors.text）。並びは記号 2・字 4・記号 2・字 2・記号 2
+    const { md_mark: marks, text } = (await app.state()).look.colors;
     assert.deepEqual(g.map((x) => (x.color === marks ? 'm' : x.color === text ? 't' : x.color)).join(''), 'mmttttmmttmm', '記号と字の色の並び');
   });
 });

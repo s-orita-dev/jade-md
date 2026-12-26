@@ -255,7 +255,8 @@ pub(super) fn render_table_row(
         })
         // 横のホイール・Shift+ホイールで、横に長い表を動かす（縦のホイールは本文のスクロールに任せる）
         .on_scroll_wheel(move |ev, window, cx| {
-            let d = ev.delta.pixel_delta(px(20.));
+            // 横の量だけを使う（1 画面 = 表の見える幅）
+            let d = ev.delta.to_pixels(size(px(avail), px(avail)));
             let dx = if ev.modifiers.shift && d.x == px(0.) {
                 d.y
             } else {

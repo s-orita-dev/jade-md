@@ -344,7 +344,9 @@ impl Editor {
                 e.close_preview(cx);
                 // 折り返さないときは、横のホイール・Shift+ホイールで本文を横に動かす（カーソルは動かさない）。
                 //   行の上でも、本文の下の空きの上でも同じ（行は横のホイールを受けないので、ここまで上がってくる）
-                let d = ev.delta.pixel_delta(px(16.));
+                //   使うのは横の量だけ（1 画面 = 見える所の幅）
+                let page = px(e.body_paint.get().width);
+                let d = ev.delta.to_pixels(size(page, page));
                 let wheel = hscroll::route_wheel(
                     d.x.into(),
                     d.y.into(),
@@ -1898,8 +1900,10 @@ fn render_line(ix: usize, line: &DocLine, mut ctx: LineCtx) -> gpui::AnyElement 
     // 記号のまま出す表の行は、横のホイール・Shift+ホイールで横に動かす（R78。縦のホイールは本文のスクロールのまま）
     .when(line.table.is_some(), |row| {
         let weak = ctx.weak.clone();
+        // 使うのは横の量だけ（1 画面 = 本文の幅）
+        let page = px(ctx.text_w);
         row.on_scroll_wheel(move |ev: &gpui::ScrollWheelEvent, _, cx| {
-            let d = ev.delta.pixel_delta(px(16.));
+            let d = ev.delta.to_pixels(size(page, page));
             let dx = table_scroll::wheel_dx(f32::from(d.x), f32::from(d.y), ev.modifiers.shift);
             if dx != 0.
                 && weak
@@ -2802,7 +2806,8 @@ fn code_copy(vars: bool, done: bool, id: impl Into<gpui::ElementId>) -> gpui::St
         .items_center()
         .cursor_pointer()
         .text_color(theme::muted())
-        .bg(theme::btn_bg())
+        // 次の行に重なるので、下のコードの字が透けないよう、箱の地に重ねた不透明の色で塗る（--btn-bg は半透明）
+        .bg(theme::code_block_bg().blend(theme::btn_bg()))
         .opacity(0.55)
         // 乗せると不透明に。GPUI の hover は 1 つの要素に 1 回だけ（2 回目は debug 版で止まる）。
         // 押した直後（done）は、乗せても ✓ のまま（style.css 738 行の .done）

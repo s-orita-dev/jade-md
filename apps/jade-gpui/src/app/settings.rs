@@ -2002,7 +2002,7 @@ impl JadeApp {
                     .flex_col()
                     .gap(px(2.))
                     .child(field)
-                    .when(picked && ratio < MIN_CONTRAST, |d| {
+                    .when(picked && hard_to_read(key, ratio), |d| {
                         let text = tf!(
                             "地色との差が小さく、読みにくい色です（{ratio}:1）",
                             ratio = format!("{ratio:.1}")
@@ -2356,7 +2356,7 @@ fn field_box() -> gpui::Div {
         .bg(theme::input_bg())
 }
 
-/// チェックボックス（16px の角丸の枠。オンは強調色で塗り、強調色の上の文字の色でチェックの印。style.css 1093〜1101 行）
+/// チェックボックス（16px の角丸の枠。オンは theme::check で塗り、白でチェックの印。style.css 1093〜1101 行）
 /// スライダーのつまみ（style.css 1089〜1095 行）: 強調色の丸に、地の色の 3px の縁と、その外に強調色の 1px の線。
 /// `ring` はフォーカスの印（強調色の 24% の 2px の帯。shapes.css 368 行）。GPUI はぼかし 0 の影を描かないので、輪は重ねた箱で描く
 fn slider_thumb(ring: bool) -> gpui::Div {
@@ -2398,9 +2398,9 @@ pub(super) fn checkbox(on: bool) -> gpui::Div {
         .border(px(1.5))
         .map(|d| {
             if on {
-                d.bg(theme::accent())
-                    .border_color(theme::accent())
-                    .text_color(theme::on_accent())
+                d.bg(theme::check())
+                    .border_color(theme::check())
+                    .text_color(theme::on_fill())
                     .child(icon(Icon::Check, 12.))
             } else {
                 d.bg(theme::input_bg()).border_color(theme::muted())
@@ -2639,6 +2639,11 @@ fn md_sample(key: &str, color: gpui::Rgba) -> gpui::Div {
 /// これより小さいと、地色の上で読みにくい（Electron 版の mdcolors.js の MIN_CONTRAST）
 const MIN_CONTRAST: f32 = 3.0;
 
+/// 選んだ色に「読みにくい」の注意を出すか。引用の線は飾りで、字のように読む物ではないので出さない
+fn hard_to_read(key: &str, ratio: f32) -> bool {
+    key != "quote" && ratio < MIN_CONTRAST
+}
+
 /// 色（0xRRGGBBAA）を地色（0xRRGGBB）に重ねた色（0xRRGGBB）
 fn over_bg(c: u32, bg: u32) -> u32 {
     let [r, g, b, a] = c.to_be_bytes().map(f32::from);
@@ -2785,7 +2790,7 @@ fn page_tab(p: Page) -> String {
 }
 
 /// 要素を Tab で移る所にする。キーで動かした後（kb）だけ、フォーカスの印（Electron 版の :focus-visible の
-/// outline: 2px solid var(--accent)。style.css 1173 行）を、ぼかさない影で外側に描く。
+/// outline: 2px solid var(--accent)。style.css 1173 行）を、外側に線で描く。
 /// E2E テストのときだけ、枠を「tab:名前」で覚える
 fn tabbed(
     el: Stateful<gpui::Div>,
@@ -2798,15 +2803,28 @@ fn tabbed(
         .relative()
         .children(tabs.marks(name))
         .when(kb, |d| {
-            // キーで動かしたフォーカスの在りかは、ほかのダイアログと同じ灰色の細い線（dialog_box::focus_ring）
-            d.focus(|s| {
-                s.shadow(vec![gpui::BoxShadow {
-                    color: theme::focus_border().into(),
-                    offset: gpui::point(px(0.), px(0.)),
-                    blur_radius: px(0.),
-                    spread_radius: px(1.),
-                }])
-            })
+            // キーで動かしたフォーカスの在りかは、ほかのダイアログと同じ灰色の細い線（dialog_box::focus_ring）。
+            // 影で描くと、GPUI は影を内側にも塗るので、半透明のボタンの地に透けて見える
+            let focus = focus.clone();
+            d.child(
+                gpui::canvas(
+                    |_, _, _| {},
+                    move |bounds, _, window, _| {
+                        if focus.is_focused(window) {
+                            window.paint_quad(gpui::quad(
+                                bounds,
+                                crate::shape::radius() + px(1.),
+                                gpui::transparent_black(),
+                                px(1.),
+                                theme::focus_border(),
+                                gpui::BorderStyle::Solid,
+                            ));
+                        }
+                    },
+                )
+                .absolute()
+                .inset(px(-2.)),
+            )
         })
 }
 
@@ -2921,6 +2939,22 @@ mod tests {
         assert_eq!(next_page(Page::Memo, "home"), Some(Page::Look));
         assert_eq!(next_page(Page::Memo, "end"), Some(Page::Info));
         assert_eq!(next_page(Page::Memo, "up"), None);
+    }
+
+    /// 標準の配色は、合う明暗のテーマで選んだだけでは「読みにくい」の注意が出ない
+    #[test]
+    fn preset_schemes_never_warn() {
+        for s in &PRESET_SCHEMES {
+            let t = crate::theme_table::THEMES
+                .iter()
+                .find(|t| t.key == s.theme)
+                .unwrap();
+            for (key, c) in s.colors {
+                let ratio = crate::color::contrast(c >> 8, t.c.bg >> 8);
+                assert!(!hard_to_read(key, ratio), "{} の {key}: {ratio:.2}", s.name);
+            }
+        }
+        assert!(hard_to_read("link", 2.9));
     }
 
     #[test]

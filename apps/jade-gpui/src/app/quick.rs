@@ -826,7 +826,7 @@ impl JadeApp {
                         .bg(gpui::rgba(if theme::is_dark() {
                             0x00000059
                         } else {
-                            0x2b2a271a
+                            0x0000001a
                         }))
                         .on_mouse_down(
                             MouseButton::Left,
@@ -1078,9 +1078,9 @@ fn create_row(name: String) -> gpui::Stateful<gpui::Div> {
 fn palette_shadow() -> Vec<gpui::BoxShadow> {
     vec![gpui::BoxShadow {
         color: gpui::rgba(if theme::is_dark() {
-            0x00000099
+            0x00000052
         } else {
-            0x3a2f1a2e
+            0x0000001f
         })
         .into(),
         offset: gpui::point(px(0.), px(20.)),

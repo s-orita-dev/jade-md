@@ -27,6 +27,9 @@ import { hoverLink } from './hover.mjs';
 import { tabStripProblems } from '../tabstrip.mjs';
 import { findProblems, searchListProblems } from '../searchlist.mjs';
 
+// タブの字がこれより薄ければ、運んでいる途中の見た目（tools/e2e/tabstrip.mjs の FAINT_ALPHA と同じ分け方）
+const FAINT_ALPHA = 0x80;
+
 // 最初のメモ（Electron 版の soak と同じ。記法をひととおり含む）と、フォルダの中のメモ
 const MEMOS = {
   // 終わりの行の、自分を指すリンク（目次の形。箇条書き・引用の終わりの行も）は jade-rs で足した。リンクのプレビューの中身を
@@ -1163,7 +1166,7 @@ export class Soak {
     const out = [];
     for (const e of (await this.app.elements('tab-l-')).filter((e) => /^tab-l-\d+$/.test(e.id) && e.visible)) {
       const g = (await this.app.painted(`#${e.id}`)).glyphs.filter((x) => x.font);
-      if (g.some((x) => parseInt(x.color.slice(7, 9), 16) < 0xc0)) out.push(e.id);
+      if (g.some((x) => parseInt(x.color.slice(7, 9), 16) < FAINT_ALPHA)) out.push(e.id);
     }
     return out;
   }
@@ -1294,7 +1297,7 @@ export class Soak {
     const glyphs = p.glyphs.filter((g) => g.font && g.visible && inside(g) && !onTip(g));
     for (const g of glyphs) {
       const alpha = parseInt(g.color.slice(7, 9), 16);
-      if (alpha < 0xc0) fail(`タブ ${e.id} の字が薄いまま（${g.color}。運んでいる途中の見た目が残った？）`);
+      if (alpha < FAINT_ALPHA) fail(`タブ ${e.id} の字が薄いまま（${g.color}。運んでいる途中の見た目が残った？）`);
       const [gx, gy, gw, gh] = g.visible;
       if (gx < bx - 1 || gy < by - 1 || gx + gw > bx + bw + 1 || gy + gh > by + bh + 1) fail(`タブ ${e.id} の字がタブの外にはみ出している（字 ${JSON.stringify(g.visible)}・タブ ${JSON.stringify(e.bounds)}）`);
       // 字の下にある、いちばん上の不透明な地

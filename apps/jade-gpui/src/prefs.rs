@@ -70,6 +70,7 @@ fn starting_prefs(
         // 変わり、外した配色も戻る
         migrate_md_schemes(&mut p, from_jade_rs);
     }
+    refresh_presets(&mut p);
     p
 }
 
@@ -591,11 +592,7 @@ fn migrate_md_schemes(p: &mut PrefMap, from_jade_rs: bool) {
         let Some((_, old)) = DROPPED_PRESETS.iter().find(|(id, _)| Some(*id) == chosen) else {
             continue;
         };
-        let old: Map<String, Value> = MD_KEYS
-            .iter()
-            .zip(old)
-            .map(|((k, _), c)| ((*k).to_owned(), Value::String(format!("#{c:06x}"))))
-            .collect();
+        let old = color_map(old);
         let untouched = theme_entry(p.get("mdColors"), target)
             .and_then(Value::as_object)
             .is_some_and(|colors| same_colors(colors, &old));
@@ -608,6 +605,56 @@ fn migrate_md_schemes(p: &mut PrefMap, from_jade_rs: bool) {
             p.insert(key.to_owned(), table);
         }
     }
+}
+
+/// 2.15.0 までの Dawn・Dusk の色（MD_KEYS の並び。0xRRGGBB）。配色を当てると 9 色が設定に写るので、表の色を変えただけでは、
+/// 前から使っている人の色は変わらず「色を変えています」と出てしまう
+const OLD_PRESETS: [(&str, [u32; 9]); 2] = [
+    (
+        "preset-asazakura",
+        [
+            0x2563eb, 0xdb2777, 0x1f2937, 0x1f2937, 0x1f2937, 0x1f2937, 0x0f766e, 0x8291a7,
+            0x7c3aed,
+        ],
+    ),
+    (
+        "preset-yoizuki",
+        [
+            0x9cb383, 0xe0c393, 0xe9d9b5, 0xb5c4a5, 0x8a8a86, 0xc7c5b3, 0x8fb3e8, 0x627685,
+            0x7fb5a6,
+        ],
+    ),
+];
+
+/// Dawn・Dusk を前の色のまま使っている人の色を、いまの色に替える。1 色でも変えていれば触らない。
+/// 替えた後は前の色と合わなくなるので、起動のたびに呼んでよい
+fn refresh_presets(p: &mut PrefMap) {
+    for theme in ["stone-light", "stone-dark"] {
+        let chosen = theme_entry(p.get("mdSchemeOf"), theme).and_then(Value::as_str);
+        let Some((id, old)) = OLD_PRESETS.iter().find(|(id, _)| Some(*id) == chosen) else {
+            continue;
+        };
+        let untouched = theme_entry(p.get("mdColors"), theme)
+            .and_then(Value::as_object)
+            .is_some_and(|colors| same_colors(colors, &color_map(old)));
+        if untouched {
+            let table = with_theme_entry(
+                p.remove("mdColors"),
+                theme,
+                Value::Object(preset_colors(id)),
+            );
+            p.insert("mdColors".to_owned(), table);
+        }
+    }
+}
+
+/// 9 色（MD_KEYS の並び。0xRRGGBB）を、設定ファイルの形（項目のキー → `#rrggbb`）にする
+fn color_map(colors: &[u32; 9]) -> Map<String, Value> {
+    MD_KEYS
+        .iter()
+        .zip(colors)
+        .map(|((k, _), c)| ((*k).to_owned(), Value::String(format!("#{c:06x}"))))
+        .collect()
 }
 
 /// 標準の配色の色を、設定ファイルの形（項目のキー → `#rrggbb`）にする
@@ -1124,6 +1171,52 @@ mod tests {
             let p = starting_prefs(Some(old), None, || None);
             assert_eq!(p["mdSchemeOf"][stone], preset);
             assert_eq!(p["mdColors"][stone], changed);
+        }
+    }
+
+    /// 2.15.0 までの Dawn・Dusk の色をそのまま使っている人は、新しい色になる。1 色でも変えた人・外した人・ほかの配色の人は
+    /// そのまま。2 回目の起動でも変わらない
+    #[test]
+    fn untouched_dawn_and_dusk_follow_the_new_colors() {
+        let old_dawn = json!({
+            "mark": "#2563eb", "heading": "#db2777", "strong": "#1f2937", "em": "#1f2937", "strike": "#1f2937",
+            "code": "#1f2937", "link": "#0f766e", "quote": "#8291a7", "accent": "#7c3aed"
+        });
+        let old_dusk = json!({
+            "mark": "#9cb383", "heading": "#e0c393", "strong": "#e9d9b5", "em": "#b5c4a5", "strike": "#8a8a86",
+            "code": "#c7c5b3", "link": "#8fb3e8", "quote": "#627685", "accent": "#7fb5a6"
+        });
+        // 設定の一覧では、どちらのテーマにも両方の配色を選べる
+        for (stone, id, old) in [
+            ("stone-light", "preset-asazakura", old_dawn.clone()),
+            ("stone-dark", "preset-yoizuki", old_dusk.clone()),
+            ("stone-dark", "preset-asazakura", old_dawn),
+            ("stone-light", "preset-yoizuki", old_dusk),
+        ] {
+            let new = Value::Object(preset_colors(id));
+            assert_ne!(new, old, "{id}: 色が前の版のまま");
+            let mut changed = old.clone();
+            changed["link"] = json!("#123456");
+            let mut removed = old.clone();
+            removed.as_object_mut().unwrap().remove("link");
+            for (name, scheme, color, want) in [
+                ("元のまま", id, &old, &new),
+                ("1 色変えた", id, &changed, &changed),
+                ("1 色をテーマの色に戻した", id, &removed, &removed),
+                ("配色を外した", "", &old, &old),
+                ("自分の配色", "s-own", &old, &old),
+            ] {
+                // 明暗を決め終えた人（一度 Stone に移った後の設定）
+                let saved = map(json!({
+                    "appearance": "system", "language": "ja",
+                    "mdColors": { stone: color }, "mdSchemeOf": { stone: scheme }
+                }));
+                let once = starting_prefs(Some(saved), None, || None);
+                assert_eq!(&once["mdColors"][stone], want, "{id}・{name}");
+                assert_eq!(once["mdSchemeOf"][stone], scheme, "{id}・{name}");
+                let twice = starting_prefs(Some(once.clone()), None, || None);
+                assert_eq!(twice, once, "{id}・{name}: 2 回目の起動で変わる");
+            }
         }
     }
 

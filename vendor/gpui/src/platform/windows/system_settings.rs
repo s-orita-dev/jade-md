@@ -45,8 +45,10 @@ impl WindowsSystemSettings {
         match wparam {
             // SPI_SETWORKAREA
             47 => self.update_taskbar_position(display),
-            // SPI_GETWHEELSCROLLLINES, SPI_GETWHEELSCROLLCHARS
-            104 | 108 => self.update_mouse_wheel_settings(),
+            // SPI_SETWHEELSCROLLLINES, SPI_SETWHEELSCROLLCHARS
+            // jade-rs: WM_SETTINGCHANGE は、変えた側（SET）の番号で届く。元は GET の番号（104・108）を見ていて、
+            //   動いている間に変えた設定が、起動し直すまで効かなかった
+            105 | 109 => self.update_mouse_wheel_settings(),
             _ => {}
         }
     }

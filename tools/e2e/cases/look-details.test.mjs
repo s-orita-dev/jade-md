@@ -85,7 +85,8 @@ describe('（jade-rs）検索・絞り込みの行', () => {
         const r = await app.target(row);
         const { quads, glyphs } = await all(app);
         const b = [r.x, r.y, r.w, r.h];
-        const bg = quads.filter((q) => solid(q.background) && inside(q.bounds, b, 1.5) && q.bounds[3] >= r.h - 3).at(-1);
+        // 選んだ行の地は半透明（選んだ行の色は、下の地に重ねる色）
+        const bg = quads.filter((q) => q.background && !q.background.endsWith('00') && inside(q.bounds, b, 1.5) && q.bounds[3] >= r.h - 3).at(-1);
         assert.ok(bg, '選んだ行の地が無い');
         const title = glyphs.find((g) => g.font?.text === '漢' && inside(g.bounds, b));
         const icon = glyphs.filter((g) => !g.font?.text && inside(g.bounds, b)).sort((p, q) => p.bounds[0] - q.bounds[0])[0];

@@ -17,8 +17,6 @@ use crate::pan_zoom::{DRAG_THRESHOLD, PanZoom, WHEEL_STEP};
 
 /// 下の操作のボタンと説明の高さ（枠の大きさの計算に使う）
 const BOTTOM: f32 = 76.;
-/// ホイールが行単位で届いたときの 1 行の高さ
-const LINE_PX: f32 = 16.;
 
 /// 拡大表示を開いているか（アプリの Ctrl+ホイールの本文の拡大を止めるため。拡大表示では画像の拡大にする）
 static OPEN: AtomicBool = AtomicBool::new(false);
@@ -165,7 +163,7 @@ impl Editor {
             return;
         };
         // GPUI は奥へ回すと正、ブラウザは手前へ回すと正。ブラウザの向きにそろえる
-        let d = ev.delta.pixel_delta(px(LINE_PX));
+        let d = ev.delta.to_pixels(lb.stage_size.get());
         let (dx, dy) = (-f32::from(d.x), -f32::from(d.y));
         if ev.modifiers.control {
             if dy != 0. {

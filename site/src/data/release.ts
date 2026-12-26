@@ -1,8 +1,8 @@
 // 配っている版。版・ファイルの名前・大きさ・URL は、ここだけに書く（ページの上の帯・入手の表・下の帯・検索エンジン向けの説明が、ここから引く）。
-// 値は、GitHub の公開リリースから取った（2026-12-23、v2.15.0）。版を上げたら、次の結果で書き替える:
+// 値は、GitHub の公開リリースから取った（2026-12-26、v2.16.0）。版を上げたら、次の結果で書き替える:
 //   gh release view --repo s-orita-dev/jade-md --json tagName,assets
 export const REPO = "https://github.com/s-orita-dev/jade-md"
-export const VERSION = "2.15.0"
+export const VERSION = "2.16.0"
 
 const download = (name: string) => `${REPO}/releases/download/v${VERSION}/${name}`
 
@@ -16,13 +16,13 @@ export interface ReleaseFile {
 export const SETUP: ReleaseFile = {
   name: `Jade-Setup-${VERSION}.exe`,
   url: download(`Jade-Setup-${VERSION}.exe`),
-  bytes: 10188924,
+  bytes: 10197586,
 }
 
 export const ZIP: ReleaseFile = {
   name: `Jade-${VERSION}-win.zip`,
   url: download(`Jade-${VERSION}-win.zip`),
-  bytes: 13297998,
+  bytes: 13314299,
 }
 
 /** 大きさの書き方。1 MB = 1024 × 1024 バイトで、小数 1 桁（エクスプローラーと同じ数になる） */

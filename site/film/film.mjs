@@ -183,7 +183,7 @@ const file = join(out, `${base}-${look}.mp4`);
 const ff = spawn('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', `${OW}x${OH}`, '-r', String(FPS), '-i', '-',
   // 色の変え方（BT.709）を決めて書き込む。決めないと BT.601 で変わり、ブラウザーでは緑に寄って見える（2026-12-22）
   '-vf', 'scale=out_color_matrix=bt709:out_range=tv', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-color_range', 'tv',
-  '-an', '-c:v', 'libx264', '-preset', 'slow', '-crf', '21', '-pix_fmt', 'yuv420p', '-tune', 'animation', '-x264-params', 'chroma-qp-offset=-10', // 暗い地のわずかな暖かさ（#262522）が、圧縮で灰色に落ちるのを防ぐ
+  '-an', '-c:v', 'libx264', '-preset', 'slow', '-crf', '21', '-pix_fmt', 'yuv420p', '-tune', 'animation', '-x264-params', 'chroma-qp-offset=-10', // 暗い地のわずかな色みが、圧縮で灰色に落ちるのを防ぐ
    '-movflags', '+faststart', file], { stdio: ['pipe', 'inherit', 'inherit'] });
 const frame = Buffer.alloc(OW * OH * 3);
 let last = '';

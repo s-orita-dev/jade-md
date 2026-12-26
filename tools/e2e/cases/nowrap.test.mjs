@@ -354,7 +354,8 @@ describe('（jade-rs）設定「長い行を枠の中で折り返す」', () => 
         return same ? f : null;
       }, { timeout: 20000, message: '図の絵が描かれない（描いても枠が落ち着かない）' });
       const row = await app.target('#ln-2');
-      await app.wheelAt(row.x + row.w / 2, row.y + row.h / 2, 3, { mods: 'Shift' });
+      // 1 目盛り（100px）だけ送る。3 目盛り（300px）では、ブロックの左が見える所の外へ出て、見えている枠が欠ける
+      await app.wheelAt(row.x + row.w / 2, row.y + row.h / 2, 1, { mods: 'Shift' });
       await app.send('frame');
       const px = (await app.state()).editing.hscroll.px;
       assert.ok(px > 0, 'Shift+ホイールで横に動かない');

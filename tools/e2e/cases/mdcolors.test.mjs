@@ -121,7 +121,7 @@ describe('（jade-rs）前の版の書式の色を引き継ぐ', () => {
         assert.equal((await app.state()).look.theme, 'stone-light', nth);
         const { glyphs } = await app.painted('#ln-2');
         const colors = [...new Set(glyphs.filter((g) => g.font && !g.color.endsWith('00')).map((g) => g.color))];
-        assert.ok(colors.includes(X(`${own}ff`, '#db2777ff')), `${nth}: 見出しの色が残っていない（${colors}）`);
+        assert.ok(colors.includes(X(`${own}ff`, '#93391fff')), `${nth}: 見出しの色が残っていない（${colors}）`);
         await app.key('Ctrl+,');
         const s = await app.waitFor((s) => s.settings, { message: '設定画面が出ません' });
         const named = (k) => Object.keys(s.targets).filter((t) => t.startsWith(k)).map((t) => t.slice(k.length));

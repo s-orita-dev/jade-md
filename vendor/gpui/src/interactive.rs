@@ -1,6 +1,6 @@
 use crate::{
     Bounds, Capslock, Context, Empty, IntoElement, Keystroke, Modifiers, Pixels, Point, Render,
-    Window, point, seal::Sealed,
+    Size, Window, point, px, seal::Sealed,
 };
 use smallvec::SmallVec;
 use std::{any::Any, fmt::Debug, ops::Deref, path::PathBuf};
@@ -390,6 +390,15 @@ impl Deref for ScrollWheelEvent {
     }
 }
 
+/// jade-rs: ホイールの 1 行の量（px）。Chromium が Windows のホイールの「行」を deltaY に直す量と同じ（既定の 3 行 = 1 目盛りで
+/// 100px。ui/events/blink/web_input_event_builders_win.cc の kScrollbarPixelsPerLine）。
+/// 元の GPUI は、欄ごとに 1 行の高さを渡して量を決めていて、欄によって 1 目盛りの量が違った
+const WHEEL_LINE_PX: f32 = 100. / 3.;
+/// jade-rs: 「1 画面ずつ」の設定で、1 目盛りに動く割合（Chromium の cc/input/scroll_utils.h の kMinFractionToStepWhenPaging）
+const WHEEL_PAGE_FRACTION: f32 = 0.875;
+/// jade-rs: Windows の「一度にスクロールする行数」が「1 画面ずつ」のときの値（WHEEL_PAGESCROLL）
+const WHEEL_PAGE_SCROLL: u32 = u32::MAX;
+
 /// The scroll delta for a scroll wheel event.
 #[derive(Clone, Copy, Debug)]
 pub enum ScrollDelta {
@@ -397,6 +406,8 @@ pub enum ScrollDelta {
     Pixels(Point<Pixels>),
     /// An inexact scroll delta in lines.
     Lines(Point<f32>),
+    /// jade-rs: 見える所の大きさを 1 とした量（Windows の「1 画面ずつ」の設定）
+    Pages(Point<f32>),
 }
 
 impl Default for ScrollDelta {
@@ -410,15 +421,37 @@ impl ScrollDelta {
     pub fn precise(&self) -> bool {
         match self {
             ScrollDelta::Pixels(_) => true,
-            ScrollDelta::Lines(_) => false,
+            ScrollDelta::Lines(_) | ScrollDelta::Pages(_) => false,
+        }
+    }
+
+    /// jade-rs: Windows のホイールを `ticks` 目盛り回した量。`lines` は「一度にスクロールする行数」の設定。
+    /// `horizontal` は Shift を押しているとき（Chromium と同じく、縦の量を行数の設定で作ってから横に読み替える）
+    pub fn from_wheel(ticks: f32, horizontal: bool, lines: u32) -> Self {
+        let along = |amount: f32| {
+            if horizontal {
+                point(amount, 0.)
+            } else {
+                point(0., amount)
+            }
+        };
+        if lines == WHEEL_PAGE_SCROLL {
+            ScrollDelta::Pages(along(ticks))
+        } else {
+            ScrollDelta::Lines(along(ticks * lines as f32))
         }
     }
 
     /// Converts this scroll event into exact pixels.
-    pub fn pixel_delta(&self, line_height: Pixels) -> Point<Pixels> {
+    /// jade-rs: 1 行の量は欄に選ばせない。`view` はスクロールする欄の見える所の大きさ（「1 画面ずつ」の設定のときだけ使う）
+    pub fn to_pixels(&self, view: Size<Pixels>) -> Point<Pixels> {
+        let page = |length: Pixels| px((f32::from(length) * WHEEL_PAGE_FRACTION).floor().max(1.));
         match self {
             ScrollDelta::Pixels(delta) => *delta,
-            ScrollDelta::Lines(delta) => point(line_height * delta.x, line_height * delta.y),
+            ScrollDelta::Lines(delta) => delta.map(|lines| px(lines * WHEEL_LINE_PX)),
+            ScrollDelta::Pages(delta) => {
+                point(page(view.width) * delta.x, page(view.height) * delta.y)
+            }
         }
     }
 
@@ -458,6 +491,22 @@ impl ScrollDelta {
                 };
 
                 ScrollDelta::Lines(point(x, y))
+            }
+
+            (ScrollDelta::Pages(a), ScrollDelta::Pages(b)) => {
+                let x = if a.x.signum() == b.x.signum() {
+                    a.x + b.x
+                } else {
+                    b.x
+                };
+
+                let y = if a.y.signum() == b.y.signum() {
+                    a.y + b.y
+                } else {
+                    b.y
+                };
+
+                ScrollDelta::Pages(point(x, y))
             }
 
             _ => other,

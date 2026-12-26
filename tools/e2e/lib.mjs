@@ -680,15 +680,16 @@ ${await this.diagnose()}`;
   }
 
   // 押せる所の上で、マウスのホイールを notches 目盛り回す（正は手前＝下へ。Electron 版の deltaY 120 が 1 目盛り）。
-  //   Windows と同じく、1 目盛りは OS の設定「一度にスクロールする行数」の行の量で、Shift を押すと横向きになる
-  async wheel(name, notches = 1, { mods = '' } = {}) {
+  //   Windows と同じく、1 目盛りは OS の設定「一度にスクロールする行数」の行の量で、Shift を押すと横向きになる。
+  //   lines を渡すと、OS の設定の代わりにその行数で送る（0xffffffff は「1 画面ずつ」）
+  async wheel(name, notches = 1, { mods = '', lines } = {}) {
     await this.target(name);
-    return this.send('wheel', { target: name, notches, mods: modsOf(mods) });
+    return this.send('wheel', { target: name, notches, lines, mods: modsOf(mods) });
   }
 
   // 窓の中の場所で、マウスのホイールを回す
-  wheelAt(x, y, notches = 1, { mods = '' } = {}) {
-    return this.send('wheel', { x, y, notches, mods: modsOf(mods) });
+  wheelAt(x, y, notches = 1, { mods = '', lines } = {}) {
+    return this.send('wheel', { x, y, notches, lines, mods: modsOf(mods) });
   }
 
   // 押せる所の枠に重なる、描いたもの（{ quads, glyphs, underlines, … }。色は #rrggbbaa、寸法は論理ピクセル）。

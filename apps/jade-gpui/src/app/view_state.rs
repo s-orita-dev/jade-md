@@ -228,7 +228,7 @@ impl JadeApp {
         canvas(
             |_, _, _| (),
             move |_, _, window, _| {
-                window.on_mouse_event(move |ev: &ScrollWheelEvent, phase, _, cx| {
+                window.on_mouse_event(move |ev: &ScrollWheelEvent, phase, window, cx| {
                     // 画像の拡大表示を開いている間は、本文ではなく画像を拡大する（拡大表示の側で受ける）
                     if phase != DispatchPhase::Capture
                         || !ev.modifiers.control
@@ -238,7 +238,7 @@ impl JadeApp {
                         return;
                     }
                     cx.stop_propagation();
-                    let dy = f32::from(ev.delta.pixel_delta(px(crate::style::WHEEL_LINE_PX)).y);
+                    let dy = f32::from(ev.delta.to_pixels(window.viewport_size()).y);
                     let _ = weak.update(cx, |this, cx| {
                         let steps = crate::style::wheel_zoom_steps(&mut this.wheel_acc, dy);
                         if steps != 0 {

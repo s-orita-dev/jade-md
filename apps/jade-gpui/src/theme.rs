@@ -237,6 +237,18 @@ pub fn accent() -> Rgba {
 pub fn accent_text() -> Rgba {
     rgba(current().c.accent_text)
 }
+/// オンのチェックボックスの塗り。上の印は on_fill()
+pub fn check() -> Rgba {
+    rgba(current().c.check)
+}
+/// 危険なボタンの塗り。上の字は on_fill()
+pub fn danger_fill() -> Rgba {
+    rgba(current().c.danger_fill)
+}
+/// 色の付いた塗り（check・danger_fill）の上の字と印。明暗のどちらも白
+pub fn on_fill() -> Rgba {
+    rgba(0xffffffff)
+}
 /// 強調色の上の文字の色（--on-accent）
 pub fn on_accent() -> Rgba {
     rgba(current().c.on_accent)
@@ -244,8 +256,8 @@ pub fn on_accent() -> Rgba {
 /// 塗りつぶした地 `fill` の上の字・印の色。白と墨のうち、地と見分けやすい方。
 /// 白に決め打ちすると、Stone Dark のほぼ白の強調色や、「書式の色」で選んだ明るい色の上で見えない（2026-12-22）
 pub fn ink_on(fill: Rgba) -> Rgba {
-    const WHITE: u32 = 0xfaf9f5ff;
-    const INK: u32 = 0x141413ff;
+    const WHITE: u32 = 0xffffffff;
+    const INK: u32 = 0x191919ff;
     let bg = u32::from(fill) >> 8;
     let ratio = |c: u32| crate::color::contrast(c >> 8, bg);
     rgba(if ratio(WHITE) >= ratio(INK) {
@@ -262,8 +274,9 @@ pub fn chip() -> Rgba {
 pub fn text_strong() -> Rgba {
     rgba(current().c.text_strong)
 }
+/// 選んだ行の地。字の選択（selection）とは別の色
 pub fn selected_bg() -> Rgba {
-    rgba(current().c.selection)
+    rgba(current().c.row_sel_bg)
 }
 /// 入力欄の地（--input-bg。タイトルバーのパンくず）
 pub fn input_bg() -> Rgba {
@@ -675,8 +688,13 @@ mod tests {
                     ),
                     // 字の強弱（R172）: 補足の字は、本文の字・一覧の名前から明るさで見分けられる。Stone は本文の字を墨より
                     //   一段淡くしている（#3d3d3a）ので、Light のすりガラスで 1.58 になる。それより下がらないことを見る
-                    ("本文の字 / 補足の字", t.c.text, ch(t.c.sub), 1.5),
-                    ("一覧の名前 / 件数", t.c.side_text, ch(t.c.side_sub), 1.7),
+                    ("本文の字 / 補足の字", t.c.text, over(t.c.sub, bg), 1.5),
+                    (
+                        "一覧の名前 / 件数",
+                        t.c.side_text,
+                        over(t.c.side_sub, side),
+                        1.7,
+                    ),
                 ];
                 // 強調色を字・細い印に使う所（--accent-text。Aa のオン・鍵の印・「共有中 — 終了」など。R173）は、
                 //   すりガラスの実測の下地でも 4.5

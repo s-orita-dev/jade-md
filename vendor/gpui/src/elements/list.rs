@@ -1381,17 +1381,17 @@ impl Element for List {
         });
 
         let list_state = self.state.clone();
-        let height = bounds.size.height;
+        let view = bounds.size;
         let scroll_top = prepaint.layout.scroll_top;
         let hitbox_id = prepaint.hitbox.id;
         let mut accumulated_scroll_delta = ScrollDelta::default();
         window.on_mouse_event(move |event: &ScrollWheelEvent, phase, window, cx| {
             if phase == DispatchPhase::Bubble && hitbox_id.should_handle_scroll(window) {
                 accumulated_scroll_delta = accumulated_scroll_delta.coalesce(event.delta);
-                let pixel_delta = accumulated_scroll_delta.pixel_delta(px(20.));
+                let pixel_delta = accumulated_scroll_delta.to_pixels(view);
                 list_state.0.borrow_mut().scroll(
                     &scroll_top,
-                    height,
+                    view.height,
                     pixel_delta,
                     current_view,
                     window,

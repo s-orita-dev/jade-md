@@ -213,7 +213,8 @@ describe('形と、ほかの規則のぶつかり', () => {
   after(() => app?.kill());
 
   // フォーカスの印: 入力欄の枠の線をフォーカスの色（theme::focus_border）にする。枠を付けない入力欄は、フォーカスしても線も地も付けない
-  const focusMarks = (qs, c) => qs.filter((q) => (anyLine(q) && q.border_color === c.focus) || (q.background === c.accent && q.bounds[2] <= 3.5));
+  // 細い棒の印は 3px。カーソル（2px まで）は字の色で、強調色と同じ値のことがあるので、幅で分ける
+  const focusMarks = (qs, c) => qs.filter((q) => (anyLine(q) && q.border_color === c.focus) || (q.background === c.accent && q.bounds[2] >= 2.5 && q.bounds[2] <= 3.5));
   const focusCase = async (shapeKey) => {
     await setLook(app, shapeKey);
     await app.openMemo('表');
@@ -350,16 +351,16 @@ describe('ダイアログの部品の形', () => {
     for (const k of LOOKS) {
       await setLook(app, k);
       await openSettings(app, 'editor');
-      const { accent } = await colors(app);
+      const { accent, check } = await colors(app);
       const select = (await ownQuads(app, '#docFont')).some((q) => q.border_widths.some((w) => w > 0));
       const got = {
         select,
         check: !!(await checkbox(app, '#pageFit')),
-        checkedBg: (await checkbox(app, '#pageFit')).bg === accent,
+        checkedBg: (await checkbox(app, '#pageFit')).bg === check,
         pct: `${await sliderFill(app, 'docSize', accent)}%`,
         uncheckedBg: await (async () => {
           await app.scroll('#set-body', 300);
-          return (await checkbox(app, '#lineNumbers')).bg !== accent;
+          return (await checkbox(app, '#lineNumbers')).bg !== check;
         })(),
       };
       assert.deepEqual(got, { select: true, check: true, checkedBg: true, uncheckedBg: true, pct: X('40%', '50%') }, k);

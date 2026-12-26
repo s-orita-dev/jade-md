@@ -20,8 +20,9 @@ const overlap = (a, b) => Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(
 const span = (a) => `[${[a.x, a.y, a.w, a.h].map((v) => Math.round(v * 10) / 10).join(', ')}]`;
 const center = (g) => [g.x + g.w / 2, g.y + g.h / 2];
 const hits = (b, [x, y]) => x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h;
-// 運んでいる間のタブの字の不透明度（DRAGGING_TAB_OPACITY 0.45 → 0x73）より濃い所で分ける
-const FAINT_ALPHA = 0xc0;
+// 運んでいる間のタブの字の不透明度（DRAGGING_TAB_OPACITY 0.45 → 不透明の字で 0x73、選んでいないタブの半透明の字で 0x45 以下）と、
+// 運んでいないときの半透明の字（Dark の補足の字 0x91）の間で分ける
+const FAINT_ALPHA = 0x80;
 // タブの幅の上限と下限（panes.rs の TAB_MAX_W・TAB_MIN_W。入りきらないときは、帯の幅をタブの数で分けた幅を上限にする）
 const TAB_MAX_W = 240;
 const TAB_MIN_W = 96;

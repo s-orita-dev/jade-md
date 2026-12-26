@@ -128,11 +128,9 @@ pub const STATUS_BAR_H: FsCalc = FsCalc {
 
 // ---------- 部品 ----------
 
-/// 選択中の行とタブ（一覧のメモ・絞り込み中のタグとステータス・開いているタブ）。本文の紙と同じ地を、ごく薄い影で浮かせる
+/// 選択中の行とタブ（一覧のメモ・絞り込み中のタグとステータス・開いているタブ）。Claude Desktop の選んだ行と同じく、灰色の地だけで示す（影は付けない）
 pub fn side_selected<T: Styled>(el: T) -> T {
-    use crate::style::JadeStyled as _;
-    el.float_shadow()
-        .bg(theme::side_selected_bg())
+    el.bg(theme::side_selected_bg())
         .text_color(theme::side_selected_text())
 }
 
@@ -224,7 +222,7 @@ pub fn input_frame(el: Div, focused: bool, rest: Rgba) -> Div {
 /// 主ボタンの地と字の色。`danger` は危険なボタン
 pub fn primary_colors(danger: bool) -> (Rgba, Rgba) {
     if danger {
-        (theme::error(), theme::ink_on(theme::error()))
+        (theme::danger_fill(), theme::on_fill())
     } else {
         (theme::accent(), theme::on_accent())
     }

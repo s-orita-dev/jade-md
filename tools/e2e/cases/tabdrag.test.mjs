@@ -2,7 +2,8 @@
 //   2.0.0 で、タブを運んだり分割したりした後に、選んでいるタブが薄い箱のまま（字も閉じるボタンも薄い）残った。
 //   Electron 版のタブの運びはブラウザーのドラッグで、離せば・やめれば必ず dragend が来て、薄さ（style.css 375 行の
 //   .tab.dragging）も落とす先の面も消える。jade-rs も、離した後・やめた後に何も残らないことを見る。
-//   薄いかは、タブの字の色の不透明度（app.painted の glyphs の color の末尾 2 桁。運んでいる間は 0.45 で 73）で読む
+//   薄いかは、タブの字の色の不透明度（app.painted の glyphs の color の末尾 2 桁。運んでいる間は元の 0.45 倍）で読む。
+//   選んでいないタブの字は、運んでいなくても半透明（Dark で 0x91・Light で 0x99）なので、0x80 で分ける
 import assert from 'node:assert/strict';
 import { describe, it, before, after, App, waitUntil } from '../lib.mjs';
 
@@ -17,18 +18,21 @@ const dropLayers = async (app) => (await app.elements('drop-layer')).filter((e) 
 // タブ name を押して、少し動かして運び始める（離さない）。運んでいる間はタブが薄いことも見る
 async function startDrag(app, name) {
   const [x, y] = center(await app.target(name));
+  const rest = await tabAlpha(app, name);
   await app.mouse('move', x, y);
   await app.mouse('down', x, y);
   await app.mouse('move', x + 8, y + 8);
   await app.mouse('move', x + 40, y + 120);
   await app.send('frame');
-  assert.equal(await tabAlpha(app, name), 0x73, '運んでいる間に、タブが薄くならない（前提）');
+  // 押したタブは選んだタブになり、字の元の濃さが変わることがある（半透明 → 不透明）
+  const alpha = await tabAlpha(app, name);
+  assert.ok([rest, 0xff].some((a) => Math.abs(alpha - a * 0.45) <= 1), `運んでいる間に、タブが薄くならない（前提。元 ${rest}・今 ${alpha}）`);
   return [x, y];
 }
 // 運んでいる途中の見た目が残っていない（何度か描き直した後も）
 async function nothingLeft(app, name, what) {
   for (let i = 0; i < 3; i++) await app.send('frame');
-  assert.deepEqual({ alpha: await tabAlpha(app, name), layers: await dropLayers(app) }, { alpha: 0xff, layers: 0 }, `${what}の後に、運んでいる途中の見た目が残った`);
+  assert.deepEqual({ faint: (await tabAlpha(app, name)) < 0x80, layers: await dropLayers(app) }, { faint: false, layers: 0 }, `${what}の後に、運んでいる途中の見た目が残った`);
 }
 
 describe('タブを運んだ後', () => {

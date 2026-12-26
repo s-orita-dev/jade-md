@@ -673,10 +673,6 @@ pub fn step_zoom(zoom: f32, dir: i32) -> f32 {
     next.clamp(ZOOM_MIN, ZOOM_MAX)
 }
 
-/// ホイールの 1 行の量（ピクセル）。Chromium が Windows のホイールの「行」を deltaY に直す量（100/3px）と同じにする。
-/// Windows の既定の 1 目盛り（3 行）が 100 になる
-pub const WHEEL_LINE_PX: f32 = 100. / 3.;
-
 /// Ctrl+ホイールで 1 段変えるのに要る、ためた量（ピクセル。ホイール半目盛り。zoom.js 61 行）
 const WHEEL_ZOOM_PX: f32 = 50.;
 
@@ -965,7 +961,7 @@ mod tests {
     fn wheel_notch_is_one_zoom_step() {
         let notch = |lines: f32| {
             let d = gpui::ScrollDelta::Lines(gpui::point(0., lines));
-            f32::from(d.pixel_delta(px(WHEEL_LINE_PX)).y)
+            f32::from(d.to_pixels(gpui::Size::default()).y)
         };
         let mut acc = 0.0;
         assert_eq!(wheel_zoom_steps(&mut acc, notch(3.)), 1);

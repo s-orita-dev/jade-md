@@ -394,8 +394,8 @@
   const MERMAID_FONT = "'Yu Gothic UI', 'Segoe UI', sans-serif";
   // 図の色（page.html の themeVariables と同じ）
   const MERMAID_COLORS = {
-    dark: { darkMode: true, background: '#262522', primaryColor: '#33312d', primaryBorderColor: '#7d7a72', primaryTextColor: '#ecebe6', lineColor: '#aaa79e', secondaryColor: '#3d3a33', tertiaryColor: '#2f2d2a', edgeLabelBackground: '#262522' },
-    light: { background: '#fdfcfa', primaryColor: '#f1ece3', primaryBorderColor: '#a8a193', primaryTextColor: '#2b2a27', lineColor: '#6c6a64', secondaryColor: '#e6e0d6', tertiaryColor: '#f8f5ef', edgeLabelBackground: '#fdfcfa' },
+    dark: { darkMode: true, background: '#191919', primaryColor: '#303030', primaryBorderColor: '#797979', primaryTextColor: '#efefef', lineColor: '#9c9c9c', secondaryColor: '#404040', tertiaryColor: '#252525', edgeLabelBackground: '#191919' },
+    light: { background: '#ffffff', primaryColor: '#f3f3f3', primaryBorderColor: '#959595', primaryTextColor: '#191919', lineColor: '#666666', secondaryColor: '#e6e6e6', tertiaryColor: '#f9f9f9', edgeLabelBackground: '#ffffff' },
   };
   let mermaidLib;
   Object.defineProperty(window, 'mermaid', {

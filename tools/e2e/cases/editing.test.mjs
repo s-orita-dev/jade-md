@@ -165,7 +165,7 @@ describe('本文の編集のキー操作', () => {
   // 実際のホイール操作で確かめる。拡大・縮小は編集欄の倍率だけが変わり、設定の文字サイズは変えない。
   //   Electron 版はマウスの 1 目盛り（deltaY 120）を送る。Windows の 1 目盛りは、GPUI では「行」の量
   //   （ScrollDelta::Lines。行数は OS の設定「一度にスクロールする行数」で、既定は 3 行。vendor/gpui/src/platform/windows/events.rs）で届き、
-  //   アプリは Chromium と同じく 1 行を 100/3px と読む（style.rs の WHEEL_LINE_PX）。E2E の wheel は、Windows と同じ形（OS の設定の行数の Lines）で 1 目盛りを送る
+  //   アプリは Chromium と同じく 1 行を 100/3px と読む（vendor/gpui/src/interactive.rs の WHEEL_LINE_PX）。E2E の wheel は、Windows と同じ形（OS の設定の行数の Lines）で 1 目盛りを送る
   it(
     'Ctrl+ホイール: 本文を拡大・縮小する（設定の文字サイズと画面全体は変えない）',
     async () => {

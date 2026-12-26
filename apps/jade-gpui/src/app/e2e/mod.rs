@@ -109,32 +109,28 @@ pub(crate) fn check_appdata() -> Result<(), String> {
     Ok(())
 }
 
-/// Windows の「一度にスクロールする行数」と「文字数」（GPUI の windows/system_settings.rs と同じく、読めなければ 3）
-fn wheel_settings() -> (f32, f32) {
+/// Windows の「一度にスクロールする行数」（読めなければ既定の 3）
+fn wheel_lines() -> u32 {
     #[cfg(windows)]
     {
         use windows::Win32::UI::WindowsAndMessaging::{
-            SPI_GETWHEELSCROLLCHARS, SPI_GETWHEELSCROLLLINES, SYSTEM_PARAMETERS_INFO_UPDATE_FLAGS,
-            SystemParametersInfoW,
+            SPI_GETWHEELSCROLLLINES, SYSTEM_PARAMETERS_INFO_UPDATE_FLAGS, SystemParametersInfoW,
         };
-        let get = |what| {
-            let mut v: u32 = 3;
-            // SAFETY: u32 を 1 つ書く。v はその間だけ生きる
-            let ok = unsafe {
-                SystemParametersInfoW(
-                    what,
-                    0,
-                    Some(&mut v as *mut u32 as *mut _),
-                    SYSTEM_PARAMETERS_INFO_UPDATE_FLAGS(0),
-                )
-            };
-            if ok.is_ok() { v as f32 } else { 3. }
+        let mut v: u32 = 3;
+        // SAFETY: u32 を 1 つ書く。v はその間だけ生きる
+        let ok = unsafe {
+            SystemParametersInfoW(
+                SPI_GETWHEELSCROLLLINES,
+                0,
+                Some(&mut v as *mut u32 as *mut _),
+                SYSTEM_PARAMETERS_INFO_UPDATE_FLAGS(0),
+            )
         };
-        (get(SPI_GETWHEELSCROLLLINES), get(SPI_GETWHEELSCROLLCHARS))
+        if ok.is_ok() { v } else { 3 }
     }
     #[cfg(not(windows))]
     {
-        (3., 3.)
+        3
     }
 }
 
@@ -721,7 +717,7 @@ async fn run(
             Ok(json!({ "x": f32::from(at.x), "y": f32::from(at.y) }))
         }
         // マウスのホイール。Windows の WM_MOUSEWHEEL と同じく、1 目盛りを「一度にスクロールする行数」の行（Shift のときは
-        // 「一度にスクロールする文字数」の横向き）にして送る（vendor/gpui/src/platform/windows/events.rs の handle_mouse_wheel_msg）
+        // 横向き）にして送る（vendor/gpui/src/platform/windows/events.rs の handle_mouse_wheel_msg）
         "wheel" => {
             let at = match req.get("target").and_then(Value::as_str) {
                 Some(name) => stable_center(name, any, cx).await?,
@@ -729,20 +725,17 @@ async fn run(
             };
             let modifiers = mods_of(req)?;
             let notches = req.get("notches").and_then(Value::as_f64).unwrap_or(1.) as f32;
-            let (lines, chars) = wheel_settings();
-            let amount = if modifiers.shift { chars } else { lines };
-            // WM_MOUSEWHEEL は奥へ回すと正。手前（下へ）が正の notches と向きが逆
-            let distance = -notches * amount;
-            let delta = if modifiers.shift {
-                point(distance, 0.)
-            } else {
-                point(0., distance)
+            // lines を渡せば、OS の設定の代わりにその行数（4294967295 は「1 画面ずつ」）
+            let lines = match req.get("lines").and_then(Value::as_u64) {
+                Some(n) => u32::try_from(n).map_err(|e| format!("lines: {e}"))?,
+                None => wheel_lines(),
             };
             dispatch(
                 cx,
                 PlatformInput::ScrollWheel(ScrollWheelEvent {
                     position: at,
-                    delta: ScrollDelta::Lines(delta),
+                    // WM_MOUSEWHEEL は奥へ回すと正。手前（下へ）が正の notches と向きが逆
+                    delta: ScrollDelta::from_wheel(-notches, modifiers.shift, lines),
                     modifiers,
                     touch_phase: TouchPhase::Moved,
                 }),

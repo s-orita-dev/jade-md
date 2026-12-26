@@ -21,15 +21,19 @@ async function iconColor(app, [x, y, w, h]) {
   return p.glyphs.find((g) => !g.font)?.color ?? null;
 }
 
-// 押した後の知らせ: 乗せたまま押しても、アイコンの色が変わる（強調色の ✓。乗せた色で上書きしない。
-//   Electron 版の style.css 738 行の .done は、乗せても強調色のまま）
+// 押した後の知らせ: 乗せたまま押すと、アイコンの絵が ✓ に変わる。色は乗せたときの字の色のまま（Claude Desktop のコピーと同じ。
+//   2026-12-26）なので、色ではなく画素で比べる
 async function checkDone(app, rect, where) {
-  const before = await iconColor(app, rect);
+  const [x, y, w, h] = rect;
+  const drawn = async () => (await app.pixels({ x, y, w, h })).data;
+  assert.ok(await iconColor(app, rect), `${where}: 押す前のアイコンがありません`);
+  const before = await drawn();
+  await app.send('frame');
+  assert.ok(before.equals(await drawn()), `${where}: 押す前から絵が動いています`);
   await app.clickAt(rect[0] + rect[2] / 2, rect[1] + rect[3] / 2);
   await waitUntil(async () => {
-    const now = await iconColor(app, rect);
-    return now !== null && now !== before;
-  }, { timeout: 1000, message: `${where}: 押した後も、アイコンの色が乗せたときのまま（${before}）で、コピーしたと分かりません` });
+    return (await iconColor(app, rect)) !== null && !before.equals(await drawn());
+  }, { timeout: 1000, message: `${where}: 押した後も、アイコンの絵が押す前のままで、コピーしたと分かりません` });
 }
 
 // 今出ている吹き出しの文字（無ければ null）
@@ -157,10 +161,14 @@ describe('コードブロックのコピーのボタンの枠と地', () => {
   const apps = [];
   after(() => apps.forEach((a) => a.kill()));
   // 2026-12-21 から、形は角丸の 1 つ: 枠 1px の --line と、--btn-bg の地（editor/render.rs の code_copy）
+  //   --btn-bg は半透明なので、コードの箱の地（block。theme_table.rs の code_bg）に重ねた色で塗る。ボタンは次の行に重なり、
+  //   半透明のまま塗ると、乗せたときに下のコードの字が透ける（2026-12-26 のレビュー）
   const WANT = [
-    { look: 'light', border: 'line', bg: 'btn_bg' },
-    { look: 'dark', border: 'line', bg: 'btn_bg' },
+    { look: 'light', border: 'line', block: '#f3f3f3' },
+    { look: 'dark', border: 'line', block: '#252525' },
   ];
+  const channels = (c) => [1, 3, 5, 7].map((i) => parseInt(c.slice(i, i + 2) || 'ff', 16));
+  const over = (c, under) => { const [r, g, b, a] = channels(c); const u = channels(under); return [r, g, b].map((v, i) => v * (a / 255) + u[i] * (1 - a / 255)); };
   for (const want of WANT) {
     it(`（jade-rs）コピーのボタンの枠と地（${want.look}）`, async () => {
       const app = await App.launch({ files: { 'コピー.md': MEMO }, prefs: { appearance: want.look } });
@@ -182,11 +190,13 @@ describe('コードブロックのコピーのボタンの枠と地', () => {
       const rgb = (c) => c && c.slice(0, 7);
       const seen = (c) => c && !c.endsWith('00');
       const borders = same.filter((q) => seen(q.border_color) && q.border_widths?.some((v) => v > 0)).map((q) => rgb(q.border_color));
-      const bgs = same.filter((q) => seen(q.background)).map((q) => rgb(q.background));
+      const bgs = same.filter((q) => seen(q.background)).map((q) => q.background);
       if (want.border) assert.ok(borders.includes(rgb(colors[want.border])), `枠の線が --line（${colors[want.border]}）ではありません（描いた線: ${JSON.stringify(borders)}）`);
       else assert.deepEqual(borders, [], `枠の線は描かない（Electron 版は透明）のに、${JSON.stringify(borders)} があります`);
-      if (want.bg) assert.ok(bgs.includes(rgb(colors[want.bg])), `地が --btn-bg（${colors[want.bg]}）ではありません（描いた地: ${JSON.stringify(bgs)}）`);
-      else assert.deepEqual(bgs, [], `地は塗らない（Electron 版は透明）のに、${JSON.stringify(bgs)} があります`);
+      const wantBg = over(colors.btn_bg, want.block);
+      // 乗せていないボタンは全体が 0.55 の濃さ。地そのものが不透明なら、描いた地の濃さも 0.5 を超える
+      const ok = bgs.some((c) => { const [r, g, b, a] = channels(c); return a > 127 && [r, g, b].every((v, k) => Math.abs(v - wantBg[k]) <= 1.5); });
+      assert.ok(ok, `地が、箱の地に --btn-bg を重ねた不透明の色（${wantBg.map(Math.round)}）ではありません（描いた地: ${JSON.stringify(bgs)}）`);
     });
   }
 });

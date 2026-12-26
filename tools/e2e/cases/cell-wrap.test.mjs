@@ -342,8 +342,9 @@ describe('（jade-rs）編集中のセルの枠は、窓枠・ブロック・帳
         await app.clickAt(x + w / 2, y + h / 2);
         await app.send('frame');
         assert.ok((await app.state()).editing.cell, 'セルの編集に入らない');
-        // セルの周りを広く撮り、枠の色（左の線の中ほど）の画素が入る箱を求める
-        const m = 20;
+        // セルの周りを少し広く撮り、枠の色（左の線の中ほど）の画素が入る箱を求める。枠と本文の字は同じ色のことがあるので、
+        //   隣の行の字が入らない広さにする
+        const m = 4;
         const p = await app.pixels({ x: x - m, y: y - m, w: w + 2 * m, h: h + 2 * m });
         const ring = p.at(m + 1, m + h / 2);
         let [x0, y0, x1, y1] = [Infinity, Infinity, -Infinity, -Infinity];

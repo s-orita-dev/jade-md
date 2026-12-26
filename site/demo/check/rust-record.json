@@ -9,7 +9,7 @@
       280,
       800
      ],
-     "color": "#1c1b19"
+     "color": "#1f1f1f"
     },
     "side-toggle": {
      "rect": [
@@ -66,7 +66,7 @@
       280,
       724
      ],
-     "color": "#1c1b19"
+     "color": "#1f1f1f"
     },
     "folder-head": {
      "rect": [
@@ -75,7 +75,7 @@
       264,
       25.6
      ],
-     "color": "#1c1b19"
+     "color": "#1f1f1f"
     },
     "list-row": {
      "rect": [
@@ -84,7 +84,7 @@
       264,
       30.4
      ],
-     "color": "#1c1b19"
+     "color": "#1f1f1f"
     },
     "status-head": {
      "rect": [
@@ -93,7 +93,7 @@
       264,
       30.4
      ],
-     "color": "#1c1b19"
+     "color": "#1f1f1f"
     },
     "tag-head": {
      "rect": [
@@ -102,7 +102,7 @@
       264,
       30.4
      ],
-     "color": "#1c1b19"
+     "color": "#1f1f1f"
     },
     "sel-row": {
      "rect": [
@@ -111,7 +111,7 @@
       264,
       30.4
      ],
-     "color": "#34322e"
+     "color": "#404040"
     },
     "main": {
      "rect": [
@@ -120,7 +120,7 @@
       1000,
       800
      ],
-     "color": "#262522"
+     "color": "#191919"
     },
     "tab": {
      "rect": [
@@ -129,7 +129,7 @@
       205.6,
       28
      ],
-     "color": "#34322e"
+     "color": "#404040"
     },
     "new-tab": {
      "rect": [
@@ -186,7 +186,7 @@
       688,
       19.2
      ],
-     "color": "#262522"
+     "color": "#191919"
     },
     "title": {
      "rect": [
@@ -203,7 +203,7 @@
       70.4,
       23.2
      ],
-     "color": "#33312d"
+     "color": "#252525"
     },
     "tag-add": {
      "rect": [
@@ -212,7 +212,7 @@
       52.8,
       23.2
      ],
-     "color": "#262522"
+     "color": "#191919"
     },
     "body-line": {
      "rect": [
@@ -221,7 +221,7 @@
       700.8,
       28.8
      ],
-     "color": "#262522"
+     "color": "#191919"
     },
     "doc-status": {
      "rect": [
@@ -238,7 +238,7 @@
       40.8,
       29.6
      ],
-     "color": "#282624"
+     "color": "#373737"
     },
     "callout-label": {
      "rect": [
@@ -263,7 +263,7 @@
       71.2,
       32
      ],
-     "color": "#262522"
+     "color": "#191919"
     },
     "table-col-1": {
      "rect": [
@@ -272,7 +272,7 @@
       207.2,
       32
      ],
-     "color": "#262522"
+     "color": "#191919"
     },
     "table-col-2": {
      "rect": [
@@ -281,7 +281,7 @@
       148,
       32
      ],
-     "color": "#262522"
+     "color": "#191919"
     },
     "table-col-3": {
      "rect": [
@@ -290,7 +290,7 @@
       137.6,
       32
      ],
-     "color": "#262522"
+     "color": "#191919"
     }
    },
    "cursor": {
@@ -301,7 +301,7 @@
       280,
       800
      ],
-     "color": "#1c1b19"
+     "color": "#1f1f1f"
     },
     "side-toggle": {
      "rect": [
@@ -358,7 +358,7 @@
       280,
       724
      ],
-     "color": "#1c1b19"
+     "color": "#1f1f1f"
     },
     "folder-head": {
      "rect": [
@@ -367,7 +367,7 @@
       264,
       25.6
      ],
-     "color": "#1c1b19"
+     "color": "#1f1f1f"
     },
     "list-row": {
      "rect": [
@@ -376,7 +376,7 @@
       264,
       30.4
      ],
-     "color": "#1c1b19"
+     "color": "#1f1f1f"
     },
     "status-head": {
      "rect": [
@@ -385,7 +385,7 @@
       264,
       30.4
      ],
-     "color": "#1c1b19"
+     "color": "#1f1f1f"
     },
     "tag-head": {
      "rect": [
@@ -394,7 +394,7 @@
       264,
       30.4
      ],
-     "color": "#1c1b19"
+     "color": "#1f1f1f"
     },
     "sel-row": {
      "rect": [
@@ -403,7 +403,7 @@
       264,
       30.4
      ],
-     "color": "#34322e"
+     "color": "#404040"
     },
     "main": {
      "rect": [
@@ -412,7 +412,7 @@
       1000,
       800
      ],
-     "color": "#262522"
+     "color": "#191919"
     },
     "tab": {
      "rect": [
@@ -421,7 +421,7 @@
       205.6,
       28
      ],
-     "color": "#34322e"
+     "color": "#404040"
     },
     "new-tab": {
      "rect": [
@@ -478,7 +478,7 @@
       688,
       19.2
      ],
-     "color": "#262522"
+     "color": "#191919"
     },
     "title": {
      "rect": [
@@ -495,7 +495,7 @@
       70.4,
       23.2
      ],
-     "color": "#33312d"
+     "color": "#252525"
     },
     "tag-add": {
      "rect": [
@@ -504,7 +504,7 @@
       52.8,
       23.2
      ],
-     "color": "#262522"
+     "color": "#191919"
     },
     "body-line": {
      "rect": [
@@ -513,7 +513,7 @@
       700.8,
       28.8
      ],
-     "color": "#262522"
+     "color": "#191919"
     },
     "doc-status": {
      "rect": [
@@ -530,7 +530,7 @@
       40.8,
       29.6
      ],
-     "color": "#282624"
+     "color": "#373737"
     },
     "callout-label": {
      "rect": [
@@ -555,7 +555,7 @@
       71.2,
       32
      ],
-     "color": "#262522"
+     "color": "#191919"
     },
     "table-col-1": {
      "rect": [
@@ -564,7 +564,7 @@
       207.2,
       32
      ],
-     "color": "#262522"
+     "color": "#191919"
     },
     "table-col-2": {
      "rect": [
@@ -573,7 +573,7 @@
       148,
       32
      ],
-     "color": "#262522"
+     "color": "#191919"
     },
     "table-col-3": {
      "rect": [
@@ -582,7 +582,7 @@
       137.6,
       32
      ],
-     "color": "#262522"
+     "color": "#191919"
     }
    },
    "panel": {
@@ -593,7 +593,7 @@
       280,
       800
      ],
-     "color": "#1c1b19"
+     "color": "#1f1f1f"
     },
     "side-toggle": {
      "rect": [
@@ -650,7 +650,7 @@
       280,
       724
      ],
-     "color": "#1c1b19"
+     "color": "#1f1f1f"
     },
     "folder-head": {
      "rect": [
@@ -659,7 +659,7 @@
       264,
       25.6
      ],
-     "color": "#1c1b19"
+     "color": "#1f1f1f"
     },
     "list-row": {
      "rect": [
@@ -668,7 +668,7 @@
       264,
       30.4
      ],
-     "color": "#1c1b19"
+     "color": "#1f1f1f"
     },
     "status-head": {
      "rect": [
@@ -677,7 +677,7 @@
       264,
       30.4
      ],
-     "color": "#1c1b19"
+     "color": "#1f1f1f"
     },
     "tag-head": {
      "rect": [
@@ -686,7 +686,7 @@
       264,
       30.4
      ],
-     "color": "#1c1b19"
+     "color": "#1f1f1f"
     },
     "sel-row": {
      "rect": [
@@ -695,7 +695,7 @@
       264,
       30.4
      ],
-     "color": "#34322e"
+     "color": "#404040"
     },
     "main": {
      "rect": [
@@ -704,7 +704,7 @@
       740,
       800
      ],
-     "color": "#262522"
+     "color": "#191919"
     },
     "tab": {
      "rect": [
@@ -713,7 +713,7 @@
       205.6,
       28
      ],
-     "color": "#34322e"
+     "color": "#404040"
     },
     "new-tab": {
      "rect": [
@@ -770,7 +770,7 @@
       660,
       19.2
      ],
-     "color": "#262522"
+     "color": "#191919"
     },
     "title": {
      "rect": [
@@ -787,7 +787,7 @@
       71.2,
       23.2
      ],
-     "color": "#33312d"
+     "color": "#252525"
     },
     "tag-add": {
      "rect": [
@@ -796,7 +796,7 @@
       52.8,
       23.2
      ],
-     "color": "#262522"
+     "color": "#191919"
     },
     "doc-status": {
      "rect": [
@@ -829,7 +829,7 @@
       70.4,
       32
      ],
-     "color": "#262522"
+     "color": "#191919"
     },
     "table-col-1": {
      "rect": [
@@ -838,7 +838,7 @@
       208,
       32
      ],
-     "color": "#262522"
+     "color": "#191919"
     },
     "table-col-2": {
      "rect": [
@@ -847,7 +847,7 @@
       186.4,
       32
      ],
-     "color": "#262522"
+     "color": "#191919"
     },
     "table-col-3": {
      "rect": [
@@ -856,7 +856,7 @@
       137.6,
       32
      ],
-     "color": "#262522"
+     "color": "#191919"
     },
     "panel": {
      "rect": [
@@ -865,7 +865,7 @@
       260,
       760
      ],
-     "color": "#1c1b19"
+     "color": "#1f1f1f"
     },
     "panel-item": {
      "rect": [
@@ -874,7 +874,7 @@
       248,
       27.2
      ],
-     "color": "#1c1b19"
+     "color": "#1f1f1f"
     },
     "panel-backlink": {
      "rect": [
@@ -883,7 +883,7 @@
       248,
       65.6
      ],
-     "color": "#1c1b19"
+     "color": "#1f1f1f"
     }
    },
    "find": {
@@ -894,7 +894,7 @@
       598.4,
       52
      ],
-     "color": "#2f2d2a"
+     "color": "#303030"
     },
     "find-list": {
      "rect": [
@@ -903,7 +903,7 @@
       598.4,
       392
      ],
-     "color": "#2f2d2a"
+     "color": "#303030"
     },
     "find-row": {
      "rect": [
@@ -922,7 +922,7 @@
       280,
       800
      ],
-     "color": "#1c1b19"
+     "color": "#1f1f1f"
     },
     "side-toggle": {
      "rect": [
@@ -979,7 +979,7 @@
       280,
       724
      ],
-     "color": "#1c1b19"
+     "color": "#1f1f1f"
     },
     "folder-head": {
      "rect": [
@@ -988,7 +988,7 @@
       264,
       25.6
      ],
-     "color": "#1c1b19"
+     "color": "#1f1f1f"
     },
     "list-row": {
      "rect": [
@@ -997,7 +997,7 @@
       264,
       30.4
      ],
-     "color": "#21201e"
+     "color": "#272727"
     },
     "status-head": {
      "rect": [
@@ -1006,7 +1006,7 @@
       264,
       30.4
      ],
-     "color": "#1c1b19"
+     "color": "#1f1f1f"
     },
     "tag-head": {
      "rect": [
@@ -1015,7 +1015,7 @@
       264,
       30.4
      ],
-     "color": "#1c1b19"
+     "color": "#1f1f1f"
     },
     "main": {
      "rect": [
@@ -1024,7 +1024,7 @@
       1000,
       800
      ],
-     "color": "#262522"
+     "color": "#191919"
     },
     "tab": {
      "rect": [
@@ -1033,7 +1033,7 @@
       205.6,
       28
      ],
-     "color": "#1c1b19"
+     "color": "#1f1f1f"
     },
     "new-tab": {
      "rect": [
@@ -1090,7 +1090,7 @@
       158.4,
       28
      ],
-     "color": "#34322e"
+     "color": "#404040"
     },
     "path-row": {
      "rect": [
@@ -1099,7 +1099,7 @@
       688,
       19.2
      ],
-     "color": "#262522"
+     "color": "#191919"
     },
     "title": {
      "rect": [
@@ -1124,7 +1124,7 @@
       693.6,
       104
      ],
-     "color": "#262522"
+     "color": "#191919"
     }
    },
    "tag": {
@@ -1135,7 +1135,7 @@
       280,
       800
      ],
-     "color": "#1c1b19"
+     "color": "#1f1f1f"
     },
     "side-toggle": {
      "rect": [
@@ -1184,7 +1184,7 @@
       280,
       724
      ],
-     "color": "#1c1b19"
+     "color": "#1f1f1f"
     },
     "folder-head": {
      "rect": [
@@ -1193,7 +1193,7 @@
       264,
       25.6
      ],
-     "color": "#1c1b19"
+     "color": "#1f1f1f"
     },
     "status-head": {
      "rect": [
@@ -1202,7 +1202,7 @@
       264,
       30.4
      ],
-     "color": "#1c1b19"
+     "color": "#1f1f1f"
     },
     "tag-head": {
      "rect": [
@@ -1211,7 +1211,7 @@
       264,
       30.4
      ],
-     "color": "#1c1b19"
+     "color": "#1f1f1f"
     },
     "search": {
      "rect": [
@@ -1228,7 +1228,7 @@
       264,
       30.4
      ],
-     "color": "#1c1b19"
+     "color": "#1f1f1f"
     },
     "tag-active": {
      "rect": [
@@ -1237,7 +1237,7 @@
       264,
       30.4
      ],
-     "color": "#34322e"
+     "color": "#404040"
     },
     "tag-more": {
      "rect": [
@@ -1246,7 +1246,7 @@
       264,
       30.4
      ],
-     "color": "#1c1b19"
+     "color": "#1f1f1f"
     },
     "main": {
      "rect": [
@@ -1255,7 +1255,7 @@
       1000,
       800
      ],
-     "color": "#262522"
+     "color": "#191919"
     },
     "tab": {
      "rect": [
@@ -1264,7 +1264,7 @@
       205.6,
       28
      ],
-     "color": "#34322e"
+     "color": "#404040"
     },
     "new-tab": {
      "rect": [
@@ -1321,7 +1321,7 @@
       688,
       19.2
      ],
-     "color": "#262522"
+     "color": "#191919"
     },
     "title": {
      "rect": [
@@ -1338,7 +1338,7 @@
       70.4,
       23.2
      ],
-     "color": "#33312d"
+     "color": "#252525"
     },
     "tag-add": {
      "rect": [
@@ -1347,7 +1347,7 @@
       52.8,
       23.2
      ],
-     "color": "#262522"
+     "color": "#191919"
     },
     "body-line": {
      "rect": [
@@ -1356,7 +1356,7 @@
       700.8,
       28.8
      ],
-     "color": "#262522"
+     "color": "#191919"
     },
     "doc-status": {
      "rect": [
@@ -1373,7 +1373,7 @@
       40.8,
       29.6
      ],
-     "color": "#282624"
+     "color": "#373737"
     },
     "callout-label": {
      "rect": [
@@ -1398,7 +1398,7 @@
       71.2,
       32
      ],
-     "color": "#262522"
+     "color": "#191919"
     },
     "table-col-1": {
      "rect": [
@@ -1407,7 +1407,7 @@
       207.2,
       32
      ],
-     "color": "#262522"
+     "color": "#191919"
     },
     "table-col-2": {
      "rect": [
@@ -1416,7 +1416,7 @@
       148,
       32
      ],
-     "color": "#262522"
+     "color": "#191919"
     },
     "table-col-3": {
      "rect": [
@@ -1425,7 +1425,7 @@
       137.6,
       32
      ],
-     "color": "#262522"
+     "color": "#191919"
     },
     "hit-row": {
      "rect": [
@@ -1434,7 +1434,7 @@
       264,
       50.4
      ],
-     "color": "#1c1b19"
+     "color": "#1f1f1f"
     }
    },
    "settings": {
@@ -1445,7 +1445,7 @@
       146.4,
       29.6
      ],
-     "color": "#454239"
+     "color": "#4f4f4f"
     },
     "set-appearance": {
      "rect": [
@@ -1454,7 +1454,7 @@
       300,
       34.4
      ],
-     "color": "#1f1e1c"
+     "color": "#3b3b3b"
     },
     "set-close": {
      "rect": [
@@ -1463,7 +1463,7 @@
       68,
       32.8
      ],
-     "color": "#2f2d2a"
+     "color": "#4f4f4f"
     }
    },
    "vars": {
@@ -1474,7 +1474,7 @@
       640,
       336.8
      ],
-     "color": "#2f2d2a"
+     "color": "#303030"
     },
     "vars-cancel": {
      "rect": [
@@ -1483,7 +1483,7 @@
       112,
       33.6
      ],
-     "color": "#2f2d2a"
+     "color": "#303030"
     },
     "vars-raw": {
      "rect": [
@@ -1492,7 +1492,7 @@
       129.6,
       33.6
      ],
-     "color": "#2f2d2a"
+     "color": "#303030"
     },
     "vars-ok": {
      "rect": [
@@ -1501,7 +1501,7 @@
       124,
       33.6
      ],
-     "color": "#2f2d2a"
+     "color": "#303030"
     },
     "vars-preview": {
      "rect": [
@@ -1510,7 +1510,7 @@
       597.6,
       57.6
      ],
-     "color": "#33312d"
+     "color": "#2a2a2a"
     }
    }
   },
@@ -1523,7 +1523,7 @@
       280,
       800
      ],
-     "color": "#f1ece3"
+     "color": "#fafafa"
     },
     "side-toggle": {
      "rect": [
@@ -1580,7 +1580,7 @@
       280,
       724
      ],
-     "color": "#f1ece3"
+     "color": "#fafafa"
     },
     "folder-head": {
      "rect": [
@@ -1589,7 +1589,7 @@
       264,
       25.6
      ],
-     "color": "#f1ece3"
+     "color": "#fafafa"
     },
     "list-row": {
      "rect": [
@@ -1598,7 +1598,7 @@
       264,
       30.4
      ],
-     "color": "#f1ece3"
+     "color": "#fafafa"
     },
     "status-head": {
      "rect": [
@@ -1607,7 +1607,7 @@
       264,
       30.4
      ],
-     "color": "#f1ece3"
+     "color": "#fafafa"
     },
     "tag-head": {
      "rect": [
@@ -1616,7 +1616,7 @@
       264,
       30.4
      ],
-     "color": "#f1ece3"
+     "color": "#fafafa"
     },
     "sel-row": {
      "rect": [
@@ -1625,7 +1625,7 @@
       264,
       30.4
      ],
-     "color": "#fdfcfa"
+     "color": "#e1e1e1"
     },
     "main": {
      "rect": [
@@ -1634,7 +1634,7 @@
       1000,
       800
      ],
-     "color": "#fdfcfa"
+     "color": "#ffffff"
     },
     "tab": {
      "rect": [
@@ -1643,7 +1643,7 @@
       205.6,
       28
      ],
-     "color": "#fdfcfa"
+     "color": "#e1e1e1"
     },
     "new-tab": {
      "rect": [
@@ -1700,7 +1700,7 @@
       688,
       19.2
      ],
-     "color": "#fdfcfa"
+     "color": "#ffffff"
     },
     "title": {
      "rect": [
@@ -1717,7 +1717,7 @@
       70.4,
       23.2
      ],
-     "color": "#f1ece3"
+     "color": "#f3f3f3"
     },
     "tag-add": {
      "rect": [
@@ -1726,7 +1726,7 @@
       52.8,
       23.2
      ],
-     "color": "#fdfcfa"
+     "color": "#ffffff"
     },
     "body-line": {
      "rect": [
@@ -1735,7 +1735,7 @@
       700.8,
       28.8
      ],
-     "color": "#fdfcfa"
+     "color": "#ffffff"
     },
     "doc-status": {
      "rect": [
@@ -1752,7 +1752,7 @@
       40.8,
       29.6
      ],
-     "color": "#f9f7f3"
+     "color": "#ececec"
     },
     "callout-label": {
      "rect": [
@@ -1777,7 +1777,7 @@
       71.2,
       32
      ],
-     "color": "#fdfcfa"
+     "color": "#ffffff"
     },
     "table-col-1": {
      "rect": [
@@ -1786,7 +1786,7 @@
       207.2,
       32
      ],
-     "color": "#fdfcfa"
+     "color": "#ffffff"
     },
     "table-col-2": {
      "rect": [
@@ -1795,7 +1795,7 @@
       148,
       32
      ],
-     "color": "#fdfcfa"
+     "color": "#ffffff"
     },
     "table-col-3": {
      "rect": [
@@ -1804,7 +1804,7 @@
       137.6,
       32
      ],
-     "color": "#fdfcfa"
+     "color": "#ffffff"
     }
    },
    "cursor": {
@@ -1815,7 +1815,7 @@
       280,
       800
      ],
-     "color": "#f1ece3"
+     "color": "#fafafa"
     },
     "side-toggle": {
      "rect": [
@@ -1872,7 +1872,7 @@
       280,
       724
      ],
-     "color": "#f1ece3"
+     "color": "#fafafa"
     },
     "folder-head": {
      "rect": [
@@ -1881,7 +1881,7 @@
       264,
       25.6
      ],
-     "color": "#f1ece3"
+     "color": "#fafafa"
     },
     "list-row": {
      "rect": [
@@ -1890,7 +1890,7 @@
       264,
       30.4
      ],
-     "color": "#f1ece3"
+     "color": "#fafafa"
     },
     "status-head": {
      "rect": [
@@ -1899,7 +1899,7 @@
       264,
       30.4
      ],
-     "color": "#f1ece3"
+     "color": "#fafafa"
     },
     "tag-head": {
      "rect": [
@@ -1908,7 +1908,7 @@
       264,
       30.4
      ],
-     "color": "#f1ece3"
+     "color": "#fafafa"
     },
     "sel-row": {
      "rect": [
@@ -1917,7 +1917,7 @@
       264,
       30.4
      ],
-     "color": "#fdfcfa"
+     "color": "#e1e1e1"
     },
     "main": {
      "rect": [
@@ -1926,7 +1926,7 @@
       1000,
       800
      ],
-     "color": "#fdfcfa"
+     "color": "#ffffff"
     },
     "tab": {
      "rect": [
@@ -1935,7 +1935,7 @@
       205.6,
       28
      ],
-     "color": "#fdfcfa"
+     "color": "#e1e1e1"
     },
     "new-tab": {
      "rect": [
@@ -1992,7 +1992,7 @@
       688,
       19.2
      ],
-     "color": "#fdfcfa"
+     "color": "#ffffff"
     },
     "title": {
      "rect": [
@@ -2009,7 +2009,7 @@
       70.4,
       23.2
      ],
-     "color": "#f1ece3"
+     "color": "#f3f3f3"
     },
     "tag-add": {
      "rect": [
@@ -2018,7 +2018,7 @@
       52.8,
       23.2
      ],
-     "color": "#fdfcfa"
+     "color": "#ffffff"
     },
     "body-line": {
      "rect": [
@@ -2027,7 +2027,7 @@
       700.8,
       28.8
      ],
-     "color": "#fdfcfa"
+     "color": "#ffffff"
     },
     "doc-status": {
      "rect": [
@@ -2044,7 +2044,7 @@
       40.8,
       29.6
      ],
-     "color": "#f9f7f3"
+     "color": "#ececec"
     },
     "callout-label": {
      "rect": [
@@ -2069,7 +2069,7 @@
       71.2,
       32
      ],
-     "color": "#fdfcfa"
+     "color": "#ffffff"
     },
     "table-col-1": {
      "rect": [
@@ -2078,7 +2078,7 @@
       207.2,
       32
      ],
-     "color": "#fdfcfa"
+     "color": "#ffffff"
     },
     "table-col-2": {
      "rect": [
@@ -2087,7 +2087,7 @@
       148,
       32
      ],
-     "color": "#fdfcfa"
+     "color": "#ffffff"
     },
     "table-col-3": {
      "rect": [
@@ -2096,7 +2096,7 @@
       137.6,
       32
      ],
-     "color": "#fdfcfa"
+     "color": "#ffffff"
     }
    },
    "panel": {
@@ -2107,7 +2107,7 @@
       280,
       800
      ],
-     "color": "#f1ece3"
+     "color": "#fafafa"
     },
     "side-toggle": {
      "rect": [
@@ -2164,7 +2164,7 @@
       280,
       724
      ],
-     "color": "#f1ece3"
+     "color": "#fafafa"
     },
     "folder-head": {
      "rect": [
@@ -2173,7 +2173,7 @@
       264,
       25.6
      ],
-     "color": "#f1ece3"
+     "color": "#fafafa"
     },
     "list-row": {
      "rect": [
@@ -2182,7 +2182,7 @@
       264,
       30.4
      ],
-     "color": "#f1ece3"
+     "color": "#fafafa"
     },
     "status-head": {
      "rect": [
@@ -2191,7 +2191,7 @@
       264,
       30.4
      ],
-     "color": "#f1ece3"
+     "color": "#fafafa"
     },
     "tag-head": {
      "rect": [
@@ -2200,7 +2200,7 @@
       264,
       30.4
      ],
-     "color": "#f1ece3"
+     "color": "#fafafa"
     },
     "sel-row": {
      "rect": [
@@ -2209,7 +2209,7 @@
       264,
       30.4
      ],
-     "color": "#fdfcfa"
+     "color": "#e1e1e1"
     },
     "main": {
      "rect": [
@@ -2218,7 +2218,7 @@
       740,
       800
      ],
-     "color": "#fdfcfa"
+     "color": "#ffffff"
     },
     "tab": {
      "rect": [
@@ -2227,7 +2227,7 @@
       205.6,
       28
      ],
-     "color": "#fdfcfa"
+     "color": "#e1e1e1"
     },
     "new-tab": {
      "rect": [
@@ -2284,7 +2284,7 @@
       660,
       19.2
      ],
-     "color": "#fdfcfa"
+     "color": "#ffffff"
     },
     "title": {
      "rect": [
@@ -2301,7 +2301,7 @@
       71.2,
       23.2
      ],
-     "color": "#f1ece3"
+     "color": "#f3f3f3"
     },
     "tag-add": {
      "rect": [
@@ -2310,7 +2310,7 @@
       52.8,
       23.2
      ],
-     "color": "#fdfcfa"
+     "color": "#ffffff"
     },
     "doc-status": {
      "rect": [
@@ -2343,7 +2343,7 @@
       70.4,
       32
      ],
-     "color": "#fdfcfa"
+     "color": "#ffffff"
     },
     "table-col-1": {
      "rect": [
@@ -2352,7 +2352,7 @@
       208,
       32
      ],
-     "color": "#fdfcfa"
+     "color": "#ffffff"
     },
     "table-col-2": {
      "rect": [
@@ -2361,7 +2361,7 @@
       186.4,
       32
      ],
-     "color": "#fdfcfa"
+     "color": "#ffffff"
     },
     "table-col-3": {
      "rect": [
@@ -2370,7 +2370,7 @@
       137.6,
       32
      ],
-     "color": "#fdfcfa"
+     "color": "#ffffff"
     },
     "panel": {
      "rect": [
@@ -2379,7 +2379,7 @@
       260,
       760
      ],
-     "color": "#f1ece3"
+     "color": "#fafafa"
     },
     "panel-item": {
      "rect": [
@@ -2388,7 +2388,7 @@
       248,
       27.2
      ],
-     "color": "#f1ece3"
+     "color": "#fafafa"
     },
     "panel-backlink": {
      "rect": [
@@ -2397,7 +2397,7 @@
       248,
       65.6
      ],
-     "color": "#f1ece3"
+     "color": "#fafafa"
     }
    },
    "find": {
@@ -2408,7 +2408,7 @@
       598.4,
       52
      ],
-     "color": "#fffefc"
+     "color": "#ffffff"
     },
     "find-list": {
      "rect": [
@@ -2417,7 +2417,7 @@
       598.4,
       392
      ],
-     "color": "#fffefc"
+     "color": "#ffffff"
     },
     "find-row": {
      "rect": [
@@ -2436,7 +2436,7 @@
       280,
       800
      ],
-     "color": "#f1ece3"
+     "color": "#fafafa"
     },
     "side-toggle": {
      "rect": [
@@ -2493,7 +2493,7 @@
       280,
       724
      ],
-     "color": "#f1ece3"
+     "color": "#fafafa"
     },
     "folder-head": {
      "rect": [
@@ -2502,7 +2502,7 @@
       264,
       25.6
      ],
-     "color": "#f1ece3"
+     "color": "#fafafa"
     },
     "list-row": {
      "rect": [
@@ -2511,7 +2511,7 @@
       264,
       30.4
      ],
-     "color": "#ece7dc"
+     "color": "#f4f4f4"
     },
     "status-head": {
      "rect": [
@@ -2520,7 +2520,7 @@
       264,
       30.4
      ],
-     "color": "#f1ece3"
+     "color": "#fafafa"
     },
     "tag-head": {
      "rect": [
@@ -2529,7 +2529,7 @@
       264,
       30.4
      ],
-     "color": "#f1ece3"
+     "color": "#fafafa"
     },
     "main": {
      "rect": [
@@ -2538,7 +2538,7 @@
       1000,
       800
      ],
-     "color": "#fdfcfa"
+     "color": "#ffffff"
     },
     "tab": {
      "rect": [
@@ -2547,7 +2547,7 @@
       205.6,
       28
      ],
-     "color": "#f1ece3"
+     "color": "#fafafa"
     },
     "new-tab": {
      "rect": [
@@ -2604,7 +2604,7 @@
       158.4,
       28
      ],
-     "color": "#fdfcfa"
+     "color": "#e1e1e1"
     },
     "path-row": {
      "rect": [
@@ -2613,7 +2613,7 @@
       688,
       19.2
      ],
-     "color": "#fdfcfa"
+     "color": "#ffffff"
     },
     "title": {
      "rect": [
@@ -2638,7 +2638,7 @@
       693.6,
       104
      ],
-     "color": "#fdfcfa"
+     "color": "#ffffff"
     }
    },
    "tag": {
@@ -2649,7 +2649,7 @@
       280,
       800
      ],
-     "color": "#f1ece3"
+     "color": "#fafafa"
     },
     "side-toggle": {
      "rect": [
@@ -2698,7 +2698,7 @@
       280,
       724
      ],
-     "color": "#f1ece3"
+     "color": "#fafafa"
     },
     "folder-head": {
      "rect": [
@@ -2707,7 +2707,7 @@
       264,
       25.6
      ],
-     "color": "#f1ece3"
+     "color": "#fafafa"
     },
     "status-head": {
      "rect": [
@@ -2716,7 +2716,7 @@
       264,
       30.4
      ],
-     "color": "#f1ece3"
+     "color": "#fafafa"
     },
     "tag-head": {
      "rect": [
@@ -2725,7 +2725,7 @@
       264,
       30.4
      ],
-     "color": "#f1ece3"
+     "color": "#fafafa"
     },
     "search": {
      "rect": [
@@ -2742,7 +2742,7 @@
       264,
       30.4
      ],
-     "color": "#f1ece3"
+     "color": "#fafafa"
     },
     "tag-active": {
      "rect": [
@@ -2751,7 +2751,7 @@
       264,
       30.4
      ],
-     "color": "#fdfcfa"
+     "color": "#e1e1e1"
     },
     "tag-more": {
      "rect": [
@@ -2760,7 +2760,7 @@
       264,
       30.4
      ],
-     "color": "#f1ece3"
+     "color": "#fafafa"
     },
     "main": {
      "rect": [
@@ -2769,7 +2769,7 @@
       1000,
       800
      ],
-     "color": "#fdfcfa"
+     "color": "#ffffff"
     },
     "tab": {
      "rect": [
@@ -2778,7 +2778,7 @@
       205.6,
       28
      ],
-     "color": "#fdfcfa"
+     "color": "#e1e1e1"
     },
     "new-tab": {
      "rect": [
@@ -2835,7 +2835,7 @@
       688,
       19.2
      ],
-     "color": "#fdfcfa"
+     "color": "#ffffff"
     },
     "title": {
      "rect": [
@@ -2852,7 +2852,7 @@
       70.4,
       23.2
      ],
-     "color": "#f1ece3"
+     "color": "#f3f3f3"
     },
     "tag-add": {
      "rect": [
@@ -2861,7 +2861,7 @@
       52.8,
       23.2
      ],
-     "color": "#fdfcfa"
+     "color": "#ffffff"
     },
     "body-line": {
      "rect": [
@@ -2870,7 +2870,7 @@
       700.8,
       28.8
      ],
-     "color": "#fdfcfa"
+     "color": "#ffffff"
     },
     "doc-status": {
      "rect": [
@@ -2887,7 +2887,7 @@
       40.8,
       29.6
      ],
-     "color": "#f9f7f3"
+     "color": "#ececec"
     },
     "callout-label": {
      "rect": [
@@ -2912,7 +2912,7 @@
       71.2,
       32
      ],
-     "color": "#fdfcfa"
+     "color": "#ffffff"
     },
     "table-col-1": {
      "rect": [
@@ -2921,7 +2921,7 @@
       207.2,
       32
      ],
-     "color": "#fdfcfa"
+     "color": "#ffffff"
     },
     "table-col-2": {
      "rect": [
@@ -2930,7 +2930,7 @@
       148,
       32
      ],
-     "color": "#fdfcfa"
+     "color": "#ffffff"
     },
     "table-col-3": {
      "rect": [
@@ -2939,7 +2939,7 @@
       137.6,
       32
      ],
-     "color": "#fdfcfa"
+     "color": "#ffffff"
     },
     "hit-row": {
      "rect": [
@@ -2948,7 +2948,7 @@
       264,
       50.4
      ],
-     "color": "#f1ece3"
+     "color": "#fafafa"
     }
    },
    "settings": {
@@ -2959,7 +2959,7 @@
       146.4,
       29.6
      ],
-     "color": "#e6dccb"
+     "color": "#e5e5e5"
     },
     "set-appearance": {
      "rect": [
@@ -2968,7 +2968,7 @@
       300,
       34.4
      ],
-     "color": "#fdfcfa"
+     "color": "#f3f3f3"
     },
     "set-close": {
      "rect": [
@@ -2977,7 +2977,7 @@
       68,
       32.8
      ],
-     "color": "#fdfcfa"
+     "color": "#f2f2f2"
     }
    },
    "vars": {
@@ -2988,7 +2988,7 @@
       640,
       336.8
      ],
-     "color": "#fffefc"
+     "color": "#ffffff"
     },
     "vars-cancel": {
      "rect": [
@@ -2997,7 +2997,7 @@
       112,
       33.6
      ],
-     "color": "#fffefc"
+     "color": "#ffffff"
     },
     "vars-raw": {
      "rect": [
@@ -3006,7 +3006,7 @@
       129.6,
       33.6
      ],
-     "color": "#fffefc"
+     "color": "#ffffff"
     },
     "vars-ok": {
      "rect": [
@@ -3015,7 +3015,7 @@
       124,
       33.6
      ],
-     "color": "#fffefc"
+     "color": "#ffffff"
     },
     "vars-preview": {
      "rect": [
@@ -3024,7 +3024,7 @@
       597.6,
       57.6
      ],
-     "color": "#f1ece3"
+     "color": "#f2f2f2"
     }
    }
   }
@@ -3033,7 +3033,7 @@
   1280,
   800
  ],
- "exe": "target/release/jade-gpui.exe（2026-12-22T11:56:54.224Z にできた物）",
+ "exe": "target/release/jade-gpui.exe（2026-12-26T06:11:07.948Z にできた物）",
  "scale": 1.25,
  "focus": {
   "stone-dark": {
@@ -3149,17 +3149,17 @@
   "stone-dark": {
    "start": {
     "x0": 535,
-    "bg": "#1f1e1c",
-    "ink": ",,,,,,,,,,,,,,,,#b2b1ac,#ecebe6,#d8d7d3,#d1d0cc,#ecebe6,#ecebe6,#ecebe6,#ecebe6,#d1d0cc,,#ecebe6,#ecebe6,#ecebe6,#ecebe6,#e6e5e0,#ecebe6,#ecebe6,#ecebe6,#868581,,#d1d0cc,#ecebe6,#ecebe6,#ecebe6,#ecebe6,#ecebe6,#ecebe6,#ecebe6,#ecebe6,#868581,#b2b1ac,#ecebe6,#ecebe6,#e6e5e0,#ecebe6,#d8d7d3,#d1d0cc,#ecebe6,#d1d0cc,,,#b2b1ac,#ecebe6,#ecebe6,#ecebe6,#dfded9,#dfded9,#ecebe6,#ecebe6,#ecebe6,#868581,#b2b1ac,#ecebe6,#d1d0cc,#e6e5e0,#ecebe6,#dfded9,#dfded9,#ecebe6,#ecebe6,,,#d1d0cc,#ecebe6,#d8d7d3,#d8d7d3,#ecebe6,#e6e5e0,#ecebe6,#ecebe6,#b2b1ac,,,,,,,,,,,,#d1d0cc,#ecebe6,#ecebe6,#ecebe6,#ecebe6,#ecebe6,#ecebe6,#ecebe6,#ecebe6,#868581,,#d1d0cc,#ecebe6,#d1d0cc,#d8d7d3,#ecebe6,#e6e5e0,#ecebe6,#d1d0cc,,,,,,,,,,,,,,#cdcbc2,#e8e6dc,#e2e0d6,#e8e6dc,#e8e6dc,#e8e6dc,#e8e6dc,,,,#82807a,#e8e6dc,#e8e6dc,#e8e6dc,#e8e6dc,#e8e6dc,#e8e6dc,#adaca4,,,#adaca4,#e8e6dc,#e2e0d6,#e8e6dc,#e8e6dc,#e8e6dc,#e8e6dc,#e8e6dc,#82807a,,#cdcbc2,#e8e6dc,#e8e6dc,#e8e6dc,#e8e6dc,#e8e6dc,#e8e6dc,#e8e6dc,#cdcbc2,,#73716c,#e8e6dc,#e8e6dc,#e8e6dc,#e8e6dc,#e8e6dc,#e8e6dc,#e8e6dc,#cdcbc2,,#adaca4,#e8e6dc,#e8e6dc,#e8e6dc,#e8e6dc,#e8e6dc,#e8e6dc,#e8e6dc,#e8e6dc,#9a9891,,#e8e6dc,#e8e6dc,#e8e6dc,#e8e6dc,#e8e6dc,#e8e6dc,#e8e6dc,#e8e6dc,#e8e6dc,,#cdcbc2,#e8e6dc,#e8e6dc,#e8e6dc,#e8e6dc,#e8e6dc,#e2e0d6,#e8e6dc,#cdcbc2,,,#e8e6dc,#e8e6dc,#e8e6dc,#e8e6dc,#e8e6dc,#e8e6dc,#e8e6dc,#e8e6dc,#adaca4,,#cdcbc2,#e8e6dc,#e8e6dc,#e8e6dc,#e8e6dc,#e8e6dc,#e8e6dc,#e8e6dc,#cdcbc2,,,#e8e6dc,#e8e6dc,#e8e6dc,#e8e6dc,#e8e6dc,#e8e6dc,#e8e6dc,#cdcbc2,,,,,#adaca4,#e8e6dc,#e8e6dc,#adaca4,,,,,#e8e6dc,#e8e6dc,#e8e6dc,#e8e6dc,#e8e6dc,#e8e6dc,#e8e6dc,#e8e6dc,#82807a,,#8e8d86,#e8e6dc,#e8e6dc,#e8e6dc,#e8e6dc,#e8e6dc,#e8e6dc,#e8e6dc,#d4d3c9,#4a4945,#adaca4,#e8e6dc,#e8e6dc,#e8e6dc,#e8e6dc,#e8e6dc,#e8e6dc,#e8e6dc,#e8e6dc,#e8e6dc,,#e8e6dc,#e8e6dc,#e2e0d6,#e8e6dc,#e8e6dc,#e2e0d6,#e8e6dc,#e8e6dc,#cdcbc2,,#82807a,#e8e6dc,#e8e6dc,#e8e6dc,#e8e6dc,#e8e6dc,#e8e6dc,#e8e6dc,#e8e6dc,,#adaca4,#e8e6dc,#e8e6dc,#e8e6dc,#e8e6dc,#e8e6dc,#e8e6dc,#e8e6dc,#e8e6dc,#73716c,,#e8e6dc,#e8e6dc,#e8e6dc,#e8e6dc,#e8e6dc,#e8e6dc,#e8e6dc,#e8e6dc,#82807a,,,,,#e8e6dc,#e8e6dc,#e8e6dc,,,,,#adaca4,#e8e6dc,#e8e6dc,#e8e6dc,#e8e6dc,#e8e6dc,#e8e6dc,#e8e6dc,#e2e0d6,#4a4945,,#e8e6dc,#e8e6dc,#e8e6dc,#e8e6dc,#e8e6dc,#e8e6dc,#e8e6dc,#e8e6dc,#adaca4,,#cdcbc2,#e8e6dc,#e2e0d6,#e8e6dc,#e8e6dc,#e2e0d6,#e8e6dc,#e8e6dc,#e8e6dc,,,#c6c4bb,#e8e6dc,#e8e6dc,#e8e6dc,#e8e6dc,#e8e6dc,#e8e6dc,,,,#a4a29b,#e8e6dc,#e8e6dc,#e8e6dc,#e8e6dc,#e8e6dc,#e8e6dc,#82807a,,,,,,,,,,,,,#d1d0cc,#ecebe6,#ecebe6,#ecebe6,#ecebe6,#ecebe6,#ecebe6,#ecebe6,#ecebe6,#868581,,#ecebe6,#ecebe6,#ecebe6,#ecebe6,#ecebe6,#ecebe6,#ecebe6,#ecebe6,,,,,,,,,,,,,,#adaca4,#e8e6dc,#e8e6dc,#e8e6dc,#e8e6dc,#e8e6dc,#e8e6dc,#82807a,,,#82807a,#e8e6dc,#e8e6dc,#e8e6dc,#e8e6dc,#e8e6dc,#e8e6dc,#adaca4,,,#cdcbc2,#e8e6dc,#e8e6dc,#e8e6dc,#e8e6dc,#d4d3c9,#e8e6dc,#e8e6dc,#e8e6dc,#82807a,#9a9891,#e8e6dc,#e8e6dc,#e8e6dc,#e8e6dc,#e8e6dc,#e8e6dc,#e8e6dc,#adaca4,,#82807a,#e8e6dc,#e8e6dc,#e8e6dc,#e8e6dc,#e8e6dc,#e8e6dc,#e8e6dc,#e8e6dc,,#adaca4,#e8e6dc,#e8e6dc,#e8e6dc,#e8e6dc,#e8e6dc,#e8e6dc,#e8e6dc,#e8e6dc,#e8e6dc,#82807a,,#e2e0d6,#e8e6dc,#e8e6dc,#e8e6dc,#e2e0d6,#e8e6dc,#cdcbc2,,,,#c6c4bb,#e8e6dc,#e8e6dc,#e8e6dc,#e8e6dc,#e8e6dc,#e8e6dc,,,,,,,,,,,,,,,#cdcbc2,#e8e6dc,#e2e0d6,#e8e6dc,#e8e6dc,#e8e6dc,#e8e6dc,,,,#adaca4,#e8e6dc,#e8e6dc,#e8e6dc,#e8e6dc,#e8e6dc,#e8e6dc,#82807a,,#adaca4,#e8e6dc,#e8e6dc,#e8e6dc,#e8e6dc,#e8e6dc,#d4d3c9,#e8e6dc,#e8e6dc,,,#adaca4,#e8e6dc,#e8e6dc,#e8e6dc,#e8e6dc,#e8e6dc,#e8e6dc,#e8e6dc,#e8e6dc,,,#c6c4bb,#e8e6dc,#e8e6dc,#e8e6dc,#e8e6dc,#e8e6dc,#e8e6dc,,,,#a4a29b,#e8e6dc,#e8e6dc,#e8e6dc,#e8e6dc,#e8e6dc,#e8e6dc,#82807a,,,,,,,,,,,,,,,,#868581,#ecebe6,#d1d0cc,,,,,,,,,,,,,,,#868581,#ecebe6,#ecebe6,#ecebe6,#ecebe6,#ecebe6,#ecebe6,#ecebe6,#ecebe6,,,#868581,#ecebe6,#ecebe6,#ecebe6,#ecebe6,#ecebe6,#ecebe6,#ecebe6,#868581,,,#d1d0cc,#ecebe6,#ecebe6,#ecebe6,#ecebe6,#ecebe6,#ecebe6,#ecebe6,#b2b1ac,,#b2b1ac,#ecebe6,#d8d7d3,#d1d0cc,#ecebe6,#ecebe6,#ecebe6,#ecebe6,#d1d0cc,,,,,,,,,,,,#868581,#ecebe6,#ecebe6,#ecebe6,#ecebe6,#ecebe6,#ecebe6,#ecebe6,#ecebe6,#868581,,,,,,,,,,,,#92918e,#ecebe6,#ecebe6,#ecebe6,#ecebe6,#ecebe6,#ecebe6,#ecebe6,#dfded9,#4d4c4a,,#ecebe6,#ecebe6,#ecebe6,#ecebe6,#ecebe6,#ecebe6,#ecebe6,#ecebe6,#777673,#b2b1ac,#ecebe6,#ecebe6,#ecebe6,#ecebe6,#ecebe6,#ecebe6,#ecebe6,#ecebe6,#ecebe6,,#b2b1ac,#ecebe6,#ecebe6,#ecebe6,#ecebe6,#ecebe6,#ecebe6,#ecebe6,#cac9c4,,,#ecebe6,#ecebe6,#ecebe6,#ecebe6,#ecebe6,#ecebe6,#ecebe6,#ecebe6,#777673,,#ecebe6,#ecebe6,#ecebe6,#ecebe6,#dfded9,#d1d0cc,#ecebe6,#ecebe6,#d1d0cc,,#b2b1ac,#ecebe6,#d8d7d3,#d1d0cc,#ecebe6,#ecebe6,#ecebe6,#ecebe6,#d1d0cc,,#777673,#e6e5e0,#ecebe6,#ecebe6,#ecebe6,#ecebe6,#ecebe6,#ecebe6,#ecebe6,#656461,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,",
-    "second": ",,,,,,,,,,,,,,,,,#e8e6dc,#e8e6dc,#dbd9d0,#e8e6dc,#e8e6dc,#e8e6dc,#cdcbc2,,,,#cdcbc2,#e8e6dc,#e2e0d6,#e8e6dc,#e8e6dc,#e8e6dc,#e8e6dc,,,#cdcbc2,#e8e6dc,#e8e6dc,#e8e6dc,#e8e6dc,#e8e6dc,#e2e0d6,#e8e6dc,#cdcbc2,,,#e8e6dc,#e8e6dc,#e8e6dc,#e8e6dc,#e8e6dc,#e8e6dc,#e8e6dc,#e8e6dc,#adaca4,,,#e2e0d6,#e8e6dc,#e8e6dc,#e8e6dc,#e2e0d6,#e8e6dc,#cdcbc2,,,,#c6c4bb,#e8e6dc,#e8e6dc,#e8e6dc,#e8e6dc,#e8e6dc,#e8e6dc,,,,,,#777673,#ecebe6,#ecebe6,#868581,,,,,#72889d,#9fc0e2,#9fc0e2,#9fc0e2,#9fc0e2,#9fc0e2,#9fc0e2,#9fc0e2,#525f6c,,#8ba6c2,#9fc0e2,#9fc0e2,#9fc0e2,#9fc0e2,#8ba6c2,#90adcb,#9fc0e2,#72889d,,#72889d,#9fc0e2,#9fc0e2,#9fc0e2,#9fc0e2,#9fc0e2,#9fc0e2,#9fc0e2,#9abadb,#48525c,,,,,#e6e5e0,#ecebe6,#b2b1ac,,,,,#9fc0e2,#9fc0e2,#9fc0e2,#9fc0e2,#9abadb,#9fc0e2,#9fc0e2,#9fc0e2,#525f6c,,,#8ba6c2,#9fc0e2,#9fc0e2,#9fc0e2,#9fc0e2,#9fc0e2,#9fc0e2,#8ba6c2,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,"
+    "bg": "#252525",
+    "ink": ",,,,,,,,,,,,,,,,#b6b6b6,#efefef,#dcdcdc,#d5d5d5,#efefef,#efefef,#efefef,#efefef,#d5d5d5,,#efefef,#efefef,#efefef,#efefef,#e9e9e9,#efefef,#efefef,#efefef,#8c8c8c,,#d5d5d5,#efefef,#efefef,#efefef,#efefef,#efefef,#efefef,#efefef,#efefef,#8c8c8c,#b6b6b6,#efefef,#efefef,#e9e9e9,#efefef,#dcdcdc,#d5d5d5,#efefef,#d5d5d5,,,#b6b6b6,#efefef,#efefef,#efefef,#e3e3e3,#e3e3e3,#efefef,#efefef,#efefef,#8c8c8c,#b6b6b6,#efefef,#d5d5d5,#e9e9e9,#efefef,#e3e3e3,#e3e3e3,#efefef,#efefef,,,#d5d5d5,#efefef,#dcdcdc,#dcdcdc,#efefef,#e9e9e9,#efefef,#efefef,#b6b6b6,,,,,,,,,,,,#d5d5d5,#efefef,#efefef,#efefef,#efefef,#efefef,#efefef,#efefef,#efefef,#8c8c8c,,#d5d5d5,#efefef,#d5d5d5,#dcdcdc,#efefef,#e9e9e9,#efefef,#d5d5d5,,,,,,,,,,,,,,#5e93cd,#6aabf1,#67a5e8,#6aabf1,#6aabf1,#6aabf1,#6aabf1,,,,#3e556e,#6aabf1,#6aabf1,#6aabf1,#6aabf1,#6aabf1,#6aabf1,#5078a3,,,#5078a3,#6aabf1,#67a5e8,#6aabf1,#6aabf1,#6aabf1,#6aabf1,#6aabf1,#3e556e,,#5e93cd,#6aabf1,#6aabf1,#6aabf1,#6aabf1,#6aabf1,#6aabf1,#6aabf1,#5e93cd,,#384a5e,#6aabf1,#6aabf1,#6aabf1,#6aabf1,#6aabf1,#6aabf1,#6aabf1,#5e93cd,,#5078a3,#6aabf1,#6aabf1,#6aabf1,#6aabf1,#6aabf1,#6aabf1,#6aabf1,#6aabf1,#47678a,,#6aabf1,#6aabf1,#6aabf1,#6aabf1,#6aabf1,#6aabf1,#6aabf1,#6aabf1,#6aabf1,,#5e93cd,#6aabf1,#6aabf1,#6aabf1,#6aabf1,#6aabf1,#67a5e8,#6aabf1,#5e93cd,,,#6aabf1,#6aabf1,#6aabf1,#6aabf1,#6aabf1,#6aabf1,#6aabf1,#6aabf1,#5078a3,,#5e93cd,#6aabf1,#6aabf1,#6aabf1,#6aabf1,#6aabf1,#6aabf1,#6aabf1,#5e93cd,,,#6aabf1,#6aabf1,#6aabf1,#6aabf1,#6aabf1,#6aabf1,#6aabf1,#5e93cd,,,,,#5078a3,#6aabf1,#6aabf1,#5078a3,,,,,#6aabf1,#6aabf1,#6aabf1,#6aabf1,#6aabf1,#6aabf1,#6aabf1,#6aabf1,#3e556e,,#435e7c,#6aabf1,#6aabf1,#6aabf1,#6aabf1,#6aabf1,#6aabf1,#6aabf1,#619ad7,,#5078a3,#6aabf1,#6aabf1,#6aabf1,#6aabf1,#6aabf1,#6aabf1,#6aabf1,#6aabf1,#6aabf1,,#6aabf1,#6aabf1,#67a5e8,#6aabf1,#6aabf1,#67a5e8,#6aabf1,#6aabf1,#5e93cd,,#3e556e,#6aabf1,#6aabf1,#6aabf1,#6aabf1,#6aabf1,#6aabf1,#6aabf1,#6aabf1,,#5078a3,#6aabf1,#6aabf1,#6aabf1,#6aabf1,#6aabf1,#6aabf1,#6aabf1,#6aabf1,#384a5e,,#6aabf1,#6aabf1,#6aabf1,#6aabf1,#6aabf1,#6aabf1,#6aabf1,#6aabf1,#3e556e,,,,,#6aabf1,#6aabf1,#6aabf1,,,,,#5078a3,#6aabf1,#6aabf1,#6aabf1,#6aabf1,#6aabf1,#6aabf1,#6aabf1,#67a5e8,,,#6aabf1,#6aabf1,#6aabf1,#6aabf1,#6aabf1,#6aabf1,#6aabf1,#6aabf1,#5078a3,,#5e93cd,#6aabf1,#67a5e8,#6aabf1,#6aabf1,#67a5e8,#6aabf1,#6aabf1,#6aabf1,,,#5a8dc3,#6aabf1,#6aabf1,#6aabf1,#6aabf1,#6aabf1,#6aabf1,,,,#4c7097,#6aabf1,#6aabf1,#6aabf1,#6aabf1,#6aabf1,#6aabf1,#3e556e,,,,,,,,,,,,,#d5d5d5,#efefef,#efefef,#efefef,#efefef,#efefef,#efefef,#efefef,#efefef,#8c8c8c,,#efefef,#efefef,#efefef,#efefef,#efefef,#efefef,#efefef,#efefef,,,,,,,,,,,,,,#5078a3,#6aabf1,#6aabf1,#6aabf1,#6aabf1,#6aabf1,#6aabf1,#3e556e,,,#3e556e,#6aabf1,#6aabf1,#6aabf1,#6aabf1,#6aabf1,#6aabf1,#5078a3,,,#5e93cd,#6aabf1,#6aabf1,#6aabf1,#6aabf1,#619ad7,#6aabf1,#6aabf1,#6aabf1,#3e556e,#47678a,#6aabf1,#6aabf1,#6aabf1,#6aabf1,#6aabf1,#6aabf1,#6aabf1,#5078a3,,#3e556e,#6aabf1,#6aabf1,#6aabf1,#6aabf1,#6aabf1,#6aabf1,#6aabf1,#6aabf1,,#5078a3,#6aabf1,#6aabf1,#6aabf1,#6aabf1,#6aabf1,#6aabf1,#6aabf1,#6aabf1,#6aabf1,#3e556e,,#67a5e8,#6aabf1,#6aabf1,#6aabf1,#67a5e8,#6aabf1,#5e93cd,,,,#5a8dc3,#6aabf1,#6aabf1,#6aabf1,#6aabf1,#6aabf1,#6aabf1,,,,,,,,,,,,,,,#5e93cd,#6aabf1,#67a5e8,#6aabf1,#6aabf1,#6aabf1,#6aabf1,,,,#5078a3,#6aabf1,#6aabf1,#6aabf1,#6aabf1,#6aabf1,#6aabf1,#3e556e,,#5078a3,#6aabf1,#6aabf1,#6aabf1,#6aabf1,#6aabf1,#619ad7,#6aabf1,#6aabf1,,,#5078a3,#6aabf1,#6aabf1,#6aabf1,#6aabf1,#6aabf1,#6aabf1,#6aabf1,#6aabf1,,,#5a8dc3,#6aabf1,#6aabf1,#6aabf1,#6aabf1,#6aabf1,#6aabf1,,,,#4c7097,#6aabf1,#6aabf1,#6aabf1,#6aabf1,#6aabf1,#6aabf1,#3e556e,,,,,,,,,,,,,,,,#8c8c8c,#efefef,#d5d5d5,,,,,,,,,,,,,,,#8c8c8c,#efefef,#efefef,#efefef,#efefef,#efefef,#efefef,#efefef,#efefef,,,#8c8c8c,#efefef,#efefef,#efefef,#efefef,#efefef,#efefef,#efefef,#8c8c8c,,,#d5d5d5,#efefef,#efefef,#efefef,#efefef,#efefef,#efefef,#efefef,#b6b6b6,,#b6b6b6,#efefef,#dcdcdc,#d5d5d5,#efefef,#efefef,#efefef,#efefef,#d5d5d5,,,,,,,,,,,,#8c8c8c,#efefef,#efefef,#efefef,#efefef,#efefef,#efefef,#efefef,#efefef,#8c8c8c,,,,,,,,,,,,#989898,#efefef,#efefef,#efefef,#efefef,#efefef,#efefef,#efefef,#e3e3e3,#555555,,#efefef,#efefef,#efefef,#efefef,#efefef,#efefef,#efefef,#efefef,#7d7d7d,#b6b6b6,#efefef,#efefef,#efefef,#efefef,#efefef,#efefef,#efefef,#efefef,#efefef,,#b6b6b6,#efefef,#efefef,#efefef,#efefef,#efefef,#efefef,#efefef,#cecece,,,#efefef,#efefef,#efefef,#efefef,#efefef,#efefef,#efefef,#efefef,#7d7d7d,,#efefef,#efefef,#efefef,#efefef,#e3e3e3,#d5d5d5,#efefef,#efefef,#d5d5d5,,#b6b6b6,#efefef,#dcdcdc,#d5d5d5,#efefef,#efefef,#efefef,#efefef,#d5d5d5,,#7d7d7d,#e9e9e9,#efefef,#efefef,#efefef,#efefef,#efefef,#efefef,#efefef,#6c6c6c,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,#393939,#3b3b3b,#3b3b3b,#3b3b3b,#3b3b3b,#393939,#3b3b3b,#3a3a3a,#393939,#3b3b3b,#3b3b3b,#3b3b3b,#3b3b3b,#3b3b3b,#3b3b3b,#3b3b3b,#3b3b3b,#3b3b3b,#3b3b3b,#3b3b3b,#3b3b3b,#3b3b3b,#3b3b3b,#3b3b3b,#3b3b3b,#3b3b3b,#3b3b3b,#3b3b3b,#3b3b3b,#3b3b3b,#3b3b3b,#3b3b3b,#3b3b3b,#3b3b3b,#3b3b3b,#3b3b3b,#3b3b3b,#3b3b3b,#3b3b3b,#3b3b3b,#3b3b3b,#3b3b3b,#393939,#3a3a3a,#3b3b3b,#393939,#3b3b3b,#3b3b3b,#3b3b3b,#3b3b3b,#393939,,,,,,,",
+    "second": ",,,,,,,,,,,,,,,,,#6aabf1,#6aabf1,#64a0e0,#6aabf1,#6aabf1,#6aabf1,#5e93cd,,,,#5e93cd,#6aabf1,#67a5e8,#6aabf1,#6aabf1,#6aabf1,#6aabf1,,,#5e93cd,#6aabf1,#6aabf1,#6aabf1,#6aabf1,#6aabf1,#67a5e8,#6aabf1,#5e93cd,,,#6aabf1,#6aabf1,#6aabf1,#6aabf1,#6aabf1,#6aabf1,#6aabf1,#6aabf1,#5078a3,,,#67a5e8,#6aabf1,#6aabf1,#6aabf1,#67a5e8,#6aabf1,#5e93cd,,,,#5a8dc3,#6aabf1,#6aabf1,#6aabf1,#6aabf1,#6aabf1,#6aabf1,,,,,,#7d7d7d,#efefef,#efefef,#8c8c8c,,,,,#a3595f,#f47b85,#f47b85,#f47b85,#f47b85,#f47b85,#f47b85,#f47b85,#6c4346,,#ce6b74,#f47b85,#f47b85,#f47b85,#f47b85,#ce6b74,#d86f78,#f47b85,#a3595f,,#a3595f,#f47b85,#f47b85,#f47b85,#f47b85,#f47b85,#f47b85,#f47b85,#eb7781,#5c3c3f,,,,,#e9e9e9,#efefef,#b6b6b6,,,,,#f47b85,#f47b85,#f47b85,#f47b85,#eb7781,#f47b85,#f47b85,#f47b85,#6c4346,,,#ce6b74,#f47b85,#f47b85,#f47b85,#f47b85,#f47b85,#f47b85,#ce6b74,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,"
    }
   },
   "stone-light": {
    "start": {
     "x0": 535,
-    "bg": "#f5f1ea",
-    "ink": ",,,,,,,,,,,,,,,,#97948f,#2b2a27,#575552,#65635f,#2b2a27,#2b2a27,#2b2a27,#2b2a27,#65635f,,#2b2a27,#2b2a27,#2b2a27,#2b2a27,#3a3936,#2b2a27,#2b2a27,#2b2a27,#c7c4be,,#65635f,#2b2a27,#2b2a27,#2b2a27,#2b2a27,#2b2a27,#2b2a27,#2b2a27,#2b2a27,#c7c4be,#97948f,#2b2a27,#2b2a27,#3a3936,#2b2a27,#575552,#65635f,#2b2a27,#65635f,,,#97948f,#2b2a27,#2b2a27,#2b2a27,#494844,#494844,#2b2a27,#2b2a27,#2b2a27,#c7c4be,#97948f,#2b2a27,#65635f,#3a3936,#2b2a27,#494844,#494844,#2b2a27,#2b2a27,,,#65635f,#2b2a27,#575552,#575552,#2b2a27,#3a3936,#2b2a27,#2b2a27,#97948f,,,,,,,,,,,,#65635f,#2b2a27,#2b2a27,#2b2a27,#2b2a27,#2b2a27,#2b2a27,#2b2a27,#2b2a27,#c7c4be,,#65635f,#2b2a27,#65635f,#575552,#2b2a27,#3a3936,#2b2a27,#65635f,,,,,,,,,,,,,,#6f6e6a,#3d3d3a,#4a4a46,#3d3d3a,#3d3d3a,#3d3d3a,#3d3d3a,,,,#cac7c1,#3d3d3a,#3d3d3a,#3d3d3a,#3d3d3a,#3d3d3a,#3d3d3a,#9d9b96,,,#9d9b96,#3d3d3a,#4a4a46,#3d3d3a,#3d3d3a,#3d3d3a,#3d3d3a,#3d3d3a,#cac7c1,,#6f6e6a,#3d3d3a,#3d3d3a,#3d3d3a,#3d3d3a,#3d3d3a,#3d3d3a,#3d3d3a,#6f6e6a,,#d5d2cb,#3d3d3a,#3d3d3a,#3d3d3a,#3d3d3a,#3d3d3a,#3d3d3a,#3d3d3a,#6f6e6a,,#9d9b96,#3d3d3a,#3d3d3a,#3d3d3a,#3d3d3a,#3d3d3a,#3d3d3a,#3d3d3a,#3d3d3a,#b4b1ac,,#3d3d3a,#3d3d3a,#3d3d3a,#3d3d3a,#3d3d3a,#3d3d3a,#3d3d3a,#3d3d3a,#3d3d3a,,#6f6e6a,#3d3d3a,#3d3d3a,#3d3d3a,#3d3d3a,#3d3d3a,#4a4a46,#3d3d3a,#6f6e6a,,,#3d3d3a,#3d3d3a,#3d3d3a,#3d3d3a,#3d3d3a,#3d3d3a,#3d3d3a,#3d3d3a,#9d9b96,,#6f6e6a,#3d3d3a,#3d3d3a,#3d3d3a,#3d3d3a,#3d3d3a,#3d3d3a,#3d3d3a,#6f6e6a,,,#3d3d3a,#3d3d3a,#3d3d3a,#3d3d3a,#3d3d3a,#3d3d3a,#3d3d3a,#6f6e6a,,,,,#9d9b96,#3d3d3a,#3d3d3a,#9d9b96,,,,,#3d3d3a,#3d3d3a,#3d3d3a,#3d3d3a,#3d3d3a,#3d3d3a,#3d3d3a,#3d3d3a,#cac7c1,,#bfbcb6,#3d3d3a,#3d3d3a,#3d3d3a,#3d3d3a,#3d3d3a,#3d3d3a,#3d3d3a,#63625f,,#9d9b96,#3d3d3a,#3d3d3a,#3d3d3a,#3d3d3a,#3d3d3a,#3d3d3a,#3d3d3a,#3d3d3a,#3d3d3a,,#3d3d3a,#3d3d3a,#4a4a46,#3d3d3a,#3d3d3a,#4a4a46,#3d3d3a,#3d3d3a,#6f6e6a,,#cac7c1,#3d3d3a,#3d3d3a,#3d3d3a,#3d3d3a,#3d3d3a,#3d3d3a,#3d3d3a,#3d3d3a,,#9d9b96,#3d3d3a,#3d3d3a,#3d3d3a,#3d3d3a,#3d3d3a,#3d3d3a,#3d3d3a,#3d3d3a,#d5d2cb,,#3d3d3a,#3d3d3a,#3d3d3a,#3d3d3a,#3d3d3a,#3d3d3a,#3d3d3a,#3d3d3a,#cac7c1,,,,,#3d3d3a,#3d3d3a,#3d3d3a,,,,,#9d9b96,#3d3d3a,#3d3d3a,#3d3d3a,#3d3d3a,#3d3d3a,#3d3d3a,#3d3d3a,#4a4a46,,,#3d3d3a,#3d3d3a,#3d3d3a,#3d3d3a,#3d3d3a,#3d3d3a,#3d3d3a,#3d3d3a,#9d9b96,,#6f6e6a,#3d3d3a,#4a4a46,#3d3d3a,#3d3d3a,#4a4a46,#3d3d3a,#3d3d3a,#3d3d3a,,,#7b7a76,#3d3d3a,#3d3d3a,#3d3d3a,#3d3d3a,#3d3d3a,#3d3d3a,,,,#a9a6a1,#3d3d3a,#3d3d3a,#3d3d3a,#3d3d3a,#3d3d3a,#3d3d3a,#cac7c1,,,,,,,,,,,,,#65635f,#2b2a27,#2b2a27,#2b2a27,#2b2a27,#2b2a27,#2b2a27,#2b2a27,#2b2a27,#c7c4be,,#2b2a27,#2b2a27,#2b2a27,#2b2a27,#2b2a27,#2b2a27,#2b2a27,#2b2a27,,,,,,,,,,,,,,#9d9b96,#3d3d3a,#3d3d3a,#3d3d3a,#3d3d3a,#3d3d3a,#3d3d3a,#cac7c1,,,#cac7c1,#3d3d3a,#3d3d3a,#3d3d3a,#3d3d3a,#3d3d3a,#3d3d3a,#9d9b96,,,#6f6e6a,#3d3d3a,#3d3d3a,#3d3d3a,#3d3d3a,#63625f,#3d3d3a,#3d3d3a,#3d3d3a,#cac7c1,#b4b1ac,#3d3d3a,#3d3d3a,#3d3d3a,#3d3d3a,#3d3d3a,#3d3d3a,#3d3d3a,#9d9b96,,#cac7c1,#3d3d3a,#3d3d3a,#3d3d3a,#3d3d3a,#3d3d3a,#3d3d3a,#3d3d3a,#3d3d3a,,#9d9b96,#3d3d3a,#3d3d3a,#3d3d3a,#3d3d3a,#3d3d3a,#3d3d3a,#3d3d3a,#3d3d3a,#3d3d3a,#cac7c1,,#4a4a46,#3d3d3a,#3d3d3a,#3d3d3a,#4a4a46,#3d3d3a,#6f6e6a,,,,#7b7a76,#3d3d3a,#3d3d3a,#3d3d3a,#3d3d3a,#3d3d3a,#3d3d3a,,,,,,,,,,,,,,,#6f6e6a,#3d3d3a,#4a4a46,#3d3d3a,#3d3d3a,#3d3d3a,#3d3d3a,,,,#9d9b96,#3d3d3a,#3d3d3a,#3d3d3a,#3d3d3a,#3d3d3a,#3d3d3a,#cac7c1,,#9d9b96,#3d3d3a,#3d3d3a,#3d3d3a,#3d3d3a,#3d3d3a,#63625f,#3d3d3a,#3d3d3a,,,#9d9b96,#3d3d3a,#3d3d3a,#3d3d3a,#3d3d3a,#3d3d3a,#3d3d3a,#3d3d3a,#3d3d3a,,,#7b7a76,#3d3d3a,#3d3d3a,#3d3d3a,#3d3d3a,#3d3d3a,#3d3d3a,,,,#a9a6a1,#3d3d3a,#3d3d3a,#3d3d3a,#3d3d3a,#3d3d3a,#3d3d3a,#cac7c1,,,,,,,,,,,,,,,,#c7c4be,#2b2a27,#65635f,,,,,,,,,,,,,,,#c7c4be,#2b2a27,#2b2a27,#2b2a27,#2b2a27,#2b2a27,#2b2a27,#2b2a27,#2b2a27,,,#c7c4be,#2b2a27,#2b2a27,#2b2a27,#2b2a27,#2b2a27,#2b2a27,#2b2a27,#c7c4be,,,#65635f,#2b2a27,#2b2a27,#2b2a27,#2b2a27,#2b2a27,#2b2a27,#2b2a27,#97948f,,#97948f,#2b2a27,#575552,#65635f,#2b2a27,#2b2a27,#2b2a27,#2b2a27,#65635f,,,,,,,,,,,,#c7c4be,#2b2a27,#2b2a27,#2b2a27,#2b2a27,#2b2a27,#2b2a27,#2b2a27,#2b2a27,#c7c4be,,,,,,,,,,,,#bbb8b2,#2b2a27,#2b2a27,#2b2a27,#2b2a27,#2b2a27,#2b2a27,#2b2a27,#494844,,,#2b2a27,#2b2a27,#2b2a27,#2b2a27,#2b2a27,#2b2a27,#2b2a27,#2b2a27,#d3cfc9,#97948f,#2b2a27,#2b2a27,#2b2a27,#2b2a27,#2b2a27,#2b2a27,#2b2a27,#2b2a27,#2b2a27,,#97948f,#2b2a27,#2b2a27,#2b2a27,#2b2a27,#2b2a27,#2b2a27,#2b2a27,#72706b,,,#2b2a27,#2b2a27,#2b2a27,#2b2a27,#2b2a27,#2b2a27,#2b2a27,#2b2a27,#d3cfc9,,#2b2a27,#2b2a27,#2b2a27,#2b2a27,#494844,#65635f,#2b2a27,#2b2a27,#65635f,,#97948f,#2b2a27,#575552,#65635f,#2b2a27,#2b2a27,#2b2a27,#2b2a27,#65635f,,#d3cfc9,#3a3936,#2b2a27,#2b2a27,#2b2a27,#2b2a27,#2b2a27,#2b2a27,#2b2a27,#dedbd4,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,",
-    "second": ",,,,,,,,,,,,,,,,,#3d3d3a,#3d3d3a,#575653,#3d3d3a,#3d3d3a,#3d3d3a,#6f6e6a,,,,#6f6e6a,#3d3d3a,#4a4a46,#3d3d3a,#3d3d3a,#3d3d3a,#3d3d3a,,,#6f6e6a,#3d3d3a,#3d3d3a,#3d3d3a,#3d3d3a,#3d3d3a,#4a4a46,#3d3d3a,#6f6e6a,,,#3d3d3a,#3d3d3a,#3d3d3a,#3d3d3a,#3d3d3a,#3d3d3a,#3d3d3a,#3d3d3a,#9d9b96,,,#4a4a46,#3d3d3a,#3d3d3a,#3d3d3a,#4a4a46,#3d3d3a,#6f6e6a,,,,#7b7a76,#3d3d3a,#3d3d3a,#3d3d3a,#3d3d3a,#3d3d3a,#3d3d3a,,,,,,#d3cfc9,#2b2a27,#2b2a27,#c7c4be,,,,,#96a9bc,#3d6690,#3d6690,#3d6690,#3d6690,#3d6690,#3d6690,#3d6690,#c5cdd3,,#6987a5,#3d6690,#3d6690,#3d6690,#3d6690,#6987a5,#5e7fa0,#3d6690,#96a9bc,,#96a9bc,#3d6690,#3d6690,#3d6690,#3d6690,#3d6690,#3d6690,#3d6690,#486e95,#d1d6d9,,,,,#3a3936,#2b2a27,#97948f,,,,,#3d6690,#3d6690,#3d6690,#3d6690,#486e95,#3d6690,#3d6690,#3d6690,#c5cdd3,,,#6987a5,#3d6690,#3d6690,#3d6690,#3d6690,#3d6690,#3d6690,#6987a5,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,"
+    "bg": "#f3f3f3",
+    "ink": ",,,,,,,,,,,,,,,,#8f8f8f,#191919,#4a4a4a,#585858,#191919,#191919,#191919,#191919,#585858,,#191919,#191919,#191919,#191919,#2a2a2a,#191919,#191919,#191919,#c2c2c2,,#585858,#191919,#191919,#191919,#191919,#191919,#191919,#191919,#191919,#c2c2c2,#8f8f8f,#191919,#191919,#2a2a2a,#191919,#4a4a4a,#585858,#191919,#585858,,,#8f8f8f,#191919,#191919,#191919,#3a3a3a,#3a3a3a,#191919,#191919,#191919,#c2c2c2,#8f8f8f,#191919,#585858,#2a2a2a,#191919,#3a3a3a,#3a3a3a,#191919,#191919,,,#585858,#191919,#4a4a4a,#4a4a4a,#191919,#2a2a2a,#191919,#191919,#8f8f8f,,,,,,,,,,,,#585858,#191919,#191919,#191919,#191919,#191919,#191919,#191919,#191919,#c2c2c2,,#585858,#191919,#585858,#4a4a4a,#191919,#2a2a2a,#191919,#585858,,,,,,,,,,,,,,#4e7ebe,#1757ac,#2561b0,#1757ac,#1757ac,#1757ac,#1757ac,,,,#bccce1,#1757ac,#1757ac,#1757ac,#1757ac,#1757ac,#1757ac,#84a5cf,,,#84a5cf,#1757ac,#2561b0,#1757ac,#1757ac,#1757ac,#1757ac,#1757ac,#bccce1,,#4e7ebe,#1757ac,#1757ac,#1757ac,#1757ac,#1757ac,#1757ac,#1757ac,#4e7ebe,,#cad6e6,#1757ac,#1757ac,#1757ac,#1757ac,#1757ac,#1757ac,#1757ac,#4e7ebe,,#84a5cf,#1757ac,#1757ac,#1757ac,#1757ac,#1757ac,#1757ac,#1757ac,#1757ac,#a0b8d8,,#1757ac,#1757ac,#1757ac,#1757ac,#1757ac,#1757ac,#1757ac,#1757ac,#1757ac,,#4e7ebe,#1757ac,#1757ac,#1757ac,#1757ac,#1757ac,#2561b0,#1757ac,#4e7ebe,,,#1757ac,#1757ac,#1757ac,#1757ac,#1757ac,#1757ac,#1757ac,#1757ac,#84a5cf,,#4e7ebe,#1757ac,#1757ac,#1757ac,#1757ac,#1757ac,#1757ac,#1757ac,#4e7ebe,,,#1757ac,#1757ac,#1757ac,#1757ac,#1757ac,#1757ac,#1757ac,#4e7ebe,,,,,#84a5cf,#1757ac,#1757ac,#84a5cf,,,,,#1757ac,#1757ac,#1757ac,#1757ac,#1757ac,#1757ac,#1757ac,#1757ac,#bccce1,,#aec2dd,#1757ac,#1757ac,#1757ac,#1757ac,#1757ac,#1757ac,#1757ac,#4074b9,,#84a5cf,#1757ac,#1757ac,#1757ac,#1757ac,#1757ac,#1757ac,#1757ac,#1757ac,#1757ac,,#1757ac,#1757ac,#2561b0,#1757ac,#1757ac,#2561b0,#1757ac,#1757ac,#4e7ebe,,#bccce1,#1757ac,#1757ac,#1757ac,#1757ac,#1757ac,#1757ac,#1757ac,#1757ac,,#84a5cf,#1757ac,#1757ac,#1757ac,#1757ac,#1757ac,#1757ac,#1757ac,#1757ac,#cad6e6,,#1757ac,#1757ac,#1757ac,#1757ac,#1757ac,#1757ac,#1757ac,#1757ac,#bccce1,,,,,#1757ac,#1757ac,#1757ac,,,,,#84a5cf,#1757ac,#1757ac,#1757ac,#1757ac,#1757ac,#1757ac,#1757ac,#2561b0,,,#1757ac,#1757ac,#1757ac,#1757ac,#1757ac,#1757ac,#1757ac,#1757ac,#84a5cf,,#4e7ebe,#1757ac,#2561b0,#1757ac,#1757ac,#2561b0,#1757ac,#1757ac,#1757ac,,,#5c88c2,#1757ac,#1757ac,#1757ac,#1757ac,#1757ac,#1757ac,,,,#92aed4,#1757ac,#1757ac,#1757ac,#1757ac,#1757ac,#1757ac,#bccce1,,,,,,,,,,,,,#585858,#191919,#191919,#191919,#191919,#191919,#191919,#191919,#191919,#c2c2c2,,#191919,#191919,#191919,#191919,#191919,#191919,#191919,#191919,,,,,,,,,,,,,,#84a5cf,#1757ac,#1757ac,#1757ac,#1757ac,#1757ac,#1757ac,#bccce1,,,#bccce1,#1757ac,#1757ac,#1757ac,#1757ac,#1757ac,#1757ac,#84a5cf,,,#4e7ebe,#1757ac,#1757ac,#1757ac,#1757ac,#4074b9,#1757ac,#1757ac,#1757ac,#bccce1,#a0b8d8,#1757ac,#1757ac,#1757ac,#1757ac,#1757ac,#1757ac,#1757ac,#84a5cf,,#bccce1,#1757ac,#1757ac,#1757ac,#1757ac,#1757ac,#1757ac,#1757ac,#1757ac,,#84a5cf,#1757ac,#1757ac,#1757ac,#1757ac,#1757ac,#1757ac,#1757ac,#1757ac,#1757ac,#bccce1,,#2561b0,#1757ac,#1757ac,#1757ac,#2561b0,#1757ac,#4e7ebe,,,,#5c88c2,#1757ac,#1757ac,#1757ac,#1757ac,#1757ac,#1757ac,,,,,,,,,,,,,,,#4e7ebe,#1757ac,#2561b0,#1757ac,#1757ac,#1757ac,#1757ac,,,,#84a5cf,#1757ac,#1757ac,#1757ac,#1757ac,#1757ac,#1757ac,#bccce1,,#84a5cf,#1757ac,#1757ac,#1757ac,#1757ac,#1757ac,#4074b9,#1757ac,#1757ac,,,#84a5cf,#1757ac,#1757ac,#1757ac,#1757ac,#1757ac,#1757ac,#1757ac,#1757ac,,,#5c88c2,#1757ac,#1757ac,#1757ac,#1757ac,#1757ac,#1757ac,,,,#92aed4,#1757ac,#1757ac,#1757ac,#1757ac,#1757ac,#1757ac,#bccce1,,,,,,,,,,,,,,,,#c2c2c2,#191919,#585858,,,,,,,,,,,,,,,#c2c2c2,#191919,#191919,#191919,#191919,#191919,#191919,#191919,#191919,,,#c2c2c2,#191919,#191919,#191919,#191919,#191919,#191919,#191919,#c2c2c2,,,#585858,#191919,#191919,#191919,#191919,#191919,#191919,#191919,#8f8f8f,,#8f8f8f,#191919,#4a4a4a,#585858,#191919,#191919,#191919,#191919,#585858,,,,,,,,,,,,#c2c2c2,#191919,#191919,#191919,#191919,#191919,#191919,#191919,#191919,#c2c2c2,,,,,,,,,,,,#b5b5b5,#191919,#191919,#191919,#191919,#191919,#191919,#191919,#3a3a3a,,,#191919,#191919,#191919,#191919,#191919,#191919,#191919,#191919,#cecece,#8f8f8f,#191919,#191919,#191919,#191919,#191919,#191919,#191919,#191919,#191919,,#8f8f8f,#191919,#191919,#191919,#191919,#191919,#191919,#191919,#666666,,,#191919,#191919,#191919,#191919,#191919,#191919,#191919,#191919,#cecece,,#191919,#191919,#191919,#191919,#3a3a3a,#585858,#191919,#191919,#585858,,#8f8f8f,#191919,#4a4a4a,#585858,#191919,#191919,#191919,#191919,#585858,,#cecece,#2a2a2a,#191919,#191919,#191919,#191919,#191919,#191919,#191919,#dbdbdb,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,#e2e2e2,#e2e2e2,#e2e2e2,#e2e2e2,,#e2e2e2,,,#e2e2e2,#e2e2e2,#e2e2e2,#e2e2e2,#e2e2e2,#e2e2e2,#e2e2e2,#e2e2e2,#e2e2e2,#e2e2e2,#e2e2e2,#e2e2e2,#e2e2e2,#e2e2e2,#e2e2e2,#e2e2e2,#e2e2e2,#e2e2e2,#e2e2e2,#e2e2e2,#e2e2e2,#e2e2e2,#e2e2e2,#e2e2e2,#e2e2e2,#e2e2e2,#e2e2e2,#e2e2e2,#e2e2e2,#e2e2e2,#e2e2e2,#e2e2e2,#e2e2e2,,,#e2e2e2,,#e2e2e2,#e2e2e2,#e2e2e2,#e2e2e2,,,,,,,,",
+    "second": ",,,,,,,,,,,,,,,,,#1757ac,#1757ac,#326ab5,#1757ac,#1757ac,#1757ac,#4e7ebe,,,,#4e7ebe,#1757ac,#2561b0,#1757ac,#1757ac,#1757ac,#1757ac,,,#4e7ebe,#1757ac,#1757ac,#1757ac,#1757ac,#1757ac,#2561b0,#1757ac,#4e7ebe,,,#1757ac,#1757ac,#1757ac,#1757ac,#1757ac,#1757ac,#1757ac,#1757ac,#84a5cf,,,#2561b0,#1757ac,#1757ac,#1757ac,#2561b0,#1757ac,#4e7ebe,,,,#5c88c2,#1757ac,#1757ac,#1757ac,#1757ac,#1757ac,#1757ac,,,,,,#cecece,#191919,#191919,#c2c2c2,,,,,#d57d84,#b80a18,#b80a18,#b80a18,#b80a18,#b80a18,#b80a18,#b80a18,#e4b8bc,,#c6434e,#b80a18,#b80a18,#b80a18,#b80a18,#c6434e,#c33540,#b80a18,#d57d84,,#d57d84,#b80a18,#b80a18,#b80a18,#b80a18,#b80a18,#b80a18,#b80a18,#bc1825,#e8c7ca,,,,,#2a2a2a,#191919,#8f8f8f,,,,,#b80a18,#b80a18,#b80a18,#b80a18,#bc1825,#b80a18,#b80a18,#b80a18,#e4b8bc,,,#c6434e,#b80a18,#b80a18,#b80a18,#b80a18,#b80a18,#b80a18,#c6434e,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,"
    }
   }
  }
