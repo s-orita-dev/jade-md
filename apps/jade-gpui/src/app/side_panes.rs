@@ -144,12 +144,11 @@ impl JadeApp {
         let nav_icon = |i: Icon| icon(i, 15.).text_color(theme::side_muted());
         let query = self.search.read(cx).text().trim().to_lowercase();
         let el = match row {
+            // タブの＋・Ctrl+N と同じ動き（2026-12-27 のユーザーの決め。Electron 版の #btn-new-memo は、一覧に名前の欄を出す）
             HeadRow::NewMemo => row_box("new-memo".into(), 10., false)
-                .tooltip(crate::tooltip::tip(tr(
-                    "新規メモ（選択中のフォルダに、名前を決めて作る）",
-                )))
+                .tooltip(crate::tooltip::tip(tr("新規メモ (Ctrl+N)")))
                 .on_click(
-                    cx.listener(|this, _, window, cx| this.start_new_named(false, window, cx)),
+                    cx.listener(|_, _, window, cx| window.dispatch_action(Box::new(NewMemo), cx)),
                 )
                 .child(nav_icon(Icon::Plus))
                 .child(row_name(tr("新規メモ"))),

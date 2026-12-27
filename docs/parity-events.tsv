@@ -88,7 +88,7 @@ renderer/list.js	1048	dblclick	bar #2	未		R76 気づきにくい: タグの欄�
 renderer/list.js	1069	input	$('search')	済	app/mod.rs:537	検索欄の入力で絞り込む
 renderer/list.js	1073	scroll	$('list')	−		仮想スクロールの見える行の描き直し。GPUI の一覧が自分で描く
 renderer/list.js	1075	click	$('btn-sort')	済	app/sidebar.rs:197	
-renderer/list.js	1077	click	$('btn-new-memo')	済	app/sidebar.rs:206	
+renderer/list.js	1077	click	$('btn-new-memo')	済	app/side_panes.rs の HeadRow::NewMemo	わざと違える（R224）: 名前の欄を出さず、タブの＋・Ctrl+N と同じ動き
 renderer/list.js	1078	click	$('btn-new-folder')	済	app/sidebar.rs:215	
 renderer/list.js	1079	click	$('tagpane-head')	済	app/side_panes.rs:309	開閉して覚える
 renderer/list.js	1080	click	$('statuspane-head')	済	app/side_panes.rs:276	R76 直した（2026-11-28。画面は未確認）: ステータス・お気に入りの欄の開閉を ui-state.json の statusPaneOpen・favoritesOpen に覚える

@@ -74,7 +74,8 @@ impl Editor {
         let copy_done = self.copy_done;
         let cell_copy_done = self.cell_copy_done;
         let line_count = self.lines.len();
-        let lines = self.lines.clone();
+        // 作りかけの表（列の外に文字を打っている間など）は、表の情報を付けて描く（table_ops.rs）
+        let lines = self.lines_to_draw();
         // タイトル（ファイル名）と同じ先頭の見出しの行（控えめに描く）。新しいメモはタイトルが本文の 1 行目なので見ない
         let title_echo = (!self.is_new)
             .then(|| {
@@ -246,6 +247,12 @@ impl Editor {
                 let _ = weak.update(cx, |this, cx| this.check_caret_x(x_key, cx));
             });
         }
+        if self.fit_x.take() && nowrap {
+            let weak = weak.clone();
+            window.on_next_frame(move |_, cx| {
+                let _ = weak.update(cx, |this, cx| this.fit_body_x(cx));
+            });
+        }
         let body_shift = nowrap.then(|| self.hscroll.get());
         let body_paint = self.body_paint.clone();
         // 行番号の欄の幅（行番号を出さないときは 0）。全部の行・ブロックの行の切り方・表の横のスクロールが、この 1 つの値を使う
@@ -276,6 +283,7 @@ impl Editor {
         let wrap_before: Rc<Vec<usize>> = Rc::new(self.wrap_before_heads().to_vec());
         // 閲覧専用では、カーソルの行でも記号を見せない（reveal.js 39 行）
         let read_only = self.readonly || self.locked;
+        let always_marks = self.always_marks();
         // 描くと高さ 0 になる行を、本文のスクロールバーが位置に数えないよう、一覧に覚えさせる（scrollbar.rs の Tally。R216）
         // 描けなかった図・式があるかは、ブロックごとでなく描くたびに 1 回だけ引く（rich_view.rs の empty_tail_of）
         let any_failed = crate::webview::any_failed();
@@ -289,7 +297,7 @@ impl Editor {
                     .any(|l| line_revealed(read_only, frozen_reveal.as_ref(), &shown_rows, l))
             },
             |b| rich.empty_tail(b, any_failed),
-            preview::show_marks(),
+            always_marks,
         ));
         let found: Rc<Vec<Range<usize>>> = Rc::new(
             self.find
@@ -387,12 +395,17 @@ impl Editor {
                 )
             }))
             .on_action(cx.listener(|e, _: &CellPrev, w, cx| {
+                // 1 行目の表の最初のセルからは、確定して題の欄へ（title_focus.rs）
+                let to_title = e.cell_edit_line() == Some((0, 0));
                 e.finish_cell_edit(
                     true,
                     cell_edit::After::Move(table_edit::CellMove::Prev),
                     w,
                     cx,
-                )
+                );
+                if to_title {
+                    e.focus_title(w, cx);
+                }
             }))
             // ↑↓・PageUp・PageDown: 入力欄の中で止める（何もしない）
             .on_action(cx.listener(|_, _: &CellStay, _, _| {}))
@@ -430,6 +443,9 @@ impl Editor {
                     w,
                     cx,
                 )
+            }))
+            .on_action(cx.listener(|e, _: &CellExit, w, cx| {
+                e.finish_cell_edit(true, cell_edit::After::Exit, w, cx)
             }))
             .on_action(cx.listener(|e, _: &CellSave, w, cx| {
                 // 確定してから保存する
@@ -656,7 +672,7 @@ impl Editor {
                     // コードブロックの中の行。カーソルが箱の外なら、``` の行は高さを持たせない（描けなかった図の理由は残す）
                     let code = code_blocks.iter().find(|r| r.contains(&ix)).map(|r| {
                         // 記号を常に見せる設定では、囲みの行も枠の中に記号の色で見せる（Electron 版の codeblock.js は、記号を見せる行の囲みを隠さない）
-                        let mut c = code_row(&lines, r, ix, reveal_of(r) || preview::show_marks());
+                        let mut c = code_row(&lines, r, ix, reveal_of(r) || always_marks);
                         if c.copy.is_some() {
                             c.vars =
                                 crate::vars::has_vars(&crate::doc::code_block_text(&lines, ix));
@@ -686,7 +702,7 @@ impl Editor {
                     // 文の中の式（記号を隠して描く行だけ。コードの中は対象外。表の行の式はセルごとに分けて描く）
                     let maths = if !reveal
                         // 表示中の表のセルは、記号を常に見せる設定でも式を描く（Electron 版の table.js の inlineHtml）
-                        && (!preview::show_marks() || lines[ix].table.is_some())
+                        && (!always_marks || lines[ix].table.is_some())
                         && !matches!(lines[ix].kind, LineKind::Code | LineKind::Fence)
                     {
                         rich.inline_maths(ix, &lines[ix], window, cx)
@@ -704,6 +720,7 @@ impl Editor {
                         ),
                         scaled: scaled.clone(),
                         reveal,
+                        always_marks,
                         secret_reveal,
                         editable,
                         maths,
@@ -1159,6 +1176,8 @@ struct LineCtx {
     /// 記号を見せる行か（カーソルのある行。ドラッグで選んでいる間は、押す前にカーソルがあった行）。
     /// false なら、記号を隠して描く（表の行はセルの並び）
     reveal: bool,
+    /// カーソルの無い行でも記号を見せる編集欄か（Editor::always_marks。閲覧専用かも見る）
+    always_marks: bool,
     /// 秘密の値を伏せずに見せる行か（カーソル・選択がこの行にかかっている。表は全行でなく、その行だけ。
     /// 閲覧専用・共有モード中は無し）。Electron 版の reveal.js 62 行の secretRevealLines（activeLines）
     secret_reveal: bool,
@@ -1275,7 +1294,7 @@ fn table_shift(before: &str, font: f32, visible: f32) -> f32 {
 
 /// 区切り線の行に引く線（1px の --line。行の高さの真ん中）。カーソルのある行は記号だけで、線は引かない
 /// （Electron 版の livepreview.js の HorizontalRule）。`marks` は記号の字数（前後の空白を除く）
-fn rule_line(previewing: bool, marks: usize, zoom: f32) -> Option<Div> {
+fn rule_line(previewing: bool, always_marks: bool, marks: usize, zoom: f32) -> Option<Div> {
     let line = div()
         .absolute()
         .top(gpui::relative(0.5))
@@ -1287,7 +1306,7 @@ fn rule_line(previewing: bool, marks: usize, zoom: f32) -> Option<Div> {
             line.left(px(style::LINE_PAD_L))
                 .right(px(style::LINE_PAD_R)),
         )
-    } else if preview::show_marks() {
+    } else if always_marks {
         // 記号を常に見せる設定: 記号の右から行の右端まで（style.css 592 行 .cm-hr-src。--hr-x は記号の幅のおおよそ）
         let hr_x = (marks as f32 * 0.6 + 0.6) * 14. * zoom;
         Some(line.left(px(hr_x)).right_0())
@@ -1380,10 +1399,17 @@ fn render_line(ix: usize, line: &DocLine, mut ctx: LineCtx) -> gpui::AnyElement 
         )
         .pop()
     });
-    let mut highlights =
-        style::line_highlights(line, &*ctx.link_exists, &sels, marked, &found, current);
+    let mut highlights = style::line_highlights(
+        line,
+        &*ctx.link_exists,
+        &sels,
+        marked,
+        &found,
+        current,
+        ctx.always_marks,
+    );
     // ライブプレビュー: カーソルのない行は、記号を隠して描く（色付けの位置も表示の位置に直す）
-    let previewing = !ctx.reveal && !preview::show_marks();
+    let previewing = !ctx.reveal && !ctx.always_marks;
     // 記号を見せている [[メモ]] には下線を引かない（style.css 603 行の .cm-wikilink-raw）
     if !previewing {
         for (r, s) in &mut highlights {
@@ -1400,7 +1426,7 @@ fn render_line(ix: usize, line: &DocLine, mut ctx: LineCtx) -> gpui::AnyElement 
     // 文の途中の画像。画像の記号は隠し、その位置で文字を分けて間に画像を描く。カーソルのある行でも画像のまま
     // （Electron 版と同じ。記号は右クリックの「記号を表示して編集」で出す）
     let images: Vec<(Range<usize>, crate::image::ImageRef)> =
-        if !preview::show_marks() && !ctx.image_source {
+        if !ctx.always_marks && !ctx.image_source {
             image_view::inline_image_spans(line)
         } else {
             Vec::new()
@@ -1521,7 +1547,7 @@ fn render_line(ix: usize, line: &DocLine, mut ctx: LineCtx) -> gpui::AnyElement 
     let tip_conceal = conceal.clone();
     let tip_exists = ctx.link_exists.clone();
     let link_tips_off = ctx.link_tips_off;
-    let always_marks = preview::show_marks();
+    let always_marks = ctx.always_marks;
     // カーソルが行に触れている（記号を見せて編集している）行
     let active = ctx.reveal;
     for (k, (start, piece, hl)) in pieces.into_iter().enumerate() {
@@ -1799,7 +1825,14 @@ fn render_line(ix: usize, line: &DocLine, mut ctx: LineCtx) -> gpui::AnyElement 
     })
     .children(
         (line.kind == LineKind::Rule)
-            .then(|| rule_line(previewing, line.text.trim().len(), ctx.zoom))
+            .then(|| {
+                rule_line(
+                    previewing,
+                    ctx.always_marks,
+                    line.text.trim().len(),
+                    ctx.zoom,
+                )
+            })
             .flatten(),
     )
     // 右クリック: 本文のメニュー（editor/context_menu.rs）

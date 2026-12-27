@@ -5,6 +5,15 @@ use super::*;
 use crate::i18n::{n_, tr};
 use crate::style::JadeStyled as _;
 
+/// 作りかけの表に表の情報を付けた、描くための行の覚え（lines_to_draw）
+pub(super) struct LooseLines {
+    /// 元の行と本文の版・カーソル（行と、行の中の位置）
+    of: Rc<Vec<DocLine>>,
+    version: u64,
+    caret: (usize, usize),
+    drawn: Rc<Vec<DocLine>>,
+}
+
 impl Editor {
     /// 主のカーソルのある表（表の外・編集できないときは None）
     fn table_here(&self) -> Option<Table> {
@@ -17,13 +26,24 @@ impl Editor {
         table_edit::table_at(&self.lines, line, head - start)
     }
 
+    /// カーソルが、1 行目から始まる表の最初のセルにあるか（Shift+Tab で移る前のセルが無い）
+    pub(super) fn at_first_cell_of_top_table(&self) -> bool {
+        self.table_here()
+            .is_some_and(|t| t.lines.start == 0 && (t.row, t.col) == (0, 0))
+    }
+
     /// カーソルが表の中にあるか（コマンドパレットの表の操作を出すかに使う）
     pub fn in_table(&self) -> bool {
         self.table_here().is_some()
     }
 
     /// 表の行（`lines`）を書き直した文字にし、カーソルを置く。中身が同じならカーソルだけ動かす（未保存にしない）
-    fn write_table(&mut self, lines: Range<usize>, f: Formatted, cx: &mut Context<Self>) {
+    pub(super) fn write_table(
+        &mut self,
+        lines: Range<usize>,
+        f: Formatted,
+        cx: &mut Context<Self>,
+    ) {
         let from = self.buffer.line_range(lines.start).start;
         let to = if lines.is_empty() {
             from
@@ -41,10 +61,58 @@ impl Editor {
         self.edit_with(from..to, &f.text, caret, EditKind::Other, cx);
     }
 
-    /// Tab / Shift+Tab: 表の中なら次 / 前のセルへ（最後のセルで Tab を押すと行を足す）。表の外なら false
+    /// 見出しの行の列の外に打った文字で、列を足した表（当てはまらなければ None）
+    pub(super) fn table_outside_here(&self) -> Option<Table> {
+        if self.readonly || self.locked || self.has_extra() || !self.selection.is_empty() {
+            return None;
+        }
+        let head = self.selection.head;
+        let line = self.buffer.line_of(head);
+        let start = self.buffer.line_range(line).start;
+        table_edit::table_with_outside_cell(&self.lines, line, head - start)
+    }
+
+    /// 描く行。作りかけの表（見出しと区切りの行のセルの数が違う）があれば、表の行の情報を付けた写し（ふだんは今の行そのもの）
+    pub(super) fn lines_to_draw(&mut self) -> Rc<Vec<DocLine>> {
+        let head = self.selection.head;
+        let line = self.buffer.line_of(head);
+        let caret = (line, head - self.buffer.line_range(line).start);
+        let version = self.buffer.version();
+        // 写しは、本文とカーソルが同じ間は使い回す（スクロールのコマごとに全部の行を写さない）
+        if let Some(d) = &self.loose_lines
+            && d.version == version
+            && d.caret == caret
+            && Rc::ptr_eq(&d.of, &self.lines)
+        {
+            return d.drawn.clone();
+        }
+        self.loose_lines =
+            table_edit::lines_with_loose_tables(&self.lines, caret).map(|drawn| LooseLines {
+                of: self.lines.clone(),
+                version,
+                caret,
+                drawn: Rc::new(drawn),
+            });
+        self.loose_lines
+            .as_ref()
+            .map_or_else(|| self.lines.clone(), |d| d.drawn.clone())
+    }
+
+    /// Tab / Shift+Tab: 表の中なら次 / 前のセルへ（最後のセルで Tab を押すと行を足す）。
+    /// 見出しの行の列の外に文字を打って Tab なら、列を足してまた列の外へ。表の外なら false
     pub(super) fn table_tab(&mut self, forward: bool, cx: &mut Context<Self>) -> bool {
         let Some(t) = self.table_here() else {
-            return false;
+            let Some(t) = self.table_outside_here() else {
+                return false;
+            };
+            let lines = t.lines.clone();
+            let f = if forward {
+                t.caret_outside_header()
+            } else {
+                t.prev_cell()
+            };
+            self.write_table(lines, f, cx);
+            return true;
         };
         let lines = t.lines.clone();
         let f = if forward {
@@ -56,14 +124,45 @@ impl Editor {
         true
     }
 
-    /// Enter: 表の中なら下の行の同じ列へ（最後の行なら行を足す）。
+    /// Shift+Tab: 表の下の空の行（Enter・Shift+Enter で抜けた所）から、表の最後のセルへ戻る。当てはまらなければ false。
+    /// 伏せたセルのある表は、値が見えないように、罫線付きの表示のままセルを編集する
+    pub(super) fn table_back(&mut self, window: &mut Window, cx: &mut Context<Self>) -> bool {
+        if self.readonly || self.locked || self.has_extra() || !self.selection.is_empty() {
+            return false;
+        }
+        let line = self.buffer.line_of(self.selection.head);
+        let Some((last, col, at)) = table_edit::last_cell_above(&self.lines, line) else {
+            return false;
+        };
+        let secret = table_edit::table_at(&self.lines, last, 0)
+            .is_some_and(|t| table_edit::has_secret(&self.lines[t.lines]));
+        if secret {
+            self.start_cell_edit(last, col, None, window, cx);
+        } else {
+            self.move_to(self.buffer.line_range(last).start + at, false, cx);
+        }
+        true
+    }
+
+    /// Enter: 表の中なら下の行の同じ列へ。一番下の行なら、表の下へ抜ける（空の行なら消す）。見出しの行の列の外に打った文字は、列にして 2 行目へ。
     /// 「| 項目 | 値 |」だけの行の末尾なら、区切りの行と空の行を足して表にする。どちらでもなければ false
     pub(super) fn table_enter(&mut self, cx: &mut Context<Self>) -> bool {
         if !self.selection.is_empty() || self.has_extra() || self.readonly || self.locked {
             return false;
         }
-        if let Some(t) = self.table_here() {
+        if let Some(mut t) = self.table_here().or_else(|| self.table_outside_here()) {
             let lines = t.lines.clone();
+            // 区切りの行は、見出しの行と同じく 1 行目のデータの行へ（table_at は 1 行目のデータの行とみなす）
+            let on_separator = self.buffer.line_of(self.selection.head) == lines.start + 1;
+            if on_separator {
+                t.row = 0;
+            }
+            if t.at_last_row() {
+                t.drop_empty_last_row();
+                let text = t.format(0, 0).text;
+                self.exit_table(lines, Some(&text), cx);
+                return true;
+            }
             self.write_table(lines, t.next_row(), cx);
             return true;
         }
@@ -123,34 +222,31 @@ impl Editor {
         true
     }
 
-    /// Shift+Enter: 表を終えて、表の後ろの新しい行へ移る（表との間に空行を 1 行はさむ。
-    /// 表のすぐ下の行は、表の行とみなされることがあるため）。表の外なら false
+    /// Shift+Enter: 表を終えて、表の後ろの新しい行へ移る（表との間に空行を 1 行はさむ）。表の外なら false
     pub(super) fn exit_table_below(&mut self, cx: &mut Context<Self>) -> bool {
         let Some(t) = self.table_here() else {
             return false;
         };
-        let n = self.buffer.line_count();
-        let blank = |l: usize| {
-            l < n
-                && self.buffer.text()[self.buffer.line_range(l)]
-                    .trim()
-                    .is_empty()
-        };
-        let last = t.lines.end - 1;
-        if blank(last + 1) && blank(last + 2) {
-            // 空行が 2 つ: 2 つ目へ
-            let to = self.buffer.line_range(last + 2).start;
-            self.move_to(to, false, cx);
-        } else if blank(last + 1) {
-            // 空行が 1 つ: その後ろに行を足す
-            let at = self.buffer.line_range(last + 1).end;
-            self.edit(at..at, "\n", EditKind::Other, cx);
-        } else {
-            // 空行が無い（文末・すぐ下に文）: 空行と、新しい行を足す
-            let at = self.buffer.line_range(last).end;
-            self.edit(at..at, "\n\n", EditKind::Other, cx);
-        }
+        self.exit_table(t.lines, None, cx);
         true
+    }
+
+    /// 表（`lines` の行）の下の新しい行へカーソルを移す。`rewritten` なら、表をその文字に書き直すのと合わせて 1 回で戻せる
+    pub(super) fn exit_table(
+        &mut self,
+        lines: Range<usize>,
+        rewritten: Option<&str>,
+        cx: &mut Context<Self>,
+    ) {
+        let table =
+            self.buffer.line_range(lines.start).start..self.buffer.line_range(lines.end - 1).end;
+        let e = table_edit::exit_below(self.buffer.text(), table, rewritten);
+        if e.range.is_empty() && e.text.is_empty() {
+            self.move_to(e.caret, false, cx);
+        } else {
+            let caret = Selection::caret(e.caret);
+            self.edit_with(e.range, &e.text, caret, EditKind::Other, cx);
+        }
     }
 
     /// 貼り付け: Excel・スプレッドシートからコピーしたセル（タブ区切りで 2 行以上・同じ列数）なら表にして入れる。

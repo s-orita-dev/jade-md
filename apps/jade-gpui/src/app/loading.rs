@@ -231,6 +231,15 @@ impl JadeApp {
             .unwrap_or_default();
         let vault = Rc::new(loaded.vault);
         self.vault = Some(vault.clone());
+        // 名前の大文字・小文字だけが外で変わったメモの編集欄を、一覧の名前に付け替える。結果が古いかもしれない間（stale）は、
+        //   このアプリで変えた名前を前の名前に戻してしまうので、続く読み直しに任せる
+        if !loaded.from_cache && !stale {
+            for (from, to) in self.follow_case_renames(&vault, cx) {
+                if keep.as_ref() == Some(&from) {
+                    keep = Some(to);
+                }
+            }
+        }
         // フォルダの外のメモのうち、一覧に入ったもの（後からそのフォルダを開いた など）は、いつものメモにする
         if !loaded.from_cache {
             for (from, to) in self.adopt_loose(&vault, cx) {
@@ -353,6 +362,16 @@ impl JadeApp {
         }
         if let Some(file) = keep {
             match vault.find(&file) {
+                // 同じ名前の別の編集欄があるとき（外で消されたメモの、未保存の変更があるタブ）は、そちらへ入れ替えない（activate_tab と同じ）
+                Some(idx)
+                    if self.doc.as_ref().is_some_and(|d| {
+                        self.editor_of(&vault, idx, cx).as_ref() != Some(&d.editor)
+                    }) =>
+                {
+                    if let Some(d) = &mut self.doc {
+                        d.memo = None;
+                    }
+                }
                 Some(idx) => self.open_memo(idx, Jump::Keep, cx),
                 // 画像のファイルのタブは、メモの一覧には無いので、ファイルがある限りそのまま
                 None if self.files.iter().any(|f| f.file == file) => {}

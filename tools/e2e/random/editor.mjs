@@ -239,8 +239,14 @@ export async function play(app, { doc, ops }) {
       const scrollBefore = (await app.state()).editing.scroll;
       let pressed = null;
       if (o.op === 'type') await app.type(o.text);
-      else if (o.op === 'key') await app.key(o.key);
-      else if (o.op === 'cursor') await app.select(at(o.at));
+      else if (o.op === 'key') {
+        await app.key(o.key);
+        // 1 行目で戻す字下げの無い Shift+Tab は、題へ移る（title-shift-tab.test.mjs）。本文の操作を続けるので、同じ選択で本文へ戻す
+        if (o.key === 'Shift+Tab') {
+          const s = await app.state();
+          if (s.focus === 'other' && !s.modal && s.doc) await app.select(...s.doc.selection);
+        }
+      } else if (o.op === 'cursor') await app.select(at(o.at));
       else if (o.op === 'select') await app.select(at(o.from), at(o.to));
       else if (o.op === 'margin') pressed = await marginDrag(app, o, cur.text);
       else if (o.op === 'hover') await hoverLink(app, cur.text, o);

@@ -68,4 +68,20 @@ describe('本文を全部組み直しても、見ている所が飛ばない', (
       await app.send('frame');
       near(await topOf(app), before, '字体の設定');
     }));
+
+  // PR 1 で足した測り直し（set_locked）。記号の出る・出ないで、行の折り返しの段数が変わる
+  //   （全部の行を長くすると、middle が真ん中まで流せないので、4 行に 1 行だけ長くする）
+  it('（jade-rs）記号を常に見せる設定で、閲覧専用にしても、解除しても、一番上の行が変わらない', () => {
+    const doc = DOC.replaceAll(/^行 (\d+) の本文$/gm, (line, i) => (i % 4 === 0 ? `行 ${i} の [本文](https://example.com/${'a'.repeat(200)})` : line));
+    return withApp({ files: { '長い.md': doc }, prefs: { alwaysShowMarks: true } }, async (app) => {
+      const before = await middle(app);
+      for (const locked of [true, false]) {
+        await app.click('#tab-lock-1');
+        await app.waitFor((s) => s.doc?.locked === locked, { message: `閲覧専用が ${locked} になりません` });
+        await app.send('frame');
+        await app.send('frame');
+        near(await topOf(app), before, `閲覧専用 ${locked}`);
+      }
+    });
+  });
 });

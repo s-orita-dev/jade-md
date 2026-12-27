@@ -93,7 +93,7 @@ The first time Jade starts, it copies tabs, drafts, settings, and so on from the
 | `Ctrl+Alt+1`–`Ctrl+Alt+4` / `Ctrl+Alt+0` | Heading 1–4 / back to body text. Press again to remove |
 | `Ctrl+Shift+7` / `Ctrl+Shift+8` / `Ctrl+Shift+9` | Numbered list / bulleted list / checklist. Press again to remove |
 | `Ctrl+Enter` | Check or uncheck checklist items (all selected lines at once) |
-| `Tab` / `Shift+Tab` | Indent / outdent. In a list, nests the item under the previous one, or moves it back to its parent’s level, and renumbers. In a table, moves between cells |
+| `Tab` / `Shift+Tab` | Indent / outdent. In a list, nests the item under the previous one, or moves it back to its parent’s level, and renumbers. In a table, moves between cells. On the first line with nothing to outdent, `Shift+Tab` moves to the title (`Enter` or `↓` returns to the body) |
 | `Ctrl+Z` / `Ctrl+Y` | Undo / redo (`Ctrl+Shift+Z` also redoes) |
 | `Ctrl+Shift+[` / `Ctrl+Shift+]` | Fold / unfold at the cursor |
 | `Ctrl+Alt+[` / `Ctrl+Alt+]` | Fold all / unfold all |
@@ -126,14 +126,17 @@ Choose with `↑` and `↓`, insert with `Enter` or `Tab`, and close with `Esc`.
 
 | Action | Result |
 | --- | --- |
-| Click a cell of a rendered table | Edit it in place. `Enter` confirms and moves down, `Tab` / `Shift+Tab` moves to the next / previous cell, `Esc` cancels, `Shift+Alt+arrow` confirms and adds a column or row, and `Ctrl+S` confirms and saves. Confirming also realigns the column widths |
+| Click a cell of a rendered table | Edit it in place. `Enter` confirms and moves down, `Tab` / `Shift+Tab` moves to the next / previous cell (`Tab` in the last header cell shows the table as Markdown and moves outside to the right, or moves to the next row if the table has hidden values such as passwords), `Esc` cancels, `Shift+Enter` confirms and starts a new line after the table, `Shift+Alt+arrow` confirms and adds a column or row, and `Ctrl+S` confirms and saves. Confirming also realigns the column widths |
 | `Ctrl+click` a cell of a rendered table | Show the table as Markdown (with `\|`) and start editing at that cell |
 | `/table` | Pick a size (columns × rows, up to 8 × 8) from a grid and insert it. Choose with the arrow keys and press `Enter` |
 | Type only the header row and press `Enter` | Adds the separator row and an empty row, and moves to the first cell (see the example below) |
 | Paste cells from Excel or a spreadsheet | Inserts them as a table |
-| `Tab` / `Shift+Tab` | Next / previous cell. `Tab` in the last cell adds a row |
-| `Enter` | Move to the row below. In the last row, adds a row |
-| `Shift+Enter` | Leave the table and start a new line after it |
+| `Tab` / `Shift+Tab` | Next / previous cell. `Tab` in the last cell adds a row. `Tab` in the last header cell moves just outside the table, to the right |
+| Type outside the right edge of the header row (after the last `\|`), then `Tab` / `Enter` | Adds a column with that text as its header. `Tab` moves outside again so you can keep adding columns, and `Enter` moves to the first cell of the second row |
+| `Tab` / `Enter` outside the right edge of the header row without typing | Moves to the first cell of the second row without adding a column |
+| `Shift+Tab` just outside the header row, or on the empty line below the table | Returns to the table: to the last header cell from the right, or to the last cell from below |
+| `Enter` | Move to the row below. In the bottom row, leaves the table and starts a new line after it (an empty bottom row is removed, unless it is the only data row). While editing a cell of a rendered table, `Enter` in a bottom row that has text only confirms |
+| `Shift+Enter` | From any cell, leave the table and start a new line after it (also while editing a cell of a rendered table) |
 | `Esc` | Move to the line right after the table |
 | `Alt+↑` / `Alt+↓` | Swap the row with the one above / below. Outside a table, moves the line |
 | `Shift+Alt+→` / `Shift+Alt+←` | Add a column to the right / left |
@@ -155,7 +158,7 @@ Choose with `↑` and `↓`, insert with `Enter` or `Tab`, and close with `Esc`.
 
 Jade uses GitHub Flavored Markdown (GFM), plus its own extensions: `[[note links]]`, tags, callouts, Mermaid, math, footnotes, image widths, and variables.
 
-The line with the cursor shows its Markdown syntax. Other lines show the formatted result. To always show the syntax, turn on “Always show Markdown syntax” in Settings → Editor.
+The line with the cursor shows its Markdown syntax. Other lines show the formatted result. To always show the syntax, turn on “Always show Markdown syntax” in Settings → Editor. Even when it’s on, syntax stays hidden in read-only tabs, and in presentation mode when the body can’t be edited.
 
 Tables, Mermaid diagrams, math, and HTML blocks show their syntax only when the cursor is in them. Moving in with `↑` or `↓` from the line above or below also shows the syntax. Images stay images even with the cursor on them.
 
@@ -678,7 +681,7 @@ Right-click a note or folder inside your Box Drive folder (for example, `C:\User
 
 - **Preview tabs**: Clicking a note in the list opens it in a preview tab, with the tab name in italics. Opening another note from the list replaces that tab, so tabs don’t pile up. Clicking the tab or editing the note makes it a regular tab.
 - **Pin**: Right-click a tab and select “Pin tab” to move it to the left end, with a pin in place of its close button. Middle-click and “Close others (except pinned)” don’t close it. Click the pin to unpin it. Pins stay after a restart.
-- **Read-only**: The lock button at the right of the tab bar, or `Ctrl+Shift+E`, makes the tab read-only. The body, title, and tags can’t be changed, and a lock shows in front of the tab name. This prevents typing by accident while you follow a procedure. It’s set per tab and stays after a restart. Press it again to make the tab editable.
+- **Read-only**: The lock button at the right of the tab bar, or `Ctrl+Shift+E`, makes the tab read-only. The body, title, and tags can’t be changed, and a lock shows in front of the tab name. This prevents typing by accident while you follow a procedure. Markdown syntax stays hidden, even on the line with the cursor and even when “Always show Markdown syntax” is on. It’s set per tab and stays after a restart. Press it again to make the tab editable.
 - **Reorder**: Drag a tab to change the order. Drop it on the other pane’s tab bar to move it to that pane.
 - The “+” at the right of the tab bar creates a new note.
 
@@ -736,7 +739,7 @@ Switch pages (Appearance, Editor, Notes & tabs, List, Window, About) with the bo
 | --- | --- |
 | Appearance | Language (Match system, Japanese, or English. Match system uses Japanese when the Windows display language is Japanese, and English otherwise). Mode (Match system, Light, or Dark. Match system by default. The themes are Stone Light and Stone Dark). Frosted glass (lets the desktop show through behind the window. Off by default). Syntax colors (Theme colors, Dawn, Dusk, or a scheme you saved). Interface font size |
 | Editor | Font size, title font size, line height, body width. Body area (use the full width of the editor, or limit the body to the body width and center it). Show line numbers (off by default). Always show Markdown syntax (off by default). Highlight the cursor line (off by default). Show the formatting toolbar (off by default). Link preview |
-| Notes & tabs | Where new notes are saved (when you press `Ctrl+N`). Default title (Empty, Today’s date, or Today’s date and time). Template folder. Auto save (saves a set number of seconds after you stop typing. Off by default. New notes, read-only tabs, and notes changed by other apps aren’t saved automatically) and its delay |
+| Notes & tabs | Where new notes are saved (when you press `Ctrl+N`, the **+** next to the tabs, or **New note** in the sidebar). Default title (Empty, Today’s date, or Today’s date and time). Template folder. Auto save (saves a set number of seconds after you stop typing. Off by default. New notes, read-only tabs, and notes changed by other apps aren’t saved automatically) and its delay |
 | List | Excluded items (one per line, a name or a pattern like `*.log`. `node_modules` by default). File types in tree. Both are reread when you close settings. Full path (shows the full path of the note under the pointer at the bottom of the sidebar. Off by default). Show hidden folders (folders you hid by right-clicking them in the list and selecting “Hide this folder”) |
 | Window | On startup, open (Tabs from last time, or the Welcome page). Show Jade shortcut (`Ctrl+Shift+Space` by default. You can also choose “None”. A key another app uses can’t be registered). Quick capture shortcut (“None” by default. You can choose `Ctrl+Alt+N`). When closing the window (Hide in tray (keep running) by default, or Quit) |
 | About | Version. Update source (the shared folder that holds releases. When Jade starts and a new version is there, a notice at the bottom of the window tells you. If it’s empty, Jade doesn’t check). App data location (Open) |

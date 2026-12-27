@@ -22,7 +22,7 @@ renderer	tests.js	Setext の見出し: 文字の行の下に「-」だけを打�
 renderer	tests.js	記号を常に表示: リストの記号・コードブロックの ``` も見せる	ある	rs:always_shown_list_marks_by_kind；e2e:mdcolors:コードブロックの囲みの行	リストの記号とコードブロックの ``` の行を記号の色で見せる。
 renderer	tests.js	記号を常に表示: 箇条書きは記号を見せたまま、字下げ・ぶら下げ・字下げ線を付け、文頭はふだんの表示と同じ位置にする	一部	rs:flat_list_has_no_guides；rs:nested_list_guides_follow_ancestors；rs:numbered_parent_guide	入れ子の字下げ線は確かめる。記号を見せたままのぶら下げ・字下げと、文頭がふだんの表示と同じ位置になることは未確認。
 renderer	tests.js	記号を常に表示: 表・数式は、これまでどおりカーソルが無ければ描いた見た目にする	一部	e2e:mdcolors:表は、記号を常に見せていても	表は表示の表のまま。インラインの数式が描いた見た目のままかは未確認。
-renderer	tests.js	記号を常に表示: Mermaid は図にするので、``` の行を隠す扱いのまま。閲覧専用では整形した見た目にする	一部	rs:read_only_never_shows_marks；rs:mermaid_の囲みを見つける	閲覧専用で記号を見せないことは確かめる。記号を常に見せる設定で Mermaid の ``` の行を隠す扱いのままかは未確認（editor/render.rs の code_row）。
+renderer	tests.js	記号を常に表示: Mermaid は図にするので、``` の行を隠す扱いのまま。閲覧専用では整形した見た目にする	一部	rs:read_only_never_shows_marks；rs:read_only_hides_marks_even_if_always_shown；e2e:lock:記号を常に表示する設定でも、閲覧専用の間は；rs:mermaid_の囲みを見つける	閲覧専用で記号を見せないことは確かめる。記号を常に見せる設定で Mermaid の ``` の行を隠す扱いのままかは未確認（editor/render.rs の code_row）。
 renderer	tests.js	見た目どおりの文字: 見出し・装飾・インラインコード・引用・リンク・エスケープの記号を除く	ある	rs:記号を除いた文字	見た目どおりにコピーする文字（editor/shown_text.rs）。見出し・装飾・コード・引用・リンクを確かめる。
 renderer	tests.js	見た目どおりの文字: コードブロックは ``` の行を除き、中身はそのまま。リストの記号は残す	ある	rs:コードブロックの囲みと表の区切りの行は消す；rs:リストの記号とurlの無い括弧は残す	コードブロックの ``` を除き、リストの記号は残す。
 renderer	tests.js	見た目どおりの文字: 表は区切りの行を除き、セルをタブでつなぐ（セルの中の記号も除く）	ある	rs:コードブロックの囲みと表の区切りの行は消す；rs:表の見た目のまま選んだ文字はセルの文字	表は区切りの行を除きセルをタブでつなぐ。
@@ -126,8 +126,8 @@ renderer	tests.js	表: 空のデータ行も表示し、クリックで編集で
 renderer	tests.js	表のセル: URL だけでもリンクにする（コード・{{変数}} 入りは除く）	一部	rs:finds_links_and_footnotes_in_a_cell	[文字](URL) のセルの当たり判定だけ。URL だけのセルをリンクにする・全角括弧の手前で切る・コード・{{変数}} 入りは除く、は未確認（table_view.rs:925）
 renderer	tests.js	表: Ctrl+クリックは、そのセルの位置で記号の表示にする	無い		jade-rs で確かめるのは、表のセルの Ctrl+クリックで記号の表示にし、そのセルの位置にカーソルを置くこと（cell_edit.rs の説明・table_view.rs）
 renderer	tests.js	表: 右上の「Markdown で編集」で記号の表示にし、Esc で表の後ろへ出ると表の表示に戻る	無い		jade-rs で確かめるのは、表の右上の「Markdown で編集」で記号の表示にし、Esc で表の後ろへ出て表の表示に戻ること。e2e:lock の同名ケースは閲覧専用での出し入れだけ（table_view.rs:9）
-renderer	tests.js	表: Shift+Enter で表を抜け、空行をはさんだ新しい行へ移る（表は崩さない）	無い		jade-rs で確かめるのは、記号の表示の表で Shift+Enter を押すと、表を崩さず空行をはさんだ新しい行へ移ること（editor/mod.rs:396 の ExitTable・table_ops.rs の leave_table）
-renderer	tests.js	表: Shift+Enter — 空行が既にあれば、足りない分だけ行を足す	無い		jade-rs で確かめるのは、空行が既にあれば足りない分だけ行を足すこと（table_ops.rs の leave_table・render.rs:447 の exit_table_below）
+renderer	tests.js	表: Shift+Enter で表を抜け、空行をはさんだ新しい行へ移る（表は崩さない）	無い		jade-rs で確かめるのは、記号の表示の表で Shift+Enter を押すと、表を崩さず空行をはさんだ新しい行へ移ること（editor/mod.rs:396 の ExitTable・table_ops.rs の exit_table_below）
+renderer	tests.js	表: Shift+Enter — 空行が既にあれば、足りない分だけ行を足す	無い		jade-rs で確かめるのは、空行が既にあれば足りない分だけ行を足すこと（table_ops.rs の exit_table_below・render.rs:447 の exit_table_below）
 renderer	tests.js	表: セルの編集中に「Markdown で編集」を押すと、入力を確定してから記号の表示にする	無い		jade-rs で確かめるのは、セルの編集中に「Markdown で編集」を押すと入力を確定してから記号の表示にし、カーソルが表の先頭にあること（cell_edit.rs の blur 確定・table_view.rs）
 renderer	tests.js	表: セルの編集中の Ctrl+クリックは、入力を確定し、書き直した表のそのセルにカーソルを置く	無い		jade-rs で確かめるのは、セルの編集中の Ctrl+クリックで入力を確定し、書き直した表のそのセルにカーソルを置くこと（cell_edit.rs・table_view.rs）
 renderer	tests.js	表: セルの編集中の右クリックは、入力を確定してから、そのセルで行・列のメニューを出す	無い		jade-rs で確かめるのは、セルの編集中の右クリックで入力を確定してから、そのセルで行・列のメニューを出すこと（table_view.rs の右クリック・cell_edit.rs）

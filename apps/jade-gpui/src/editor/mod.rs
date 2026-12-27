@@ -41,6 +41,7 @@ mod svg_tiles;
 pub mod table_edit;
 mod table_ops;
 mod tags_cache;
+mod title_focus;
 pub mod transform;
 mod vars_dialog;
 pub mod visual;
@@ -196,6 +197,7 @@ actions!(
         CellColLeft,
         CellColRight,
         CellSave,
+        CellExit,
         CellStay,
         PickLeft,
         PickRight,
@@ -401,6 +403,7 @@ fn key_bindings(mapper: &dyn gpui::PlatformKeyboardMapper) -> Vec<KeyBinding> {
             CellColRight,
             Some("CellEdit > TextInput"),
         ),
+        KeyBinding::new("shift-enter", CellExit, Some("CellEdit > TextInput")),
         KeyBinding::new("ctrl-s", CellSave, Some("CellEdit > TextInput")),
         // ↑↓・PageUp・PageDown は入力欄の中で止める（Electron 版の入力欄と同じ。素通りするとアプリの割り当て（一覧の移り）に
         //   届き、セルの編集が確定せずに閉じて、打った字が消えた）
@@ -747,6 +750,8 @@ pub struct Editor {
     widest: std::cell::Cell<render::hscroll::Widest>,
     /// 一番広い幅を測ったときの拡大率（変わったら、測った幅は使えないので忘れる）
     widest_zoom: std::cell::Cell<f32>,
+    /// 閲覧専用の切り替えで記号の出る・出ないが変わったので、次に描いた後に、横にずらした量を新しい幅に収める（fit_body_x）
+    fit_x: std::cell::Cell<bool>,
     /// 今の行の配置（layouts）を描いた本文の版（違えば、行の番号がずれているかもしれないので、幅を測らない）
     layouts_version: std::cell::Cell<u64>,
     /// 前の描画の後に書き換えた行（今の行の番号の [始め, 終わり)）と、それが 1 回だけの「1 行を 2 行に分けた」書き換え（Enter）か。
@@ -869,6 +874,8 @@ pub struct Editor {
     tags_cache: tags_cache::TagsCache,
     /// カーソルのある、記号のまま出す表の横のスクロール（R78。render/table_scroll.rs）
     table_scroll: Option<render::table_scroll::TableScroll>,
+    /// 作りかけの表を描くための行の覚え（table_ops.rs の lines_to_draw）
+    loose_lines: Option<table_ops::LooseLines>,
     /// 表の横のスクロールバーのつまみをドラッグしている間（押した位置の x, そのときのずらす量）
     table_bar_drag: Option<(f32, f32)>,
 }
@@ -987,6 +994,7 @@ impl Editor {
             x_checked: Default::default(),
             widest: Default::default(),
             widest_zoom: Default::default(),
+            fit_x: Default::default(),
             layouts_version: std::cell::Cell::new(u64::MAX),
             edited: Default::default(),
             undrawn: Default::default(),
@@ -1046,6 +1054,7 @@ impl Editor {
             stats_cache: std::cell::Cell::new(None),
             tags_cache: Default::default(),
             table_scroll: None,
+            loose_lines: None,
             table_bar_drag: None,
         }
     }
@@ -1086,6 +1095,12 @@ impl Editor {
     /// 設定によらず、長い行をいつも折り返す（書き留め窓）
     pub fn set_always_wrap(&mut self) {
         self.always_wrap = true;
+    }
+
+    /// カーソルの無い行でも記号を見せるか（設定の「記号を常に表示する」と、閲覧専用か。preview::always_marks）。
+    /// 編集欄の中では、設定（preview::show_marks）を直に見ず、これを使う
+    pub(super) fn always_marks(&self) -> bool {
+        preview::always_marks(preview::show_marks(), self.readonly || self.locked)
     }
 
     /// 長い行を枠の中で折り返すか。読むだけの面（ヘルプ・履歴の中身など。readonly）と書き留め窓はいつも折り返し、
@@ -1147,13 +1162,26 @@ impl Editor {
         }
         let mut widest = self.widest.get();
         for (&ix, l) in self.layouts.borrow().iter() {
-            // 文の途中の画像で分けた行は、塊ごとに組むので、ここでは測らない（図・画像の行は単位 6 で扱う）
-            let Some(line) = self.lines.get(ix).filter(|_| l.pieces.is_none()) else {
+            let Some(line) = self.lines.get(ix) else {
                 continue;
             };
-            if let Some(end) = l.point_for(line.text.len(), false) {
+            let end = match &l.pieces {
+                // 文の途中の画像・式で分けた行は、一番広い塊を行の頭に置いたときの尻。塊は入りきらなければ下の段の頭に並ぶので、
+                //   並んだ後の尻では測らない（横に送っている間は 1 段に並んで、行が長く見える）
+                Some((segs, _)) => {
+                    let x = |t: &TextLayout, i| Some(t.position_for_index_biased(i, false)?.x);
+                    let left = segs.first().and_then(|(t, _)| x(t, 0));
+                    let width = segs
+                        .iter()
+                        .filter_map(|(t, _)| Some(x(t, t.len())? - x(t, 0)?))
+                        .reduce(Pixels::max);
+                    left.zip(width).map(|(left, width)| left + width)
+                }
+                None => l.point_for(line.text.len(), false).map(|end| end.x),
+            };
+            if let Some(end) = end {
                 widest.observe(
-                    render::hscroll::to_content(end.x.into(), p.left, p.offset),
+                    render::hscroll::to_content(end.into(), p.left, p.offset),
                     ix,
                 );
             }
@@ -1165,6 +1193,24 @@ impl Editor {
     fn body_max_offset(&self) -> f32 {
         self.observe_widest();
         render::hscroll::body_max(self.widest.get().width, 0., self.body_paint.get().width)
+    }
+
+    /// 記号を隠した（出した）後の描画で、行の幅を測り直し、横にずらした量を新しい上限に収める（行が縮んだのにずらした量が残ると、
+    /// 本文が左へ外れて空白に見える）
+    fn fit_body_x(&self, cx: &mut Context<Self>) {
+        if self.wraps() || self.body_paint.get().width <= 0. {
+            return;
+        }
+        // 頼んだ後に本文が変わり、今の配置では測れない。次に描いた後に、もう一度頼む
+        if self.layouts_version.get() != self.buffer.version() {
+            self.fit_x.set(true);
+            return;
+        }
+        self.widest.set(Default::default());
+        let max = self.body_max_offset();
+        self.hscroll.set(self.hscroll.get().min(max));
+        // ずらした量が同じでも、横のスクロールバーの長さが変わる
+        cx.notify();
     }
 
     /// 折り返さないとき、本文を横に `dx`（正なら右へ）だけ動かす（ホイール・スクロールバー）。行の頭と、一番広い行の尻で
@@ -1219,7 +1265,13 @@ impl Editor {
         if locked {
             self.commit_cell_edit_now(cx);
         }
+        // 「記号を常に表示する」がオンなら、記号の出る・出ないで折り返しと行の高さが変わるので、すべての行を測り直す
+        let marks = self.always_marks();
         self.locked = locked;
+        if marks != self.always_marks() {
+            self.remeasure(cx);
+            self.fit_x.set(true);
+        }
         self.lock_notified = false;
         self.completion = None;
         cx.notify();
@@ -1342,6 +1394,18 @@ impl Editor {
         self.title_saved = text.to_owned();
         self.title_input
             .update(cx, |i, cx| i.set_text(text.to_owned(), cx));
+    }
+
+    /// ファイルの名前が外で変わった: 保存した題を新しい名前にする。打ち替えた題（まだ保存していない）は、そのまま残す
+    pub fn follow_title(&mut self, stem: &str, cx: &mut Context<Self>) {
+        if self.title_saved == stem {
+            return;
+        }
+        if self.title_dirty() {
+            self.title_saved = stem.to_owned();
+        } else {
+            self.set_title_text(stem, cx);
+        }
     }
 
     /// frontmatter を、ファイルに書く前に替える（保存を書いている間に頼まれたステータス・タグの変更。この後の保存は、これを書く。

@@ -31,6 +31,18 @@ pub enum LineKind {
     Rule,
 }
 
+/// 表の行にしない種類の行（コードの中・見出し・箇条書き・引用）
+pub fn never_table(kind: &LineKind) -> bool {
+    matches!(
+        kind,
+        LineKind::Code
+            | LineKind::Fence
+            | LineKind::Heading(_)
+            | LineKind::ListItem
+            | LineKind::Quote
+    )
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum SpanKind {
     /// `[[ ]]` リンク
@@ -257,16 +269,7 @@ pub fn layout_with(body: &str, strip_headings: bool) -> Vec<DocLine> {
     }
     // 表（コードの中・見出し・箇条書き・引用は除く。行頭に | の無い表も読むので、| を含む箇条書きと引用を表にしない）
     let texts: Vec<&str> = out.iter().map(|l| l.text.as_str()).collect();
-    let tables = crate::table::find_tables(&texts, |i| {
-        matches!(
-            out[i].kind,
-            LineKind::Code
-                | LineKind::Fence
-                | LineKind::Heading(_)
-                | LineKind::ListItem
-                | LineKind::Quote
-        )
-    });
+    let tables = crate::table::find_tables(&texts, |i| never_table(&out[i].kind));
     // コールアウト（引用の行の並び）
     let quotes: Vec<(bool, &str)> = out
         .iter()

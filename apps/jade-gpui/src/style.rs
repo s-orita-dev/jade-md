@@ -235,7 +235,7 @@ fn bare_url(line: &DocLine, r: &Range<usize>) -> bool {
 /// 行の文字に付ける装飾（重ならない区間）。
 /// `link_exists` は [[リンク]] の先があるか（無いものは薄く出す）、
 /// `selected` は選択している範囲、`marked` は IME で変換中の範囲、`found` は検索の一致、`current` は今の一致
-/// （どれも行の文字の中の位置）
+/// （どれも行の文字の中の位置）。`always_marks` はカーソルの無い行でも記号を見せる編集欄か（Editor::always_marks）
 pub fn line_highlights(
     line: &DocLine,
     link_exists: &dyn Fn(&str) -> bool,
@@ -243,8 +243,10 @@ pub fn line_highlights(
     marked: Option<Range<usize>>,
     found: &[Range<usize>],
     current: Option<Range<usize>>,
+    always_marks: bool,
 ) -> Vec<(Range<usize>, HighlightStyle)> {
-    highlights(line, link_exists, selected, marked, found, current, false)
+    let place = Place::Body { always_marks };
+    highlights(line, link_exists, selected, marked, found, current, place)
 }
 
 /// 表示中の表のセルの文字の装飾。Electron 版のセルは HTML の strong・em・s・code・a で描く（table.js の inlineHtml）ので、
@@ -255,7 +257,16 @@ pub fn cell_highlights(
     link_exists: &dyn Fn(&str) -> bool,
     selected: &[Range<usize>],
 ) -> Vec<(Range<usize>, HighlightStyle)> {
-    highlights(line, link_exists, selected, None, &[], None, true)
+    highlights(line, link_exists, selected, None, &[], None, Place::Cell)
+}
+
+/// 装飾を付ける文字の場所
+#[derive(Clone, Copy, PartialEq)]
+enum Place {
+    /// 本文の行（`always_marks` はカーソルの無い行でも記号を見せる編集欄か）
+    Body { always_marks: bool },
+    /// 表示中の表のセル
+    Cell,
 }
 
 fn highlights(
@@ -265,8 +276,9 @@ fn highlights(
     marked: Option<Range<usize>>,
     found: &[Range<usize>],
     current: Option<Range<usize>>,
-    cell: bool,
+    place: Place,
 ) -> Vec<(Range<usize>, HighlightStyle)> {
+    let cell = place == Place::Cell;
     // コードの色付け・行の中の書式（太字など）を先に、リンク・タグの色を後に並べる（後のものの色が勝つ）
     let mut decos: Vec<(Range<usize>, Deco)> = line
         .syntax
@@ -321,7 +333,7 @@ fn highlights(
             decos.push((s.range.clone(), Deco::Underline(under)));
         }
     }
-    if crate::editor::preview::show_marks() && !cell {
+    if place == (Place::Body { always_marks: true }) {
         decos.extend(always_mark_decos(line));
     }
     decos.extend(quote_decos(line));
@@ -717,6 +729,7 @@ mod tests {
             None,
             &[0..3, 4..7],
             Some(4..7),
+            false,
         );
         let bg = |r: Range<usize>| {
             hl.iter()
@@ -760,7 +773,7 @@ mod tests {
     /// 行の中の `at` の文字（`text` の中の位置）に付く書式
     fn style_at(text: &str, at: usize) -> HighlightStyle {
         let line = &crate::doc::layout_with(text, false)[0];
-        line_highlights(line, &|_| true, &[], None, &[], None)
+        line_highlights(line, &|_| true, &[], None, &[], None, false)
             .into_iter()
             .find(|(r, _)| r.contains(&at))
             .map_or_else(HighlightStyle::default, |(_, s)| s)
@@ -915,7 +928,7 @@ mod tests {
     #[test]
     fn marks_are_thin_and_footnote_def_is_link() {
         let lines = crate::doc::layout_with("## 見出し\n**太**\n[^1]: 説明", false);
-        let hl = |ix: usize| line_highlights(&lines[ix], &|_| true, &[], None, &[], None);
+        let hl = |ix: usize| line_highlights(&lines[ix], &|_| true, &[], None, &[], None, false);
         let weight_at = |ix: usize, at: usize| {
             hl(ix)
                 .into_iter()
@@ -933,7 +946,7 @@ mod tests {
         // {{変数}} は強調色の 600（style.css 816 行）
         let var = &crate::doc::layout_with("値は {{名前}} です", false)[0];
         let at = var.text.find("{{").unwrap();
-        let style = line_highlights(var, &|_| true, &[], None, &[], None)
+        let style = line_highlights(var, &|_| true, &[], None, &[], None, false)
             .into_iter()
             .find(|(r, _)| r.start == at)
             .map(|(r, s)| (r.len(), s.font_weight));

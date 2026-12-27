@@ -618,6 +618,96 @@ describe('本文の編集のキー操作', () => {
     assert.equal((await app.state()).focus, 'editor', 'コマンドのあと、編集欄にフォーカスが戻らない');
   });
 
+  it('（jade-rs）表: 見出しの最後のセルの Tab で列の外へ出て、文字を打って Tab で列を足し続け、Enter で 2 行目へ移る', async () => {
+    const grid = '| 名前 | 値  |\n| ---- | --- |\n| a    | 1   |';
+    await app.setDoc(grid, grid.indexOf('値') + 1);
+    await app.key('Tab');
+    await app.type('備考');
+    await app.key('Tab');
+    const three = '| 名前 | 値  | 備考 |\n| ---- | --- | ---- |\n| a    | 1   |      |';
+    assert.equal(await app.doc(), X(three, '（外した値）'));
+    // カーソルはまた列の外。続けて打って Enter なら、列を足して 2 行目の最初のセルへ
+    await app.type('日付');
+    await app.key('Enter');
+    await app.type('b');
+    assert.equal(await app.doc(), X('| 名前 | 値  | 備考 | 日付 |\n| ---- | --- | ---- | ---- |\n| ab    | 1   |      |      |', '（外した値）'));
+  });
+
+  it('（jade-rs）表: 一番下の行の Enter で表の下へ抜け、空の行なら消す（Ctrl+Z 1 回で戻る）', async () => {
+    const grid = '| 名前 | 値  |\n| ---- | --- |\n| a    | 1   |';
+    await app.setDoc(grid, grid.length - 4);
+    await app.key('Tab');
+    const added = grid + '\n|      |     |';
+    assert.equal(await app.doc(), X(added, '（外した値）'), '最後のセルの Tab で行が増えない');
+    await app.key('Enter');
+    assert.equal(await app.doc(), grid + '\n\n', '空の行が消えて抜けていない');
+    await app.key('Ctrl+Z');
+    assert.equal(await app.doc(), added, 'Ctrl+Z 1 回で戻らない');
+    // 文字のある一番下の行では、行を足さずに抜ける
+    await app.setDoc(grid, grid.length - 4);
+    await app.key('Enter');
+    await app.type('後ろ');
+    assert.equal(await app.doc(), grid + '\n\n後ろ');
+  });
+
+  it('（jade-rs）表: 表示中の表のセルの編集中も、Shift+Enter と、空の一番下の行の Enter で表の下へ抜ける', async () => {
+    const grid = '| 名前 | 値  |\n| ---- | --- |\n| a    | 1   |';
+    const tail = '\n\n\n後ろ';
+    await app.setDoc(grid + tail, (grid + tail).length);
+    await clickCell(2, 1);
+    await app.waitFor((s) => s.editing?.cell?.focused, { message: 'セルの入力欄が出ません' });
+    await app.type('0');
+    await app.key('Shift+Enter');
+    await app.waitFor((s) => !s.editing?.cell, { message: 'セルの編集が終わりません' });
+    await app.type('次');
+    assert.equal(await app.doc(), X(grid.replace('1  ', '10 ') + '\n\n次\n後ろ', '（外した値）'));
+    // Tab で足した空の行は、Enter で消えて抜ける
+    await app.setDoc(grid + tail, (grid + tail).length);
+    await clickCell(2, 1);
+    await app.waitFor((s) => s.editing?.cell?.focused, { message: 'セルの入力欄が出ません' });
+    await app.key('Tab');
+    await app.waitFor((s) => s.editing?.cell?.row === 2 && s.editing.cell.focused, { message: '足した行のセルの入力欄が出ません' });
+    await app.key('Enter');
+    await app.waitFor((s) => !s.editing?.cell, { message: 'セルの編集が終わりません' });
+    assert.equal(await app.doc(), grid + tail);
+  });
+
+  it('（jade-rs）表: 列の外と、表の下の空の行から、Shift+Tab で表に戻る', async () => {
+    const grid = '| 名前 | 値  |\n| ---- | --- |\n| a    | 1   |';
+    // 見出しの最後のセルから Tab で列の外へ出て、Shift+Tab で戻る
+    await app.setDoc(grid, grid.indexOf('値') + 1);
+    await app.key('Tab');
+    await app.key('Shift+Tab');
+    await app.type('段');
+    assert.equal(await app.doc(), X(grid.replace('値', '値段'), '（外した値）'));
+    // 一番下の行から Enter で抜けて、Shift+Tab で最後のセルへ戻る（空行は足したまま）
+    await app.setDoc(grid, grid.length - 4);
+    await app.key('Enter');
+    await app.key('Shift+Tab');
+    await app.type('0');
+    assert.equal(await app.doc(), grid.replace('1 ', '10 ') + '\n\n');
+  });
+
+  it('（jade-rs）表: 伏せたセルのある表へ Shift+Tab で戻ると、罫線付きの表示のまま編集する', async () => {
+    const grid = '| 名前 | パスワード |\n| ---- | ---------- |\n| a    | abc123     |';
+    await app.setDoc(grid + '\n\n', grid.length + 2);
+    await app.key('Shift+Tab');
+    await app.waitFor((s) => s.editing?.cell?.focused && s.editing.cell.row === X(1, 9) && s.editing.cell.col === 1, { message: '最後のセルの入力欄が出ません' });
+    await app.key('Escape');
+  });
+
+  it('（jade-rs）表: 見出しの最後のセルを変えずに Tab で列の外へ出ても、本文を書き換えない', async () => {
+    const loose = '|名前|値|\n|-|-|\n|a|1|\n\n後ろ';
+    await app.setDoc(loose, loose.length);
+    await clickCell(0, 1);
+    await app.waitFor((s) => s.editing?.cell?.focused, { message: 'セルの入力欄が出ません' });
+    await app.key('Tab');
+    await app.waitFor((s) => !s.editing?.cell, { message: '列の外へ出ません' });
+    assert.equal(await app.doc(), X(loose, '（外した値）'));
+    await app.type('備考');
+    assert.equal(await app.doc(), loose.replace('|値|', '|値|備考'));
+  });
+
   it('設定: 行番号の表示を切り替える', async () => {
     await app.setDoc('一\n二');
     const shown = async () => (await gutterGlyphs()).length > 0;

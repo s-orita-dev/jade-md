@@ -78,6 +78,24 @@ describe('閲覧専用', () => {
     });
   });
 
+  // jade-rs で足したケース（動きは Electron 版の reveal.js 33 行と同じだが、Electron 版の E2E には無い）。2026-12-27 に直すまでは、「記号を常に表示する」がオンだと、閲覧専用でも ## や ** が出たままだった
+  it('（jade-rs）記号を常に表示する設定でも、閲覧専用の間は記号を隠し、解除するとすぐに出る', async () => {
+    const lineTexts = (s) => s.lock.editor.lines.map((l) => l.text).join('\n');
+    if (!(await app.state()).doc.locked) await app.key('Ctrl+Shift+E');
+    await app.select((await app.doc()).length); // 見出し・太字の行からカーソルを離す
+    await app.command('Markdown の記号を常に表示する');
+    await app.waitFor((s) => s.editing?.prefs.alwaysShowMarks, { message: '記号を常に表示になりません' });
+    const hidden = (s) => s.doc.locked && lineTexts(s).includes('見出し') && !lineTexts(s).includes('## ') && !lineTexts(s).includes('**');
+    const shown = (s) => !s.doc.locked && lineTexts(s).includes('## 見出し') && lineTexts(s).includes('**太字**');
+    await app.waitFor(hidden, { message: '閲覧専用なのに、記号が出ている' });
+    await app.click(LOCK); // 解除
+    await app.waitFor(shown, { message: '解除しても、記号が出ない' });
+    await app.click(LOCK); // もう一度閲覧専用に
+    await app.waitFor(hidden, { message: '閲覧専用に戻しても、記号が残った' });
+    await app.command('Markdown の記号をカーソルの所だけ表示する');
+    await app.waitFor((s) => !s.editing?.prefs.alwaysShowMarks, { message: '設定が戻りません' });
+  });
+
   // 以前は、表を描き直さなかったため、閲覧専用にしても「Markdown で編集」が残っていた
   it('表の「Markdown で編集」は、閲覧専用で消え、解除すると出る', async () => {
     // 閲覧専用で、カーソルが表の外にある所から始める

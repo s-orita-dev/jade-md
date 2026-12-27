@@ -4,7 +4,7 @@
 //   （2026-11-30 の目で見るレビューの D1。ユーザーはこの設定で、パスワードを書いたメモを使っている）
 //   確かめ方: 窓全体に描いた字（字ごとの文字）を行に並べ、秘密の値が 1 か所も現れないこと
 import assert from 'node:assert/strict';
-import { describe, it, before, after, App } from '../lib.mjs';
+import { describe, it, before, after, App, X } from '../lib.mjs';
 
 // 伏せる値（ほかの所に出ない字の並びにする。英数字と「-」だけなので、伏せた字の「•」と取り違えない）
 const SECRETS = [
@@ -127,6 +127,56 @@ describe('（jade-rs）秘密の値の伏せ字', () => {
       });
     }
     assert.deepEqual(bad, [], '表の別の行にカーソルがあるのに、秘密のセルが見える');
+  });
+
+  // 列の外に打つと、見出しと区切りの行の列の数が合わず、その間だけ表とみなされなくなる。伏せ字が外れ、字体と行の高さも変わった
+  it('（jade-rs）見出しの列の外に文字を打っている間も、秘密のセルは伏せたまま、表の字体と行の高さも変わらない', async () => {
+    await app.setPrefs({ alwaysShowMarks: false });
+    const table = '| 項目 | 値 |\n|---|---|\n| password | tablesecretvalue |\n';
+    await app.setDoc(table, table.indexOf('\n'));
+    await app.waitFor((s) => drawn(s).some((l) => l.includes('| password')), { message: '表が記号のまま出ません' });
+    // 「password」の頭の字の、字体・大きさと上下の位置
+    const look = async () => {
+      const { glyphs } = await app.painted({ x: 0, y: 0, w: 10000, h: 10000 });
+      const g = glyphs.filter((g) => g.font?.text === 'w');
+      return g.map((g) => [g.font.family, g.font.size, Math.round(g.bounds[1])]);
+    };
+    const before = await look();
+    assert.ok(before.length > 0, '表の字が描かれていない');
+    await app.type('備考');
+    const s = await app.waitFor((s) => drawn(s).some((l) => l.includes('備考')), { message: '打った字が描かれません' });
+    assert.equal(drawn(s).some((l) => l.includes('tablesecretvalue')), X(false, true), '秘密のセルが見える');
+    assert.ok(!(await paintedRows(app)).some((r) => r.includes('tablesecretvalue')), '秘密のセルを画面に描いた');
+    assert.deepEqual(await look(), before, '表の字体か行の位置が変わった');
+    await app.setDoc(MEMO, 0);
+  });
+
+  // 打ったまま Tab を押さずにカーソルを動かすと、見出しと区切りの行の列の数が合わないまま残る
+  it('（jade-rs）見出しの列の外に文字を打ったまま、カーソルを動かしても閲覧専用にしても、秘密のセルは伏せたまま', async () => {
+    await app.setPrefs({ alwaysShowMarks: false });
+    const text = '| 項目 | 値 |備考\n|---|---|\n| password | tablesecretvalue |\n\n後ろの文';
+    const bad = [];
+    const look = async (name) => {
+      await new Promise((r) => setTimeout(r, 200));
+      const seen = drawn(await app.state()).some((l) => l.includes('tablesecretvalue'));
+      if (seen || (await paintedRows(app)).some((r) => r.includes('tablesecretvalue'))) bad.push(name);
+    };
+    await app.setDoc(text, text.indexOf('\n'));
+    for (const key of ['Home', 'Shift+End', 'Ctrl+End']) {
+      await app.key(key);
+      await look(key);
+    }
+    await app.key('Ctrl+Shift+E');
+    await look('閲覧専用');
+    await app.key('Ctrl+Shift+E');
+    // カーソルを値の行に置けば、その行だけ見せて編集できる
+    const cell = text.indexOf('tablesecretvalue') + 2;
+    await app.select(cell);
+    await app.waitFor((s) => s.doc.selection[1] === cell && drawn(s).some((l) => l.includes('tablesecretvalue')), {
+      message: '値の行で値が見えません',
+    });
+    assert.deepEqual(bad, X([], ['外した値']));
+    await app.setDoc(MEMO, 0);
   });
 
   it('（jade-rs）見出しの行の「password: 値」は伏せない（Electron 版の secrets.js は見出しの行を対象にしない）', async () => {

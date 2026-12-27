@@ -293,7 +293,13 @@ impl JadeApp {
             .values()
             .map(|o| o.editor.read(cx))
             .filter(|e| !e.is_new && e.is_dirty())
-            .map(|e| (e.file.clone(), e.body_text().to_owned()))
+            // 名前は一覧のものにそろえる（下の source と比べる。大文字・小文字だけ違うと、打った字に下書きを重ねる）
+            .map(|e| {
+                let file = vault
+                    .find(&e.file)
+                    .map_or(&e.file, |i| &vault.memos()[i].file);
+                (file.clone(), e.body_text().to_owned())
+            })
             .collect();
         let mut carried: Vec<Draft> = Vec::new();
         self.restoring_drafts = true;
@@ -509,7 +515,12 @@ impl JadeApp {
                 .iter()
                 .map(|o| memo(&o.file).map_or(o.file.as_str(), |m| m.file.as_str())),
             |f| self.loose_readable(f) || verified(f, memo(f).is_some_and(|m| !m.broken), &failed),
-            |f| self.editors.contains_key(f),
+            |f| {
+                self.editors.contains_key(f)
+                    || vault
+                        .find(f)
+                        .is_some_and(|i| self.editor_of(vault, i, cx).is_some())
+            },
         );
         // 元のメモのタブに置き換えるのは、今のペインのタブだけ（下の insert_before・close は今のペインを触る）。
         //   出していない方のペインの下書きは、元のパスを覚えたまま、今のペインに来てからの読み直しで戻す

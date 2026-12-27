@@ -179,3 +179,4 @@ renderer/themelist.js	Ledger は帳面の形で固定です	−		形は 1 つだ
 renderer/mdcolors.js	朝桜	−		標準の配色は Dawn・Dusk の 2 つにした（2026-12-21）。朝桜は Dawn に名前を替えた（id は同じ）
 renderer/mdcolors.js	若竹	−		標準の配色は Dawn・Dusk の 2 つにした（2026-12-21）。若竹を選んでいた設定は Dawn に替える（prefs.rs の migrate_md_schemes）
 renderer/mdcolors.js	翠夜	−		標準の配色は Dawn・Dusk の 2 つにした（2026-12-21）。翠夜を選んでいた設定は Dusk に替える（prefs.rs の migrate_md_schemes）
+renderer/index.html	新規メモ（選択中のフォルダに、名前を決めて作る）	−		わざと違える。2026-12-27 のユーザーの決めで、一覧の「新規メモ」をタブの＋・Ctrl+N と同じ動きにし、吹き出しも同じ「新規メモ (Ctrl+N)」にした（R224）。名前を決めて作るのは、コマンドパレットの「新規メモ（名前を決めて作成）」

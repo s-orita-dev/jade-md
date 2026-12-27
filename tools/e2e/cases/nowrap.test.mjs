@@ -43,6 +43,9 @@ const FIND_AT = FIND.indexOf('かくれんぼ');
 // 分割の右のペインに開くメモ
 const OTHER = `# 別\n一\n${LONG}\n`;
 
+// 文の途中に置く小さな画像
+const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
+
 // メモを開き、行の枠が落ち着くまで待つ（開いた直後は、前の描画の幅で紙の余白を決めていて、次のコマで行の左の端と幅が
 //   変わる。render.rs の page_pad）。変わる前の枠で測ると、カーソルの位置の確かめがずれる
 async function openLong(app, name = '長い') {
@@ -266,6 +269,70 @@ describe('（jade-rs）設定「長い行を枠の中で折り返す」', () => 
       await app.send('frame');
       assert.equal(await px(), 0, 'いちばん左まで戻しても、行の頭で止まらない');
     }));
+
+  // PR 1 のレビューの指摘: 閲覧専用にすると、リンクの URL などの記号が隠れて行が短くなる。前は、横に送った量と一番広い幅が
+  //   そのまま残り、本文が左へ外れて空白に見えた
+  it('（jade-rs）記号を常に見せる設定で横に送ったまま閲覧専用にしても、縮んだ行に合わせて戻り、本文が見える', () => {
+    const doc = `# 縮む\n一\n[文字](https://example.com/${'a'.repeat(600)})\n二\n三\n`;
+    return withApp({ files: { '縮む.md': doc }, prefs: { lineWrap: false, alwaysShowMarks: true } }, async (app) => {
+      await openLong(app, '縮む');
+      const row = await app.target('#ln-2');
+      await app.wheelAt(row.x + row.w / 2, row.y + row.h / 2, 300, { mods: 'Shift' });
+      await app.send('frame');
+      assert.ok((await app.state()).editing.hscroll.px > 500, '横に送れていない');
+      await app.click('#tab-lock-1');
+      await app.waitFor((s) => s.doc?.locked && s.editing.hscroll.px === 0 && s.editing.hscroll.widest[0] < s.editing.hscroll.width, {
+        message: '閲覧専用にして行が縮んでも、横にずれたまま',
+      });
+    });
+  });
+
+  // 追加のレビューの指摘: 文の途中に画像がある行の幅を測っていなかった（observe_widest）ので、行が長いままでも行の頭へ戻した
+  it('（jade-rs）文の途中に画像がある長い行を横に送ったまま、閲覧専用にしても、設定を変えても、見ている所が戻らない', () => {
+    const doc = `# 画像\n一\n文 ![](p.png) ${LONG}\n二\n三\n`;
+    return withApp({ files: { '画像.md': doc, 'p.png': PNG }, prefs: { lineWrap: false, alwaysShowMarks: true } }, async (app) => {
+      await openLong(app, '画像');
+      const row = await app.target('#ln-2');
+      await app.wheelAt(row.x + row.w / 2, row.y + row.h / 2, 10, { mods: 'Shift' });
+      await app.send('frame');
+      const before = (await app.state()).editing.hscroll.px;
+      assert.ok(before > 100, `横に送れていない（${before}）`);
+      await app.click('#tab-lock-1');
+      await app.waitFor((s) => s.doc?.locked, { message: '閲覧専用になりません' });
+      await app.holds((s) => Math.abs(s.editing.hscroll.px - before) < 1, { message: '閲覧専用にすると、長いままの行が横に戻った' });
+      await app.setPrefs({ lineHeight: 2.4 });
+      await app.holds((s) => Math.abs(s.editing.hscroll.px - before) < 1, { message: '設定を変えると、長いままの行が横に戻った' });
+    });
+  });
+
+  // PC の画面での確認で見つかった: 画像か式で分けた短い行が見えているだけで、縮んだ行に合わせて戻らず、本文が全部空白になった
+  it('（jade-rs）文の途中に画像がある短い行が見えていても、閲覧専用で縮んだ行に合わせて戻り、本文が見える', () => {
+    const doc = `# 混ざり\n一\n[文字](https://example.com/${'a'.repeat(500)})\n文の途中に ![](p.png) 画像がある短い行\n三\n`;
+    return withApp({ files: { '混ざり.md': doc, 'p.png': PNG }, prefs: { lineWrap: false, alwaysShowMarks: true } }, async (app) => {
+      await openLong(app, '混ざり');
+      const row = await app.target('#ln-2');
+      await app.wheelAt(row.x + row.w / 2, row.y + row.h / 2, 300, { mods: 'Shift' });
+      await app.send('frame');
+      assert.ok((await app.state()).editing.hscroll.px > 500, '横に送れていない');
+      await app.click('#tab-lock-1');
+      await app.waitFor((s) => s.doc?.locked && s.editing.hscroll.px === 0, { message: '閲覧専用にして行が縮んでも、横にずれたまま' });
+    });
+  });
+
+  // レビューの指摘: 横に送っている間は、画像で分けた塊が 1 段に並んで長く見える。並んだ尻で測ると、頭まで戻らなかった
+  it('（jade-rs）画像の前後の文字がそれぞれ枠に収まるなら、横に送ったまま閲覧専用にすると、行の頭まで戻る', () => {
+    const part = 'abcdefghij '.repeat(8); // 1 つなら枠（約 700px）に収まり、2 つ並ぶとはみ出す
+    const doc = `# 塊\n一\n[文字](https://example.com/${'a'.repeat(500)})\n${part}![](p.png)${part}\n三\n`;
+    return withApp({ files: { '塊.md': doc, 'p.png': PNG }, prefs: { lineWrap: false, alwaysShowMarks: true } }, async (app) => {
+      await openLong(app, '塊');
+      const row = await app.target('#ln-2');
+      await app.wheelAt(row.x + row.w / 2, row.y + row.h / 2, 300, { mods: 'Shift' });
+      await app.send('frame');
+      assert.ok((await app.state()).editing.hscroll.px > 500, '横に送れていない');
+      await app.click('#tab-lock-1');
+      await app.waitFor((s) => s.doc?.locked && s.editing.hscroll.px === 0, { message: '閲覧専用にしても、行の頭まで戻らない' });
+    });
+  });
 
   // Ctrl+A は、選択の頭（本文の尻）へ横に送らない（CodeMirror 6 の selectAll は scrollIntoView しない）
   it('（jade-rs）Ctrl+A では横に送らない（本文の尻が長い行でも）', () =>

@@ -476,7 +476,7 @@ fn render_title_field(
 
 /// 題の欄を書き換えられるか。読めないファイル・閲覧専用のタブ・共有モード中は書き換えさせない。
 /// 共有モード中は、本文だけ編集できる設定でも止める（題を変えるとファイルの名前も変わるため。lock.js 23・36 行の isMetaLocked）
-pub(super) fn title_editable(broken: bool, locked: bool, sharing: bool) -> bool {
+pub(crate) fn title_editable(broken: bool, locked: bool, sharing: bool) -> bool {
     !broken && !locked && !sharing
 }
 

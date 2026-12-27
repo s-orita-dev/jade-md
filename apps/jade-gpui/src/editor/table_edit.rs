@@ -1,7 +1,11 @@
 //! 表の編集（GPUI に依存しない部分）。Electron 版（renderer/tableedit.js）と同じ操作:
 //!
 //! - Tab / Shift+Tab … 次 / 前のセル（最後のセルで Tab を押すと行を足す）
-//! - Enter … 下の行の同じ列（最後の行なら行を足す）。「| 項目 | 値 |」だけの行の末尾で Enter … 表にする
+//! - 見出しの行の最後のセルで Tab … 列の外（最後の | の後ろ）へ。そこに文字を打って Tab … 列を足し、また列の外へ /
+//!   Enter … 列を足して 2 行目の最初のセルへ。何も打たずに Tab・Enter … 2 行目の最初のセルへ
+//! - Enter … 下の行の同じ列。一番下の行なら、行を足さずに表の下へ抜ける（どのセルも空の行なら、その行を消して抜ける）
+//!   （列の外と、一番下の行の Enter は、Electron 版とわざと違える。2026-12-27 のユーザーの頼み。docs/PARITY.md）
+//! - 「| 項目 | 値 |」だけの行の末尾で Enter … 表にする
 //! - Alt+↑↓ … 行の入れ替え / Shift+Alt+矢印 … 行・列を足す / Shift+Alt+F … 表を整える
 //! - 列の入れ替え・並べ替え・寄せ方・行と列の削除（コマンドパレット）
 //! - タブ・カンマ区切りの文字（Excel のセルの貼り付けなど）を表にする
@@ -94,12 +98,7 @@ pub fn table_at(lines: &[DocLine], line_ix: usize, col_byte: usize) -> Option<Ta
         .chain(texts[2..].iter().copied())
         .map(cells_of)
         .collect();
-    // カーソルのセル: 行の中で、カーソルより前にある | の数
-    let line = texts[line_ix - start];
-    let before = &line[..col_byte.min(line.len())];
-    let lead = usize::from(line.trim_start().starts_with('|'));
-    let pipes = unescaped_pipes(before);
-    let col = pipes.saturating_sub(lead);
+    let col = cell_at(texts[line_ix - start], col_byte);
     let k = line_ix - start;
     // 区切りの行にいれば、1 行目のデータ行とみなす。データ行が無ければ見出しの行とみなす
     let row = if k == 0 { 0 } else { (k - 1).max(1) }.min(rows.len() - 1);
@@ -110,6 +109,130 @@ pub fn table_at(lines: &[DocLine], line_ix: usize, col_byte: usize) -> Option<Ta
         row,
         col,
     })
+}
+
+/// 行の `col_byte` にあるカーソルのセル（カーソルより前にある | の数で決める。最後の | の後ろは、列の数と同じ番号）
+fn cell_at(line: &str, col_byte: usize) -> usize {
+    let before = &line[..col_byte.min(line.len())];
+    let lead = usize::from(line.trim_start().starts_with('|'));
+    unescaped_pipes(before).saturating_sub(lead)
+}
+
+/// 見出しの行（`line_ix`）の、列の外（区切りの行の列より後ろ）にカーソルがあり、そこに打った文字で見出しのセルが
+/// 増えているときの、列を足した表。見出しと区切りの行のセルの数が違う間は表とみなさないので（table.rs の find_tables）、
+/// table_at では見つからない。カーソルは列の外（col は列の数）。当てはまらなければ None
+pub fn table_with_outside_cell(
+    lines: &[DocLine],
+    line_ix: usize,
+    col_byte: usize,
+) -> Option<Table> {
+    // 表の行にしてよい行か（コードの中・箇条書きなどは除く）。すでに表の行かは、見出しの行だけで見る。下の行は、「-」だけの
+    // データの行を区切りの行とする別の表と読まれていることがある（見出しと区切りの行のセルの数が違う間だけ）
+    let plain = |l: &DocLine| !crate::doc::never_table(&l.kind);
+    let head = lines
+        .get(line_ix)
+        .filter(|l| plain(l) && l.table.is_none())?;
+    let sep = lines.get(line_ix + 1).filter(|l| plain(l))?;
+    if !crate::table::looks_like_row(&head.text) || !crate::table::is_separator(&sep.text) {
+        return None;
+    }
+    let cells = cells_of(&head.text);
+    let aligns: Vec<Align> = cells_of(&sep.text).iter().map(|c| align_of(c)).collect();
+    if cells.len() <= aligns.len() || cell_at(&head.text, col_byte) < aligns.len() {
+        return None;
+    }
+    let body = lines[line_ix + 2..]
+        .iter()
+        .take_while(|l| plain(l) && crate::table::looks_like_row(&l.text));
+    let rows: Vec<Vec<String>> = std::iter::once(cells)
+        .chain(body.map(|l| cells_of(&l.text)))
+        .collect();
+    let mut t = Table {
+        lines: line_ix..line_ix + 1 + rows.len(),
+        rows,
+        aligns,
+        row: 0,
+        col: 0,
+    };
+    t.col = t.cols();
+    Some(t)
+}
+
+/// 作りかけの表（見出しと区切りの行のセルの数が違い、表とみなさない行の並び）に、表の情報を付けた、描くための行
+/// （付ける表が無ければ None）。そのまま描くと、秘密のセルの伏せ字が外れ、字体と行の高さも変わる。付けるのは、秘密のセルの
+/// ある表（カーソルがどこにあっても、閲覧専用でも）と、見出しの列の外に文字を打っている表。`caret` はカーソルの行と行の中の位置
+pub fn lines_with_loose_tables(lines: &[DocLine], caret: (usize, usize)) -> Option<Vec<DocLine>> {
+    let row =
+        |l: &DocLine| !crate::doc::never_table(&l.kind) && crate::table::looks_like_row(&l.text);
+    let mut out: Option<Vec<DocLine>> = None;
+    let mut i = 0;
+    while i + 1 < lines.len() {
+        let (head, sep) = (&lines[i], &lines[i + 1]);
+        if head.table.is_some()
+            || !row(head)
+            || !row(sep)
+            || !crate::table::is_separator(&sep.text)
+            || split_cells(&head.text).len() == split_cells(&sep.text).len()
+        {
+            i += 1;
+            continue;
+        }
+        let end = i + 2 + lines[i + 2..].iter().take_while(|l| row(l)).count();
+        let texts: Vec<&str> = lines[i..end].iter().map(|l| l.text.as_str()).collect();
+        let rows = crate::table::table_rows(&texts);
+        let typing = caret.0 == i && table_with_outside_cell(lines, i, caret.1).is_some();
+        if typing || rows.iter().any(|r| r.secret.contains(&true)) {
+            let out = out.get_or_insert_with(|| lines.to_vec());
+            for (line, mut info) in out[i..end].iter_mut().zip(rows) {
+                info.loose = true;
+                line.table = Some(info);
+            }
+        }
+        i = end;
+    }
+    out
+}
+
+/// 表の行に、伏せたセル（パスワードなど）があるか
+pub fn has_secret(rows: &[DocLine]) -> bool {
+    rows.iter()
+        .any(|l| l.table.as_ref().is_some_and(|r| r.secret.contains(&true)))
+}
+
+/// 表の下の空の行（`line_ix`。表のすぐ下か、空行を 1 行はさんだ下。Enter・Shift+Enter で抜けた所）から戻る、表の最後の
+/// セル（行の番号, 列, セルの文字の末尾の、行の中の位置）。当てはまらなければ None
+pub fn last_cell_above(lines: &[DocLine], line_ix: usize) -> Option<(usize, usize, usize)> {
+    // 空白のある行の Shift+Tab は、字下げを戻す
+    if !lines.get(line_ix)?.text.is_empty() {
+        return None;
+    }
+    let mut last = line_ix.checked_sub(1)?;
+    if lines[last].text.trim().is_empty() {
+        last = last.checked_sub(1)?;
+    }
+    // データの行が無い表なら、区切りの行ではなく見出しの行へ
+    if lines[last].table.as_ref()?.separator {
+        last = last.checked_sub(1)?;
+    }
+    let line = &lines[last].text;
+    // 見出しより多いセルは描かないので、見出しの列までで数える
+    let cols = lines[last].table.as_ref()?.cols.len();
+    let cells = split_cells(line);
+    let cell = cells.iter().take(cols).next_back()?;
+    // 空のセルは、左の | と空白 1 つの後ろ（format と同じ所）。空白が全角なら、| のすぐ後ろ（字の途中に置かない）
+    let at = if cell.is_empty() {
+        let bar = line[..cell.start].rfind('|').map_or(0, |i| i + 1);
+        bar + usize::from(line[bar..].starts_with(' '))
+    } else {
+        cell.end
+    };
+    Some((last, cols - 1, at))
+}
+
+/// 見出しの行 `line` を書き直さずにカーソルを置ける、列の外の位置（最後の | の後ろ）。行の終わりの | を省いていれば None
+pub fn outside_of(line: &str) -> Option<usize> {
+    let t = line.trim_end();
+    (t.ends_with('|') && cell_at(line, t.len()) >= split_cells(line).len()).then_some(t.len())
 }
 
 /// エスケープしていない | の数。split_cells と同じく、\ は次の 1 バイトと組にして飛ばす（`\\|` の | は区切り）
@@ -221,9 +344,12 @@ impl Table {
         }
     }
 
-    /// Tab: 次のセル（最後のセルなら行を足す）
+    /// Tab: 次のセル（最後のセルなら行を足す）。見出しの行の最後のセルからは列の外へ、列の外からは 2 行目の最初のセルへ
     pub fn next_cell(mut self) -> Formatted {
         let cols = self.cols();
+        if self.row == 0 && self.col + 1 == cols {
+            return self.caret_outside_header();
+        }
         let (mut row, mut col) = (self.row, self.col + 1);
         if col >= cols {
             col = 0;
@@ -246,8 +372,36 @@ impl Table {
         }
     }
 
-    /// Enter: 下の行の同じ列（最後の行なら行を足す）
+    /// 表を整え、カーソルを見出しの行の列の外（最後の | の後ろ）に置く（続けて文字を打てば、また列を足せる）
+    pub fn caret_outside_header(self) -> Formatted {
+        let mut f = self.format(0, 0);
+        f.caret = f.text.find('\n').unwrap_or(f.text.len());
+        f
+    }
+
+    /// カーソルが一番下のデータの行にあるか（ここで Enter を押すと、表の下へ抜ける）
+    pub fn at_last_row(&self) -> bool {
+        self.row > 0 && self.row + 1 >= self.rows.len()
+    }
+
+    /// 一番下の行のどのセルも空なら消す（データの行を 1 行は残す。apply_cell の DeleteRow と同じ）。消したら true
+    pub fn drop_empty_last_row(&mut self) -> bool {
+        let empty = self.rows.len() > 2
+            && self
+                .rows
+                .last()
+                .is_some_and(|r| r.iter().all(|c| c.trim().is_empty()));
+        if empty {
+            self.rows.pop();
+        }
+        empty
+    }
+
+    /// Enter: 下の行の同じ列（データの行の無い表なら行を足す。一番下の行からは表の下へ抜けるので使わない）。見出しの行の列の外からは、2 行目の最初のセル
     pub fn next_row(mut self) -> Formatted {
+        if self.row == 0 && self.col >= self.cols() {
+            self.col = 0;
+        }
         if self.row + 1 >= self.rows.len() {
             let r = self.empty_row();
             self.rows.push(r);
@@ -378,6 +532,49 @@ impl Table {
     /// 行の数（見出しを含む）と列の数
     pub fn size(&self) -> (usize, usize) {
         (self.rows.len(), self.cols())
+    }
+}
+
+/// 表の下へ抜けるときの書き換え（`range` を `text` にし、カーソルを `caret` に置く。どれも本文の中の位置）
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Exit {
+    pub range: Range<usize>,
+    pub text: String,
+    pub caret: usize,
+}
+
+/// 表を終えて、表の後ろの新しい行へ移る。表との間に空行を 1 行はさむ（表のすぐ下の行は、表の行とみなされることがあるため）。
+/// 空行がすでにあれば、足りない分だけ足す。`table` は本文 `body` の中の表の範囲、`rewritten` は表を書き直すときの文字
+pub fn exit_below(body: &str, table: Range<usize>, rewritten: Option<&str>) -> Exit {
+    // 表のすぐ下の行と、その下の行の終わり（空行のときだけ）
+    let blank_after = |end: usize| {
+        let line = body[end..].strip_prefix('\n')?;
+        let len = line.find('\n').unwrap_or(line.len());
+        line[..len].trim().is_empty().then_some(end + 1 + len)
+    };
+    let (at, insert) = match blank_after(table.end) {
+        // 空行が 2 つ: 2 つ目の頭へ
+        Some(first) if blank_after(first).is_some() => (first + 1, ""),
+        // 空行が 1 つ: その後ろに行を足す
+        Some(first) => (first, "\n"),
+        // 空行が無い（文末・すぐ下に文）: 空行と、新しい行を足す
+        None => (table.end, "\n\n"),
+    };
+    match rewritten {
+        Some(new) if new != &body[table.clone()] => {
+            let text = format!("{new}{}{insert}", &body[table.end..at]);
+            let caret = table.start + text.len();
+            Exit {
+                range: table.start..at,
+                text,
+                caret,
+            }
+        }
+        _ => Exit {
+            range: at..at,
+            text: insert.to_owned(),
+            caret: at + insert.len(),
+        },
     }
 }
 
@@ -641,13 +838,235 @@ mod tests {
         last.col = 1;
         let f = last.next_cell();
         assert_eq!(f.text.lines().count(), 5);
-        // Enter: 最後の行なら行を足して同じ列へ
-        let f = t.clone().next_row();
-        assert_eq!(f.text.lines().count(), 5);
-        assert!(f.text[..f.caret].ends_with("\n| "));
+        // Enter: 下の行の同じ列へ
+        let mut upper = t.clone();
+        (upper.row, upper.col) = (1, 1);
+        assert!(!upper.at_last_row() && t.at_last_row());
+        let f = upper.next_row();
+        assert_eq!(f.text.lines().count(), 4);
+        assert!(f.text[..f.caret].ends_with("| b    | 22"));
         // Shift+Tab: 前の行の最後のセル
         let f = t.prev_cell();
         assert!(f.text[..f.caret].ends_with("| a    | 1"));
+    }
+
+    /// `^` にカーソルを置いて、列の外の文字で列を足した表
+    fn outside(src: &str) -> Option<Table> {
+        let caret = src.find('^').unwrap();
+        let text = src.replacen('^', "", 1);
+        let line_ix = text[..caret].matches('\n').count();
+        let col = caret - text[..caret].rfind('\n').map_or(0, |i| i + 1);
+        table_with_outside_cell(&layout_with(&text, false), line_ix, col)
+    }
+
+    #[test]
+    fn 見出しの列の外に打った文字で_列を足す() {
+        let src = "前\n\n| 名前 | 値 |備考^\n| --- | ---: |\n| a | 1 |\n| b | 22 |\n\n後ろ";
+        let t = outside(src).unwrap();
+        assert_eq!(t.lines, 2..6);
+        // Tab: 列を足し、また列の外へ
+        let f = t.clone().caret_outside_header();
+        assert_eq!(
+            f.text,
+            "| 名前 | 値  | 備考 |\n| ---- | --: | ---- |\n| a    | 1   |      |\n| b    | 22  |      |"
+        );
+        assert_eq!(&f.text[..f.caret], "| 名前 | 値  | 備考 |");
+        // 続けて打って Tab を押せば、もう 1 列足す
+        let mut again = f.text.clone();
+        again.insert_str(f.caret, "日付^");
+        let f = outside(&again).unwrap().caret_outside_header();
+        assert_eq!(&f.text[..f.caret], "| 名前 | 値  | 備考 | 日付 |");
+        // Enter: 列を足し、2 行目の最初のセルへ
+        let f = t.next_row();
+        assert_eq!(f.text.lines().count(), 4);
+        assert!(f.text[..f.caret].ends_with("| ---- |\n| a"));
+    }
+
+    #[test]
+    fn 列を足した後の列の外で_何も打たずに押せば_2_行目へ移る() {
+        let (_, t) = at("| a | b |^\n| --- | --- |\n| 1 | 2 |");
+        for f in [t.clone().next_cell(), t.next_row()] {
+            assert_eq!(f.text.lines().count(), 3);
+            assert!(f.text[..f.caret].ends_with("\n| 1"), "{f:?}");
+        }
+    }
+
+    #[test]
+    fn 見出しの最後のセルの_tab_は列の外へ出る() {
+        let (_, t) = at("| a | b^ |\n| --- | --- |\n| 1 | 2 |");
+        let f = t.next_cell();
+        assert_eq!(&f.text[..f.caret], "| a   | b   |");
+        assert_eq!(f.text.lines().count(), 3);
+        // 列の外からの Shift+Tab は、最後のセルへ戻る
+        let (_, t) = at("| a | b |^\n| --- | --- |\n| 1 | 2 |");
+        let f = t.prev_cell();
+        assert_eq!(&f.text[..f.caret], "| a   | b");
+        // 途中の列・データの行の最後のセルは、今までどおり次のセルへ
+        let (_, t) = at("| a^ | b |\n| --- | --- |\n| 1 | 2 |");
+        let f = t.next_cell();
+        assert_eq!(&f.text[..f.caret], "| a   | b");
+    }
+
+    #[test]
+    fn 表の下の空の行から_最後のセルへ戻る() {
+        let back = |src: &str| {
+            let caret = src.find('^').unwrap();
+            let text = src.replacen('^', "", 1);
+            let lines = layout_with(&text, false);
+            let line_ix = text[..caret].matches('\n').count();
+            last_cell_above(&lines, line_ix)
+                .map(|(l, c, at)| (l, c, lines[l].text[..at].to_owned()))
+        };
+        let t = "| a | b |\n| --- | --- |\n| 1 | 22 |";
+        let cell = Some((2, 1, "| 1 | 22".to_owned()));
+        assert_eq!(back(&format!("{t}\n\n^")), cell);
+        assert_eq!(back(&format!("{t}\n^")), cell);
+        assert_eq!(back(&format!("{t}\n\n^\n後ろ")), cell);
+        // 最後のセルが空・データの行が無い表
+        assert_eq!(
+            back("| a | b |\n| --- | --- |\n| 1 |     |\n\n^"),
+            Some((2, 1, "| 1 | ".to_owned()))
+        );
+        assert_eq!(
+            back("| a | b |\n| --- | --- |\n\n^"),
+            Some((0, 1, "| a | b".to_owned()))
+        );
+        // 離れた行・字のある行・字下げのある行・表の無い所では戻らない
+        for src in [
+            format!("{t}\n\n\n^"),
+            format!("{t}\n\n後ろ^"),
+            format!("{t}\n\n  ^"),
+            "本文\n\n^".to_owned(),
+            "^".to_owned(),
+        ] {
+            assert_eq!(back(&src), None, "{src}");
+        }
+    }
+
+    // レビュー（2026-12-27）: 全角の空白だけのセルで、字の途中の位置を返し、次のキーで落ちた
+    #[test]
+    fn 表の下から戻る位置は_字の境目で_見出しの列の中に収まる() {
+        let lines = layout_with("| a | b |\n| --- | --- |\n| 1 |\u{3000}|\n\n", false);
+        let (l, c, at) = last_cell_above(&lines, 4).unwrap();
+        assert!(lines[l].text.is_char_boundary(at), "{at}");
+        assert_eq!((l, c), (2, 1));
+        assert_eq!(table_at(&lines, l, at).unwrap().col, 1);
+        assert_eq!(outside_of("|名前|値| "), Some("|名前|値|".len()));
+        assert_eq!(outside_of("a | b |"), Some(7));
+        assert_eq!(outside_of("a | b"), None);
+        assert_eq!(outside_of(r"| a | b\|"), None);
+        // 見出しより多いセルは描かないので、見出しの最後の列へ
+        let lines = layout_with("| a | b |\n| --- | --- |\n| 1 | 2 | 3 |\n\n", false);
+        assert_eq!(last_cell_above(&lines, 4), Some((2, 1, "| 1 | 2".len())));
+    }
+
+    #[test]
+    fn 列の外に打っている間も_表の行として描き_秘密のセルを伏せる() {
+        let text = "| 項目 | 値 |備考\n|---|---|\n| password | himitsu |\n| - | - |\n\n後ろ";
+        let lines = layout_with(text, false);
+        assert!(lines[0].table.is_none());
+        let end = lines[0].text.len();
+        let shown = lines_with_loose_tables(&lines, (0, end)).unwrap();
+        let rows: Vec<bool> = shown.iter().map(|l| l.table.is_some()).collect();
+        assert_eq!(rows, [true, true, true, true, false, false]);
+        assert!(shown[0].table.as_ref().unwrap().header);
+        assert!(shown[1].table.as_ref().unwrap().separator);
+        assert_eq!(shown[2].table.as_ref().unwrap().secret, [false, true]);
+        // 「-」の行は、区切りの行ではなくデータの行
+        assert!(!shown[3].table.as_ref().unwrap().separator);
+        // カーソルが列の外に無くても、秘密のセルのある表は伏せる
+        for caret in [(0, 2), (2, 3), (5, 0)] {
+            let shown = lines_with_loose_tables(&lines, caret).unwrap();
+            let t = shown[2].table.as_ref().unwrap();
+            assert!(t.loose && t.secret == [false, true], "{caret:?}");
+        }
+        // 見出しのセルのほうが少ない表も伏せる
+        let few = layout_with("| パスワード |\n|---|---|\n| himitsu | 1 |", false);
+        let shown = lines_with_loose_tables(&few, (0, 0)).unwrap();
+        assert!(shown[2].table.as_ref().unwrap().secret[0]);
+        // 秘密のセルの無い作りかけの表は、列の外に打っている間だけ
+        let plain = layout_with("| a | b |c\n|---|---|\n| 1 | 2 |", false);
+        assert!(lines_with_loose_tables(&plain, (0, 2)).is_none());
+        assert!(lines_with_loose_tables(&plain, (0, 10)).is_some());
+        // ふつうの表・コードの中は、何も付けない
+        for text in [
+            "| a | パスワード |\n|---|---|\n| 1 | himitsu |",
+            "```\n| a | パスワード | c\n|---|---|\n| 1 | himitsu |\n```",
+        ] {
+            assert!(lines_with_loose_tables(&layout_with(text, false), (0, 0)).is_none());
+        }
+    }
+
+    // レビュー（2026-12-27）: 列の外に打つと、「-」の行を区切りの行とする別の表が見つかり、列を足せなかった
+    #[test]
+    fn データに_ハイフンだけの行があっても_列を足す() {
+        for body in [
+            "| - | - |\n| 1 | 2 |",
+            "| 1 | 2 |\n| - | - |\n| 3 | 4 |",
+            "| 1 | 2 |\n| 3 | 4 |\n| - | - |\n| 5 | 6 |",
+        ] {
+            let n = body.lines().count();
+            let t = outside(&format!("| a | b |c^\n| --- | --- |\n{body}")).expect(body);
+            assert_eq!(t.lines, 0..n + 2, "{body}");
+            assert_eq!(t.rows.len(), n + 1, "{body}");
+        }
+    }
+
+    #[test]
+    fn 空の一番下の行だけを消す() {
+        let (_, mut t) = at("| a | b |\n| --- | --- |\n| 1 | 2 |\n|  |  |\n| ^ |  |");
+        assert!(t.at_last_row() && t.drop_empty_last_row());
+        // 空の行が続いていても、消すのは一番下の 1 行だけ
+        assert_eq!(t.rows, vec![vec!["a", "b"], vec!["1", "2"], vec!["", ""]]);
+        // 文字のある行と、1 行だけのデータの行は消さない
+        let (_, mut t) = at("| a | b |\n| --- | --- |\n| 1 | 2 |\n|  | 3^ |");
+        assert!(!t.drop_empty_last_row());
+        let (_, mut t) = at("| a | b |\n| --- | --- |\n| ^ |  |");
+        assert!(!t.drop_empty_last_row());
+    }
+
+    #[test]
+    fn 表の下へ抜けるとき_足りない空行だけを足す() {
+        let run = |after: &str, new: Option<&str>| {
+            let body = format!("前\n表{after}");
+            let e = exit_below(&body, 4..7, new);
+            let mut out = body.clone();
+            out.replace_range(e.range, &e.text);
+            out.insert(e.caret, '^');
+            out
+        };
+        for (new, t) in [
+            (None, "表"),
+            (Some("表"), "表"),
+            (Some("新しい表"), "新しい表"),
+        ] {
+            assert_eq!(run("", new), format!("前\n{t}\n\n^"));
+            assert_eq!(run("\n", new), format!("前\n{t}\n\n^"));
+            assert_eq!(run("\n後", new), format!("前\n{t}\n\n^\n後"));
+            assert_eq!(run("\n\n後", new), format!("前\n{t}\n\n^\n後"));
+            assert_eq!(run("\n\n\n後", new), format!("前\n{t}\n\n^\n後"));
+        }
+    }
+
+    #[test]
+    fn 列の外に文字が無い所では_列を足さない() {
+        for src in [
+            // もとからの表・表の中のセル
+            "| a | b |^\n| --- | --- |",
+            "| a^ | b | c\n| --- | --- |",
+            // データの行（見出しの行だけで足す）
+            "| a | b |\n| --- | --- |\n| 1 | 2 | 3^",
+            // 下が区切りの行でない・コードの中・箇条書き
+            "| a | b | c^\n| 1 | 2 |",
+            "```\n| a | b | c^\n| --- | --- |\n```",
+            "- a | b | c^\n| --- | --- |",
+        ] {
+            assert!(outside(src).is_none(), "{src}");
+        }
+        // データの行が無い表でも足せる。Enter は空の行を作って移る
+        let t = outside("| a | b | c^\n| --- | --- |").unwrap();
+        let f = t.next_row();
+        assert_eq!(f.text.lines().nth(2), Some("|     |     |     |"));
     }
 
     #[test]

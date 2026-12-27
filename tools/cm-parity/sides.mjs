@@ -82,8 +82,15 @@ export class RsSide {
     const app = this.app;
     // Ctrl+Shift+\ は、GPUI（Windows）が Shift 後の字 | で渡す（editor/mod.rs の codemirror_default_keys_in_body）。
     //   E2E の key は OS を通らないので、本物のキーボードと同じ形にして送る
-    if (o.op === 'key') await app.key(o.key === 'Ctrl+Shift+\\' ? 'Ctrl+|' : o.key);
-    else if (o.op === 'type') await app.type(o.text);
+    if (o.op === 'key') {
+      await app.key(o.key === 'Ctrl+Shift+\\' ? 'Ctrl+|' : o.key);
+      // 1 行目で戻す字下げの無い Shift+Tab は、jade-rs では題へ移る（わざと足した動き。title-shift-tab.test.mjs）。本文の操作の
+      //   突き合わせなので、同じ選択のまま本文へ戻して続ける
+      if (o.key === 'Shift+Tab') {
+        const s = await app.state();
+        if (s.focus === 'other' && !s.modal) await app.select(...s.doc.selection);
+      }
+    } else if (o.op === 'type') await app.type(o.text);
     else if (o.op === 'paste') {
       await app.setClipboard(o.text);
       await app.key('Ctrl+V');

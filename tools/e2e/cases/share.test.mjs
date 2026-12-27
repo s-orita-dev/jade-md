@@ -465,6 +465,20 @@ describe('共有モード中の文書内検索は、伏せ字を検索欄の初�
     await app.waitFor((s) => s.share.editor.find === null, { message: '検索欄が閉じません' });
   });
 
+  it('（jade-rs）作りかけの表（見出しの列の外に打ったまま）の伏せ字のセルも、検索欄に入らない', async () => {
+    const before = await app.doc();
+    const text = '| 項目 | 値 |備考\n|---|---|\n| token | abc123 |\n';
+    await app.setDoc(text, 0);
+    const pos = text.indexOf('abc123');
+    await app.select(pos, pos + 'abc123'.length);
+    await app.key('Ctrl+F');
+    const s = await app.waitFor((s) => s.share.editor.find !== null, { message: '検索欄が開きません' });
+    assert.equal(s.share.editor.find, X('', 'abc123'));
+    await app.key('Escape');
+    await app.waitFor((s) => s.share.editor.find === null, { message: '検索欄が閉じません' });
+    await app.setDoc(before, 0);
+  });
+
   it('伏せ字と重ならない選択なら、ふつうに検索欄の初期値になる', async () => {
     const pos = (await app.doc()).indexOf('手順の本文');
     await app.select(pos, pos + '手順の本文'.length);

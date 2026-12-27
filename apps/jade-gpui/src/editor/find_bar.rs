@@ -73,10 +73,12 @@ impl Editor {
         // 選んでいる文字（1 行の中）があれば、それを探す語にする
         let (sel, _) = self.cursors().sorted();
         let ranges: Vec<Range<usize>> = sel.iter().map(|s| s.range()).collect();
+        // 作りかけの表の伏せ字のセルも見分けるため、描くときと同じ行で見る
+        let lines = self.lines_to_draw();
         let selected = self
             .selected_text()
             .filter(|t| !t.contains('\n') && t.chars().count() <= 100)
-            .filter(|_| may_fill_find(&self.lines, &ranges, crate::share::is_sharing()));
+            .filter(|_| may_fill_find(&lines, &ranges, crate::share::is_sharing()));
         if self.find.is_none() {
             let input = cx.new(|cx| {
                 let mut i = TextInput::new(tr("検索"), cx);

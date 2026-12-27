@@ -1,9 +1,10 @@
 //! 表示中の表のセルでの編集（Electron 版の renderer/table.js と同じ操作）
 //!
 //! - セルをクリック … そのセルに入力欄を出す（Ctrl+クリックは、記号の表示に戻してそのセルから編集）
-//! - Enter … 確定して下のセルへ（最後の行なら確定だけ） / Tab・Shift+Tab … 確定して次 / 前のセルへ
-//!   （最後のセルで Tab を押すと行を足す） / Esc … 取り消す
+//! - Enter … 確定して下のセルへ（最後の行なら確定だけ。最後の行のどのセルも空なら、その行を消して表の下へ抜ける） / Tab・Shift+Tab … 確定して次 / 前のセルへ
+//!   （最後のセルで Tab を押すと行を足す。見出しの最後のセルで Tab を押すと、記号の表示に替えて列の外へ出る） / Esc … 取り消す
 //! - Shift+Alt+矢印 … 確定して列・行を足し、足したセルを続けて編集する / Ctrl+S … 確定して保存
+//! - Shift+Enter … 確定して、表の下の新しい行へ抜ける
 //! - ほかの所をクリック … 確定する
 //!
 //! 確定しても編集欄のカーソルは動かさない（表の中へ動かすと、記号の表示に戻ってしまうため）。
@@ -33,6 +34,18 @@ pub(super) enum After {
     Move(CellMove),
     /// 列・行を足して、足したセルを編集する
     Op(TableOp),
+    /// 表の下の新しい行へ抜ける（Shift+Enter）
+    Exit,
+}
+
+/// セルの編集を終えて、カーソルを本文へ戻す所
+enum Leave {
+    /// 表の下の新しい行
+    Below,
+    /// 空の一番下の行を消して、表の下の新しい行
+    DropRow,
+    /// 見出しの行の列の外（表は記号の表示になる）
+    OutsideHeader,
 }
 
 impl Editor {
@@ -200,13 +213,63 @@ impl Editor {
         };
         let value = edit.input.read(cx).text().to_owned();
         let (rows, cols) = t.size();
+        let changed = value != edit.initial;
+        // カーソルを本文へ戻して終わる移り方（記号の表示の Tab・Enter・Shift+Enter と同じ所へ移る）
+        let leave = match after {
+            After::Exit => Some(Leave::Below),
+            After::Move(CellMove::Down) if edit.row > 0 && edit.row + 1 == rows => {
+                let mut left = t.clone();
+                left.set_cell(edit.row, edit.col, &value);
+                left.drop_empty_last_row().then_some(Leave::DropRow)
+            }
+            // 記号の表示では秘密の値が見えてしまうので、伏せたセルのある表では出ない（次の行へ移る）
+            After::Move(CellMove::Next)
+                if edit.row == 0
+                    && edit.col + 1 == cols
+                    && !table_edit::has_secret(&self.lines[t.lines.clone()]) =>
+            {
+                Some(Leave::OutsideHeader)
+            }
+            _ => None,
+        };
+        if let Some(leave) = leave {
+            if changed {
+                self.reload_after_cell = None;
+                t.set_cell(edit.row, edit.col, &value);
+            }
+            let lines = t.lines.clone();
+            match leave {
+                Leave::Below => {
+                    let text = changed.then(|| t.format(0, 0).text);
+                    self.exit_table(lines, text.as_deref(), cx);
+                }
+                Leave::DropRow => {
+                    t.drop_empty_last_row();
+                    let text = t.format(0, 0).text;
+                    self.exit_table(lines, Some(&text), cx);
+                }
+                // 値を変えていなければ、カーソルだけ動かす（表を整え直して未保存にしない）
+                Leave::OutsideHeader => {
+                    match table_edit::outside_of(&self.lines[lines.start].text) {
+                        Some(at) if !changed => {
+                            let start = self.buffer.line_range(lines.start).start;
+                            self.move_to(start + at, false, cx);
+                        }
+                        _ => self.write_table(lines, t.caret_outside_header(), cx),
+                    }
+                }
+            }
+            // 本文を変えていなければ、待たせた読み直しを当てる（変えていれば、版が違うので当たらない）
+            self.apply_reload_after_cell(cx);
+            return None;
+        }
         // 続けて編集するセル（行を足すかも）
         let target = match after {
             After::Move(mv) => table_edit::next_target(rows, cols, edit.row, edit.col, mv),
             _ => None,
         };
         let append = target.is_some_and(|(_, _, a)| a);
-        let untouched = value == edit.initial && !append && !matches!(after, After::Op(_));
+        let untouched = !changed && !append && !matches!(after, After::Op(_));
         let mut next = target.map(|(r, c, _)| (r, c));
         if !untouched {
             // セルを変えたので、ふつうの「未保存＋外で更新」（帯は残し、保存のときに上書きを確かめる）

@@ -178,9 +178,14 @@ impl Vault {
         self.memos.is_empty()
     }
 
-    /// 仮想パスからメモの番号を探す（大文字・小文字は区別しない。Windows のファイル名と同じ）
+    /// 仮想パスからメモの番号を探す（大文字・小文字は区別しない。Windows のファイル名と同じ）。
+    /// 大文字・小文字だけ違うメモが 2 つある（区別するフォルダ）ときは、同じ名前のものを選ぶ
     pub fn find(&self, file: &str) -> Option<usize> {
-        self.by_file.get(&file.to_lowercase()).copied()
+        // メモは仮想パスの順に並んでいる（new）
+        self.memos
+            .binary_search_by(|m| m.file.as_str().cmp(file))
+            .ok()
+            .or_else(|| self.by_file.get(&file.to_lowercase()).copied())
     }
 
     /// メモのタグ（frontmatter と本文。重複なし）
@@ -505,6 +510,17 @@ mod tests {
         assert_eq!(v.status_of(past), None);
         assert_eq!(v.tags_of(past).count(), 0);
         assert!(v.links_of(past).is_empty());
+    }
+
+    /// 大文字・小文字は区別しないが、両方あれば（区別するフォルダ）同じ名前の方を引く
+    #[test]
+    fn find_prefers_the_exact_name() {
+        let v = Vault::new(vec![memo("V/memo.md", "小"), memo("V/Memo.md", "大")]);
+        for file in ["V/memo.md", "V/Memo.md"] {
+            assert_eq!(v.memos()[v.find(file).unwrap()].file, file);
+        }
+        assert!(v.find("V/MEMO.md").is_some());
+        assert_eq!(v.find("V/無い.md"), None);
     }
 
     #[test]

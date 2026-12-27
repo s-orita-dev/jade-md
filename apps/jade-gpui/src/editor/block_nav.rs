@@ -34,6 +34,10 @@ pub fn table_range(lines: &[DocLine], ix: usize) -> Option<Range<usize>> {
 /// 表の行は、表のどれかの行が `shown` なら表全体を記号にする（Electron 版と同じ。1 行だけ記号にすると、
 /// 枠の付いた表の下に記号の行がはみ出して見える）
 pub fn revealed(lines: &[DocLine], ix: usize, shown: impl Fn(usize) -> bool) -> bool {
+    // 作りかけの表は、罫線付きの表にできないので、いつも記号のまま
+    if lines[ix].table.as_ref().is_some_and(|t| t.loose) {
+        return true;
+    }
     match table_range(lines, ix) {
         Some(r) => r.into_iter().any(shown),
         None => shown(ix),

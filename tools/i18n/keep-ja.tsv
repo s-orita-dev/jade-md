@@ -1,5 +1,6 @@
 道	文	訳さない理由（tools/i18n-check.mjs）
 apps/jade-gpui/src/ai_guide.rs	# このフォルダについて\n\nメモの書式は @AGENTS.md に従ってください。\n	保存する値: フォルダに置く CLAUDE.md の中身（Electron 版と同じ。AI が読むファイルで、画面には出さない）
+apps/jade-gpui/src/app/case_rename.rs	（消されたメモ {}）	比べる鍵: 消されたメモの編集欄を引く鍵（画面には出さない）
 apps/jade-gpui/src/app/choices.rs	読み直し: 出す一覧を作る	画面に出さない: 遅いコマを測る区間の名前（jank の記録だけに出る）
 apps/jade-gpui/src/app/drafts.rs	読み直し: 下書きを付け直す	画面に出さない: 遅いコマを測る区間の名前（jank の記録だけに出る）
 apps/jade-gpui/src/app/drafts.rs	読み直し: 下書きを戻す	画面に出さない: 遅いコマを測る区間の名前（jank の記録だけに出る）
@@ -32,7 +33,6 @@ apps/jade-gpui/src/app/open.rs	保存した編集欄の名前を付け替える	
 apps/jade-gpui/src/app/open.rs	無題.md	保存する値: 新しいメモの仮の道（保存のときに本文の 1 行目から決め直す。save.rs の「無題」と同じ）
 apps/jade-gpui/src/app/open.rs	読み直し: 開いている編集欄に当てる	画面に出さない: 遅いコマを測る区間の名前（jank の記録だけに出る）
 apps/jade-gpui/src/app/open.rs	（新規 {}）	比べる鍵: 保存前のメモの編集欄を引く鍵（画面には出さない。タブの名前は panes.rs の tab_title）
-apps/jade-gpui/src/app/open.rs	（消されたメモ {}）	比べる鍵: 消されたメモの編集欄を引く鍵（画面には出さない）
 apps/jade-gpui/src/app/panes.rs	読み直し: もう一方のペイン	画面に出さない: 遅いコマを測る区間の名前（jank の記録だけに出る）
 apps/jade-gpui/src/app/quick.rs	読み直し: パレットの選択を覚える	画面に出さない: 遅いコマを測る区間の名前（jank の記録だけに出る）
 apps/jade-gpui/src/app/quick.rs	読み直し: パレットを戻す	画面に出さない: 遅いコマを測る区間の名前（jank の記録だけに出る）

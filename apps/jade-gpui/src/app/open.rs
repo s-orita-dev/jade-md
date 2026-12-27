@@ -224,11 +224,14 @@ impl JadeApp {
             cx.notify();
             return;
         }
+        // もう開いている編集欄（名前の大文字・小文字だけが一覧と違うこともある。case_rename.rs）
+        let open = self.editor_of(&vault, idx, cx);
+        let same_doc = open.is_some() && open.as_ref() == self.doc.as_ref().map(|d| &d.editor);
         // 戻る履歴に今の場所を足す: 別のメモへ移るときと、同じメモの中で離れた所へ飛ぶとき（検索の結果など）。
         // 戻る・進むの最中は足さない（Electron 版の nav.js の openMemo・gotoPos と同じ）
         if !self.navigating
             && let Some(from) = self.here(cx)
-            && !(from.file == memo.file && matches!(jump, Jump::Keep))
+            && !((same_doc || from.file == memo.file) && matches!(jump, Jump::Keep))
         {
             let to_pos = match &jump {
                 Jump::Offset(p) | Jump::Restore(p) => Some(*p),
@@ -242,7 +245,8 @@ impl JadeApp {
             self.record_jump(from, to.as_ref(), cx);
         }
         // もう一方のペインで開いていれば、そちらへ移る（同じメモを左右の両方には開かない。Electron 版と同じ）
-        if self.pane_of_file(&memo.file, cx) == Some(true) {
+        let name = open.map_or_else(|| memo.file.clone(), |e| e.read(cx).file.clone());
+        if self.pane_of_file(&name, cx) == Some(true) {
             self.switch_pane(cx);
         }
         self.marks.opened(&memo.file);
@@ -340,9 +344,8 @@ impl JadeApp {
             return None;
         }
         let unsaved = self
-            .editors
-            .get(&m.file)
-            .map(|o| o.editor.read(cx))
+            .editor_of(vault, idx, cx)
+            .map(|e| e.read(cx))
             .filter(|e| e.is_dirty())
             .map(|e| e.body_text().to_owned());
         let (text, found) =
@@ -394,8 +397,8 @@ impl JadeApp {
         cx: &mut Context<Self>,
     ) -> Entity<Editor> {
         let memo = &vault.memos()[idx];
-        if let Some(open) = self.editors.get(&memo.file) {
-            return open.editor.clone();
+        if let Some(open) = self.editor_of(vault, idx, cx) {
+            return open;
         }
         let init = EditorInit {
             file: memo.file.clone(),
@@ -769,19 +772,21 @@ impl JadeApp {
         if file.is_empty() {
             return;
         }
-        match self.editors.get(&file) {
-            Some(open) if &open.editor == editor => return,
-            // 同じ名前で覚えているのは、外で消されたメモの、未保存の変更があるタブ（新しいメモを保存できたのは、
-            // その名前のファイルが無かったから）。そちらを別の名前に付け替え、新しいメモを一覧から開けるようにする。
-            // 前は新しいメモが「（新規 n）」の名前のまま残り、一覧から開くと消された方が出た（Electron 版はメモごとの id で持つ）
-            Some(_) => {
-                if let Some(old) = self.editors.remove(&file) {
-                    self.new_count += 1;
-                    self.editors
-                        .insert(format!("（消されたメモ {}）", self.new_count), old);
-                }
-            }
-            None => {}
+        if self.editors.get(&file).is_some_and(|o| &o.editor == editor) {
+            return;
+        }
+        // 同じ名前（大文字・小文字は区別しない）で覚えているのは、外で消されたメモの、未保存の変更があるタブ（新しいメモを
+        // 保存できたのは、その名前のファイルが無かったから）。そちらを別の名前に付け替え、新しいメモを一覧から開けるようにする。
+        // 前は新しいメモが「（新規 n）」の名前のまま残り、一覧から開くと消された方が出た（Electron 版はメモごとの id で持つ）
+        let lower = file.to_lowercase();
+        let gone: Vec<String> = self
+            .editors
+            .iter()
+            .filter(|(k, o)| &o.editor != editor && k.to_lowercase() == lower)
+            .map(|(k, _)| k.clone())
+            .collect();
+        for key in gone {
+            self.set_editor_aside(&key);
         }
         let old_key = self
             .editors

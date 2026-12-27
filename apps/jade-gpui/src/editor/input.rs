@@ -759,8 +759,7 @@ impl Editor {
         // 上の行の記号（見出しの ##・太字の **・リンクの記号など）を、カーソルが離れると隠す。前の配置は記号を見せて描いたもので、
         //   隠すと折り返しが変わる（2 段目の頭の字が 1 段目に入る）。1 段ぶん下に見積もり、余計に送った。見積もらず、描いた後の
         //   確かめに任せる
-        if !super::preview::show_marks()
-            && !super::preview::hidden_ranges(self.lines.get(prev)?).is_empty()
+        if !self.always_marks() && !super::preview::hidden_ranges(self.lines.get(prev)?).is_empty()
         {
             return None;
         }
@@ -1259,7 +1258,7 @@ impl Editor {
         // 画像だけの行は、記号を見せる設定でも画像で描く。文の途中の画像は、記号を見せる設定では文字のまま
         let image = match crate::image::image_line_range(&line.text) {
             Some(r) => r,
-            None if preview::show_marks() => return None,
+            None if self.always_marks() => return None,
             None => image_view::inline_image_spans(line)
                 .into_iter()
                 .map(|(r, _)| r)
@@ -2022,9 +2021,13 @@ impl Editor {
         self.shift_lines(true, cx);
     }
 
-    /// Shift+Tab: 字下げを戻す（リストの項目は親の項目の記号の位置へ。表の中では前のセルへ）
-    pub(super) fn on_outdent(&mut self, _: &Outdent, _: &mut Window, cx: &mut Context<Self>) {
-        if self.table_tab(false, cx) {
+    /// Shift+Tab: 字下げを戻す（リストの項目は親の項目の記号の位置へ。表の中では前のセルへ、表の下の空の行では
+    /// 表の最後のセルへ）。1 行目で、戻す物が無ければ題の欄へ移る（title_focus.rs）
+    pub(super) fn on_outdent(&mut self, _: &Outdent, window: &mut Window, cx: &mut Context<Self>) {
+        if self.outdent_leaves_top() && self.focus_title(window, cx) {
+            return;
+        }
+        if self.table_tab(false, cx) || self.table_back(window, cx) {
             return;
         }
         self.shift_lines(false, cx);

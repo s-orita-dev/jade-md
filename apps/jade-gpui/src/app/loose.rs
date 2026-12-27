@@ -537,22 +537,36 @@ impl JadeApp {
         vault: &Vault,
         cx: &mut Context<Self>,
     ) -> Vec<(String, String)> {
+        // 名前は一覧のものにそろえる（一覧は大文字・小文字を区別しない）
+        let mut found: Vec<(bool, String, usize)> = self
+            .loose_reads
+            .iter()
+            .filter_map(|(key, r)| {
+                let idx = r.vpath.as_ref().and_then(|v| vault.find(v))?;
+                let clean = |o: &OpenEditor| !o.editor.read(cx).is_dirty();
+                Some((self.editors.get(key).is_none_or(clean), key.clone(), idx))
+            })
+            .collect();
+        // 同じファイルを指す外のメモがいくつもあれば（大文字・小文字だけ違う名前で開いた）、未保存のものを先に付け替える
+        found.sort();
         let mut moved = Vec::new();
-        for (key, r) in &self.loose_reads {
-            if let Some(v) = r.vpath.as_ref().filter(|v| vault.find(v).is_some())
-                // もう両方を開いているときは、勝手に混ぜない
-                && !(self.editors.contains_key(key) && self.editors.contains_key(v))
-            {
-                moved.push((key.clone(), v.clone()));
+        for (_, key, idx) in found {
+            let v = vault.memos()[idx].file.clone();
+            let key = &key;
+            // もう両方を開いているときは、勝手に混ぜない。1 つ付け替えるたびに見る（先にまとめて見ると、同じメモになる 2 つ目が、
+            //   付け替えたばかりの 1 つ目の編集欄を上書きして、未保存の本文が消える）
+            if self.editors.contains_key(key) && self.editor_of(vault, idx, cx).is_some() {
+                continue;
             }
-        }
-        for (key, v) in &moved {
+            let v = &v;
             if let Some(path) = self.real_path(v)
                 && let Some(open) = self.editors.remove(key)
             {
                 let folder = v.rsplit_once('/').map_or("", |(d, _)| d).to_owned();
-                open.editor
-                    .update(cx, |e, _| e.moved(v.clone(), path, folder));
+                open.editor.update(cx, |e, cx| {
+                    e.moved(v.clone(), path, folder);
+                    e.follow_title(&vault.memos()[idx].title, cx);
+                });
                 self.editors.insert(v.clone(), open);
             }
             for t in self.loose_tabs.iter_mut().filter(|t| &t.file == key) {
@@ -570,6 +584,7 @@ impl JadeApp {
             }
             self.marks.renamed(key, v);
             self.loose_reads.remove(key);
+            moved.push((key.clone(), v.clone()));
         }
         moved
     }

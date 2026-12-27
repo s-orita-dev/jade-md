@@ -157,6 +157,11 @@ pub fn shift(text: &str, anchor: usize, head: usize, indent: bool) -> Option<Shi
     Some(build(text, &lines, edits, anchor, head))
 }
 
+/// Shift+Tab で題の欄へ移る所か: 選択が 1 行目の中にあり、戻す字下げが無い
+pub fn leaves_top(text: &str, anchor: usize, head: usize) -> bool {
+    !text[..anchor.max(head)].contains('\n') && shift(text, anchor, head, false).is_none()
+}
+
 /// リストの項目の字下げ。リストの行でない・動かせないときは None（ふつうの字下げにする）
 fn list_edits(
     lines: &[Line],
@@ -400,6 +405,24 @@ mod tests {
         assert_eq!(run("|x", false), "x");
         // いちばん外の項目は、ふつうの字下げの戻し
         assert_eq!(run("  - |a", false), "- a");
+    }
+
+    #[test]
+    fn shift_tab_leaves_the_first_line_only_when_nothing_to_outdent() {
+        let leaves = |src: &str| {
+            let (text, anchor, head) = parse(src);
+            leaves_top(&text, anchor, head)
+        };
+        assert!(leaves("|"));
+        assert!(leaves("本|文\n  二"));
+        assert!(leaves("[本文]\n二"));
+        assert!(leaves("- |項目\n  - 子"));
+        // 戻す字下げがある
+        assert!(!leaves("  本|文"));
+        assert!(!leaves("\t- |項目"));
+        // 2 行目・2 行にわたる選択
+        assert!(!leaves("一\n|二"));
+        assert!(!leaves("[一\n二]"));
     }
 
     #[test]

@@ -9,6 +9,9 @@ pub struct TableRow {
     pub separator: bool,
     /// 1 行目（見出しの行）
     pub header: bool,
+    /// 見出しと区切りの行のセルの数が違う、作りかけの表（描くときだけ付ける。table_edit.rs の lines_with_loose_tables）。
+    /// 罫線付きの表にはせず、いつも記号のまま描く
+    pub loose: bool,
     /// 列ごとの、幅を決めるための文字の長さ
     pub cols: Vec<ColInfo>,
     /// 列ごとの寄せ方（区切りの行の `:---`・`:---:`・`---:`）
@@ -257,7 +260,7 @@ pub fn is_separator(line: &str) -> bool {
 /// 表の行らしいか（`|` を含む。GFM の表は行頭と行末の `|` を省いてよい。空行と `|` の無い行で表が終わる）。
 /// Electron 版は、行頭に `|` の無い表で 1 列目を落とす（「名前 | 値」が「値」だけの表になる。2026-11-29 に撮り比べで確かめた）。
 /// GFM の決まりどおりの GPUI 版のほうが正しいので、合わせない
-fn looks_like_row(line: &str) -> bool {
+pub fn looks_like_row(line: &str) -> bool {
     line.contains('|')
 }
 
@@ -266,6 +269,62 @@ pub fn display_width(s: &str) -> usize {
     s.chars()
         .map(|c| if (c as u32) >= 0x1100 { 2 } else { 1 })
         .sum()
+}
+
+/// 表の行（見出し・区切り・データの行の順）ごとの情報。列の数は見出しの行で決める
+pub fn table_rows(lines: &[&str]) -> Vec<TableRow> {
+    let cols = split_cells(lines[0]).len();
+    let aligns = aligns_of(lines[1]);
+    let mut infos = vec![ColInfo::default(); cols];
+    let mut tags: Vec<Vec<String>> = vec![Vec::new(); cols];
+    for (k, line) in lines.iter().enumerate() {
+        if k == 1 {
+            continue;
+        }
+        for (c, r) in split_cells(line).iter().enumerate().take(cols) {
+            let text = &line[r.clone()];
+            let info = &mut infos[c];
+            let w = shown_width(text);
+            info.width = info.width.max(w);
+            for t in jade_core::tags::tag_ranges(text) {
+                let name = &text[t.start..t.end];
+                if !tags[c].iter().any(|s| s == name) {
+                    tags[c].push(name.to_owned());
+                }
+            }
+            info.long |= text.chars().count() >= LONG_CELL;
+            if k == 0 {
+                info.head = w;
+            } else {
+                info.copy |= c > 0 && !text.is_empty();
+            }
+        }
+    }
+    let header: Vec<&str> = split_cells(lines[0])
+        .into_iter()
+        .map(|r| &lines[0][r])
+        .collect();
+    let tags = std::rc::Rc::new(tags);
+    (0..lines.len())
+        .map(|k| {
+            let secret = if k >= 2 {
+                let line = lines[k];
+                let cells: Vec<&str> = split_cells(line).into_iter().map(|r| &line[r]).collect();
+                crate::secrets::secret_cells(&header, &cells)
+            } else {
+                Vec::new()
+            };
+            TableRow {
+                separator: k == 1,
+                header: k == 0,
+                loose: false,
+                cols: infos.clone(),
+                aligns: aligns.clone(),
+                secret,
+                tags: tags.clone(),
+            }
+        })
+        .collect()
 }
 
 /// 行の並びから表を探し、表の行ごとの情報を返す（表でない行は None）。
@@ -288,54 +347,8 @@ pub fn find_tables(lines: &[&str], skip: impl Fn(usize) -> bool) -> Vec<Option<T
         while end < lines.len() && !skip(end) && looks_like_row(lines[end]) {
             end += 1;
         }
-        let cols = split_cells(lines[i]).len();
-        let aligns = aligns_of(lines[i + 1]);
-        let mut infos = vec![ColInfo::default(); cols];
-        let mut tags: Vec<Vec<String>> = vec![Vec::new(); cols];
-        for (k, line) in lines[i..end].iter().enumerate() {
-            if k == 1 {
-                continue;
-            }
-            for (c, r) in split_cells(line).iter().enumerate().take(cols) {
-                let text = &line[r.clone()];
-                let info = &mut infos[c];
-                let w = shown_width(text);
-                info.width = info.width.max(w);
-                for t in jade_core::tags::tag_ranges(text) {
-                    let name = &text[t.start..t.end];
-                    if !tags[c].iter().any(|s| s == name) {
-                        tags[c].push(name.to_owned());
-                    }
-                }
-                info.long |= text.chars().count() >= LONG_CELL;
-                if k == 0 {
-                    info.head = w;
-                } else {
-                    info.copy |= c > 0 && !text.is_empty();
-                }
-            }
-        }
-        let header: Vec<&str> = split_cells(lines[i])
-            .into_iter()
-            .map(|r| &lines[i][r])
-            .collect();
-        let tags = std::rc::Rc::new(tags);
-        for (k, row) in out[i..end].iter_mut().enumerate() {
-            let secret = if k >= 2 {
-                let line = lines[i + k];
-                let cells: Vec<&str> = split_cells(line).into_iter().map(|r| &line[r]).collect();
-                crate::secrets::secret_cells(&header, &cells)
-            } else {
-                Vec::new()
-            };
-            *row = Some(TableRow {
-                separator: k == 1,
-                header: k == 0,
-                cols: infos.clone(),
-                aligns: aligns.clone(),
-                secret,
-                tags: tags.clone(),
-            });
+        for (row, info) in out[i..end].iter_mut().zip(table_rows(&lines[i..end])) {
+            *row = Some(info);
         }
         i = end;
     }

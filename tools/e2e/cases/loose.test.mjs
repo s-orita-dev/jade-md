@@ -276,6 +276,55 @@ describe('フォルダの外の Markdown の復元', () => {
       await waitUntil(() => read(app, 'memo.md') === '未保存 外\n');
     }));
 
+  // 外でファイル名の大文字・小文字だけが変わった後に、もう一度落として、両方に未保存の字がある（同じファイルを指すタブが 2 つ）
+  const twoNames = (fn) =>
+    withApp({ files: { '中.md': '中\n' }, beforeStart: (a) => put(a, 'memo.md', '外\n') }, async (app) => {
+      await app.openMemo('中');
+      for (const [title, typed] of [
+        ['memo', '一つ目 '],
+        ['Memo', '二つ目 '],
+      ]) {
+        if (title === 'Memo') renameSync(outer(app, 'memo.md'), outer(app, 'Memo.md'));
+        await drop(app, '#main', [outer(app, `${title}.md`)]);
+        await app.waitFor(shows(title, '外\n'));
+        await app.select(0);
+        await app.type(typed);
+        await app.waitFor((s) => s.doc.dirty && s.doc.text === `${typed}外\n`);
+      }
+      await fn(app);
+    });
+  const BOTH = ['一つ目 外\n', '二つ目 外\n'];
+  // 今ある下書きと、閉じたときに書いた下書きと、起動し直して戻った下書きに、両方の本文がある
+  const keepsBoth = async (app) => {
+    const has = (list) => BOTH.every((b) => list.some((d) => d.body === b));
+    await app.waitFor((s) => has(s.drafts.tabs), { message: '両方の未保存の本文が残る' });
+    await app.close({ keep: true });
+    const saved = JSON.parse(readFileSync(join(app.appData, 'jade-gpui', 'ui-state.json'), 'utf8')).drafts;
+    assert.ok(has(saved), `閉じたら消えた: ${JSON.stringify(saved.map((d) => d.body))}`);
+    await app.start();
+    await app.waitFor((s) => has(s.drafts.tabs), { message: '起動し直しても両方戻る' });
+    assert.equal(read(app, 'Memo.md'), '外\n');
+  };
+
+  it('（jade-rs）大文字・小文字だけ違う名前で 2 つ開いて、そのフォルダを開いても、どちらの未保存の本文も残る', () =>
+    twoNames(async (app) => {
+      await app.pick([join(app.dir, 'outer')]);
+      await app.command('フォルダを開く（サイドバーに追加）');
+      await app.waitFor((s) => s.memos.some((m) => m.file === 'outer/Memo.md') && !s.watch.reloading, { message: '一覧に出る' });
+      await keepsBoth(app);
+    }));
+
+  it('（jade-rs）大文字・小文字だけ違う名前で 2 つ開いて閉じ、そのフォルダを足して起動しても、どちらの未保存の本文も残る', () =>
+    twoNames(async (app) => {
+      await app.close({ keep: true });
+      app.editUiState((ui) => {
+        ui.roots.push({ name: 'outer', dir: join(app.dir, 'outer') });
+      });
+      await app.start();
+      await app.waitFor((s) => s.memos.some((m) => m.file === 'outer/Memo.md'));
+      await keepsBoth(app);
+    }));
+
   it('（jade-rs）.md でないファイルは今までどおりリンクにし、サイドバーに落とした .md は取り込む', () =>
     withApp(
       {

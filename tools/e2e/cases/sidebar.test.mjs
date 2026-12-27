@@ -406,8 +406,8 @@ describe('（jade-rs）1 本の一覧', () => {
         await app.rightClick(`row:dir:${last}`);
         await app.waitFor((s) => s.targets['menu:サイドバーから外す'], { message: '見出しの右クリックに、ルートのメニューが出ません' });
         await app.key('Escape');
-        // 新規メモの名前の欄は、置き先のルートの中に出る
-        await app.click('#new-memo');
+        // 名前の欄（新規フォルダ）は、置き先のルートの中に出る
+        await app.click('#new-folder');
         const input = await app.target('#tree-input');
         const root = await app.target(`row:dir:${last}`);
         assert.ok(near(input.y, root.y + root.h, 3), '名前の欄が、置き先のルートのすぐ下に出ません');
@@ -415,6 +415,39 @@ describe('（jade-rs）1 本の一覧', () => {
       });
     }
   });
+
+  // 2026-12-27 のユーザーの決め: 前は一覧の「新規メモ」だけが名前の欄を出し、設定の「保存先」も見なかった
+  it('（jade-rs）一覧の「新規メモ」は、タブの＋と同じく、名前を聞かずに新しいメモを開き、すぐ本文に打てる', async () => {
+    for (const [prefs, dir] of [[null, 'sub'], [{ newMemoFolder: 'vault/受信' }, '受信']]) {
+      for (const [button, title] of [['#tab-new-1', 'タブから'], ['#new-memo', '一覧から']]) {
+        await withApp({ files: { ...FILES, '受信/c.md': 'c\n' }, prefs }, async (app) => {
+          await app.click('row:dir:vault/sub');
+          await app.waitFor((s) => s.focus_folder === 'vault/sub', { message: 'sub が置き先になりません（前提）' });
+          await app.click(button);
+          const s = await app.waitFor((s) => s.tree_input || (s.doc && s.focus === 'editor'), { message: `${button}: 新しいメモの本文にフォーカスが来ません` });
+          assert.ok(!s.tree_input, `${button}: 一覧に名前の欄が出ました`);
+          assert.equal(s.tabs.length, X(1, 2), `${button}: 新しいメモのタブが 1 つ開きません`);
+          await app.type(title);
+          await app.key('Ctrl+S');
+          await app.waitFor((s) => s.doc?.file === `vault/${dir}/${title}.md` && !s.doc.dirty, { message: `${button}: 「${dir}」に保存されません` });
+        });
+      }
+    }
+  });
+
+  // 一覧の「新規メモ」が名前の欄を出さなくなったので、名前を先に決めて作る道はコマンドパレットだけになった
+  it('（jade-rs）コマンドパレットの「新規メモ（名前を決めて作成）」は、選択中のフォルダに名前の欄を出し、その名前のメモを作って開く', () =>
+    withApp({ files: FILES }, async (app) => {
+      await app.click('row:dir:vault/sub');
+      await app.waitFor((s) => s.focus_folder === 'vault/sub', { message: 'sub が置き先になりません（前提）' });
+      await app.command('新規メモ（名前を決めて作成）');
+      await app.waitFor((s) => s.tree_input, { message: '一覧に名前の欄が出ません' });
+      await app.type('決めた名前');
+      await app.key('Enter');
+      const want = X('vault/sub/決めた名前.md', 'vault/決めた名前.md');
+      await app.waitFor((s) => s.doc?.file === want, { message: `「${want}」が開きません` });
+      assert.ok(app.exists('sub/決めた名前.md'), 'sub に 決めた名前.md が無い');
+    }));
 
   it('（jade-rs）見出しの上にファイルを持ってくると、そのルートへの取り込みとして受け付ける', () =>
     withApp({ files: FILES }, async (app) => {

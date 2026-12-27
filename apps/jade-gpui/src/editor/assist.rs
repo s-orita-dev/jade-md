@@ -51,7 +51,7 @@ impl Editor {
             cx.notify();
         }
         let raw = offset.is_some_and(|o| {
-            preview::show_marks()
+            self.always_marks()
                 || self.buffer.line_of(o) == self.buffer.line_of(self.selection.head)
         });
         if !preview_wanted(crate::prefs::str_of("linkPreview").as_deref(), now, raw) {

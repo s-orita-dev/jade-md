@@ -55,13 +55,13 @@ impl JadeApp {
         }
         self.tabs.pin(&editor);
         let file = editor.read(cx).file.clone();
-        // 一覧のメモとして開くのは、そのファイルの名前で覚えている編集欄が、このタブの編集欄のときだけ。外で消されたメモの
+        // 一覧のメモとして開くのは、そのメモの編集欄が、このタブの編集欄のときだけ。外で消されたメモの
         //   未保存のタブ（同じ名前の新しいメモを保存したので「（消されたメモ n）」に付け替えた。open.rs の rekey_saved_editor）は、
         //   ファイルの名前で探すと新しいメモが出てしまうので、このタブの編集欄をそのまま出す
-        let own = self.editors.get(&file).is_some_and(|o| o.editor == editor);
-        let idx = own
-            .then(|| self.vault.as_ref().and_then(|v| v.find(&file)))
-            .flatten();
+        let idx = self.vault.as_ref().and_then(|v| {
+            v.find(&file)
+                .filter(|&i| self.editor_of(v, i, cx).as_ref() == Some(&editor))
+        });
         match idx {
             Some(idx) => self.open_memo(idx, Jump::Keep, cx),
             // 画像・保存前の新しいメモ・ヘルプ。共有モード中は、範囲の外なら出さない（メモは open_memo_as が止める）
@@ -1459,15 +1459,19 @@ impl JadeApp {
         if crate::share::is_sharing() {
             return;
         }
-        let Some(file) = self
+        let Some(editor) = self
             .other
             .as_ref()
             .and_then(|p| p.doc.as_ref())
-            .map(|d| d.editor.read(cx).file.clone())
+            .map(|d| d.editor.clone())
         else {
             return;
         };
-        let Some(idx) = self.vault.as_ref().and_then(|v| v.find(&file)) else {
+        // 同じ名前の別の編集欄があるとき（外で消されたメモのタブ）は、そちらへ入れ替えない（activate_tab と同じ）
+        let Some(idx) = self.vault.as_ref().and_then(|v| {
+            v.find(&editor.read(cx).file)
+                .filter(|&i| self.editor_of(v, i, cx).as_ref() == Some(&editor))
+        }) else {
             // ファイルが無くなった: 新しいメモ扱いで残す（保存すれば作り直せる）
             if let Some(d) = self.other.as_mut().and_then(|p| p.doc.as_mut()) {
                 d.memo = None;

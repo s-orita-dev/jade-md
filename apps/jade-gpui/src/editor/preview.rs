@@ -17,6 +17,13 @@ pub fn show_marks() -> bool {
     SHOW_MARKS.load(Ordering::Relaxed)
 }
 
+/// カーソルの無い行でも記号を見せる編集欄か。`setting` は設定（show_marks）、`read_only` は閲覧専用
+/// （閲覧専用のタブ・共有モード・ヘルプ・読めないファイル・リンクのプレビュー）か。
+/// 読むだけなら記号は邪魔になるので、設定がオンでも閲覧専用の間は隠す（Electron 版の reveal.js 33 行の marksAlwaysShown と同じ）
+pub fn always_marks(setting: bool, read_only: bool) -> bool {
+    setting && !read_only
+}
+
 /// 行番号を出すか（Electron 版の設定「行番号を出す」。既定はオフ）
 static LINE_NUMBERS: AtomicBool = AtomicBool::new(false);
 /// カーソルのある行を強調するか（Electron 版の設定「カーソルのある行を強調する」。既定はオフ）
@@ -462,6 +469,16 @@ mod tests {
         assert_eq!(c.to_src(3), 5); // 「本」
         assert_eq!(c.to_src(6), 10); // 「語」
         assert_eq!(c.to_display(10), 6);
+    }
+
+    /// 「記号を常に表示する」がオンでも、閲覧専用の間は記号を隠す（Electron 版の test/renderer/tests.js 441 行と同じ。読むだけなら記号は邪魔になる）。
+    /// 編集できるようにすれば、設定のとおりに戻る
+    #[test]
+    fn read_only_hides_marks_even_if_always_shown() {
+        assert!(!always_marks(true, true), "閲覧専用なのに記号を見せる");
+        assert!(always_marks(true, false));
+        assert!(!always_marks(false, true));
+        assert!(!always_marks(false, false));
     }
 
     #[test]

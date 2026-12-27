@@ -10,7 +10,7 @@
 タグ	Tags
 タグ欄の開閉	Show or hide tags
 新規メモ	New note
-新規メモ（選択中のフォルダに、名前を決めて作る）	New note in the selected folder (name it now)
+新規メモ (Ctrl+N)	New note (Ctrl+N)
 本文に #タグ と書くと付きます	Type #tag in a note to add a tag
 絞り込みを外す	Clear filter
 絞り込みを外す（{count} メモ）	Clear filter ({count} {count|note|notes})
