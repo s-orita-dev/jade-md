@@ -1224,7 +1224,7 @@ $$\int_0^1 x^2\,dx = \frac{1}{3}$$
             title: "出力の試し",
             mask_secrets: false,
             for_paper,
-            image_dirs: Some((dir.as_path(), dir.as_path())),
+            image_dirs: Some((dir.as_path(), Some(dir.as_path()))),
         };
 
         // 1. HTML（図と式を WebView2 で作って埋め込む）

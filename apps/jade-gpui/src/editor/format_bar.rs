@@ -277,7 +277,7 @@ impl Editor {
                             tr("画像のファイル（PNG・JPEG・GIF など）を選んでください").into(),
                         ));
                     }
-                    this.drop_files(&picked, None, cx);
+                    this.drop_files(&picked, None, true, cx);
                 } else {
                     let text: Vec<String> = paths
                         .iter()

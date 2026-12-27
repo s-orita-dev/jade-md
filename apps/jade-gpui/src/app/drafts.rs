@@ -8,6 +8,7 @@
 //! - 前回の下書きを戻す前（起動の途中）は、前回の下書きをそのまま書く（空の下書きで上書きしないため）
 //! - 新しいメモは、テンプレートから作ったときの frontmatter と名前も覚えて戻す（本文だけ戻すと、保存したときに無くなるため）
 
+use super::loose::LooseState;
 use super::*;
 use crate::i18n::{Lang, n_, tf, tr, tr_in};
 use crate::ui_state::Draft;
@@ -21,16 +22,31 @@ pub(super) struct Orphan {
     base_updated_ms: Option<f64>,
 }
 
-/// 元のメモに戻せる下書き（元のファイルが見つかり、元のメモを別のタブで開いていないもの。drafts.js 133〜138 行）
+impl Orphan {
+    pub(super) fn source(&self) -> &str {
+        &self.file
+    }
+
+    /// 元のファイルの名前が `from` なら `to` にする（外のメモが、開いているフォルダの一覧に入ったとき）
+    pub(super) fn source_renamed(&mut self, from: &str, to: &str) {
+        if self.file == from {
+            to.clone_into(&mut self.file);
+        }
+    }
+}
+
+/// 元のメモに戻せる下書き（元のファイルが見つかり、元のメモを別のタブで開いていないもの。drafts.js 133〜138 行）。
+/// 同じメモの下書きが 2 件あれば、戻すのは先の 1 件だけ（同じ編集欄に順に入れると、前の本文が消える）。残りは新しいメモのまま置く
 fn relinkable<'a>(
     orphans: impl IntoIterator<Item = &'a str>,
     found: impl Fn(&str) -> bool,
     open: impl Fn(&str) -> bool,
 ) -> Vec<usize> {
+    let mut seen = std::collections::HashSet::new();
     orphans
         .into_iter()
         .enumerate()
-        .filter(|(_, f)| found(f) && !open(f))
+        .filter(|(_, f)| found(f) && !open(f) && seen.insert(*f))
         .map(|(i, _)| i)
         .collect()
 }
@@ -96,6 +112,8 @@ fn draft_title(is_new: bool, preset: Option<&str>, typed: Option<&str>) -> Optio
 enum DraftHome {
     /// 元のメモ（一覧の番号）
     Memo(usize),
+    /// フォルダの外の元のメモ（app/loose.rs）
+    Loose,
     /// 新しいメモの下書き
     New,
     /// 元のファイルが見つからないので、新しいメモとして戻す
@@ -106,15 +124,12 @@ enum DraftHome {
     Duplicate(usize),
 }
 
-/// 同じ元のメモに戻る 2 件目以降の下書きか（`claimed` は、この起動で下書きを戻した元のメモの番号。戻した件数だけ並ぶ）。
+/// 同じ元のメモに戻る 2 件目以降の下書きか（`claimed` は、この起動でもう同じ元のメモに戻した下書きの数）。
 /// 同じ編集欄に戻すと後の方が前の本文を上書きして消すので、新しいメモにする。Electron 版の drafts.js 51〜59 行は
 /// state.edits[m.id] に後勝ちで入れて片方を消すが、データを失うので、jade-rs はどちらも残す
-fn claim_home(home: DraftHome, claimed: &[usize]) -> DraftHome {
+fn claim_home(home: DraftHome, claimed: usize) -> DraftHome {
     match home {
-        DraftHome::Memo(idx) => match claimed.iter().filter(|&&c| c == idx).count() {
-            0 => home,
-            n => DraftHome::Duplicate(n + 1),
-        },
+        DraftHome::Memo(_) | DraftHome::Loose if claimed > 0 => DraftHome::Duplicate(claimed + 1),
         _ => home,
     }
 }
@@ -170,11 +185,9 @@ impl JadeApp {
         }
     }
 
-    /// 書く下書き（前回の下書きを戻す前は、前回の下書きのまま）
+    /// 書く下書き。前回の下書きを戻す前（起動の途中・フォルダを 1 つも開いていない間）は、前回の下書きと、その間に打った字を
+    /// 一緒に書く（前回の分だけを書くと、起動の途中に打って閉じた字が消える）
     pub(super) fn drafts_to_save(&self, cx: &App) -> Vec<Draft> {
-        if let Some(pending) = &self.pending_drafts {
-            return pending.clone();
-        }
         let mut out: Vec<Draft> = self
             .editors
             .iter()
@@ -223,6 +236,8 @@ impl JadeApp {
             .collect();
         // 置く場所が無く、前回から持ち越した下書き
         out.extend(self.carried_drafts.iter().cloned());
+        out.extend(self.pending_drafts.iter().flatten().cloned());
+        out.extend(self.loose_drafts.iter().cloned());
         // 書くたびに並びが変わらないように
         out.sort_by(|a, b| a.file.cmp(&b.file).then_with(|| a.body.cmp(&b.body)));
         out
@@ -253,29 +268,74 @@ impl JadeApp {
         right: &[String],
         cx: &mut Context<Self>,
     ) {
-        let _span = crate::jank::span("読み直し: 下書きを戻す");
-        let Some(mut drafts) = self.pending_drafts.take() else {
+        let Some(drafts) = self.pending_drafts.take() else {
             return;
         };
+        // 1 段目（前回の一覧の控え）で探しているか。控えは古いことがあるので、元のメモに結び付けた下書きは、
+        //   2 段目の読み直しでファイルがあると分かるまで覚えておく（drafts.js 67〜68 行）
+        self.restore_draft_list(drafts, vault, right, self.reloading, cx);
+    }
+
+    /// restore_drafts の本体。フォルダの外のメモの下書きは、そのファイルを読めたときに、ここで戻す（loose.rs の restore_loose）
+    pub(super) fn restore_draft_list(
+        &mut self,
+        mut drafts: Vec<Draft>,
+        vault: &Rc<Vault>,
+        right: &[String],
+        from_cache: bool,
+        cx: &mut Context<Self>,
+    ) {
+        let _span = crate::jank::span("読み直し: 下書きを戻す");
         restore_order(&mut drafts);
+        // 戻す前に、もう打った字のあるメモ（起動の途中に開いて打った）と、その本文。下書きで置き換えない
+        let typed: Vec<(String, String)> = self
+            .editors
+            .values()
+            .map(|o| o.editor.read(cx))
+            .filter(|e| !e.is_new && e.is_dirty())
+            .map(|e| (e.file.clone(), e.body_text().to_owned()))
+            .collect();
+        let mut carried: Vec<Draft> = Vec::new();
         self.restoring_drafts = true;
         let mut restored = 0;
         let mut orphans: Vec<String> = Vec::new();
         let mut unreadable: Vec<String> = Vec::new();
         // この起動で下書きを戻した元のメモ（claim_home）と、2 件目以降を新しいメモで戻した下書き（元のファイル, 題）
-        let mut claimed: Vec<usize> = Vec::new();
+        let mut claimed: Vec<String> = typed.iter().map(|(f, _)| f.clone()).collect();
         let mut duplicates: Vec<(String, String)> = Vec::new();
-        // 1 段目（前回の一覧の控え）で探しているか。控えは古いことがあるので、元のメモに結び付けた下書きは、
-        //   2 段目の読み直しでファイルがあると分かるまで覚えておく（drafts.js 67〜68 行）
-        let from_cache = self.reloading;
         for mut d in drafts {
             // 前回の起動で元のファイルが見つからなかった下書きも、元のファイルが読めるようになっていれば元のメモに戻す（drafts.js 50〜51 行）
             //   （置く場所が無く持ち越すときに元のパスを失わないよう、d.orphan は残す）
             let src = d.file.clone().or_else(|| d.orphan.clone());
-            let first_home = draft_home(src.as_deref(), |f| {
-                vault.find(f).map(|i| (i, vault.memos()[i].broken))
-            });
-            let home = claim_home(first_home, &claimed);
+            let first_home = match src.as_deref().filter(|f| crate::vpath::is_loose(f)) {
+                Some(f) => match self.loose_reads.get(f).map(|r| &r.state) {
+                    Some(LooseState::Read(_)) => DraftHome::Loose,
+                    Some(LooseState::Broken) => DraftHome::Unreadable,
+                    _ => DraftHome::Missing,
+                },
+                None => draft_home(src.as_deref(), |f| {
+                    vault.find(f).map(|i| (i, vault.memos()[i].broken))
+                }),
+            };
+            // 元のメモの名前（一覧にあるメモは、一覧の名前にそろえてから比べる）
+            let source = match first_home {
+                DraftHome::Memo(idx) => Some(vault.memos()[idx].file.clone()),
+                DraftHome::Loose => src.clone(),
+                _ => None,
+            };
+            // 打った字が下書きと同じなら、もう戻っている
+            if d.title.is_none()
+                && typed
+                    .iter()
+                    .any(|(f, body)| Some(f) == source.as_ref() && *body == d.body)
+            {
+                continue;
+            }
+            let taken = claimed
+                .iter()
+                .filter(|c| Some(*c) == source.as_ref())
+                .count();
+            let home = claim_home(first_home, taken);
             // 新しいメモとして戻すときも、元のメモの題にする（打ち替えていなければファイル名。title_of_file）
             if home == DraftHome::Missing && d.title.is_none() {
                 d.title = src.as_deref().map(title_of_file);
@@ -291,23 +351,31 @@ impl JadeApp {
                 DraftHome::Memo(idx) => Some(idx),
                 _ => None,
             };
-            let editor = match found {
-                Some(idx) => Some(self.editor_for(vault, idx, cx)),
-                None => {
+            let loose = match (home, &src) {
+                (DraftHome::Loose, Some(f)) => self.loose_editor(f, cx),
+                _ => None,
+            };
+            let editor = match (found, loose) {
+                (Some(idx), _) => Some(self.editor_for(vault, idx, cx)),
+                (None, Some(editor)) => Some(editor),
+                (None, None) => {
                     // 新しいメモ・元のファイルが見つからない・読めない下書きは、新しいメモとして戻す。
                     // フォルダが無くなっていれば、最初のフォルダに置く
+                    // 外のメモの下書きは、外のフォルダには新しく作らず、最初のフォルダに置く
                     let folder = Some(d.folder.clone())
-                        .filter(|f| self.real_path(f).is_some())
+                        .filter(|f| !crate::vpath::is_loose(f) && self.real_path(f).is_some())
                         .or_else(|| self.roots.first().map(|r| r.name.clone()));
                     folder.and_then(|f| self.create_new_editor(f, cx))
                 }
             };
             let Some(editor) = editor else {
                 // 置ける場所が無い: 下書きは捨てずに次の起動へ持ち越す
-                self.pending_drafts.get_or_insert_with(Vec::new).push(d);
+                carried.push(d);
                 continue;
             };
-            let base = found.and(d.base_updated_ms);
+            let base = d
+                .base_updated_ms
+                .filter(|_| matches!(home, DraftHome::Memo(_) | DraftHome::Loose));
             editor.update(cx, |e, cx| {
                 if e.is_new {
                     // 既存のメモの frontmatter は、ファイルの今の中身を使う（新しいメモとして戻すときだけ、覚えたものを付ける）
@@ -320,18 +388,27 @@ impl JadeApp {
                     }
                 }
             });
-            let in_right = found.is_some_and(|idx| right.contains(&vault.memos()[idx].file));
-            if !in_right && !self.tabs.items().iter().any(|t| t.id == editor) {
-                self.tabs.open(editor.clone(), false);
+            let in_right = right.contains(&editor.read(cx).file);
+            let other = self.other.iter().flat_map(|p| p.tabs.items());
+            let open = self
+                .tabs
+                .items()
+                .iter()
+                .chain(other)
+                .any(|t| t.id == editor);
+            if !in_right && !open {
+                if self.doc.is_none() {
+                    self.tabs.open(editor.clone(), false);
+                } else {
+                    self.tabs.put_back(editor.clone(), false, None);
+                }
             }
             // ファイルと同じ中身だった下書き（未保存の変更にならなかったもの）は数えない
             if !editor.read(cx).is_dirty() {
                 continue;
             }
             // 元のメモに未保存の本文を戻した（次に同じメモに来た下書きは、上書きせず新しいメモにする）
-            if let DraftHome::Memo(idx) = first_home {
-                claimed.push(idx);
-            }
+            claimed.extend(source);
             match (&src, home) {
                 (Some(f), DraftHome::Duplicate(_)) => {
                     duplicates.push((f.clone(), title.clone().unwrap_or_default()))
@@ -355,7 +432,6 @@ impl JadeApp {
         }
         self.restoring_drafts = false;
         // 持ち越した下書きがあれば、それと今の未保存の内容を一緒に書く
-        let carried = self.pending_drafts.take();
         let mut notes = Vec::new();
         if restored > 0 {
             notes.push(tf!(
@@ -376,17 +452,17 @@ impl JadeApp {
         if !duplicates.is_empty() {
             notes.push(duplicate_text(&duplicates));
         }
-        if let Some(c) = carried {
+        if !carried.is_empty() {
             notes.push(tf!(
                 "置くフォルダが無いため、{n} 件の下書きを次の起動まで残しました",
-                n = c.len()
+                n = carried.len()
             ));
-            self.carried_drafts = c;
+            self.carried_drafts.extend(carried);
         }
         // 元のファイルが無いことは見落とすと困るので、Electron 版と同じく閉じるまで残す。
         //   同じメモに戻る 2 件目以降を新しいメモにしたことも、見落とすと元のメモと別に残ったことに気づけないので、閉じるまで残す
         if !orphans.is_empty() || !unreadable.is_empty() || !duplicates.is_empty() {
-            self.notify_error(notes.join(crate::i18n::sentence_sep()));
+            self.notify_error(self.shareable(notes.join(crate::i18n::sentence_sep())));
         } else if !notes.is_empty() {
             self.notify(notes.join(crate::i18n::sentence_sep()));
         }
@@ -424,9 +500,15 @@ impl JadeApp {
         });
         let failed = self.failed_roots();
         let failed: Vec<&str> = failed.iter().map(String::as_str).collect();
+        // 一覧にあるメモは、一覧の名前にそろえてから比べる（一覧は大文字・小文字を区別しないので、そろえないと、もう開いている
+        //   メモを別のメモとみなして、打った字に重ねる）。UTF-8 で読めないメモには戻せない（restore_draft が何も入れない）ので、
+        //   新しいメモのまま置く。どちらも restore_draft_list と同じ
+        let memo = |f: &str| vault.find(f).map(|i| &vault.memos()[i]);
         let mut picked = relinkable(
-            self.orphan_drafts.iter().map(|o| o.file.as_str()),
-            |f| verified(f, vault.find(f).is_some(), &failed),
+            self.orphan_drafts
+                .iter()
+                .map(|o| memo(&o.file).map_or(o.file.as_str(), |m| m.file.as_str())),
+            |f| self.loose_readable(f) || verified(f, memo(f).is_some_and(|m| !m.broken), &failed),
             |f| self.editors.contains_key(f),
         );
         // 元のメモのタブに置き換えるのは、今のペインのタブだけ（下の insert_before・close は今のペインを触る）。
@@ -438,13 +520,16 @@ impl JadeApp {
         let mut moved = 0;
         for i in picked.into_iter().rev() {
             let o = self.orphan_drafts.remove(i);
-            let Some(idx) = vault.find(&o.file) else {
-                continue;
-            };
             let body = o.editor.read(cx).body_text().to_owned();
-            let editor = self.editor_for(vault, idx, cx);
+            let editor = match vault.find(&o.file) {
+                Some(idx) => self.editor_for(vault, idx, cx),
+                None => match self.loose_editor(&o.file, cx) {
+                    Some(e) => e,
+                    None => continue,
+                },
+            };
             // 終了中・読めない間に外で更新されていても気づけるよう、下書きを書いた時点の更新日時を基準にする
-            let base = o.base_updated_ms.or(Some(vault.memos()[idx].updated_ms));
+            let base = o.base_updated_ms.or(editor.read(cx).base_updated_ms());
             editor.update(cx, |e, cx| e.restore_draft(&body, base, cx));
             // 新しいメモのタブの場所に、元のメモのタブを置く
             let pinned = self.tabs.is_pinned(&o.editor);
@@ -507,7 +592,7 @@ impl JadeApp {
                 .unwrap_or_else(|| title_of_file(&file));
             // restore_drafts と同じく、フォルダが無くなっていれば最初のフォルダに置く
             let folder = Some(e.folder.clone())
-                .filter(|f| self.real_path(f).is_some())
+                .filter(|f| !crate::vpath::is_loose(f) && self.real_path(f).is_some())
                 .or_else(|| self.roots.first().map(|r| r.name.clone()));
             let Some(editor) = folder.and_then(|f| self.create_new_editor(f, cx)) else {
                 // 置く場所が無い: 元のメモのタブのまま残す（保存すればファイルを作り直す）
@@ -536,7 +621,7 @@ impl JadeApp {
             files.push(file);
         }
         if !files.is_empty() {
-            self.notify_error(orphan_text(&files));
+            self.notify_error(self.shareable(orphan_text(&files)));
             self.save_ui(cx);
             cx.notify();
         }
@@ -561,6 +646,9 @@ mod tests {
         // b は見つからない、c は元のメモを別のタブで開いている
         let picked = relinkable(orphans, |f| f != "V/b.md", |f| f == "V/c.md");
         assert_eq!(picked, [0]);
+        // 同じメモの下書きが 2 件あれば、戻すのは 1 件だけ（2 件とも戻すと、片方の本文がもう片方で消える）
+        let twice = ["V/a.md", "V/b.md", "V/a.md"];
+        assert_eq!(relinkable(twice, |_| true, |_| false), [0, 1]);
         // drafts.js 149 行
         assert_eq!(
             relinked_text(2),
@@ -639,7 +727,8 @@ mod tests {
         let got: Vec<DraftHome> = [Memo(0), Memo(0), Memo(1), Memo(0), New, Missing]
             .into_iter()
             .map(|h| {
-                let r = claim_home(h, &claimed);
+                let n = claimed.iter().filter(|&&c| Memo(c) == h).count();
+                let r = claim_home(h, n);
                 if let Memo(i) = h {
                     claimed.push(i);
                 }
@@ -650,6 +739,9 @@ mod tests {
             got,
             [Memo(0), Duplicate(2), Memo(1), Duplicate(3), New, Missing]
         );
+        // フォルダの外のメモも同じ
+        assert_eq!(claim_home(Loose, 0), Loose);
+        assert_eq!(claim_home(Loose, 1), Duplicate(2));
         assert_eq!(duplicate_title(None, "vault/sub/a.md", 2), "a（下書き 2）");
         assert_eq!(
             duplicate_title(Some("打ち替えた題"), "vault/a.md", 3),

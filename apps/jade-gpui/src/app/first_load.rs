@@ -97,6 +97,21 @@ pub(super) fn e2e_slow_apply_ms() -> Option<Duration> {
     Some(Duration::from_millis(ms.min(60_000)))
 }
 
+/// E2E のときだけ、フォルダの外のメモ（loose.rs）を読む前に待つ時間（環境変数 JADE_E2E_SLOW_LOOSE_MS。ミリ秒。1 分まで）
+pub(super) fn e2e_slow_loose_ms() -> Option<Duration> {
+    if !super::e2e::enabled() {
+        return None;
+    }
+    let ms: u64 = std::env::var("JADE_E2E_SLOW_LOOSE_MS").ok()?.parse().ok()?;
+    Some(Duration::from_millis(ms.min(60_000)))
+}
+
+/// E2E のときだけ、環境変数 JADE_E2E_LOOSE_OFF のファイルがある間は、フォルダの外のメモのある場所につながらないことにする
+pub(super) fn e2e_loose_off() -> bool {
+    super::e2e::enabled()
+        && std::env::var_os("JADE_E2E_LOOSE_OFF").is_some_and(|p| std::path::Path::new(&p).exists())
+}
+
 /// メモのあるフォルダ（とその親）の仮想パス。ルート自身は含めない（scan_root の dirs と同じ形。
 /// Electron 版の vault.js 390〜397 行の dirsOfMemos）
 pub(super) fn dirs_of_memos<'a>(folders: impl IntoIterator<Item = &'a str>) -> Vec<String> {

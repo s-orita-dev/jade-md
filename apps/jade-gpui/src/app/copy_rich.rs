@@ -16,7 +16,7 @@ struct Picked {
     /// 選択が無く、メモ全体にした
     whole: bool,
     /// メモのフォルダと、開いているフォルダ（画像を探す範囲）
-    dirs: Option<(PathBuf, PathBuf)>,
+    dirs: Option<(PathBuf, Option<PathBuf>)>,
 }
 
 impl JadeApp {
@@ -128,7 +128,7 @@ async fn make_clip(
                     title: "",
                     mask_secrets: false,
                     for_paper: false,
-                    image_dirs: dirs.as_ref().map(|(a, b)| (a.as_path(), b.as_path())),
+                    image_dirs: dirs.as_ref().map(|(a, b)| (a.as_path(), b.as_deref())),
                 },
             )
         })

@@ -103,14 +103,23 @@ impl Editor {
     }
 
     /// エクスプローラーからドロップしたファイルを入れる。`at` はドロップした位置（分からなければカーソルの位置）。
+    /// .md はタブで開く（`as_links` なら、ほかのファイルと同じくリンクにする）。
     /// 画像はメモの画像として取り込み、それ以外のファイルはリンクにして、1 行に 1 つずつ入れる
     pub(super) fn drop_files(
         &mut self,
         paths: &[PathBuf],
         at: Option<usize>,
+        as_links: bool,
         cx: &mut Context<Self>,
     ) {
-        if self.readonly || self.locked {
+        let (docs, paths): (Vec<PathBuf>, Vec<PathBuf>) = paths
+            .iter()
+            .cloned()
+            .partition(|p| !as_links && crate::app::loose::is_markdown(p));
+        if !docs.is_empty() {
+            cx.emit(EditorEvent::OpenDocs(docs));
+        }
+        if paths.is_empty() || self.readonly || self.locked {
             return;
         }
         let (images, others): (Vec<PathBuf>, Vec<PathBuf>) = paths

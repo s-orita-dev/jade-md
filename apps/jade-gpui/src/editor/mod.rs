@@ -505,6 +505,8 @@ pub enum EditorEvent {
     HistoryFailed(String),
     /// 裏で書いていた保存（とほかの書き込み）が全部終わった（書き終えるのを待っていた操作を続ける。R162 の 3）
     WriteSettled,
+    /// エクスプローラーから落とした .md を、タブで開く（app/loose.rs）
+    OpenDocs(Vec<PathBuf>),
     /// 書いている間の読み直しを当てずに捨てた。一覧を読み直して、その間のほかのアプリの書き換えを当てる（R162 の 3）
     RereadDisk,
     /// Ctrl+クリックで、リンク・タグを開く
@@ -774,6 +776,8 @@ pub struct Editor {
     find_anchor: Rc<find_bar::FindAnchor>,
     /// 閲覧専用のタブ（うっかり書き換えないよう、編集を受け付けない）
     locked: bool,
+    /// 開いてから、ユーザーの字が届いたか（キーを伴わない音声入力なども）
+    got_text: bool,
     /// 閲覧専用のときに打とうとしたことを、もう知らせたか（閲覧専用を切り替えるたびに、また一度知らせる）
     lock_notified: bool,
     /// E2E の口（editing.spoil_next_edit）: 次の置き換えの範囲を本文の外に向け、守り（reject_edit）を本当に働かせる。
@@ -996,6 +1000,7 @@ impl Editor {
             copy_shown: false,
             find_anchor: Rc::default(),
             locked: false,
+            got_text: false,
             lock_notified: false,
             e2e_spoil_next: false,
             link_exists: init.link_exists,
@@ -1066,6 +1071,11 @@ impl Editor {
             .map(|s| crate::doc_stats::count_chars(&text[s.range()]))
             .sum();
         (chars, lines, selected)
+    }
+
+    /// 開いてから、ユーザーの字が届いたか
+    pub fn got_text(&self) -> bool {
+        self.got_text
     }
 
     /// 閲覧専用か
@@ -1575,14 +1585,16 @@ impl Editor {
     fn image_resolver(&self) -> ImageResolver {
         let memo_dir = self.path.parent().map(Path::to_path_buf);
         let depth = self.file.split('/').count().saturating_sub(1);
-        let root = self.path.ancestors().nth(depth).map(Path::to_path_buf);
+        let root = (!crate::vpath::is_loose(&self.file))
+            .then(|| self.path.ancestors().nth(depth).map(Path::to_path_buf))
+            .flatten();
         let cache = self.image_cache.clone();
         Rc::new(move |r: &crate::image::ImageRef| {
-            let (memo_dir, root) = (memo_dir.as_ref()?, root.as_ref()?);
+            let memo_dir = memo_dir.as_ref()?;
             cache
                 .borrow_mut()
                 .entry(r.target.clone())
-                .or_insert_with(|| crate::image::resolve(&r.target, memo_dir, root))
+                .or_insert_with(|| crate::image::resolve(&r.target, memo_dir, root.as_deref()))
                 .clone()
         })
     }
@@ -2098,6 +2110,7 @@ impl EntityInputHandler for Editor {
         if crate::file_pick::is_open() {
             return;
         }
+        self.got_text = true;
         // 画像の拡大表示では、打った文字（＋ − 0 1）を倍率の操作にし、本文には入れない
         if self.lightbox_text(text, cx) {
             return;
@@ -2148,6 +2161,7 @@ impl EntityInputHandler for Editor {
         if crate::file_pick::is_open() {
             return;
         }
+        self.got_text = true;
         if self.readonly || self.locked || self.lightbox.is_some() {
             self.locked_input(cx);
             return;

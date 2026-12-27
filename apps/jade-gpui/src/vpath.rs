@@ -1,6 +1,8 @@
 //! 仮想パスの決まり。仮想パスは `ルートの名前/フォルダ/メモ.md` の形で、区切りは `/`。
 //! 「このフォルダの中か」を文字の頭だけで比べると、`V/a` の中に `V/ab` が入ってしまう。判断と付け替えはここだけで行う
 
+use std::path::{Path, PathBuf};
+
 /// `path` が `dir` そのものか、その中か（Electron 版の folders.js の isInside）
 pub fn is_inside(path: &str, dir: &str) -> bool {
     path.strip_prefix(dir)
@@ -21,9 +23,50 @@ pub fn moved(path: &str, dir: &str, to: &str) -> String {
     }
 }
 
+/// フォルダの外のメモ（app/loose.rs）の名前か。名前は絶対パスを `/` で区切った物（`D:/メモ/a.md`・`//サーバー/共有/a.md`）。
+/// ルートの名前はフォルダの名前なので `:` を含まず、空にもならない。仮想パスとは取り違えない
+pub fn is_loose(file: &str) -> bool {
+    file.starts_with("//")
+        || file
+            .split('/')
+            .next()
+            .is_some_and(|d| d.len() == 2 && d.ends_with(':'))
+}
+
+/// 絶対パスから、フォルダの外のメモの名前を作る
+pub fn loose_key(path: &Path) -> String {
+    path.to_string_lossy().replace('\\', "/")
+}
+
+/// フォルダの外のメモ（とそのフォルダ）の名前から、実際の場所を引く。仮想パスなら None
+pub fn loose_path(file: &str) -> Option<PathBuf> {
+    is_loose(file).then(|| PathBuf::from(file.replace('/', "\\")))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn 外のメモの名前は_仮想パスと取り違えず_場所に戻る() {
+        for p in [r"D:\メモ\a.md", r"\\srv\share\a.md"] {
+            let key = loose_key(Path::new(p));
+            assert!(is_loose(&key), "{key}");
+            assert_eq!(loose_path(&key), Some(PathBuf::from(p)));
+        }
+        for v in [
+            "V/a.md",
+            "V",
+            "",
+            "ヘルプ",
+            "（新規 1）",
+            "DD/a.md",
+            "あ:/a.md",
+        ] {
+            assert!(!is_loose(v), "{v}");
+            assert_eq!(loose_path(v), None);
+        }
+    }
 
     #[test]
     fn 中かどうかは_区切りまで見る() {

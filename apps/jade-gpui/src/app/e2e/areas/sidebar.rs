@@ -100,8 +100,9 @@ fn head_name(h: &super::super::super::side_list::HeadRow) -> String {
 }
 
 /// `sidebar.<名前>` の命令（知らない名前なら None）
-///   - `file_drag` {kind: enter・move・leave, target, paths}: エクスプローラーからファイルを持ってきた出来事を 1 つ流す
-///     （Electron 版の DragEvent の dragover・dragleave。落とす（drop）は流さない。target は押す所の名前で、その真ん中に持ってくる）
+///   - `file_drag` {kind: enter・move・leave・drop, target, paths, shift}: エクスプローラーからファイルを持ってきた出来事を 1 つ流す
+///     （Electron 版の DragEvent の dragover・dragleave・drop。target は押す所の名前で、その真ん中に持ってくる。
+///     shift は、落とすときに Shift を押しているか）
 pub(super) fn command(
     _app: &mut JadeApp,
     name: &str,
@@ -118,7 +119,7 @@ pub(super) fn command(
 /// ファイルを持ってきた出来事を流す。この命令は JadeApp を借りている間に動くので、窓へ流すのは借りが終わった後にする
 /// （出来事の受け手が JadeApp を借りるため）
 fn file_drag(req: &Value, window: &mut Window, cx: &mut Context<JadeApp>) -> Result<Value, String> {
-    use gpui::{FileDropEvent, PlatformInput};
+    use gpui::{FileDropEvent, Modifiers, ModifiersChangedEvent, PlatformInput};
     let kind = req.get("kind").and_then(Value::as_str).unwrap_or("");
     let at = || {
         let name = req.get("target").and_then(Value::as_str).unwrap_or("");
@@ -138,6 +139,29 @@ fn file_drag(req: &Value, window: &mut Window, cx: &mut Context<JadeApp>) -> Res
         }
         "move" => FileDropEvent::Pending { position: at()? },
         "leave" => FileDropEvent::Exited,
+        "drop" => {
+            let position = at()?;
+            let shift = req.get("shift").and_then(Value::as_bool).unwrap_or(false);
+            // OS から落とされたときと同じ順（vendor/gpui の windows/window.rs の Drop）: 修飾キー → 落とす
+            let keys = move |shift| {
+                PlatformInput::ModifiersChanged(ModifiersChangedEvent {
+                    modifiers: Modifiers {
+                        shift,
+                        ..Default::default()
+                    },
+                    capslock: Default::default(),
+                })
+            };
+            window.defer(cx, move |window, cx| {
+                window.dispatch_event(keys(shift), cx);
+                window.dispatch_event(
+                    PlatformInput::FileDrop(FileDropEvent::Submit { position }),
+                    cx,
+                );
+                window.dispatch_event(keys(false), cx);
+            });
+            return Ok(Value::Null);
+        }
         _ => return Err(format!("知らない kind: {kind}")),
     };
     window.defer(cx, move |window, cx| {

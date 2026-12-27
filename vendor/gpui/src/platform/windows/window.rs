@@ -881,6 +881,14 @@ impl WindowsDragDropHandler {
             self.0.state.borrow_mut().callbacks.input = Some(func);
         }
     }
+
+    // jade: 落としたときの修飾キーを、アプリへ知らせる（vendor/gpui/JADE.md）
+    fn note_drop_modifiers(&self, modifiers: Modifiers) {
+        self.handle_drag_drop(PlatformInput::ModifiersChanged(ModifiersChangedEvent {
+            modifiers,
+            capslock: current_capslock(),
+        }));
+    }
 }
 
 #[allow(non_snake_case)]
@@ -986,7 +994,7 @@ impl IDropTarget_Impl for WindowsDragDropHandler_Impl {
     fn Drop(
         &self,
         pdataobj: windows::core::Ref<IDataObject>,
-        _grfkeystate: MODIFIERKEYS_FLAGS,
+        grfkeystate: MODIFIERKEYS_FLAGS,
         pt: &POINTL,
         pdweffect: *mut DROPEFFECT,
     ) -> windows::core::Result<()> {
@@ -1010,7 +1018,15 @@ impl IDropTarget_Impl for WindowsDragDropHandler_Impl {
                 scale_factor,
             ),
         });
+        // jade: キーを押したのは、よそのウィンドウ（エクスプローラー）が前のときなので、こちらにはキーの出来事が来ていない
+        self.note_drop_modifiers(Modifiers {
+            shift: grfkeystate.contains(MK_SHIFT),
+            control: grfkeystate.contains(MK_CONTROL),
+            ..Default::default()
+        });
         self.handle_drag_drop(input);
+        // 離した出来事も来ないことがあるので、押したままと思い込まないように戻す
+        self.note_drop_modifiers(Modifiers::default());
 
         Ok(())
     }

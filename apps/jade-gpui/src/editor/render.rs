@@ -361,8 +361,8 @@ impl Editor {
                 }
             }))
             // 行の外（本文の下の余白など）へのファイルのドロップは、カーソルの位置へ入れる
-            .on_drop(cx.listener(|e, paths: &ExternalPaths, _, cx| {
-                e.drop_files(paths.paths(), None, cx);
+            .on_drop(cx.listener(|e, paths: &ExternalPaths, window, cx| {
+                e.drop_files(paths.paths(), None, window.modifiers().shift, cx);
             }))
             // 左ボタンを押した所を覚える（ドラッグで選ぶ間の自動スクロールは、ここから動いてから始める。drag_select.rs の
             //   DragMotion）。行・表・画像の受け口（後の段）より先に受ける
@@ -1818,8 +1818,9 @@ fn render_line(ix: usize, line: &DocLine, mut ctx: LineCtx) -> gpui::AnyElement 
         let weak = ctx.weak.clone();
         move |paths: &ExternalPaths, window, cx| {
             let offset = offset_at4(window.mouse_position(), true);
+            let as_links = window.modifiers().shift;
             let _ = weak.update(cx, |this, cx| {
-                this.drop_files(paths.paths(), Some(offset), cx)
+                this.drop_files(paths.paths(), Some(offset), as_links, cx)
             });
         }
     })

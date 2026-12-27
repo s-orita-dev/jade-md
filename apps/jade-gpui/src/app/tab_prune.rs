@@ -21,6 +21,8 @@ pub(super) struct ReloadedTab<'a> {
     /// 読み直しの前の一覧にあったか・後の一覧にあるか
     pub was_listed: bool,
     pub listed: bool,
+    /// フォルダの外のメモか（app/loose.rs）
+    pub loose: bool,
     /// この読み直しで、外での更新の帯が出たか
     pub newly_outdated: bool,
     /// 出しているタブか
@@ -31,7 +33,12 @@ pub(super) struct ReloadedTab<'a> {
 pub(super) fn reload_notices(tabs: &[ReloadedTab]) -> Vec<String> {
     tabs.iter()
         .filter_map(|t| {
-            if t.dirty && t.was_listed && !t.listed {
+            if t.dirty && t.was_listed && !t.listed && t.loose {
+                Some(tf!(
+                    "{label}のファイルが、他のアプリで移動・削除されました。編集中の内容は、このタブに残しています",
+                    label = t.label
+                ))
+            } else if t.dirty && t.was_listed && !t.listed {
                 // 編集中の内容は捨てない。保存すると、ファイルを作り直す
                 Some(tf!(
                     "{label}のファイルが、他のアプリで移動・削除されました。編集中の内容を保存すると作り直します",
@@ -49,6 +56,18 @@ pub(super) fn reload_notices(tabs: &[ReloadedTab]) -> Vec<String> {
         .collect()
 }
 
+/// 知らせに出すメモの名前。共有範囲の外のメモは題を出さない（Electron 版の memoLabel）
+pub(super) fn tab_label(file: &str, folder: &str) -> String {
+    if !crate::share::allows(folder) {
+        return tr("共有範囲外のメモ").to_owned();
+    }
+    let label = super::rename::memo_label(file);
+    tf!(
+        "「{title}」",
+        title = label.rsplit('/').next().unwrap_or("")
+    )
+}
+
 impl JadeApp {
     /// 読み直しの後に、外のアプリで更新・移動・削除された、開いているメモを知らせる（reload_notices）。
     /// `was_listed` は読み直しの前の一覧にあったメモ、`outdated` はこの読み直しで外での更新の帯を出したメモ
@@ -64,23 +83,12 @@ impl JadeApp {
         let info: Vec<(String, bool, bool, bool, bool, bool)> = self
             .editors
             .iter()
-            .filter(|(_, o)| !o.editor.read(cx).is_new)
+            // フォルダの外のメモは、そのファイルを読んだときに知らせる（loose.rs の on_loose_read）
+            .filter(|(f, o)| !o.editor.read(cx).is_new && !crate::vpath::is_loose(f))
             .map(|(file, o)| {
                 let e = o.editor.read(cx);
-                // Electron 版の memoLabel: 共有範囲の外のメモは題を出さない
-                let label = if crate::share::allows(&e.folder) {
-                    tf!(
-                        "「{title}」",
-                        title = super::rename::memo_label(file)
-                            .rsplit('/')
-                            .next()
-                            .unwrap_or("")
-                    )
-                } else {
-                    tr("共有範囲外のメモ").to_owned()
-                };
                 (
-                    label,
+                    tab_label(file, &e.folder),
                     e.is_dirty(),
                     was_listed.contains(file),
                     vault.find(file).is_some(),
@@ -99,6 +107,7 @@ impl JadeApp {
                     listed: *listed,
                     newly_outdated: *newly_outdated,
                     active: *active,
+                    loose: false,
                 },
             )
             .collect();
@@ -128,15 +137,20 @@ impl JadeApp {
                     ed.is_new,
                     // 表のセルに打った、まだ確定していない字も、未保存の変更とみなす（タブを閉じて失わない）
                     ed.is_dirty() || ed.has_pending_input(cx),
-                    vault.find(&ed.file).is_some(),
+                    vault.find(&ed.file).is_some() || crate::vpath::is_loose(&ed.file),
                     self.files.iter().any(|f| f.file == ed.file),
                 )
             })
             .collect();
+        self.discard_gone(&gone, cx);
+    }
+
+    /// ファイルが無くなったタブを外し、何も出していなければ残りのタブを出す
+    pub(super) fn discard_gone(&mut self, gone: &[Entity<Editor>], cx: &mut Context<Self>) {
         if gone.is_empty() {
             return;
         }
-        for e in &gone {
+        for e in gone {
             self.discard_tab(e, cx);
         }
         // 出していたメモが無くなって何も出していなければ、残りのタブを出す
@@ -161,7 +175,23 @@ mod tests {
             listed: true,
             newly_outdated: false,
             active: false,
+            loose: false,
         }
+    }
+
+    /// フォルダの外のメモは、保存しても作り直さないので、そう書かない
+    #[test]
+    fn 外のメモのファイルが消えたら_内容が残っていることを知らせる() {
+        let gone = ReloadedTab {
+            dirty: true,
+            listed: false,
+            loose: true,
+            ..tab("「議事録」")
+        };
+        assert_eq!(
+            reload_notices(&[gone]),
+            vec!["「議事録」のファイルが、他のアプリで移動・削除されました。編集中の内容は、このタブに残しています".to_owned()]
+        );
     }
 
     /// 未保存の編集があるタブのメモが外で消えたら、出していないタブでも知らせる（vault.js 120 行）。

@@ -74,15 +74,14 @@ impl JadeApp {
             return;
         };
         let here = self.here(cx);
-        let Some(loc) = self
-            .nav
-            .step(back, here.clone(), |l| vault.find(&l.file).is_some())
-        else {
+        let Some(loc) = self.nav.step(back, here.clone(), |l| {
+            // フォルダの外のメモは、タブを開いている間だけ戻れる
+            vault.find(&l.file).is_some()
+                || (crate::vpath::is_loose(&l.file) && self.editors.contains_key(&l.file))
+        }) else {
             return;
         };
-        let Some(idx) = vault.find(&loc.file) else {
-            return;
-        };
+        let idx = vault.find(&loc.file);
         match (&self.doc, here) {
             // 同じメモの中: その位置へ移る
             (Some(doc), Some(h)) if h.file == loc.file => {
@@ -91,11 +90,23 @@ impl JadeApp {
                     e.scroll_to_offset(p, cx);
                 });
             }
-            _ => {
-                self.navigating = true;
-                self.open_memo(idx, Jump::Restore(loc.pos), cx);
-                self.navigating = false;
-            }
+            _ => match idx {
+                Some(idx) => {
+                    self.navigating = true;
+                    self.open_memo(idx, Jump::Restore(loc.pos), cx);
+                    self.navigating = false;
+                }
+                None => {
+                    let Some(editor) = self.editors.get(&loc.file).map(|o| o.editor.clone()) else {
+                        return;
+                    };
+                    self.activate_tab(editor.clone(), cx);
+                    editor.update(cx, |e, cx| {
+                        let p = char_floor(e.body_text(), loc.pos);
+                        e.scroll_to_offset(p, cx);
+                    });
+                }
+            },
         }
         // 移った先の本文へフォーカスを移す（続けて Alt+← / → を押せるように。Electron 版の scrollToPos と同じ）
         self.focus_doc = true;
@@ -108,6 +119,16 @@ impl JadeApp {
             file: e.file.clone(),
             pos: e.caret(),
         })
+    }
+
+    /// 別のメモ（`to`）へ移る直前に、今の場所を戻る先として覚える
+    pub(super) fn note_jump_from_here(&mut self, to: &str, cx: &mut Context<Self>) {
+        if !self.navigating
+            && let Some(from) = self.here(cx)
+            && from.file != to
+        {
+            self.record_jump(from, None, cx);
+        }
     }
 
     /// 移る直前に、今の場所を戻る先として覚える（`to` が同じメモの近い所なら覚えない）
@@ -282,9 +303,9 @@ impl JadeApp {
         cx.notify();
     }
 
-    /// 仮想パス（`ルート名/…`）の実際のファイル
+    /// 仮想パス（`ルート名/…`）の実際のファイル。フォルダの外のメモなら、その場所
     pub(super) fn real_path(&self, file: &str) -> Option<PathBuf> {
-        real_path_in(&self.roots, file)
+        crate::vpath::loose_path(file).or_else(|| real_path_in(&self.roots, file))
     }
 
     /// [[リンク]] の先があるか（編集欄が、無いリンクを薄く出すのに使う）
@@ -390,10 +411,21 @@ impl JadeApp {
             zoom: self.cur_zoom(),
         };
         let editor = cx.new(|cx| Editor::new(init, cx));
-        self.watch_scroll(&editor, cx);
+        self.register_editor(memo.file.clone(), &editor, cx);
+        editor
+    }
+
+    /// 作ったばかりのメモの編集欄に、入力の候補・閲覧専用・知らせの受け口を付けて、`file` の名前で覚える
+    pub(super) fn register_editor(
+        &mut self,
+        file: String,
+        editor: &Entity<Editor>,
+        cx: &mut Context<Self>,
+    ) {
+        self.watch_scroll(editor, cx);
         let names = self.link_names.clone();
         let tags = self.tag_choices.clone();
-        let locked = self.marks.is_locked(&memo.file);
+        let locked = self.marks.is_locked(&file);
         editor.update(cx, |e, cx| {
             if locked {
                 e.set_locked(true, cx);
@@ -402,18 +434,17 @@ impl JadeApp {
             e.set_tag_names(tags);
         });
         // 共有モード中に開いたメモも、閲覧専用にする
-        self.lock_for_share(&editor, cx);
-        let subscription = cx.subscribe(&editor, |this, editor, event: &EditorEvent, cx| {
+        self.lock_for_share(editor, cx);
+        let subscription = cx.subscribe(editor, |this, editor, event: &EditorEvent, cx| {
             this.on_editor_event(editor, event, cx)
         });
         self.editors.insert(
-            memo.file.clone(),
+            file,
             OpenEditor {
                 editor: editor.clone(),
                 _subscription: subscription,
             },
         );
-        editor
     }
 
     /// 読み直した後: 開いたことのある編集欄に、ファイルの新しい中身とリンクの先を知らせる。
@@ -434,6 +465,11 @@ impl JadeApp {
                 e.set_tag_names(tags);
             });
             let Some(idx) = vault.find(file) else {
+                // フォルダの外のメモは、リンクの先があるかだけを新しい一覧で見直す（中身は loose.rs の on_loose_read）
+                if crate::vpath::is_loose(file) {
+                    let checker = self.loose_link_checker(&open.editor.read(cx).folder);
+                    open.editor.update(cx, |e, _| e.set_link_exists(checker));
+                }
                 continue;
             };
             let memo = &vault.memos()[idx];
@@ -584,6 +620,7 @@ impl JadeApp {
             }
             EditorEvent::RememberUi => self.save_ui(cx),
             EditorEvent::LockedInput => self.on_locked_input(&editor),
+            EditorEvent::OpenDocs(paths) => self.open_docs(paths.clone(), String::new(), cx),
             EditorEvent::ImageFileAct(act) => self.run_image_file_act(&file, *act, cx),
         }
         cx.notify();
@@ -1086,6 +1123,15 @@ impl JadeApp {
             cx.notify();
             return;
         }
+        // フォルダの外には、ファイルを勝手に作らない（一覧に出ず、作ったことに気づけない）
+        if crate::vpath::is_loose(folder) {
+            self.notify(tf!(
+                "メモ「{name}」が見つかりません（フォルダの外のメモからは、新しいメモを作りません）",
+                name = name
+            ));
+            cx.notify();
+            return;
+        }
         if let Some(e) = jade_core::save::memo_name_error(name) {
             self.notify(tf!(
                 "この名前ではメモを作れません: {name}（{e}）",
@@ -1119,11 +1165,15 @@ impl JadeApp {
     }
 
     pub(super) fn follow_wiki(&mut self, target: &WikiTarget, cx: &mut Context<Self>) {
-        let (Some(vault), Some(doc)) = (&self.vault, &self.doc) else {
+        let Some(doc) = &self.doc else {
             return;
         };
         let folder = doc.editor.read(cx).folder.clone();
-        match vault.resolve_wiki(&target.target, &folder) {
+        let found = self
+            .vault
+            .as_ref()
+            .and_then(|v| v.resolve_wiki(&target.target, &folder));
+        match found {
             Some(idx) => {
                 let jump = if target.heading.is_empty() {
                     Jump::Top
@@ -1180,10 +1230,24 @@ impl JadeApp {
 
     /// ほかのメモへのリンク（開いているメモのフォルダからの相対パス）の先を開く
     fn open_memo_href(&mut self, rel: &str, heading: String, cx: &mut Context<Self>) {
-        let (Some(vault), Some(doc)) = (&self.vault, &self.doc) else {
+        let Some(doc) = &self.doc else {
             return;
         };
         let folder = doc.editor.read(cx).folder.clone();
+        // フォルダの外のメモからは、隣の .md を同じように外のまま開く
+        if let Some(path) = crate::vpath::loose_path(&folder) {
+            match loose::beside(&path, rel) {
+                Some(path) => self.open_docs(vec![path], heading, cx),
+                None => {
+                    self.notify(tf!("開けないリンクです: {url}", url = rel));
+                    cx.notify();
+                }
+            }
+            return;
+        }
+        let Some(vault) = &self.vault else {
+            return;
+        };
         let idx = crate::href::join_virtual(&folder, rel).and_then(|file| vault.find(&file));
         match idx {
             Some(idx) => {

@@ -25,8 +25,8 @@ fn say(this: &gpui::WeakEntity<JadeApp>, cx: &mut gpui::AsyncApp, text: String) 
 struct Source {
     title: String,
     body: String,
-    /// メモのフォルダと、開いているフォルダ（ルート。画像を探す範囲）
-    dirs: Option<(PathBuf, PathBuf)>,
+    /// メモのフォルダと、開いているフォルダ（ルート。画像を探す範囲。フォルダの外のメモなら無い）
+    dirs: Option<(PathBuf, Option<PathBuf>)>,
     /// 保存先を選ぶ画面の初めの場所
     dir: PathBuf,
 }
@@ -182,14 +182,14 @@ impl JadeApp {
     }
 
     /// メモ（`path`: 実際のファイル）の画像を探す範囲: メモのフォルダと、それを含むルートのうちいちばん深いもの
-    pub(super) fn image_dirs_of(&self, path: &Path) -> Option<(PathBuf, PathBuf)> {
+    pub(super) fn image_dirs_of(&self, path: &Path) -> Option<(PathBuf, Option<PathBuf>)> {
         let root = self
             .roots
             .iter()
             .filter(|r| path.starts_with(&r.dir))
             .max_by_key(|r| r.dir.as_os_str().len())
             .map(|r| r.dir.clone());
-        path.parent().map(Path::to_path_buf).zip(root)
+        Some((path.parent()?.to_path_buf(), root))
     }
 
     /// パスワード等の値があれば、伏せるかを聞いてから出力する（Electron 版 exporthtml.js 244〜249 行の buildDocument）。
@@ -354,7 +354,7 @@ async fn run_export(
             let dirs = source
                 .dirs
                 .as_ref()
-                .map(|(a, b)| (a.as_path(), b.as_path()));
+                .map(|(a, b)| (a.as_path(), b.as_deref()));
             export::prepare(
                 &source.body,
                 &export::Options {

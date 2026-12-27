@@ -19,7 +19,7 @@ use gpui::{
 };
 
 use super::{JadeApp, OpenQuick, TogglePanel};
-use crate::i18n::tr;
+use crate::i18n::{tf, tr};
 use crate::icons::{Icon, icon};
 use crate::titlebar_dims as tb;
 use crate::tooltip::tip;
@@ -236,7 +236,16 @@ impl JadeApp {
             // 保存前のメモ: 作るフォルダ
             None => doc.editor.read(cx).folder.clone(),
         };
-        let place = self.place_label(&folder);
+        let place = match crate::vpath::loose_path(&folder) {
+            // 共有モードでは、ユーザー名などの入った場所を人に見せない（フォルダの名前だけにする）
+            Some(_) if crate::share::is_sharing() => tf!(
+                "フォルダの外: {path}",
+                path = super::loose::folder_name(&folder)
+            ),
+            // フォルダの外のメモは、実際の場所を全部出す（どこに保存されるかが分かるように）
+            Some(dir) => tf!("フォルダの外: {path}", path = dir.display()),
+            None => self.place_label(&folder),
+        };
         let active = self.doc.as_ref().is_some_and(|d| d.editor == doc.editor);
         div()
             // id は E2E が場所の行を探すため（操作中のペイン・もう一方のペイン）

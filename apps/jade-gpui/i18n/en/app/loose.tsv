@@ -1,0 +1,9 @@
+日本語	英語
+5 MB を超えるファイルは開けません	Files larger than 5 MB can’t be opened
+UTF-8 として読めません	It can’t be read as UTF-8
+「{name}」のある場所につながりません。つながったら開きます	Can’t reach the location of “{name}”. It will open when the location is available
+「{name}」を開けませんでした: {why}	Couldn’t open “{name}”: {why}
+ファイルが見つかりません	File not found
+ファイルではありません	It isn’t a file
+ファイルのある場所につながりません	Can’t reach the file’s location
+見出し「{h}」が見つかりませんでした	Couldn’t find the heading “{h}”.

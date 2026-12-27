@@ -223,6 +223,15 @@ impl NoticeClock {
         }
     }
 
+    /// 出ているお知らせの文を替える（種類と残り時間はそのまま）
+    fn reword(&mut self, new: impl Fn(&str) -> String) {
+        let marked = self.marked.as_mut().map(|(t, _)| t);
+        let older = self.older.iter_mut().map(|t| &mut t.text);
+        for text in self.armed.iter_mut().chain(marked).chain(older) {
+            *text = new(text);
+        }
+    }
+
     /// 文が `pick` に合うエラーを、出ていれば閉じる（もう起きていないことを知らせ続けないため。
     /// 今のお知らせなら、次のお知らせで入れ替わったときに重ねて残さない）
     fn close_error_if(&mut self, pick: impl Fn(&str) -> bool) {
@@ -341,6 +350,15 @@ impl JadeApp {
     /// 閉じるまで残すお知らせ（保存できなかったなど、見落とすと困るもの）
     pub(super) fn notify_error(&mut self, text: impl Into<String>) {
         self.notify_with(text.into(), NoticeKind::Error);
+    }
+
+    /// 共有モードを始めるとき: もう出ているお知らせからも、フォルダの外のメモの場所を除く（loose.rs の shareable）
+    pub(super) fn hide_loose_places(&mut self) {
+        self.settle_notice();
+        let mut clock = std::mem::take(&mut self.notice_clock);
+        clock.reword(|t| self.shareable(t.to_owned()));
+        self.notice_clock = clock;
+        self.notice = self.notice.take().map(|n| self.shareable(n));
     }
 
     /// 文が `pick` に合うエラーを、出ていれば閉じる（もう起きていないことを知らせ続けないため）。同じ処理の中で先に

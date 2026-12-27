@@ -299,7 +299,8 @@ D:\work\spec.xlsx   \\fileserver\share\manual.docx
   - Masked text, such as passwords, stays masked in the window. It doesn’t show in presentation mode.
   - In Settings → Editor → “Link preview”, choose “Show on hover” (default), “Show while holding Ctrl”, or “Don’t show”.
 - `[[Note name]]` in a table cell also looks like a link. To add display text, write `[[Note name\|Text]]` so the `|` doesn’t split the column.
-- Drop a file from File Explorer to insert a link to it.
+- Drop a file from File Explorer to insert a link to it. A `.md` file opens in a tab instead. To insert a link to a `.md` file, hold `Shift` while you drop it.
+- You can also open a `.md` file that isn’t in your folders. Drop it on the note or the tab bar. Jade doesn’t copy it: you edit and save the file where it is. Search, tags, and backlinks don’t include notes outside your folders. “Outside your folders” and the file’s location show above the title.
 
 ### Images
 

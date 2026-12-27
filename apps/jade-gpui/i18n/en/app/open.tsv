@@ -14,6 +14,7 @@ UTF-8 として読めない部分があるため変えられません	Can’t ch
 タグを保存しました	Tags saved.
 フォルダの場所が分かりません: {path}	Can’t find the folder: {path}
 プログラムのファイルは開かず、入っているフォルダを開きました	Opened the containing folder instead of running the program file.
+メモ「{name}」が見つかりません（フォルダの外のメモからは、新しいメモを作りません）	Note “{name}” not found (new notes aren’t created from a note outside your folders)
 メモを作成できませんでした。\n{e}	Couldn’t create the note.\n{e}
 リンク先のメモが見つかりません: {rel}	Can’t find the linked note: {rel}
 上書きする	Overwrite

@@ -78,6 +78,8 @@ impl JadeApp {
     /// フォルダの読み込み（初回と読み直し）。画面を止めないようバックグラウンドで行う
     pub(super) fn start_loading(&mut self, cx: &mut Context<Self>) {
         let _span = crate::jank::span("読み直しを始める");
+        // フォルダの外のメモは、別に読む（つながらない共有のファイルが 1 つあっても、一覧を待たせない）
+        self.start_loose_reads(cx);
         if self.reloading {
             self.reload_again = true;
             return;
@@ -203,6 +205,10 @@ impl JadeApp {
         let mut keep = match (&self.vault, &self.doc) {
             // 新しいメモは、保存してファイルができていれば、その名前で開き直す
             (Some(_), Some(d)) => reopen_after_reload(&d.editor.read(cx).file).map(str::to_owned),
+            // フォルダを 1 つも開いていない間に出していた、フォルダの外のメモ（下の adopt_loose で、いつものメモになることがある）
+            (None, Some(d)) => {
+                Some(d.editor.read(cx).file.clone()).filter(|f| crate::vpath::is_loose(f))
+            }
             _ => None,
         };
         let quick = self.quick_before_reload(cx);
@@ -225,6 +231,14 @@ impl JadeApp {
             .unwrap_or_default();
         let vault = Rc::new(loaded.vault);
         self.vault = Some(vault.clone());
+        // フォルダの外のメモのうち、一覧に入ったもの（後からそのフォルダを開いた など）は、いつものメモにする
+        if !loaded.from_cache {
+            for (from, to) in self.adopt_loose(&vault, cx) {
+                if keep.as_ref() == Some(&from) {
+                    keep = Some(to);
+                }
+            }
+        }
         // 起動の経過（JADE_STARTUP_TRACE）に、一覧を当てた時を残す（tools/perf/run.mjs の「起動して一覧が出るまで」）
         crate::trace_startup(if loaded.from_cache {
             "list_cached"
@@ -342,6 +356,8 @@ impl JadeApp {
                 Some(idx) => self.open_memo(idx, Jump::Keep, cx),
                 // 画像のファイルのタブは、メモの一覧には無いので、ファイルがある限りそのまま
                 None if self.files.iter().any(|f| f.file == file) => {}
+                // フォルダの外のメモの片付けは、そのファイルを読んだとき（loose.rs の on_loose_read）
+                None if crate::vpath::is_loose(&file) => {}
                 None => {
                     // 編集中のものは残す（保存すれば作り直せる）。知らせは notify_reloaded_tabs が出す
                     //   （未保存でなければ、Electron 版と同じくタブを外すだけで知らせない）
@@ -389,21 +405,36 @@ impl JadeApp {
             // 前回の未保存の下書きを、タブとして戻す
             self.restore_drafts(&vault, &right, cx);
             // 前回最後に開いていたメモを開く（分割していたときは、左のペインのタブのうち最後に開いていたもの）
-            let last = if right.is_empty() {
+            if welcome {
+                self.loose_tabs.clear();
+            }
+            let last = if right.is_empty() && !self.loose_tabs.iter().any(|t| t.right) {
                 self.marks.recent().first().cloned()
             } else {
-                self.most_recent_of(&left)
+                self.most_recent_of(&self.with_loose_tabs(left.clone(), false))
             };
             if self.doc.is_none()
                 && !welcome
-                && let Some(idx) = last.and_then(|f| vault.find(&f))
+                && let Some(f) = last
             {
-                self.open_memo(idx, Jump::Top, cx);
+                match vault.find(&f) {
+                    Some(idx) => self.open_memo(idx, Jump::Top, cx),
+                    // フォルダの外のメモなら、読めたときに出す
+                    None => {
+                        self.show_loose_when_read(&f, None);
+                        self.stand_in_for_loose(cx);
+                    }
+                }
             }
             if !right.is_empty() {
                 self.restore_right_pane(&vault, &right, cx);
+            } else if let Some(f) = self.most_recent_of(&self.with_loose_tabs(Vec::new(), true)) {
+                // 右のタブがフォルダの外のメモだけなら、ペインも読めたときに作る
+                self.show_loose_when_read(&f, None);
             }
         }
+        // 前回のタブと下書きのうち、もう読めているフォルダの外のメモの分（まだの物は、読めたときに戻す）
+        self.restore_loose(cx);
         // ファイルが無くなったメモのタブを外す（起動の 2 段目で、キャッシュには有ったが実際には無かったメモも。tab_prune.rs）
         //   結果が古いかもしれないときは、すぐ続く読み直しに任せる（stale）
         if !stale {
@@ -446,7 +477,7 @@ impl JadeApp {
     }
 
     /// `files` のうち、最後に開いたメモ（最近開いたメモの順で一番前のもの）
-    fn most_recent_of(&self, files: &[String]) -> Option<String> {
+    pub(super) fn most_recent_of(&self, files: &[String]) -> Option<String> {
         self.marks
             .recent()
             .iter()
@@ -471,11 +502,16 @@ impl JadeApp {
         });
         self.switch_pane(cx);
         self.restore_tab_list(vault, &files, cx);
-        let show = self
-            .most_recent_of(&files)
-            .and_then(|f| self.tabs.items().iter().find(|t| t.id.read(cx).file == f))
+        let recent = self.most_recent_of(&self.with_loose_tabs(files, true));
+        let show = recent
+            .as_ref()
+            .and_then(|f| self.tabs.items().iter().find(|t| &t.id.read(cx).file == f))
             .or(self.tabs.items().last())
             .map(|t| t.id.clone());
+        // 最後に見ていたのがフォルダの外のメモなら、読めたときに、下で出すタブと入れ替える
+        if let Some(f) = recent {
+            self.show_loose_when_read(&f, show.as_ref());
+        }
         match show {
             Some(editor) => {
                 self.activate_tab(editor, cx);
@@ -557,6 +593,8 @@ impl JadeApp {
                 crate::box_link::refresh();
                 if this.vault.is_some() {
                     this.start_loading(cx);
+                } else {
+                    this.start_loose_reads(cx);
                 }
             }
         })

@@ -179,9 +179,11 @@ fn normalize(p: &Path) -> PathBuf {
 }
 
 /// 画像のファイルの場所。`memo_dir` はメモのフォルダ、`root` は開いているフォルダ。
-/// ルートの外・ネットの画像・見つからないものは None
-pub fn resolve(target: &ImageTarget, memo_dir: &Path, root: &Path) -> Option<PathBuf> {
-    let inside = |p: &Path| normalize(p).starts_with(normalize(root));
+/// ルートの外・ネットの画像・見つからないものは None。
+/// フォルダの外のメモは `root` が無い。メモのフォルダの中だけを見て、名前だけの画像を下のフォルダまで探さない
+/// （ダウンロードやホームなど、大きいフォルダのことがあり、探す間に画面が止まる）
+pub fn resolve(target: &ImageTarget, memo_dir: &Path, root: Option<&Path>) -> Option<PathBuf> {
+    let inside = |p: &Path| normalize(p).starts_with(normalize(root.unwrap_or(memo_dir)));
     match target {
         ImageTarget::Path(href) => {
             if href.contains("://") || href.starts_with("data:") {
@@ -199,7 +201,7 @@ pub fn resolve(target: &ImageTarget, memo_dir: &Path, root: &Path) -> Option<Pat
             [memo_dir.join(name), memo_dir.join("images").join(name)]
                 .into_iter()
                 .find(|p| inside(p) && p.is_file())
-                .or_else(|| find_shallowest(root, name, 6))
+                .or_else(|| find_shallowest(root?, name, 6))
         }
     }
 }
@@ -341,31 +343,39 @@ mod tests {
 
         let p = ImageTarget::Path("images/a%20b.png".into());
         assert_eq!(
-            resolve(&p, &memo_dir, &root),
+            resolve(&p, &memo_dir, Some(&root)),
             Some(memo_dir.join("images").join("a b.png"))
         );
         let w = ImageTarget::Wiki("a b.png".into());
-        assert!(resolve(&w, &memo_dir, &root).is_some());
+        assert!(resolve(&w, &memo_dir, Some(&root)).is_some());
         let deep = ImageTarget::Wiki("w.png".into());
         assert_eq!(
-            resolve(&deep, &memo_dir, &root),
+            resolve(&deep, &memo_dir, Some(&root)),
             Some(root.join("deep").join("x").join("w.png"))
         );
         // ルートの外・ネット・無いものは None
         assert_eq!(
-            resolve(&ImageTarget::Path("../../x.png".into()), &memo_dir, &root),
+            resolve(
+                &ImageTarget::Path("../../x.png".into()),
+                &memo_dir,
+                Some(&root)
+            ),
             None
         );
         assert_eq!(
             resolve(
                 &ImageTarget::Path("https://a.jp/x.png".into()),
                 &memo_dir,
-                &root
+                Some(&root)
             ),
             None
         );
         assert_eq!(
-            resolve(&ImageTarget::Wiki("none.png".into()), &memo_dir, &root),
+            resolve(
+                &ImageTarget::Wiki("none.png".into()),
+                &memo_dir,
+                Some(&root)
+            ),
             None
         );
         std::fs::remove_dir_all(&root).unwrap();

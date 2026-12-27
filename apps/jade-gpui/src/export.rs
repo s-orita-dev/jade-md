@@ -45,7 +45,7 @@ pub struct Options<'a> {
     /// 紙に出す（PDF・印刷）。閉じておくコールアウトも開いて出し、外のものを読み込まないようにする
     pub for_paper: bool,
     /// 画像を探すメモのフォルダと、開いているフォルダ（ルート）。無ければ画像は「見つかりません」になる
-    pub image_dirs: Option<(&'a Path, &'a Path)>,
+    pub image_dirs: Option<(&'a Path, Option<&'a Path>)>,
 }
 
 /// 印の場所に戻すもの
@@ -312,7 +312,7 @@ static MD_ALT: LazyLock<Regex> =
 const MAX_IMAGE_BYTES: u64 = 64 * 1024 * 1024;
 
 /// 画像 1 つを埋め込む HTML。ファイルが読めなければ「見つかりません」の印
-fn image_html(markup: &str, image: &ImageRef, dirs: Option<(&Path, &Path)>) -> String {
+fn image_html(markup: &str, image: &ImageRef, dirs: Option<(&Path, Option<&Path>)>) -> String {
     // 見つからないときの知らせの名前は Electron 版の `imageRef` と同じ（`images/名前` は名前だけ）
     let shown = match &image.target {
         ImageTarget::Path(href) => {
@@ -363,7 +363,7 @@ fn wiki_shown(w: &jade_core::links::WikiTarget) -> String {
 }
 
 /// 文中の画像・数式・`[[リンク]]` を印にする（コードの中は変えない）
-fn hold_inline(text: &str, b: &mut Builder, dirs: Option<(&Path, &Path)>) -> String {
+fn hold_inline(text: &str, b: &mut Builder, dirs: Option<(&Path, Option<&Path>)>) -> String {
     let masked = mask_code(text);
     let mut reps: Vec<(Range<usize>, String)> = Vec::new();
     for (range, image) in crate::image::inline_images(&masked) {
@@ -1220,7 +1220,7 @@ mod tests {
         std::fs::write(dir.join("images").join("a.png"), [0x89, b'P', b'N', b'G']).unwrap();
         let body = "![図の説明|300](images/a.png)\n\n![](images/ない.png)\n\n![[a.png]]";
         let mut o = opts("t");
-        o.image_dirs = Some((&dir, &dir));
+        o.image_dirs = Some((&dir, Some(&dir)));
         let html = build(body, &o, &[]);
         assert!(html.contains(
             "<img src=\"data:image/png;base64,iVBORw==\" alt=\"図の説明\" width=\"300\">"

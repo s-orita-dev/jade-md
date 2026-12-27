@@ -146,6 +146,7 @@ impl JadeApp {
     pub(super) fn close_editor_menus_on_escape(cx: &mut Context<Self>) {
         let this = cx.entity().downgrade();
         cx.intercept_keystrokes(move |event, _window, cx| {
+            this.update(cx, |this, _| this.user_acted = true).ok();
             if event.keystroke.key == "escape"
                 && this
                     .update(cx, |this, cx| this.close_editor_menus(cx))

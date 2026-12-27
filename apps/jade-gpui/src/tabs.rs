@@ -171,6 +171,21 @@ impl<T: PartialEq + Clone> Tabs<T> {
         self.active = self.position(&id);
     }
 
+    /// 前回のタブを後から戻す: `before` のタブの前（None なら最後）に入れる。選んでいるタブは変えない
+    pub fn put_back(&mut self, id: T, pinned: bool, before: Option<&T>) {
+        if self.position(&id).is_some() {
+            return;
+        }
+        let active = self.active().cloned();
+        let tab = Tab {
+            id,
+            preview: false,
+            pinned,
+        };
+        self.place(tab, before);
+        self.active = active.and_then(|a| self.position(&a));
+    }
+
     fn place(&mut self, tab: Tab<T>, before: Option<&T>) {
         let at = before
             .and_then(|b| self.position(b))

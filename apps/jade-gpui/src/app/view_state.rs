@@ -102,8 +102,9 @@ impl JadeApp {
             Some(o) if !self.active_left => (o, Some(&self.tabs)),
             _ => (&self.tabs, other),
         };
-        let tabs = tabs_to_save(
-            self.tabs_restored,
+        let mut tabs = tabs_to_save(
+            // フォルダを 1 つも開いていない間は、前回のタブを戻す番が来ない。フォルダの外のメモを開いていれば、今のタブを書く
+            self.tabs_restored || (self.roots.is_empty() && !self.editors.is_empty()),
             SavedTabs {
                 left: tab_files(left, cx, |_| true),
                 right: right.map_or_else(Vec::new, |r| tab_files(r, cx, |_| true)),
@@ -124,6 +125,14 @@ impl JadeApp {
                 pinned: self.restore_pinned.clone(),
             },
         );
+        // まだ読めていないフォルダの外のメモのタブも、忘れない（loose.rs）
+        tabs.active_right |= tabs.right.is_empty()
+            && self.restore_active_right
+            && self.loose_tabs.iter().any(|t| t.right);
+        tabs.left = self.with_loose_tabs(tabs.left, false);
+        tabs.right = self.with_loose_tabs(tabs.right, true);
+        let pinned = self.loose_tabs.iter().filter(|t| t.pinned);
+        tabs.pinned.extend(pinned.map(|t| t.file.clone()));
         let state = crate::ui_state::UiState {
             zoom: self.zoom,
             share_zoom: self.share_zoom,

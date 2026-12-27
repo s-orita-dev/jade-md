@@ -168,9 +168,10 @@ impl JadeApp {
             self.start_loading(cx);
         }
         self.focus_doc = true;
+        self.hide_loose_places();
         self.notify(tf!(
             "共有モードを始めました（F5 で終了）。表示するメモは「{scope}」の中だけです{edit}",
-            scope = scope,
+            scope = loose::folder_name(&scope),
             edit = if edit_body {
                 tr("。本文は編集できます")
             } else {

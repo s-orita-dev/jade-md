@@ -72,6 +72,10 @@ impl JadeApp {
                     cx.notify();
                     return;
                 }
+                // フォルダの外のメモも、最後に見ていた物を次の起動で出せるように覚える（ホームの一覧には、一覧に無いので出ない）
+                if crate::vpath::is_loose(&file) {
+                    self.marks.opened(&file);
+                }
                 self.tabs.open(editor.clone(), false);
                 self.doc = Some(OpenDoc {
                     memo: None,
@@ -376,6 +380,7 @@ impl JadeApp {
             let e = t.id.read(cx);
             let (dirty, locked) = (e.is_dirty(), e.is_locked());
             let tab_tip = tab_tip(&e.file, dirty, locked, t.preview);
+            let loose = crate::vpath::is_loose(&e.file);
             let on = active == Some(&t.id);
             let (open, close) = (t.id.clone(), t.id.clone());
             div()
@@ -467,6 +472,10 @@ impl JadeApp {
                         .gap(px(2.))
                         .when(locked, |d| {
                             d.child(icon(Icon::Lock, 12.).text_color(theme::accent_text()))
+                        })
+                        // フォルダの外のメモ（app/loose.rs）の印
+                        .when(loose, |d| {
+                            d.child(icon(Icon::Open, 12.).text_color(theme::muted()))
                         })
                         .child(
                             div()
@@ -674,6 +683,8 @@ impl JadeApp {
                     set_tab_drop_end(left, None, Some(e.bounds.contains(&e.event.position)), cx)
                 }),
             )
+            // エクスプローラーから落とした .md を開く（タブの並びが帯を隠すので、帯とは別に受ける）
+            .on_drop(cx.listener(|this, p: &gpui::ExternalPaths, _, cx| this.open_dropped(p, cx)))
             .children(tabs);
         // 一番上の段のタブの帯（app/titlebar.rs の持ち場の決まり）。帯の何も無い所をつかんで窓を動かす（ダブルクリックで最大化）。
         //   タブの並び・ボタンは occlude で帯の上を隠す。帯が occlude するので、帯の空き所に落としたタブはペインの on_drop に届かない。
@@ -688,6 +699,7 @@ impl JadeApp {
             .on_drop(cx.listener(move |this, d: &DraggedTab, _, cx| {
                 this.drop_tab(d.editor.clone(), left, None, cx)
             }))
+            .on_drop(cx.listener(|this, p: &gpui::ExternalPaths, _, cx| this.open_dropped(p, cx)))
             .on_mouse_down(gpui::MouseButton::Right, Self::pane_menu_at(cx))
             .on_drag_move(
                 cx.listener(move |_, e: &gpui::DragMoveEvent<DraggedTab>, _, cx| {
@@ -1083,6 +1095,8 @@ impl JadeApp {
                 let left = inactive != self.active_left;
                 move |this, d: &DraggedTab, _, cx| this.drop_tab(d.editor.clone(), left, None, cx)
             }))
+            // エクスプローラーから落とした .md を開く（ホーム・ようこそ画面・画像のタブ。本文の上は編集欄が先に受ける）
+            .on_drop(cx.listener(|this, p: &gpui::ExternalPaths, _, cx| this.open_dropped(p, cx)))
             // タブの帯は、どの形も一番上の段に、枠（本文の欄）の上に並べる（2026-12-02 のユーザーの決め「窓枠も、上にそろえて
             //   ブロック型と統一」。前の窓枠は、帯の真ん中を枠の上の線に重ねていた）。窓枠は枠と同じだけ内に寄せる
             //   共有中はタブの帯を出さず、一番上の段を空けておく（紙を窓のボタンの下に通さない）
@@ -1844,6 +1858,15 @@ fn end_drop_mark(over_bar: bool, over_strip: bool, tabs: usize) -> Option<usize>
 fn tab_tip(file: &str, dirty: bool, locked: bool, preview: bool) -> String {
     let mut s = match file.strip_suffix(".md").unwrap_or(file) {
         "" => tr("新しいメモ").to_owned(),
+        // フォルダの外のメモは、実際の場所を出す
+        _ if crate::vpath::is_loose(file) => {
+            let path = if crate::share::is_sharing() {
+                super::loose::folder_name(file).to_owned()
+            } else {
+                file.replace('/', "\\")
+            };
+            tf!("{path}（フォルダの外）", path = path)
+        }
         name => name.to_owned(),
     };
     for (on, mark) in [
@@ -2449,6 +2472,10 @@ mod tests {
         );
         assert_eq!(tab_tip("", false, false, false), "新しいメモ");
         assert_eq!(tab_tip("画像/a.png", false, false, false), "画像/a.png");
+        assert_eq!(
+            tab_tip("D:/仕事/a.md", true, false, false),
+            r"D:\仕事\a.md（フォルダの外）（未保存）"
+        );
     }
 
     /// タブを本文に運んだときの落とす先（nav.js の dropZoneOf と同じ）: 分割していなければ左右の半分、

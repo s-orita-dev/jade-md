@@ -17,6 +17,8 @@ impl JadeApp {
                 .into_any_element()
         };
         let doc = match (&self.load, &self.vault, doc) {
+            // フォルダの外のメモは、フォルダを 1 つも開いていなくても出す（app/loose.rs）
+            (_, _, Some(d)) if crate::vpath::is_loose(&d.editor.read(cx).file) => d,
             (Load::Loading, _, _) => {
                 let n = self.load_progress.load(Ordering::Relaxed);
                 let text = if n == 0 {
@@ -63,7 +65,7 @@ impl JadeApp {
                     cx,
                 );
             }
-            // 保存前の新しいメモ: タイトルの欄だけ（タグ欄はファイルができてから）
+            // 保存前の新しいメモ・フォルダの外のメモ: タイトルの欄だけ（タグ欄は、一覧のメモになってから）
             return self.render_memo_page(doc, None, cx);
         };
         self.render_memo_page(doc, Some(memo), cx)
@@ -179,6 +181,8 @@ impl JadeApp {
             });
         // 頭の上でもホイールで本文を流せるよう、スクロールだけは下の一覧へ通す
         head.absolute()
+            // 紙の頭は本文の上に重なって落とす物も受けるので、.md はここでも開く
+            .on_drop(cx.listener(|this, p: &gpui::ExternalPaths, _, cx| this.open_dropped(p, cx)))
             .top(px(top))
             .left_0()
             .right_0()
@@ -423,7 +427,9 @@ fn render_title_field(
     let e = editor.read(cx);
     let input = e.title_input().clone();
     let body = e.focus_handle(cx);
-    let editable = title_editable(readonly, e.is_locked(), crate::share::is_sharing());
+    // フォルダの外のメモは、名前を変えない（リンクの書き換えなどの対象に入らないため）
+    let fixed = readonly || crate::vpath::is_loose(&e.file);
+    let editable = title_editable(fixed, e.is_locked(), crate::share::is_sharing());
     // 本文の倍率（Ctrl＋ホイールなど）に連れて大きくする（style.css 454 行の calc(var(--fs-title) * var(--zoom, 1))）
     let size = crate::style::text_prefs().title_px * e.zoom();
     div()

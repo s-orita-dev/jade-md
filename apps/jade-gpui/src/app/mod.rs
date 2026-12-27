@@ -24,6 +24,7 @@ mod import;
 mod import_apply;
 mod info_panel;
 mod loading;
+pub(crate) mod loose;
 mod menus;
 mod modal;
 mod move_memo;
@@ -584,6 +585,15 @@ pub struct JadeApp {
     active_left: bool,
     /// 起動して最初に読み込んだ後に、開き直すタブ（前回の記憶）。分割していたときは左のペインのタブ
     restore_tabs: Vec<String>,
+    /// フォルダの外のメモ（app/loose.rs）の、最後に読んだ結果
+    loose_reads: loose::LooseReads,
+    /// 読んでいる途中の外のメモと、読み終えたらもう一度読むか
+    loose_reading: HashMap<String, bool>,
+    /// 前回のタブと下書きのうち、まだ読めていない外のメモの分（読めた物から戻す。それまでは、前回のまま書く）
+    loose_tabs: Vec<loose::WaitingTab>,
+    loose_drafts: Vec<crate::ui_state::Draft>,
+    /// 起動の後に、キーかマウスを使ったか（使った後に読めた外のメモは、操作している所を奪わずに戻す）
+    user_acted: bool,
     /// 分割していたときの、右のペインのタブと、右を操作していたか（前回の記憶）
     restore_right_tabs: Vec<String>,
     /// 前回のタブの開き直しを、起動の 2 段目まで待っているか（1 段目の控えだけの一覧では開き直せないタブがある。R107）
@@ -854,6 +864,11 @@ impl JadeApp {
                 crate::roots::jade_favorites,
             ),
             restore_tabs: ui.tabs.clone(),
+            loose_reads: Default::default(),
+            loose_reading: HashMap::new(),
+            loose_tabs: Vec::new(),
+            loose_drafts: Vec::new(),
+            user_acted: false,
             restore_right_tabs: ui.right_tabs.clone(),
             restore_waiting: false,
             restore_active_right: ui.active_right,
@@ -953,8 +968,13 @@ impl JadeApp {
         if let Some(n) = this.notice.clone() {
             this.notify_with(n, notice::NoticeKind::Action);
         }
+        this.hold_loose();
         if matches!(this.load, Load::Loading) {
             this.start_loading(cx);
+        } else {
+            // フォルダを 1 つも開いていなくても、前回の外のメモのタブと下書きは戻す
+            this.start_loose_reads(cx);
+            this.stand_in_for_loose(cx);
         }
         this
     }
@@ -1033,6 +1053,7 @@ impl Render for JadeApp {
                             if phase == gpui::DispatchPhase::Capture {
                                 this.update(cx, |a, _| {
                                     a.pointer_last = true;
+                                    a.user_acted = true;
                                     a.close_hidden_menus();
                                 })
                                 .ok();
