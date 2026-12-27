@@ -1,14 +1,13 @@
 # Code signing policy（コード署名の方針）
 
-Free code signing provided by [SignPath.io](https://about.signpath.io/), certificate by [SignPath Foundation](https://signpath.org/).
+Jade releases are not code-signed at this time.
 
-いまは SignPath Foundation に申し込む準備をしているところです。署名を始めるまでに配った版は、署名していません。署名した版は、[Releases のページ](https://github.com/s-orita-dev/jade-md/releases)の説明に、署名したことを書きます。
+現在、配っている版には署名していません。署名の方法は決まっていません。決まったら、証明書の発行元をこのページに書きます。署名した版は、[Releases のページ](https://github.com/s-orita-dev/jade-md/releases)の説明に、署名したことを書きます。
 
-## 署名する物
+## 署名する物（署名を始めた後）
 
 - [Releases のページ](https://github.com/s-orita-dev/jade-md/releases)に置く `Jade-Setup-<版>.exe`（インストーラー）と `Jade-<版>-win.zip` の中の `Jade.exe`。
-- SignPath Foundation の証明書で署名するのは、このリポジトリのソースから GitHub Actions（[.github/workflows/release.yml](.github/workflows/release.yml)）でビルドした物だけです。手元でビルドした物には、この証明書で署名しません。
-- 署名した物の発行元は「SignPath Foundation」と表示されます。
+- 署名するのは、このリポジトリのソースから GitHub Actions（[.github/workflows/release.yml](.github/workflows/release.yml)）でビルドした物だけです。手元でビルドした物には署名しません。
 
 ## 役割
 
@@ -18,8 +17,8 @@ Free code signing provided by [SignPath.io](https://about.signpath.io/), certifi
 | Approvers（署名の承認） | [s-orita-dev](https://github.com/s-orita-dev) |
 
 - ほかの人からの変更（プルリクエスト）は、取り込む前に上の人が中身を確かめます。
-- 署名は、リリースのたびに上の人が手で承認します。
-- 上の人は、GitHub と SignPath で多要素認証を使います。
+- 署名を始めた後は、リリースのたびに上の人が手で承認します。
+- 上の人は、GitHub で多要素認証を使います。
 
 ## Privacy policy（プライバシー）
 
